@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ARM64 II: Floating Point, NEON and the Memory Model · Assembly Mastery</title>
+<meta name="description" content="Learn assembly language from the bits up: how the processor really works, x86-64 in depth, ARM64 and RISC-V, the calling conventions and system interfaces that connect assembly to C and the operating system, SIMD, performance, linking and debugging, and real programs written and run in your browser">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%232f5fb4'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>ASM</text></svg>">
+<script>try{var t=localStorage.getItem('asm-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
+<link rel="stylesheet" href="../assets/style.css?v=32243cfc0c">
+<link rel="stylesheet" href="../assets/pygments.css?v=32243cfc0c">
+
+</head>
+<body data-page="module" data-root="../">
+<div class="progress-bar" id="readbar"></div>
+<header class="topbar">
+  <button class="icon-btn" id="menu-btn" aria-label="Open navigation">☰</button>
+  <a class="brand" href="../index.html"><span class="logo">ASM</span> <span>Assembly Mastery</span></a>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Search the course…  ( / )" autocomplete="off" aria-label="Search">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <nav class="top-links">
+    <a href="../playground.html">Playground</a>
+    <a href="../arena.html">Practice Arena</a>
+    <a href="../progress.html">Progress</a>
+  </nav>
+  <button class="icon-btn" id="theme-btn" aria-label="Toggle dark mode">◐</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar"><div class="side-head">Course modules</div><ol class="modlist"><li class="side-part">Part I · Foundations</li><li class=""><a href="../modules/01-why-assembly.html" data-mod="01-why-assembly"><span class="mnum">1</span><span class="mtitle">Why Assembly? Your First Programs</span><span class="mprog" data-mod="01-why-assembly"></span></a></li><li class=""><a href="../modules/02-numbers.html" data-mod="02-numbers"><span class="mnum">2</span><span class="mtitle">Numbers in the Machine: Bits, Integers and Characters</span><span class="mprog" data-mod="02-numbers"></span></a></li><li class=""><a href="../modules/03-computer-organisation.html" data-mod="03-computer-organisation"><span class="mnum">3</span><span class="mtitle">How the Machine Runs Instructions</span><span class="mprog" data-mod="03-computer-organisation"></span></a></li><li class=""><a href="../modules/04-toolchain.html" data-mod="04-toolchain"><span class="mnum">4</span><span class="mtitle">The Toolchain: Assembler, Linker, ELF and Debugger</span><span class="mprog" data-mod="04-toolchain"></span></a></li><li class="side-part">Part II · x86-64 Core</li><li class=""><a href="../modules/05-registers-data-movement.html" data-mod="05-registers-data-movement"><span class="mnum">5</span><span class="mtitle">Registers and Data Movement</span><span class="mprog" data-mod="05-registers-data-movement"></span></a></li><li class=""><a href="../modules/06-addressing-modes.html" data-mod="06-addressing-modes"><span class="mnum">6</span><span class="mtitle">Memory and Addressing Modes</span><span class="mprog" data-mod="06-addressing-modes"></span></a></li><li class=""><a href="../modules/07-arithmetic-flags.html" data-mod="07-arithmetic-flags"><span class="mnum">7</span><span class="mtitle">Integer Arithmetic and the Flags</span><span class="mprog" data-mod="07-arithmetic-flags"></span></a></li><li class=""><a href="../modules/08-bitwise.html" data-mod="08-bitwise"><span class="mnum">8</span><span class="mtitle">Bitwise Operations, Shifts and Bit Manipulation</span><span class="mprog" data-mod="08-bitwise"></span></a></li><li class=""><a href="../modules/09-control-flow.html" data-mod="09-control-flow"><span class="mnum">9</span><span class="mtitle">Control Flow: Branches, Loops and Switches</span><span class="mprog" data-mod="09-control-flow"></span></a></li><li class=""><a href="../modules/10-stack-functions.html" data-mod="10-stack-functions"><span class="mnum">10</span><span class="mtitle">The Stack and Functions: the System V ABI</span><span class="mprog" data-mod="10-stack-functions"></span></a></li><li class=""><a href="../modules/11-interfacing-c.html" data-mod="11-interfacing-c"><span class="mnum">11</span><span class="mtitle">Assembly and C Together</span><span class="mprog" data-mod="11-interfacing-c"></span></a></li><li class=""><a href="../modules/12-strings.html" data-mod="12-strings"><span class="mnum">12</span><span class="mtitle">Strings and Memory Blocks</span><span class="mprog" data-mod="12-strings"></span></a></li><li class=""><a href="../modules/13-system-calls.html" data-mod="13-system-calls"><span class="mnum">13</span><span class="mtitle">System Calls and Programs Without libc</span><span class="mprog" data-mod="13-system-calls"></span></a></li><li class=""><a href="../modules/14-floating-point.html" data-mod="14-floating-point"><span class="mnum">14</span><span class="mtitle">Floating Point: SSE Scalar Arithmetic</span><span class="mprog" data-mod="14-floating-point"></span></a></li><li class=""><a href="../modules/15-simd-sse-avx.html" data-mod="15-simd-sse-avx"><span class="mnum">15</span><span class="mtitle">SIMD I: SSE and AVX</span><span class="mprog" data-mod="15-simd-sse-avx"></span></a></li><li class=""><a href="../modules/16-simd-avx2-avx512.html" data-mod="16-simd-avx2-avx512"><span class="mnum">16</span><span class="mtitle">SIMD II: AVX2 and AVX-512</span><span class="mprog" data-mod="16-simd-avx2-avx512"></span></a></li><li class="side-part">Part III · Tools and Techniques</li><li class=""><a href="../modules/17-macros-directives-syntax.html" data-mod="17-macros-directives-syntax"><span class="mnum">17</span><span class="mtitle">Macros, Directives, AT&amp;T Syntax and NASM</span><span class="mprog" data-mod="17-macros-directives-syntax"></span></a></li><li class=""><a href="../modules/18-reading-compiler-output.html" data-mod="18-reading-compiler-output"><span class="mnum">18</span><span class="mtitle">Reading Compiler Output</span><span class="mprog" data-mod="18-reading-compiler-output"></span></a></li><li class=""><a href="../modules/19-debugging-reverse-engineering.html" data-mod="19-debugging-reverse-engineering"><span class="mnum">19</span><span class="mtitle">Debugging and Reverse Engineering Your Own Programs</span><span class="mprog" data-mod="19-debugging-reverse-engineering"></span></a></li><li class=""><a href="../modules/20-performance.html" data-mod="20-performance"><span class="mnum">20</span><span class="mtitle">Performance: Pipelines, Latency and Measurement</span><span class="mprog" data-mod="20-performance"></span></a></li><li class=""><a href="../modules/21-atomics-concurrency.html" data-mod="21-atomics-concurrency"><span class="mnum">21</span><span class="mtitle">Atomics and Concurrency</span><span class="mprog" data-mod="21-atomics-concurrency"></span></a></li><li class=""><a href="../modules/22-linkers-loaders-elf.html" data-mod="22-linkers-loaders-elf"><span class="mnum">22</span><span class="mtitle">Linkers, Loaders and ELF</span><span class="mprog" data-mod="22-linkers-loaders-elf"></span></a></li><li class="side-part">Part IV · Systems</li><li class=""><a href="../modules/23-privilege-interrupts-paging.html" data-mod="23-privilege-interrupts-paging"><span class="mnum">23</span><span class="mtitle">Privilege, Interrupts, Paging and Booting</span><span class="mprog" data-mod="23-privilege-interrupts-paging"></span></a></li><li class=""><a href="../modules/24-security-aware-assembly.html" data-mod="24-security-aware-assembly"><span class="mnum">24</span><span class="mtitle">Security-Aware Assembly</span><span class="mprog" data-mod="24-security-aware-assembly"></span></a></li><li class="side-part">Part V · Other Architectures</li><li class=""><a href="../modules/25-arm64-fundamentals.html" data-mod="25-arm64-fundamentals"><span class="mnum">25</span><span class="mtitle">ARM64 I: Registers, Instructions and the Calling Convention</span><span class="mprog" data-mod="25-arm64-fundamentals"></span></a></li><li class="active"><a href="../modules/26-arm64-advanced.html" data-mod="26-arm64-advanced"><span class="mnum">26</span><span class="mtitle">ARM64 II: Floating Point, NEON and the Memory Model</span><span class="mprog" data-mod="26-arm64-advanced"></span></a></li></ol><div class="side-foot"><a href="../index.html#plan">Study plan</a> · <a href="../cheatsheet.html">Cheat sheet</a></div></aside>
+  <main class="content" id="main">
+<article class="module" data-module="26-arm64-advanced">
+  <div class="module-hero">
+    <div class="kicker">Module 26 <span class="pill focus">★★ Advanced</span><span class="pill">⏱ 12 h</span><span class="pill">6 quizzes</span><span class="pill">6 exercises</span></div>
+    <h1>ARM64 II: Floating Point, NEON and the Memory Model</h1>
+    <p class="lede">The rest of AArch64 for real programs. Scalar floating point - d, s and h registers, fadd/fmul/fdiv/fsqrt, fused multiply-add (fmadd, fmsub, fnmadd), conversions with explicit rounding (fcvtzs, fcvtns, fcvtas, scvtf), fcmp and fcsel, FPCR; NEON in depth - arrangements, lane access (ins, umov, dup), widening and narrowing (uaddl, uaddw, xtn, sqxtn), saturating arithmetic, across-vector reductions (addv, umaxv), table lookup (tbl, tbx), permutes (zip, uzp, trn, ext), structure loads ld2/ld3/ld4; the weak memory model, acquire/release, LSE atomics; differences between Linux, macOS and Windows on ARM64; SVE and SVE2 in brief; reading clang and gcc output for ARM64. Project - a NEON hexadecimal encoder built on tbl and zip, verified against sprintf.</p>
+    <div class="mod-score" data-mod="26-arm64-advanced"></div>
+  </div>
+  <details class="toc" open><summary>In this module</summary><ol><li><a href="#26-1-scalar-floating-point">26.1 Scalar floating point</a></li><li><a href="#26-2-neon-arrangements-and-lanes">26.2 NEON: arrangements and lanes</a></li><li><a href="#26-3-the-memory-model-and-atomics">26.3 The memory model and atomics</a></li><li><a href="#26-4-platforms-linux-macos-windows">26.4 Platforms: Linux, macOS, Windows</a></li><li><a href="#26-5-sve-and-sve2-in-brief">26.5 SVE and SVE2 in brief</a></li><li><a href="#26-6-reading-arm64-compiler-output">26.6 Reading ARM64 compiler output</a></li><li><a href="#challenge-questions">Challenge questions</a></li><li><a href="#plan-your-project-a-neon-hexadecimal-encoder">Plan your project: a NEON hexadecimal encoder</a></li></ol></details>
+  <p>Module 25 covered the integer core of AArch64. This module adds floating point, the NEON SIMD unit (part of every ARMv8-A processor, so always available), and the concurrency rules, then compares the platforms that run ARM64 code.</p>
+<h2 id="26-1-scalar-floating-point"><a class="anchor" href="#26-1-scalar-floating-point">#</a>26.1 Scalar floating point</h2>
+<p>The 32 SIMD/FP registers <code>v0</code>–<code>v31</code> are 128 bits wide; scalar code uses their low parts: <code>d0</code> (double), <code>s0</code> (float), <code>h0</code> (half precision, FP16). Arguments and results of floating-point type go in <code>d0</code>–<code>d7</code> / <code>s0</code>–<code>s7</code> (AAPCS64), and the low 64 bits of <code>v8</code>–<code>v15</code> are callee-saved.</p>
+<table>
+<thead>
+<tr>
+<th>Instruction</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>fadd</code>, <code>fsub</code>, <code>fmul</code>, <code>fdiv</code>, <code>fsqrt</code>, <code>fabs</code>, <code>fneg</code>, <code>fmin</code>, <code>fmax</code></td>
+<td>arithmetic, <code>fadd d0, d1, d2</code></td>
+</tr>
+<tr>
+<td><code>fmadd d0, d1, d2, d3</code></td>
+<td>d3 + d1 × d2 with one rounding (<code>fmsub</code>: d3 − d1 × d2; <code>fnmadd</code>, <code>fnmsub</code>: negated)</td>
+</tr>
+<tr>
+<td><code>fmov d0, #1.5</code>, <code>fmov d0, x1</code>, <code>fmov x1, d0</code></td>
+<td>small immediates; move bits between register files</td>
+</tr>
+<tr>
+<td><code>scvtf d0, x1</code> / <code>ucvtf</code></td>
+<td>signed / unsigned integer → floating point</td>
+</tr>
+<tr>
+<td><code>fcvtzs x0, d0</code></td>
+<td>→ integer, rounding toward zero (C's cast)</td>
+</tr>
+<tr>
+<td><code>fcvtns</code>, <code>fcvtas</code>, <code>fcvtms</code>, <code>fcvtps</code></td>
+<td>rounding to nearest-even, nearest-away (C's <code>round</code>), down, up</td>
+</tr>
+<tr>
+<td><code>frintn</code>, <code>frinta</code>, <code>frintz</code>, <code>frintm</code>, <code>frintp</code></td>
+<td>round to an integral value, staying floating point</td>
+</tr>
+<tr>
+<td><code>fcvt d0, s0</code></td>
+<td>float ↔ double</td>
+</tr>
+<tr>
+<td><code>fcmp d0, d1</code> / <code>fcmp d0, #0.0</code></td>
+<td>set NZCV (unordered sets C and V)</td>
+</tr>
+<tr>
+<td><code>fcsel d0, d1, d2, cond</code></td>
+<td>conditional select</td>
+</tr>
+</tbody>
+</table>
+<p>Compared with x86: rounding modes are part of the conversion instruction instead of a control register setting, and fused multiply-add has always been available (ARMv8 requires it).</p>
+<div class="exercise" data-eid="26-arm64-advanced-ex1" data-lang="arm64"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">A cubic with fused multiply-add</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>double horner3(double x, double a, double b, double c, double d)</code> in ARM64 returning a·x³ + b·x² + c·x + d with three <code>fmadd</code> instructions, Horner style: ((a·x + b)·x + c)·x + d. Arguments arrive in <code>d0</code> (x), <code>d1</code> … <code>d4</code>.</p></div><textarea class="ex-starter" hidden>    .text
+    .globl horner3
+horner3:
+    fmadd d1, d1, d0, d2
+    fmsub d1, d1, d0, d3
+    fmadd d0, d1, d0, d4
+    ret</textarea><textarea class="ex-tests" hidden>double horner3(double x, double a, double b, double c, double d);
+int main(void) {
+    CHECK_DBL(horner3(2.0, 1, 2, 3, 4), 26.0, 0);
+    CHECK_DBL(horner3(0.5, 8, 0, 0, 1), 2.0, 0);
+    CHECK_DBL(horner3(-1.0, 1, 1, 1, 1), 0.0, 0);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by an AArch64 gcc and run on Compiler Explorer's ARM runner · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 3 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_DBL(horner3(2.0, 1, 2, 3, 4), 26.0, 0);</code></li><li><code>CHECK_DBL(horner3(0.5, 8, 0, 0, 1), 2.0, 0);</code></li><li><code>CHECK_DBL(horner3(-1.0, 1, 1, 1, 1), 0.0, 0);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">double</span><span class="w"> </span><span class="nf">horner3</span><span class="p">(</span><span class="kt">double</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">c</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">d</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">horner3</span><span class="p">(</span><span class="mf">2.0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">),</span><span class="w"> </span><span class="mf">26.0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">horner3</span><span class="p">(</span><span class="mf">0.5</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="mf">2.0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">horner3</span><span class="p">(</span><span class="mf">-1.0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>double horner3(double x, double a, double b, double c, double d);
+int main(void) {
+    CHECK_DBL(horner3(2.0, 1, 2, 3, 4), 26.0, 0);
+    CHECK_DBL(horner3(0.5, 8, 0, 0, 1), 2.0, 0);
+    CHECK_DBL(horner3(-1.0, 1, 1, 1, 1), 0.0, 0);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="arm64" data-mode="norun"><div class="code-head"><span class="code-label">ARM64 (AArch64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">horner3</span>
+</span><span class="ln"><span class="nl">horner3:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">fmadd</span><span class="w"> </span><span class="no">d1</span><span class="p">,</span><span class="w"> </span><span class="no">d1</span><span class="p">,</span><span class="w"> </span><span class="no">d0</span><span class="p">,</span><span class="w"> </span><span class="no">d2</span><span class="w">       </span><span class="c1">// a*x + b</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">fmadd</span><span class="w"> </span><span class="no">d1</span><span class="p">,</span><span class="w"> </span><span class="no">d1</span><span class="p">,</span><span class="w"> </span><span class="no">d0</span><span class="p">,</span><span class="w"> </span><span class="no">d3</span><span class="w">       </span><span class="c1">// (a*x + b)*x + c</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">fmadd</span><span class="w"> </span><span class="no">d0</span><span class="p">,</span><span class="w"> </span><span class="no">d1</span><span class="p">,</span><span class="w"> </span><span class="no">d0</span><span class="p">,</span><span class="w"> </span><span class="no">d4</span><span class="w">       </span><span class="c1">// ((a*x + b)*x + c)*x + d, the result in d0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .text
+    .globl horner3
+horner3:
+    fmadd d1, d1, d0, d2       // a*x + b
+    fmadd d1, d1, d0, d3       // (a*x + b)*x + c
+    fmadd d0, d1, d0, d4       // ((a*x + b)*x + c)*x + d, the result in d0
+    ret</textarea></div><ul>
+<li><strong>L4–L6</strong> <code>fmadd Dd, Dn, Dm, Da</code> computes Da + Dn·Dm with a single rounding. The starter's <code>fmsub</code> subtracted in the second step, computing (c − (ax + b)·x)·x + d.</li>
+<li>Three dependent FMAs (4 cycles each on typical cores) make this a latency-bound chain; for many polynomials at once, NEON's <code>fmla</code> processes 2 doubles per instruction.</li>
+</ul></div></details></div>
+<div class="exercise" data-eid="26-arm64-advanced-ex2" data-lang="arm64"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Round to nearest</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>long round_div(double a, double b)</code> in ARM64 returning a / b rounded to the nearest integer, with halfway cases rounded <strong>away from zero</strong> (like C's <code>lround</code>).</p></div><textarea class="ex-starter" hidden>    .text
+    .globl round_div
+round_div:
+    fdiv d0, d0, d1
+    fcvtzs x0, d0
+    ret</textarea><textarea class="ex-tests" hidden>long round_div(double a, double b);
+int main(void) {
+    CHECK_INT(round_div(7, 3), 2);
+    CHECK_INT(round_div(5, 2), 3);
+    CHECK_INT(round_div(-5, 2), -3);
+    CHECK_INT(round_div(8, 3), 3);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by an AArch64 gcc and run on Compiler Explorer's ARM runner · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 4 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(round_div(7, 3), 2);</code></li><li><code>CHECK_INT(round_div(5, 2), 3);</code></li><li><code>CHECK_INT(round_div(-5, 2), -3);</code></li><li><code>CHECK_INT(round_div(8, 3), 3);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">long</span><span class="w"> </span><span class="nf">round_div</span><span class="p">(</span><span class="kt">double</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">b</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">round_div</span><span class="p">(</span><span class="mi">7</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">),</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">round_div</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">),</span><span class="w"> </span><span class="mi">3</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">round_div</span><span class="p">(</span><span class="mi">-5</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">),</span><span class="w"> </span><span class="mi">-3</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">round_div</span><span class="p">(</span><span class="mi">8</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">),</span><span class="w"> </span><span class="mi">3</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>long round_div(double a, double b);
+int main(void) {
+    CHECK_INT(round_div(7, 3), 2);
+    CHECK_INT(round_div(5, 2), 3);
+    CHECK_INT(round_div(-5, 2), -3);
+    CHECK_INT(round_div(8, 3), 3);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="arm64" data-mode="norun"><div class="code-head"><span class="code-label">ARM64 (AArch64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">round_div</span>
+</span><span class="ln"><span class="nl">round_div:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">fdiv</span><span class="w"> </span><span class="no">d0</span><span class="p">,</span><span class="w"> </span><span class="no">d0</span><span class="p">,</span><span class="w"> </span><span class="no">d1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">fcvtas</span><span class="w"> </span><span class="no">x0</span><span class="p">,</span><span class="w"> </span><span class="no">d0</span><span class="w">              </span><span class="c1">// round to nearest, ties away from zero, to a 64-bit integer</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .text
+    .globl round_div
+round_div:
+    fdiv d0, d0, d1
+    fcvtas x0, d0              // round to nearest, ties away from zero, to a 64-bit integer
+    ret</textarea></div><ul>
+<li><strong>L5</strong> <code>fcvtas</code> rounds to nearest with ties away from zero (2.5 → 3, −2.5 → −3). The starter's <code>fcvtzs</code> truncates (8/3 = 2.67 → 2, 2.5 → 2), like a C cast. <code>fcvtns</code> would round ties to even (2.5 → 2), the IEEE default.</li>
+<li>Out-of-range values saturate to the minimum or maximum 64-bit integer, and NaN converts to 0; x86's <code>cvtsd2si</code> instead returns 0x8000000000000000 for all of them.</li>
+</ul></div></details></div>
+<h2 id="26-2-neon-arrangements-and-lanes"><a class="anchor" href="#26-2-neon-arrangements-and-lanes">#</a>26.2 NEON: arrangements and lanes</h2>
+<p>A vector register is viewed through an <strong>arrangement</strong>: <code>v0.16b</code> (16 bytes), <code>v0.8b</code> (low 8 bytes), <code>v0.8h</code> (8 halfwords), <code>v0.4s</code>, <code>v0.2s</code>, <code>v0.2d</code>; and scalar lanes <code>v0.s[2]</code>, <code>v0.d[1]</code>. Writing a 64-bit arrangement (<code>.8b</code>, <code>.4h</code>, <code>.2s</code>) clears the upper 64 bits.</p>
+<table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>Examples</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>lane-wise arithmetic</td>
+<td><code>add</code>, <code>sub</code>, <code>mul</code>, <code>mla</code> (multiply-accumulate), <code>fadd</code>, <code>fmla</code>, <code>abs</code>, <code>neg</code></td>
+</tr>
+<tr>
+<td>saturating</td>
+<td><code>uqadd</code>, <code>sqadd</code>, <code>uqsub</code>, <code>sqsub</code>, <code>sqdmulh</code></td>
+</tr>
+<tr>
+<td>comparisons → masks</td>
+<td><code>cmeq</code>, <code>cmgt</code>, <code>cmhi</code> (unsigned), <code>cmtst</code>, <code>fcmgt</code></td>
+</tr>
+<tr>
+<td>bitwise and select</td>
+<td><code>and</code>, <code>orr</code>, <code>eor</code>, <code>bic</code>, <code>bsl</code>/<code>bit</code>/<code>bif</code> (bitwise select)</td>
+</tr>
+<tr>
+<td>widening / narrowing</td>
+<td><code>uaddl</code> (8b + 8b → 8h), <code>uaddw</code> (8h + 8b → 8h), <code>umull</code>, <code>xtn</code> (truncate), <code>sqxtn</code>/<code>uqxtn</code> (saturate)</td>
+</tr>
+<tr>
+<td>shifts</td>
+<td><code>shl</code>, <code>ushr</code>, <code>sshr</code>, <code>ushl</code> (per-lane variable), <code>usra</code> (shift and accumulate)</td>
+</tr>
+<tr>
+<td>across-vector</td>
+<td><code>addv</code>, <code>umaxv</code>, <code>sminv</code>, <code>faddp</code>, <code>uaddlv</code></td>
+</tr>
+<tr>
+<td>permutes</td>
+<td><code>zip1</code>/<code>zip2</code> (interleave), <code>uzp1</code>/<code>uzp2</code> (de-interleave), <code>trn1</code>/<code>trn2</code>, <code>ext</code> (concatenate and extract), <code>rev64</code>/<code>rev32</code>/<code>rev16</code></td>
+</tr>
+<tr>
+<td>table lookup</td>
+<td><code>tbl v0.16b, {v1.16b–v4.16b}, v5.16b</code> (up to 64-byte table; out-of-range indices give 0), <code>tbx</code> (out-of-range keeps the destination)</td>
+</tr>
+<tr>
+<td>lanes</td>
+<td><code>dup v0.4s, w1</code> (broadcast), <code>ins v0.s[1], w2</code>, <code>umov w0, v0.b[3]</code>, <code>smov</code></td>
+</tr>
+<tr>
+<td>structure loads</td>
+<td><code>ld2</code>/<code>ld3</code>/<code>ld4</code> de-interleave into 2–4 registers; <code>st2</code>/<code>st3</code>/<code>st4</code> interleave</td>
+</tr>
+</tbody>
+</table>
+<div class="quiz" data-qid="26-arm64-advanced-q1" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>What does <code>uaddl v2.8h, v0.8b, v1.8b</code> do?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="26-arm64-advanced-q1"><span class="opt-text">adds 16 bytes and keeps the low 8 bits of each sum</span></label><label class="opt" data-correct="1"><input type="radio" name="26-arm64-advanced-q1"><span class="opt-text">adds the low 8 bytes of <code>v0</code> and <code>v1</code> as unsigned values, producing eight 16-bit sums</span></label><label class="opt" data-correct="0"><input type="radio" name="26-arm64-advanced-q1"><span class="opt-text">adds 8 halfwords with saturation</span></label><label class="opt" data-correct="0"><input type="radio" name="26-arm64-advanced-q1"><span class="opt-text">adds the high halves of the registers</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>The <code>l</code> (long) suffix widens: 8-bit inputs, 16-bit results, so no sum can overflow. <code>uaddl2</code> does the same for the upper 8 bytes.</p></div></div>
+<div class="quiz" data-qid="26-arm64-advanced-q2" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>After <code>tbl v0.16b, {v1.16b}, v2.16b</code>, what is byte i of <code>v0</code> when <code>v2.b[i]</code> = 20?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="26-arm64-advanced-q2"><span class="opt-text">byte 4 of <code>v1</code> (20 mod 16)</span></label><label class="opt" data-correct="1"><input type="radio" name="26-arm64-advanced-q2"><span class="opt-text">0, because the index is outside the 16-byte table</span></label><label class="opt" data-correct="0"><input type="radio" name="26-arm64-advanced-q2"><span class="opt-text">unchanged</span></label><label class="opt" data-correct="0"><input type="radio" name="26-arm64-advanced-q2"><span class="opt-text">the instruction faults</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>tbl</code> returns 0 for out-of-range indices; <code>tbx</code> would leave the destination byte unchanged. With 2–4 table registers the valid range grows to 32–64.</p></div></div>
+<div class="exercise" data-eid="26-arm64-advanced-ex3" data-lang="arm64"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Saturating byte addition</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>void add_sat(unsigned char *d, const unsigned char *a, const unsigned char *b, long n)</code> in ARM64 with NEON: <code>d[i] = min(a[i] + b[i], 255)</code>, 16 bytes per iteration (<code>n</code> a multiple of 16, possibly 0).</p></div><textarea class="ex-starter" hidden>    .text
+    .globl add_sat
+add_sat:
+    cbz x3, 2f
+1:  ld1 {v0.16b}, [x1], #16
+    ld1 {v1.16b}, [x2], #16
+    add v0.16b, v0.16b, v1.16b
+    st1 {v0.16b}, [x0], #16
+    subs x3, x3, #16
+    b.ne 1b
+2:  ret</textarea><textarea class="ex-tests" hidden>void add_sat(unsigned char *d, const unsigned char *a, const unsigned char *b, long n);
+int main(void) {
+    unsigned char a[32], b[32], d[32];
+    for (int i = 0; i &lt; 32; i++) { a[i] = (unsigned char)(i * 8); b[i] = 100; }
+    add_sat(d, a, b, 32);
+    CHECK_INT(d[0], 100);
+    CHECK_INT(d[19], 252);
+    CHECK_INT(d[20], 255);
+    CHECK_INT(d[31], 255);
+    add_sat(d, a, b, 0);
+    CHECK_INT(d[0], 100);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by an AArch64 gcc and run on Compiler Explorer's ARM runner · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 5 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(d[0], 100);</code></li><li><code>CHECK_INT(d[19], 252);</code></li><li><code>CHECK_INT(d[20], 255);</code></li><li><code>CHECK_INT(d[31], 255);</code></li><li><code>CHECK_INT(d[0], 100);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="nf">add_sat</span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">d</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="mi">32</span><span class="p">],</span><span class="w"> </span><span class="n">b</span><span class="p">[</span><span class="mi">32</span><span class="p">],</span><span class="w"> </span><span class="n">d</span><span class="p">[</span><span class="mi">32</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">32</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="p">)(</span><span class="n">i</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">8</span><span class="p">);</span><span class="w"> </span><span class="n">b</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">100</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="n">add_sat</span><span class="p">(</span><span class="n">d</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="mi">32</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">d</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="mi">100</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">d</span><span class="p">[</span><span class="mi">19</span><span class="p">],</span><span class="w"> </span><span class="mi">252</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">d</span><span class="p">[</span><span class="mi">20</span><span class="p">],</span><span class="w"> </span><span class="mi">255</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">d</span><span class="p">[</span><span class="mi">31</span><span class="p">],</span><span class="w"> </span><span class="mi">255</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">add_sat</span><span class="p">(</span><span class="n">d</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">d</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="mi">100</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>void add_sat(unsigned char *d, const unsigned char *a, const unsigned char *b, long n);
+int main(void) {
+    unsigned char a[32], b[32], d[32];
+    for (int i = 0; i &lt; 32; i++) { a[i] = (unsigned char)(i * 8); b[i] = 100; }
+    add_sat(d, a, b, 32);
+    CHECK_INT(d[0], 100);
+    CHECK_INT(d[19], 252);
+    CHECK_INT(d[20], 255);
+    CHECK_INT(d[31], 255);
+    add_sat(d, a, b, 0);
+    CHECK_INT(d[0], 100);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="arm64" data-mode="norun"><div class="code-head"><span class="code-label">ARM64 (AArch64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">add_sat</span>
+</span><span class="ln"><span class="nl">add_sat:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cbz</span><span class="w"> </span><span class="no">x3</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="no">f</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">ld1</span><span class="w"> </span><span class="p">{</span><span class="no">v0.16b</span><span class="p">},</span><span class="w"> </span><span class="p">[</span><span class="no">x1</span><span class="p">],</span><span class="w"> </span><span class="mi">#16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ld1</span><span class="w"> </span><span class="p">{</span><span class="no">v1.16b</span><span class="p">},</span><span class="w"> </span><span class="p">[</span><span class="no">x2</span><span class="p">],</span><span class="w"> </span><span class="mi">#16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">uqadd</span><span class="w"> </span><span class="no">v0.16b</span><span class="p">,</span><span class="w"> </span><span class="no">v0.16b</span><span class="p">,</span><span class="w"> </span><span class="no">v1.16b</span><span class="w">   </span><span class="c1">// unsigned saturating add: clamps at 255</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">st1</span><span class="w"> </span><span class="p">{</span><span class="no">v0.16b</span><span class="p">},</span><span class="w"> </span><span class="p">[</span><span class="no">x0</span><span class="p">],</span><span class="w"> </span><span class="mi">#16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">subs</span><span class="w"> </span><span class="no">x3</span><span class="p">,</span><span class="w"> </span><span class="no">x3</span><span class="p">,</span><span class="w"> </span><span class="mi">#16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">b.ne</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span>
+</span><span class="ln"><span>2:</span><span class="w">  </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .text
+    .globl add_sat
+add_sat:
+    cbz x3, 2f
+1:  ld1 {v0.16b}, [x1], #16
+    ld1 {v1.16b}, [x2], #16
+    uqadd v0.16b, v0.16b, v1.16b   // unsigned saturating add: clamps at 255
+    st1 {v0.16b}, [x0], #16
+    subs x3, x3, #16
+    b.ne 1b
+2:  ret</textarea></div><ul>
+<li><strong>L7</strong> <code>uqadd</code> saturates each byte at 255. The starter's <code>add</code> wrapped modulo 256 (160 + 100 = 4).</li>
+<li>This is the NEON equivalent of SSE2's <code>paddusb</code> (Module 15).</li>
+</ul></div></details></div>
+<div class="exercise" data-eid="26-arm64-advanced-ex4" data-lang="arm64"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">The maximum byte with umaxv</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>unsigned max_u8(const unsigned char *p, long n)</code> in ARM64: the largest of <code>n</code> bytes (<code>n</code> a positive multiple of 16). Keep 16 running maxima with <code>umax</code>, then reduce them with <code>umaxv</code>.</p></div><textarea class="ex-starter" hidden>    .text
+    .globl max_u8
+max_u8:
+    movi v0.16b, #0
+1:  ld1 {v1.16b}, [x0], #16
+    umax v0.16b, v0.16b, v1.16b
+    subs x1, x1, #16
+    b.ne 1b
+    umaxv b0, v1.16b
+    umov w0, v0.b[0]
+    ret</textarea><textarea class="ex-tests" hidden>unsigned max_u8(const unsigned char *p, long n);
+int main(void) {
+    unsigned char a[48];
+    for (int i = 0; i &lt; 48; i++) a[i] = (unsigned char)(i % 40);
+    a[7] = 200;
+    CHECK_INT(max_u8(a, 48), 200);
+    CHECK_INT(max_u8(a, 16), 200);
+    a[7] = 0;
+    CHECK_INT(max_u8(a + 16, 16), 31);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by an AArch64 gcc and run on Compiler Explorer's ARM runner · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 3 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(max_u8(a, 48), 200);</code></li><li><code>CHECK_INT(max_u8(a, 16), 200);</code></li><li><code>CHECK_INT(max_u8(a + 16, 16), 31);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">unsigned</span><span class="w"> </span><span class="nf">max_u8</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="mi">48</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">48</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="p">)(</span><span class="n">i</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">40</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">a</span><span class="p">[</span><span class="mi">7</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">200</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">max_u8</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="mi">48</span><span class="p">),</span><span class="w"> </span><span class="mi">200</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">max_u8</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span><span class="p">),</span><span class="w"> </span><span class="mi">200</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">a</span><span class="p">[</span><span class="mi">7</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">max_u8</span><span class="p">(</span><span class="n">a</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">16</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span><span class="p">),</span><span class="w"> </span><span class="mi">31</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>unsigned max_u8(const unsigned char *p, long n);
+int main(void) {
+    unsigned char a[48];
+    for (int i = 0; i &lt; 48; i++) a[i] = (unsigned char)(i % 40);
+    a[7] = 200;
+    CHECK_INT(max_u8(a, 48), 200);
+    CHECK_INT(max_u8(a, 16), 200);
+    a[7] = 0;
+    CHECK_INT(max_u8(a + 16, 16), 31);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="arm64" data-mode="norun"><div class="code-head"><span class="code-label">ARM64 (AArch64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">max_u8</span>
+</span><span class="ln"><span class="nl">max_u8:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">movi</span><span class="w"> </span><span class="no">v0.16b</span><span class="p">,</span><span class="w"> </span><span class="mi">#0</span><span class="w">                </span><span class="c1">// 16 running maxima</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">ld1</span><span class="w"> </span><span class="p">{</span><span class="no">v1.16b</span><span class="p">},</span><span class="w"> </span><span class="p">[</span><span class="no">x0</span><span class="p">],</span><span class="w"> </span><span class="mi">#16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">umax</span><span class="w"> </span><span class="no">v0.16b</span><span class="p">,</span><span class="w"> </span><span class="no">v0.16b</span><span class="p">,</span><span class="w"> </span><span class="no">v1.16b</span><span class="w">    </span><span class="c1">// lane-wise maximum</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">subs</span><span class="w"> </span><span class="no">x1</span><span class="p">,</span><span class="w"> </span><span class="no">x1</span><span class="p">,</span><span class="w"> </span><span class="mi">#16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">b.ne</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">umaxv</span><span class="w"> </span><span class="no">b0</span><span class="p">,</span><span class="w"> </span><span class="no">v0.16b</span><span class="w">               </span><span class="c1">// maximum across the 16 lanes</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">umov</span><span class="w"> </span><span class="no">w0</span><span class="p">,</span><span class="w"> </span><span class="no">v0.b</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w">               </span><span class="c1">// lane 0 to a general register</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .text
+    .globl max_u8
+max_u8:
+    movi v0.16b, #0                // 16 running maxima
+1:  ld1 {v1.16b}, [x0], #16
+    umax v0.16b, v0.16b, v1.16b    // lane-wise maximum
+    subs x1, x1, #16
+    b.ne 1b
+    umaxv b0, v0.16b               // maximum across the 16 lanes
+    umov w0, v0.b[0]               // lane 0 to a general register
+    ret</textarea></div><ul>
+<li><strong>L5–L8</strong> The loop keeps the maximum of each lane position across all blocks.</li>
+<li><strong>L9</strong> <code>umaxv</code> reduces across the vector in one instruction (on x86 this takes the shuffle ladder of Module 15). The starter reduced <code>v1</code>, the <strong>last block only</strong>, so the 200 in the first block was missed.</li>
+<li><strong>L10</strong> <code>umov</code> extracts a lane, zero-extended.</li>
+</ul></div></details></div>
+<div class="exercise" data-eid="26-arm64-advanced-ex5" data-lang="arm64"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">De-interleave pixels with ld3</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p><code>rgb</code> holds <code>n</code> pixels as R, G, B bytes (<code>n</code> a multiple of 8). Write <code>void rgb_sum(unsigned short *out, const unsigned char *rgb, long n)</code> in ARM64 storing R + G + B (up to 765, so 16 bits) for each pixel. Use <code>ld3</code> to separate the channels, then a widening add (<code>uaddl</code>) and a widening accumulate (<code>uaddw</code>).</p></div><textarea class="ex-starter" hidden>    .text
+    .globl rgb_sum
+rgb_sum:
+    cbz x2, 2f
+1:  ld1 {v0.8b, v1.8b, v2.8b}, [x1], #24
+    uaddl v3.8h, v0.8b, v1.8b
+    uaddw v3.8h, v3.8h, v2.8b
+    st1 {v3.8h}, [x0], #16
+    subs x2, x2, #8
+    b.ne 1b
+2:  ret</textarea><textarea class="ex-tests" hidden>void rgb_sum(unsigned short *out, const unsigned char *rgb, long n);
+int main(void) {
+    unsigned char px[48];
+    for (int i = 0; i &lt; 16; i++) { px[3 * i] = (unsigned char)i; px[3 * i + 1] = 100; px[3 * i + 2] = 255; }
+    unsigned short out[16];
+    rgb_sum(out, px, 16);
+    CHECK_INT(out[0], 355);
+    CHECK_INT(out[5], 360);
+    CHECK_INT(out[15], 370);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by an AArch64 gcc and run on Compiler Explorer's ARM runner · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 3 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(out[0], 355);</code></li><li><code>CHECK_INT(out[5], 360);</code></li><li><code>CHECK_INT(out[15], 370);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="nf">rgb_sum</span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">short</span><span class="w"> </span><span class="o">*</span><span class="n">out</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">rgb</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="n">px</span><span class="p">[</span><span class="mi">48</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">16</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">px</span><span class="p">[</span><span class="mi">3</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="p">)</span><span class="n">i</span><span class="p">;</span><span class="w"> </span><span class="n">px</span><span class="p">[</span><span class="mi">3</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">100</span><span class="p">;</span><span class="w"> </span><span class="n">px</span><span class="p">[</span><span class="mi">3</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">2</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">255</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">short</span><span class="w"> </span><span class="n">out</span><span class="p">[</span><span class="mi">16</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="n">rgb_sum</span><span class="p">(</span><span class="n">out</span><span class="p">,</span><span class="w"> </span><span class="n">px</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">out</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="mi">355</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">out</span><span class="p">[</span><span class="mi">5</span><span class="p">],</span><span class="w"> </span><span class="mi">360</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">out</span><span class="p">[</span><span class="mi">15</span><span class="p">],</span><span class="w"> </span><span class="mi">370</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>void rgb_sum(unsigned short *out, const unsigned char *rgb, long n);
+int main(void) {
+    unsigned char px[48];
+    for (int i = 0; i &lt; 16; i++) { px[3 * i] = (unsigned char)i; px[3 * i + 1] = 100; px[3 * i + 2] = 255; }
+    unsigned short out[16];
+    rgb_sum(out, px, 16);
+    CHECK_INT(out[0], 355);
+    CHECK_INT(out[5], 360);
+    CHECK_INT(out[15], 370);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="arm64" data-mode="norun"><div class="code-head"><span class="code-label">ARM64 (AArch64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">rgb_sum</span>
+</span><span class="ln"><span class="nl">rgb_sum:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cbz</span><span class="w"> </span><span class="no">x2</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="no">f</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">ld3</span><span class="w"> </span><span class="p">{</span><span class="no">v0.8b</span><span class="p">,</span><span class="w"> </span><span class="no">v1.8b</span><span class="p">,</span><span class="w"> </span><span class="no">v2.8b</span><span class="p">},</span><span class="w"> </span><span class="p">[</span><span class="no">x1</span><span class="p">],</span><span class="w"> </span><span class="mi">#24</span><span class="w">   </span><span class="c1">// 8 pixels: v0 = R, v1 = G, v2 = B</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">uaddl</span><span class="w"> </span><span class="no">v3.8h</span><span class="p">,</span><span class="w"> </span><span class="no">v0.8b</span><span class="p">,</span><span class="w"> </span><span class="no">v1.8b</span><span class="w">              </span><span class="c1">// R + G, widened to 16 bits</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">uaddw</span><span class="w"> </span><span class="no">v3.8h</span><span class="p">,</span><span class="w"> </span><span class="no">v3.8h</span><span class="p">,</span><span class="w"> </span><span class="no">v2.8b</span><span class="w">              </span><span class="c1">// + B</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">st1</span><span class="w"> </span><span class="p">{</span><span class="no">v3.8h</span><span class="p">},</span><span class="w"> </span><span class="p">[</span><span class="no">x0</span><span class="p">],</span><span class="w"> </span><span class="mi">#16</span><span class="w">                 </span><span class="c1">// 8 sums</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">subs</span><span class="w"> </span><span class="no">x2</span><span class="p">,</span><span class="w"> </span><span class="no">x2</span><span class="p">,</span><span class="w"> </span><span class="mi">#8</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">b.ne</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span>
+</span><span class="ln"><span>2:</span><span class="w">  </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .text
+    .globl rgb_sum
+rgb_sum:
+    cbz x2, 2f
+1:  ld3 {v0.8b, v1.8b, v2.8b}, [x1], #24   // 8 pixels: v0 = R, v1 = G, v2 = B
+    uaddl v3.8h, v0.8b, v1.8b              // R + G, widened to 16 bits
+    uaddw v3.8h, v3.8h, v2.8b              // + B
+    st1 {v3.8h}, [x0], #16                 // 8 sums
+    subs x2, x2, #8
+    b.ne 1b
+2:  ret</textarea></div><ul>
+<li><strong>L5</strong> <code>ld3</code> reads 24 bytes and <strong>de-interleaves</strong> them: byte 0, 3, 6 … to <code>v0</code>, 1, 4, 7 … to <code>v1</code>, 2, 5, 8 … to <code>v2</code>. The starter's <code>ld1</code> with three registers just loaded 24 consecutive bytes, so each "channel" mixed R, G and B of different pixels.</li>
+<li><strong>L6–L7</strong> <code>uaddl</code> adds two 8-bit vectors into 16-bit lanes; <code>uaddw</code> adds an 8-bit vector to a 16-bit one. No overflow is possible: 3 × 255 = 765.</li>
+<li>x86 needs a sequence of <code>pshufb</code> shuffles for the same de-interleave (Module 15's challenge).</li>
+</ul></div></details></div>
+<h2 id="26-3-the-memory-model-and-atomics"><a class="anchor" href="#26-3-the-memory-model-and-atomics">#</a>26.3 The memory model and atomics</h2>
+<p>ARM64's memory model is <strong>weak</strong> (Module 21): without barriers, a core may make its stores visible in a different order than it executed them, and loads may be satisfied out of order. The tools:</p>
+<ul>
+<li><strong>acquire/release instructions</strong>: <code>ldar</code> (load-acquire: later accesses can't move before it), <code>stlr</code> (store-release: earlier accesses can't move after it), and <code>ldapr</code> (RCpc acquire, slightly weaker and faster). Release–acquire pairs are enough for publishing data and for locks.</li>
+<li><strong>barriers</strong>: <code>dmb ish</code> (data memory barrier, inner shareable: all CPUs), <code>dmb ishld</code> (orders loads), <code>dmb ishst</code> (orders stores), <code>dsb</code> (waits for completion, used with system operations), <code>isb</code> (refetches instructions, after modifying code or system registers).</li>
+<li><strong>atomics</strong>: exclusive pairs <code>ldxr</code>/<code>stxr</code> (and acquire/release forms <code>ldaxr</code>/<code>stlxr</code>), or <strong>LSE</strong> (ARMv8.1) single instructions: <code>ldadd</code>, <code>ldclr</code>, <code>ldeor</code>, <code>ldset</code>, <code>ldsmax</code>, <code>ldumin</code> …, <code>swp</code>, <code>cas</code>, <code>casp</code>, each with <code>a</code>, <code>l</code> or <code>al</code> ordering suffixes. LSE atomics are much faster under contention because the operation can be performed at the cache or interconnect instead of retrying exclusives.</li>
+</ul>
+<p>Code that targets ARMv8.0 but wants LSE when available uses <strong>outline atomics</strong> (gcc's <code>-moutline-atomics</code>, the default on many distributions): small library helpers check a hardware capability flag once and use LSE or the exclusive loop.</p>
+<div class="exercise" data-eid="26-arm64-advanced-ex6" data-lang="arm64"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">An LSE fetch-and-add</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>long fetch_add_lse(long *p, long v)</code> in ARM64 with the LSE instruction <code>ldaddal</code>, returning the old value. The file needs <code>.arch armv8.1-a</code> so the assembler accepts LSE instructions.</p></div><textarea class="ex-starter" hidden>    .arch armv8.1-a
+    .text
+    .globl fetch_add_lse
+fetch_add_lse:
+    ldaddal x1, x2, [x0]
+    mov x0, x1
+    ret</textarea><textarea class="ex-tests" hidden>long fetch_add_lse(long *p, long v);
+int main(void) {
+    long x = 40;
+    CHECK_INT(fetch_add_lse(&amp;x, 2), 40);
+    CHECK_INT(x, 42);
+    CHECK_INT(fetch_add_lse(&amp;x, -50), 42);
+    CHECK_INT(x, -8);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by an AArch64 gcc and run on Compiler Explorer's ARM runner · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 4 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(fetch_add_lse(&amp;x, 2), 40);</code></li><li><code>CHECK_INT(x, 42);</code></li><li><code>CHECK_INT(fetch_add_lse(&amp;x, -50), 42);</code></li><li><code>CHECK_INT(x, -8);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">long</span><span class="w"> </span><span class="nf">fetch_add_lse</span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="o">*</span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">v</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">40</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">fetch_add_lse</span><span class="p">(</span><span class="o">&amp;</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">),</span><span class="w"> </span><span class="mi">40</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="mi">42</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">fetch_add_lse</span><span class="p">(</span><span class="o">&amp;</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="mi">-50</span><span class="p">),</span><span class="w"> </span><span class="mi">42</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="mi">-8</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>long fetch_add_lse(long *p, long v);
+int main(void) {
+    long x = 40;
+    CHECK_INT(fetch_add_lse(&amp;x, 2), 40);
+    CHECK_INT(x, 42);
+    CHECK_INT(fetch_add_lse(&amp;x, -50), 42);
+    CHECK_INT(x, -8);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="arm64" data-mode="norun"><div class="code-head"><span class="code-label">ARM64 (AArch64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.arch</span><span class="w"> </span><span class="no">armv8.1-a</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">fetch_add_lse</span>
+</span><span class="ln"><span class="nl">fetch_add_lse:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ldaddal</span><span class="w"> </span><span class="no">x1</span><span class="p">,</span><span class="w"> </span><span class="no">x2</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">x0</span><span class="p">]</span><span class="w">       </span><span class="c1">// atomically: x2 = *p; *p = x2 + x1 (acquire + release)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">x0</span><span class="p">,</span><span class="w"> </span><span class="no">x2</span><span class="w">                 </span><span class="c1">// return the old value</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .arch armv8.1-a
+    .text
+    .globl fetch_add_lse
+fetch_add_lse:
+    ldaddal x1, x2, [x0]       // atomically: x2 = *p; *p = x2 + x1 (acquire + release)
+    mov x0, x2                 // return the old value
+    ret</textarea></div><ul>
+<li><strong>L1</strong> <code>.arch armv8.1-a</code> enables LSE in the assembler (equivalently, <code>-march=armv8.1-a</code>).</li>
+<li><strong>L5</strong> <code>ldaddal Xs, Xt, [Xn]</code>: the old memory value goes to <code>Xt</code>, memory receives old + <code>Xs</code>. <code>al</code> gives acquire and release ordering, the <code>memory_order_seq_cst</code> mapping. One instruction replaces the 4-instruction exclusive loop of Module 21.</li>
+<li><strong>L6</strong> The starter returned <code>x1</code>, the increment, instead of the old value in <code>x2</code>.</li>
+</ul></div></details></div>
+<div class="quiz" data-qid="26-arm64-advanced-q3" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>On ARM64, thread A writes <code>data = 42</code> and then <code>ready = 1</code> with plain <code>str</code>; thread B spins on <code>ready</code> with plain <code>ldr</code> and then reads <code>data</code>. What can B observe?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="26-arm64-advanced-q3"><span class="opt-text">always 42</span></label><label class="opt" data-correct="1"><input type="radio" name="26-arm64-advanced-q3"><span class="opt-text">possibly the old value of <code>data</code>, because without release/acquire ordering the stores and loads may be reordered</span></label><label class="opt" data-correct="0"><input type="radio" name="26-arm64-advanced-q3"><span class="opt-text">a crash</span></label><label class="opt" data-correct="0"><input type="radio" name="26-arm64-advanced-q3"><span class="opt-text">always 0</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>ARM64 may reorder both A's stores and B's loads. <code>stlr</code> for <code>ready</code> in A and <code>ldar</code> in B (or <code>dmb ish</code> barriers) make it correct. On x86 the plain version happens to work (Module 21).</p></div></div>
+<div class="quiz" data-qid="26-arm64-advanced-q4" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which instructions order memory accesses on ARM64?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="26-arm64-advanced-q4"><span class="opt-text"><code>dmb ish</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="26-arm64-advanced-q4"><span class="opt-text"><code>ldar</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="26-arm64-advanced-q4"><span class="opt-text"><code>stlr</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="26-arm64-advanced-q4"><span class="opt-text"><code>nop</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="26-arm64-advanced-q4"><span class="opt-text"><code>isb</code> alone, for ordinary data accesses</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>dmb</code> is a full or partial barrier; <code>ldar</code> and <code>stlr</code> give one-directional (acquire, release) ordering. <code>isb</code> flushes the instruction pipeline (needed after code or system-register changes) but doesn't order data accesses between cores.</p></div></div>
+<h2 id="26-4-platforms-linux-macos-windows"><a class="anchor" href="#26-4-platforms-linux-macos-windows">#</a>26.4 Platforms: Linux, macOS, Windows</h2>
+<p>The instruction set is the same; the conventions differ:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Linux (AAPCS64)</th>
+<th>macOS / iOS (Apple arm64)</th>
+<th>Windows on ARM</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>x18</code></td>
+<td>free temporary (reserved by some kernels and shadow-call-stack builds)</td>
+<td>reserved: don't touch</td>
+<td>reserved (TEB pointer)</td>
+</tr>
+<tr>
+<td>variadic arguments</td>
+<td>in registers like named ones</td>
+<td><strong>on the stack</strong>, always</td>
+<td>in general registers (even floats)</td>
+</tr>
+<tr>
+<td>frame pointer</td>
+<td>optional</td>
+<td>always maintained</td>
+<td>always maintained</td>
+</tr>
+<tr>
+<td>symbol names</td>
+<td><code>f</code></td>
+<td><code>_f</code> (leading underscore)</td>
+<td><code>f</code></td>
+</tr>
+<tr>
+<td>system calls</td>
+<td><code>svc #0</code>, number in <code>x8</code></td>
+<td><code>svc #0x80</code>, number in <code>x16</code> (unstable ABI: use libc)</td>
+<td>through ntdll only</td>
+</tr>
+<tr>
+<td>page size</td>
+<td>usually 4 KiB (64 KiB on some servers)</td>
+<td>16 KiB</td>
+<td>4 KiB</td>
+</tr>
+<tr>
+<td>object format</td>
+<td>ELF</td>
+<td>Mach-O</td>
+<td>PE/COFF</td>
+</tr>
+</tbody>
+</table>
+<p>The variadic difference matters for hand-written assembly calling <code>printf</code>: on Apple platforms every argument after the format string goes on the stack, 8-byte aligned. Apple's assembler also uses <code>@PAGE</code> / <code>@PAGEOFF</code> instead of <code>:lo12:</code>.</p>
+<div class="quiz" data-qid="26-arm64-advanced-q5" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which statements about calling <code>printf("%ld %ld\n", a, b)</code> from ARM64 assembly are true?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="26-arm64-advanced-q5"><span class="opt-text">on Linux, <code>a</code> and <code>b</code> go in <code>x1</code> and <code>x2</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="26-arm64-advanced-q5"><span class="opt-text">on macOS, <code>a</code> and <code>b</code> go on the stack</span></label><label class="opt" data-correct="0"><input type="checkbox" name="26-arm64-advanced-q5"><span class="opt-text">on both, the number of vector registers used must be passed in <code>w8</code>, like <code>al</code> on x86-64</span></label><label class="opt" data-correct="1"><input type="checkbox" name="26-arm64-advanced-q5"><span class="opt-text">on both, the format string's address goes in <code>x0</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>AAPCS64 has no equivalent of x86-64's <code>al</code> count. Apple's ABI puts all variadic arguments on the stack, which is why some ARM64 code calling <code>printf</code> works on Linux but prints garbage on a Mac.</p></div></div>
+<h2 id="26-5-sve-and-sve2-in-brief"><a class="anchor" href="#26-5-sve-and-sve2-in-brief">#</a>26.5 SVE and SVE2 in brief</h2>
+<p>The <strong>Scalable Vector Extension</strong> (Neoverse V1/V2, Graviton 3/4, Fujitsu A64FX, ARMv9 cores) adds registers <code>z0</code>–<code>z31</code> whose length is a hardware property from 128 to 2048 bits, and predicate registers <code>p0</code>–<code>p15</code>. Code doesn't know the length: a loop uses <code>whilelo p0.s, x1, x2</code> to make a predicate covering the elements still to process (so the tail needs no special case), operates under the predicate (<code>ld1w {z0.s}, p0/z, [x0, x1, lsl #2]</code>, <code>fadd z0.s, p0/m, z0.s, z1.s</code>), and advances with <code>incw x1</code> (adds the number of 32-bit elements per vector). SVE2 extends this to the integer and DSP operations of NEON. QEMU emulates SVE with a choice of vector lengths (<code>-cpu max,sve-default-vector-length=64</code>), which is a convenient way to test length-agnostic code.</p>
+<h2 id="26-6-reading-arm64-compiler-output"><a class="anchor" href="#26-6-reading-arm64-compiler-output">#</a>26.6 Reading ARM64 compiler output</h2>
+<p>Idioms to recognise in <code>gcc -O2</code> / <code>clang -O2</code> output for AArch64:</p>
+<ul>
+<li><code>adrp x0, sym</code> + <code>add x0, x0, :lo12:sym</code> (or <code>ldr x0, [x0, #:lo12:sym]</code>): accessing a global.</li>
+<li><code>mov</code>/<code>movk</code> sequences for constants; <code>mov x0, #-1</code> is <code>movn</code>.</li>
+<li><code>madd</code>/<code>msub</code> after <code>udiv</code>/<code>sdiv</code> for <code>%</code>; <code>umulh</code> + shifts for division by constants (the magic numbers of Module 18).</li>
+<li><code>csel</code>, <code>cset</code>, <code>cinc</code>, <code>cneg</code> for <code>?:</code>, comparisons and <code>abs</code>.</li>
+<li><code>ubfx</code>, <code>sbfx</code>, <code>bfi</code>, <code>and</code> with bitmask immediates for bit-field code.</li>
+<li><code>stp x29, x30, [sp, #-N]!</code> / <code>ldp … [sp], #N</code> frame records; <code>ret</code>; tail calls as <code>b f</code>.</li>
+<li><code>paciasp</code>/<code>autiasp</code> (<code>hint #25</code>/<code>hint #29</code>) and <code>bti c</code> in hardened builds (Module 24).</li>
+<li><code>fmov</code>, <code>scvtf</code>, <code>fcvtzs</code> around floating-point code; vectorised loops with <code>ld1</code>/<code>fmla</code>/<code>st1</code> and a scalar tail.</li>
+</ul>
+<div class="quiz" data-qid="26-arm64-advanced-q6" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>What does the compiler-generated pair <code>udiv w2, w0, w1</code> / <code>msub w0, w2, w1, w0</code> compute in <code>w0</code>?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="26-arm64-advanced-q6"><span class="opt-text">w0 / w1</span></label><label class="opt" data-correct="1"><input type="radio" name="26-arm64-advanced-q6"><span class="opt-text">w0 % w1 (unsigned)</span></label><label class="opt" data-correct="0"><input type="radio" name="26-arm64-advanced-q6"><span class="opt-text">w0 × w1</span></label><label class="opt" data-correct="0"><input type="radio" name="26-arm64-advanced-q6"><span class="opt-text">w1 − w0</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>The quotient times the divisor, subtracted from the dividend, is the remainder: C's <code>%</code> for unsigned operands.</p></div></div>
+<h2 id="challenge-questions"><a class="anchor" href="#challenge-questions">#</a>Challenge questions</h2>
+<ol>
+<li><strong>tbl as a universal shuffle.</strong> How would you reverse the 16 bytes of <code>v0</code> with <code>tbl</code>, and which single NEON instructions do the same for smaller reversals?</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>Load an index vector containing 15, 14, …, 0 into <code>v1</code> (from a constant in memory) and execute <code>tbl v0.16b, {v0.16b}, v1.16b</code>: each output byte i takes input byte v1[i]. For fixed patterns NEON has dedicated instructions: <code>rev64 v0.16b, v0.16b</code> reverses the bytes within each 64-bit half, then <code>ext v0.16b, v0.16b, v0.16b, #8</code> swaps the halves, giving the full reversal in two instructions without a table register. <code>rev32</code> and <code>rev16</code> reverse within 32- and 16-bit groups (byte-swapping 4 or 8 values at once).</p></div></details>
+<ol start="2">
+<li><strong>Saturation and widening.</strong> For an image brightness filter <code>p = min(p * 3 / 2, 255)</code> on bytes, why not just use <code>mul</code> on <code>.16b</code> lanes, and what's the NEON way?</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p><code>p * 3</code> overflows 8 bits for any p ≥ 86, so the multiplication must happen in wider lanes. NEON way: <code>umull v1.8h, v0.8b, v3.8b</code> and <code>umull2 v2.8h, v0.16b, v3.16b</code> (with <code>v3</code> = 3 in every byte) produce 16-bit products for the low and high halves; <code>ushr v1.8h, v1.8h, #1</code> divides by 2; then <code>uqxtn v0.8b, v1.8h</code> and <code>uqxtn2 v0.16b, v2.8h</code> narrow back to bytes <strong>with unsigned saturation</strong>, clamping at 255. Widening, arithmetic, and saturating narrowing is the standard NEON pattern for pixel arithmetic.</p></div></details>
+<ol start="3">
+<li><strong>Why not <code>.arch armv8.1-a</code> everywhere?</strong> The exercise's <code>ldaddal</code> needs ARMv8.1. What happens if a program built with LSE runs on an ARMv8.0 core (such as a Raspberry Pi 3 or 4), and how do distributions deal with it?</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>An LSE instruction is undefined on an ARMv8.0 core: the program dies with SIGILL at the first atomic operation. Distributions targeting all ARMv8 hardware therefore compile for ARMv8.0 but enable outline atomics (<code>-moutline-atomics</code>): each atomic operation calls a small helper in libgcc that checks the <code>HWCAP_ATOMICS</code> bit (from <code>getauxval(AT_HWCAP)</code>) once and then uses either LSE instructions or an exclusive-pair loop. Code for a known platform (Graviton 2 and later, Apple M-series, ARMv8.1+ phones) can use <code>-march=armv8.1-a</code> or later directly.</p></div></details>
+<h2 id="plan-your-project-a-neon-hexadecimal-encoder"><a class="anchor" href="#plan-your-project-a-neon-hexadecimal-encoder">#</a>Plan your project: a NEON hexadecimal encoder</h2>
+<p>Encode a byte buffer as lowercase hexadecimal text, 16 input bytes (32 output characters) per iteration, using NEON table lookups, and check the result against <code>sprintf</code>.</p>
+<p><strong>Design</strong></p>
+<ol>
+<li>Keep the 16 digit characters <code>"0123456789abcdef"</code> in a vector register: it is the lookup table for <code>tbl</code>.</li>
+<li>For each block of 16 bytes: the high nibbles are <code>ushr #4</code>, the low nibbles <code>and</code> with 0x0F.</li>
+<li><code>tbl</code> turns both nibble vectors into characters (16 lookups per instruction).</li>
+<li>Interleave high and low characters: <code>zip1</code> gives hi₀ lo₀ hi₁ lo₁ … for bytes 0–7, <code>zip2</code> for bytes 8–15.</li>
+<li>Store the 32 characters with one <code>st1</code> of two registers.</li>
+</ol>
+<p>A C driver encodes 4 096 pseudo-random bytes with both the NEON function and a reference <code>sprintf("%02x")</code> loop and compares the strings, then encodes a recognisable string including the bytes 00, 7F, 80 and FF.</p>
+<p><strong>Build and run</strong>: <code>aarch64-linux-gnu-gcc -O2 -static -o hex main.c hex.s &amp;&amp; qemu-aarch64 ./hex</code>.</p>
+<p><strong>Extensions</strong>: a tail for lengths that aren't multiples of 16; uppercase output by changing only the table; the reverse direction (hex text to bytes), validating input characters with comparisons; an x86 version with <code>pshufb</code> and <code>punpcklbw</code>.</p>
+<details class="answer"><summary>Full solution with line-by-line explanation</summary><div class="answer-body"><div class="code" data-lang="arm64" data-mode="norun"><div class="code-head"><span class="code-label">ARM64 (AArch64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="c1">// hex_neon(char *out, const unsigned char *in, long n): write 2n lowercase</span>
+</span><span class="ln"><span class="c1">// hex digits for n input bytes (n a multiple of 16), 16 bytes per iteration.</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">hex_neon</span>
+</span><span class="ln"><span class="nl">hex_neon:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">adr</span><span class="w"> </span><span class="no">x3</span><span class="p">,</span><span class="w"> </span><span class="no">digits</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ld1</span><span class="w"> </span><span class="p">{</span><span class="no">v31.16b</span><span class="p">},</span><span class="w"> </span><span class="p">[</span><span class="no">x3</span><span class="p">]</span><span class="w">               </span><span class="c1">// the 16 digit characters, a lookup table</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">movi</span><span class="w"> </span><span class="no">v30.16b</span><span class="p">,</span><span class="w"> </span><span class="mi">#0</span><span class="no">x0f</span><span class="w">               </span><span class="c1">// low-nibble mask in every byte</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cbz</span><span class="w"> </span><span class="no">x2</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="no">f</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">ld1</span><span class="w"> </span><span class="p">{</span><span class="no">v0.16b</span><span class="p">},</span><span class="w"> </span><span class="p">[</span><span class="no">x1</span><span class="p">],</span><span class="w"> </span><span class="mi">#16</span><span class="w">           </span><span class="c1">// 16 input bytes</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ushr</span><span class="w"> </span><span class="no">v1.16b</span><span class="p">,</span><span class="w"> </span><span class="no">v0.16b</span><span class="p">,</span><span class="w"> </span><span class="mi">#4</span><span class="w">           </span><span class="c1">// high nibble of each byte (0..15)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">and</span><span class="w"> </span><span class="no">v2.16b</span><span class="p">,</span><span class="w"> </span><span class="no">v0.16b</span><span class="p">,</span><span class="w"> </span><span class="no">v30.16b</span><span class="w">       </span><span class="c1">// low nibble of each byte</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">tbl</span><span class="w"> </span><span class="no">v1.16b</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="no">v31.16b</span><span class="p">},</span><span class="w"> </span><span class="no">v1.16b</span><span class="w">     </span><span class="c1">// nibble -&gt; character, 16 lookups at once</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">tbl</span><span class="w"> </span><span class="no">v2.16b</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="no">v31.16b</span><span class="p">},</span><span class="w"> </span><span class="no">v2.16b</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">zip1</span><span class="w"> </span><span class="no">v3.16b</span><span class="p">,</span><span class="w"> </span><span class="no">v1.16b</span><span class="p">,</span><span class="w"> </span><span class="no">v2.16b</span><span class="w">       </span><span class="c1">// interleave: hi0 lo0 hi1 lo1 ... (bytes 0-7)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">zip2</span><span class="w"> </span><span class="no">v4.16b</span><span class="p">,</span><span class="w"> </span><span class="no">v1.16b</span><span class="p">,</span><span class="w"> </span><span class="no">v2.16b</span><span class="w">       </span><span class="c1">// the same for bytes 8-15</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">st1</span><span class="w"> </span><span class="p">{</span><span class="no">v3.16b</span><span class="p">,</span><span class="w"> </span><span class="no">v4.16b</span><span class="p">},</span><span class="w"> </span><span class="p">[</span><span class="no">x0</span><span class="p">],</span><span class="w"> </span><span class="mi">#32</span><span class="w">   </span><span class="c1">// 32 output characters</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">subs</span><span class="w"> </span><span class="no">x2</span><span class="p">,</span><span class="w"> </span><span class="no">x2</span><span class="p">,</span><span class="w"> </span><span class="mi">#16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">b.ne</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span>
+</span><span class="ln"><span>2:</span><span class="w">  </span><span class="nf">ret</span>
+</span><span class="ln"><span class="nl">digits:</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.ascii</span><span class="w"> </span><span class="s">"0123456789abcdef"</span>
+</span></code></pre><textarea class="raw" hidden>// hex_neon(char *out, const unsigned char *in, long n): write 2n lowercase
+// hex digits for n input bytes (n a multiple of 16), 16 bytes per iteration.
+    .text
+    .globl hex_neon
+hex_neon:
+    adr x3, digits
+    ld1 {v31.16b}, [x3]               // the 16 digit characters, a lookup table
+    movi v30.16b, #0x0f               // low-nibble mask in every byte
+    cbz x2, 2f
+1:  ld1 {v0.16b}, [x1], #16           // 16 input bytes
+    ushr v1.16b, v0.16b, #4           // high nibble of each byte (0..15)
+    and v2.16b, v0.16b, v30.16b       // low nibble of each byte
+    tbl v1.16b, {v31.16b}, v1.16b     // nibble -&gt; character, 16 lookups at once
+    tbl v2.16b, {v31.16b}, v2.16b
+    zip1 v3.16b, v1.16b, v2.16b       // interleave: hi0 lo0 hi1 lo1 ... (bytes 0-7)
+    zip2 v4.16b, v1.16b, v2.16b       // the same for bytes 8-15
+    st1 {v3.16b, v4.16b}, [x0], #32   // 32 output characters
+    subs x2, x2, #16
+    b.ne 1b
+2:  ret
+digits:
+    .ascii &quot;0123456789abcdef&quot;</textarea></div>
+<ul>
+<li><strong>L6–L7</strong> <code>adr</code> forms the address of the digit table (it's in <code>.text</code>, within ±1 MiB) and <code>ld1</code> loads its 16 bytes into <code>v31</code>.</li>
+<li><strong>L8</strong> The constant 0x0F in every byte, created once outside the loop.</li>
+<li><strong>L9</strong> Nothing to do for an empty buffer.</li>
+<li><strong>L10</strong> Load 16 bytes and advance the input pointer.</li>
+<li><strong>L11–L12</strong> Split every byte into its high nibble (logical shift right by 4) and its low nibble (AND with 0x0F): 16 values from 0 to 15 in each register.</li>
+<li><strong>L13–L14</strong> <code>tbl</code> looks each value up in the 16-byte table in <code>v31</code>: nibble values become ASCII digits.</li>
+<li><strong>L15–L16</strong> <code>zip1</code> interleaves the low halves of the two vectors (hi₀, lo₀, hi₁, lo₁, … hi₇, lo₇); <code>zip2</code> the high halves. Together they are the 32 output characters in order.</li>
+<li><strong>L17</strong> One <code>st1</code> stores both registers (32 bytes) and advances the output pointer.</li>
+<li><strong>L18–L19</strong> Next block.</li>
+<li><strong>L21–L22</strong> The table, placed after the code.</li>
+</ul>
+<p>The driver:</p>
+<div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;string.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="nf">hex_neon</span><span class="p">(</span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">out</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">in</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="p">);</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">hex_ref</span><span class="p">(</span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">out</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">in</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">sprintf</span><span class="p">(</span><span class="n">out</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">i</span><span class="p">,</span><span class="w"> </span><span class="s">"%02x"</span><span class="p">,</span><span class="w"> </span><span class="n">in</span><span class="p">[</span><span class="n">i</span><span class="p">]);</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">enum</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">N</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">4096</span><span class="w"> </span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="k">static</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="n">in</span><span class="p">[</span><span class="n">N</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="k">static</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="mi">2</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">N</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">],</span><span class="w"> </span><span class="n">b</span><span class="p">[</span><span class="mi">2</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">N</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">N</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">1664525u</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1013904223u</span><span class="p">;</span><span class="w"> </span><span class="n">in</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">24</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="n">hex_ref</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">in</span><span class="p">,</span><span class="w"> </span><span class="n">N</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">hex_neon</span><span class="p">(</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="n">in</span><span class="p">,</span><span class="w"> </span><span class="n">N</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">b</span><span class="p">[</span><span class="mi">2</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">N</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"first 32 bytes: %.64s</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"%s for all %d bytes</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">strcmp</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s">"matches sprintf"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s">"MISMATCH"</span><span class="p">,</span><span class="w"> </span><span class="n">N</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="n">t</span><span class="p">[</span><span class="mi">16</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"Hello, NEON!</span><span class="se">\x00\x7f\x80\xff</span><span class="s">"</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">hex_neon</span><span class="p">(</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="n">t</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"</span><span class="se">\"</span><span class="s">Hello, NEON!</span><span class="se">\"</span><span class="s"> + 00 7f 80 ff -&gt; %.32s</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+#include &lt;string.h&gt;
+
+void hex_neon(char *out, const unsigned char *in, long n);
+
+static void hex_ref(char *out, const unsigned char *in, long n) {
+    for (long i = 0; i &lt; n; i++) sprintf(out + 2 * i, &quot;%02x&quot;, in[i]);
+}
+
+int main(void) {
+    enum { N = 4096 };
+    static unsigned char in[N];
+    static char a[2 * N + 1], b[2 * N + 1];
+    unsigned s = 1;
+    for (int i = 0; i &lt; N; i++) { s = s * 1664525u + 1013904223u; in[i] = s &gt;&gt; 24; }
+    hex_ref(a, in, N);
+    hex_neon(b, in, N);
+    b[2 * N] = 0;
+    printf(&quot;first 32 bytes: %.64s\n&quot;, b);
+    printf(&quot;%s for all %d bytes\n&quot;, strcmp(a, b) == 0 ? &quot;matches sprintf&quot; : &quot;MISMATCH&quot;, N);
+    const unsigned char t[16] = &quot;Hello, NEON!\x00\x7f\x80\xff&quot;;
+    hex_neon(b, t, 16);
+    printf(&quot;\&quot;Hello, NEON!\&quot; + 00 7f 80 ff -&gt; %.32s\n&quot;, b);
+    return 0;
+}</textarea></div>
+<p>Output (<code>qemu-aarch64 ./hex</code>):</p>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">first 32 bytes: 3c5e81b40c5ec68e04a3406c97d63cfbdc53ae88371a125121b5956143c0ee2d
+</span><span class="ln">matches sprintf for all 4096 bytes
+</span><span class="ln">"Hello, NEON!" + 00 7f 80 ff -&gt; 48656c6c6f2c204e454f4e21007f80ff
+</span></code></pre><textarea class="raw" hidden>first 32 bytes: 3c5e81b40c5ec68e04a3406c97d63cfbdc53ae88371a125121b5956143c0ee2d
+matches sprintf for all 4096 bytes
+&quot;Hello, NEON!&quot; + 00 7f 80 ff -&gt; 48656c6c6f2c204e454f4e21007f80ff</textarea></div>
+<p>The bytes of "Hello, NEON!" are 48 65 6C 6C 6F 2C 20 4E 45 4F 4E 21, followed by the four test bytes, exactly as printed. Each iteration does the work of 16 <code>sprintf</code> calls in 8 NEON instructions plus the loop control.</p></div></details>
+  <div class="module-done"><button class="btn" id="mark-done" data-mod="26-arm64-advanced">Mark module as completed ✓</button></div>
+  <nav class="prevnext"><a class="prev" href="25-arm64-fundamentals.html">← 25. ARM64 I: Registers, Instructions and the Calling Convention</a><a class="next" href="../progress.html">See your progress →</a></nav>
+</article></main>
+</div>
+<div id="toast" class="toast" hidden></div>
+<script src="../assets/search-index.js?v=32243cfc0c" defer></script>
+<script src="../assets/memviz.js?v=32243cfc0c" defer></script>
+<script src="../assets/rvsim.js?v=32243cfc0c" defer></script>
+<script src="../assets/x86trace.js?v=32243cfc0c" defer></script>
+<script src="../assets/widgets.js?v=32243cfc0c" defer></script>
+<script src="../assets/app.js?v=32243cfc0c" defer></script>
+</body>
+</html>
