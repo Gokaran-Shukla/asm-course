@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assembly in Practice: Inline Assembly, Intrinsics, Dispatch and Testing · Assembly Mastery</title>
+<meta name="description" content="Learn assembly language from the bits up: how the processor really works, x86-64 in depth, ARM64 and RISC-V, the calling conventions and system interfaces that connect assembly to C and the operating system, SIMD, performance, linking and debugging, and real programs written and run in your browser">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%232f5fb4'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>ASM</text></svg>">
+<script>try{var t=localStorage.getItem('asm-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
+<link rel="stylesheet" href="../assets/style.css?v=301c886fc0">
+<link rel="stylesheet" href="../assets/pygments.css?v=301c886fc0">
+
+</head>
+<body data-page="module" data-root="../">
+<div class="progress-bar" id="readbar"></div>
+<header class="topbar">
+  <button class="icon-btn" id="menu-btn" aria-label="Open navigation">☰</button>
+  <a class="brand" href="../index.html"><span class="logo">ASM</span> <span>Assembly Mastery</span></a>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Search the course…  ( / )" autocomplete="off" aria-label="Search">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <nav class="top-links">
+    <a href="../playground.html">Playground</a>
+    <a href="../arena.html">Practice Arena</a>
+    <a href="../progress.html">Progress</a>
+  </nav>
+  <button class="icon-btn" id="theme-btn" aria-label="Toggle dark mode">◐</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar"><div class="side-head">Course modules</div><ol class="modlist"><li class="side-part">Part I · Foundations</li><li class=""><a href="../modules/01-why-assembly.html" data-mod="01-why-assembly"><span class="mnum">1</span><span class="mtitle">Why Assembly? Your First Programs</span><span class="mprog" data-mod="01-why-assembly"></span></a></li><li class=""><a href="../modules/02-numbers.html" data-mod="02-numbers"><span class="mnum">2</span><span class="mtitle">Numbers in the Machine: Bits, Integers and Characters</span><span class="mprog" data-mod="02-numbers"></span></a></li><li class=""><a href="../modules/03-computer-organisation.html" data-mod="03-computer-organisation"><span class="mnum">3</span><span class="mtitle">How the Machine Runs Instructions</span><span class="mprog" data-mod="03-computer-organisation"></span></a></li><li class=""><a href="../modules/04-toolchain.html" data-mod="04-toolchain"><span class="mnum">4</span><span class="mtitle">The Toolchain: Assembler, Linker, ELF and Debugger</span><span class="mprog" data-mod="04-toolchain"></span></a></li><li class="side-part">Part II · x86-64 Core</li><li class=""><a href="../modules/05-registers-data-movement.html" data-mod="05-registers-data-movement"><span class="mnum">5</span><span class="mtitle">Registers and Data Movement</span><span class="mprog" data-mod="05-registers-data-movement"></span></a></li><li class=""><a href="../modules/06-addressing-modes.html" data-mod="06-addressing-modes"><span class="mnum">6</span><span class="mtitle">Memory and Addressing Modes</span><span class="mprog" data-mod="06-addressing-modes"></span></a></li><li class=""><a href="../modules/07-arithmetic-flags.html" data-mod="07-arithmetic-flags"><span class="mnum">7</span><span class="mtitle">Integer Arithmetic and the Flags</span><span class="mprog" data-mod="07-arithmetic-flags"></span></a></li><li class=""><a href="../modules/08-bitwise.html" data-mod="08-bitwise"><span class="mnum">8</span><span class="mtitle">Bitwise Operations, Shifts and Bit Manipulation</span><span class="mprog" data-mod="08-bitwise"></span></a></li><li class=""><a href="../modules/09-control-flow.html" data-mod="09-control-flow"><span class="mnum">9</span><span class="mtitle">Control Flow: Branches, Loops and Switches</span><span class="mprog" data-mod="09-control-flow"></span></a></li><li class=""><a href="../modules/10-stack-functions.html" data-mod="10-stack-functions"><span class="mnum">10</span><span class="mtitle">The Stack and Functions: the System V ABI</span><span class="mprog" data-mod="10-stack-functions"></span></a></li><li class=""><a href="../modules/11-interfacing-c.html" data-mod="11-interfacing-c"><span class="mnum">11</span><span class="mtitle">Assembly and C Together</span><span class="mprog" data-mod="11-interfacing-c"></span></a></li><li class=""><a href="../modules/12-strings.html" data-mod="12-strings"><span class="mnum">12</span><span class="mtitle">Strings and Memory Blocks</span><span class="mprog" data-mod="12-strings"></span></a></li><li class=""><a href="../modules/13-system-calls.html" data-mod="13-system-calls"><span class="mnum">13</span><span class="mtitle">System Calls and Programs Without libc</span><span class="mprog" data-mod="13-system-calls"></span></a></li><li class=""><a href="../modules/14-floating-point.html" data-mod="14-floating-point"><span class="mnum">14</span><span class="mtitle">Floating Point: SSE Scalar Arithmetic</span><span class="mprog" data-mod="14-floating-point"></span></a></li><li class=""><a href="../modules/15-simd-sse-avx.html" data-mod="15-simd-sse-avx"><span class="mnum">15</span><span class="mtitle">SIMD I: SSE and AVX</span><span class="mprog" data-mod="15-simd-sse-avx"></span></a></li><li class=""><a href="../modules/16-simd-avx2-avx512.html" data-mod="16-simd-avx2-avx512"><span class="mnum">16</span><span class="mtitle">SIMD II: AVX2 and AVX-512</span><span class="mprog" data-mod="16-simd-avx2-avx512"></span></a></li><li class="side-part">Part III · Tools and Techniques</li><li class=""><a href="../modules/17-macros-directives-syntax.html" data-mod="17-macros-directives-syntax"><span class="mnum">17</span><span class="mtitle">Macros, Directives, AT&amp;T Syntax and NASM</span><span class="mprog" data-mod="17-macros-directives-syntax"></span></a></li><li class=""><a href="../modules/18-reading-compiler-output.html" data-mod="18-reading-compiler-output"><span class="mnum">18</span><span class="mtitle">Reading Compiler Output</span><span class="mprog" data-mod="18-reading-compiler-output"></span></a></li><li class=""><a href="../modules/19-debugging-reverse-engineering.html" data-mod="19-debugging-reverse-engineering"><span class="mnum">19</span><span class="mtitle">Debugging and Reverse Engineering Your Own Programs</span><span class="mprog" data-mod="19-debugging-reverse-engineering"></span></a></li><li class=""><a href="../modules/20-performance.html" data-mod="20-performance"><span class="mnum">20</span><span class="mtitle">Performance: Pipelines, Latency and Measurement</span><span class="mprog" data-mod="20-performance"></span></a></li><li class=""><a href="../modules/21-atomics-concurrency.html" data-mod="21-atomics-concurrency"><span class="mnum">21</span><span class="mtitle">Atomics and Concurrency</span><span class="mprog" data-mod="21-atomics-concurrency"></span></a></li><li class=""><a href="../modules/22-linkers-loaders-elf.html" data-mod="22-linkers-loaders-elf"><span class="mnum">22</span><span class="mtitle">Linkers, Loaders and ELF</span><span class="mprog" data-mod="22-linkers-loaders-elf"></span></a></li><li class="side-part">Part IV · Systems</li><li class=""><a href="../modules/23-privilege-interrupts-paging.html" data-mod="23-privilege-interrupts-paging"><span class="mnum">23</span><span class="mtitle">Privilege, Interrupts, Paging and Booting</span><span class="mprog" data-mod="23-privilege-interrupts-paging"></span></a></li><li class=""><a href="../modules/24-security-aware-assembly.html" data-mod="24-security-aware-assembly"><span class="mnum">24</span><span class="mtitle">Security-Aware Assembly</span><span class="mprog" data-mod="24-security-aware-assembly"></span></a></li><li class="side-part">Part V · Other Architectures</li><li class=""><a href="../modules/25-arm64-fundamentals.html" data-mod="25-arm64-fundamentals"><span class="mnum">25</span><span class="mtitle">ARM64 I: Registers, Instructions and the Calling Convention</span><span class="mprog" data-mod="25-arm64-fundamentals"></span></a></li><li class=""><a href="../modules/26-arm64-advanced.html" data-mod="26-arm64-advanced"><span class="mnum">26</span><span class="mtitle">ARM64 II: Floating Point, NEON and the Memory Model</span><span class="mprog" data-mod="26-arm64-advanced"></span></a></li><li class=""><a href="../modules/27-riscv-fundamentals.html" data-mod="27-riscv-fundamentals"><span class="mnum">27</span><span class="mtitle">RISC-V I: The Base ISA and the Calling Convention</span><span class="mprog" data-mod="27-riscv-fundamentals"></span></a></li><li class=""><a href="../modules/28-riscv-advanced.html" data-mod="28-riscv-advanced"><span class="mnum">28</span><span class="mtitle">RISC-V II: Floating Point, Extensions and Multi-Precision</span><span class="mprog" data-mod="28-riscv-advanced"></span></a></li><li class="side-part">Part VI · Putting It Together</li><li class=""><a href="../modules/29-algorithms.html" data-mod="29-algorithms"><span class="mnum">29</span><span class="mtitle">Algorithms in Assembly</span><span class="mprog" data-mod="29-algorithms"></span></a></li><li class=""><a href="../modules/30-numerical-kernels.html" data-mod="30-numerical-kernels"><span class="mnum">30</span><span class="mtitle">Numerical Kernels with AVX2 and FMA</span><span class="mprog" data-mod="30-numerical-kernels"></span></a></li><li class="active"><a href="../modules/31-assembly-in-practice.html" data-mod="31-assembly-in-practice"><span class="mnum">31</span><span class="mtitle">Assembly in Practice: Inline Assembly, Intrinsics, Dispatch and Testing</span><span class="mprog" data-mod="31-assembly-in-practice"></span></a></li></ol><div class="side-foot"><a href="../index.html#plan">Study plan</a> · <a href="../cheatsheet.html">Cheat sheet</a></div></aside>
+  <main class="content" id="main">
+<article class="module" data-module="31-assembly-in-practice">
+  <div class="module-hero">
+    <div class="kicker">Module 31 <span class="pill focus">★★★ Core</span><span class="pill">⏱ 10 h</span><span class="pill">7 quizzes</span><span class="pill">6 exercises</span></div>
+    <h1>Assembly in Practice: Inline Assembly, Intrinsics, Dispatch and Testing</h1>
+    <p class="lede">How assembly is actually used in real projects. Choosing between separate .s/.S files, intrinsics and inline assembly; GCC extended inline asm in depth - templates, output and input operands, constraints (r, m, i, a, b, c, d, +, =, &amp;), named operands, clobbers (&quot;cc&quot;, &quot;memory&quot;), volatile, asm goto; the classic inline-asm bugs; run-time CPU dispatch with function pointers and GNU IFUNC; keeping ABIs and toolchains happy across x86-64, ARM64 and RISC-V; testing assembly - reference implementations, known-answer tests, edge cases, differential random testing, mutation testing, sanitizers, running other architectures under QEMU in CI; documentation and maintenance; when not to write assembly. Project - a small checksum library with x86-64 and ARM64 implementations, IFUNC dispatch and a differential test suite that catches a subtle mutant.</p>
+    <div class="mod-score" data-mod="31-assembly-in-practice"></div>
+  </div>
+  <details class="toc" open><summary>In this module</summary><ol><li><a href="#31-1-three-ways-to-put-assembly-in-a-project">31.1 Three ways to put assembly in a project</a></li><li><a href="#31-2-gcc-extended-inline-assembly">31.2 GCC extended inline assembly</a></li><li><a href="#31-3-the-classic-inline-asm-bugs">31.3 The classic inline-asm bugs</a></li><li><a href="#31-4-run-time-dispatch">31.4 Run-time dispatch</a></li><li><a href="#31-5-testing-assembly">31.5 Testing assembly</a></li><li><a href="#31-6-abi-discipline-across-architectures">31.6 ABI discipline across architectures</a></li><li><a href="#31-7-when-not-to-write-assembly">31.7 When not to write assembly</a></li><li><a href="#challenge-questions">Challenge questions</a></li><li><a href="#plan-your-project-a-tested-multi-architecture-checksum-library">Plan your project: a tested multi-architecture checksum library</a></li></ol></details>
+  <p>Most assembly in the world isn't standalone programs but small, critical pieces inside large C, C++ or Rust code bases: a cryptographic primitive, a <code>memcpy</code>, a context switch, an atomic, a SIMD kernel. This module is about doing that well: choosing the form, writing inline assembly the compiler can't misunderstand, selecting the right implementation at run time, and above all <strong>testing</strong> it, because assembly bugs don't announce themselves.</p>
+<h2 id="31-1-three-ways-to-put-assembly-in-a-project"><a class="anchor" href="#31-1-three-ways-to-put-assembly-in-a-project">#</a>31.1 Three ways to put assembly in a project</h2>
+<table>
+<thead>
+<tr>
+<th>Form</th>
+<th>Strengths</th>
+<th>Weaknesses</th>
+<th>Used for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>separate <code>.s</code> / <code>.S</code> files</td>
+<td>full control of every instruction, registers and layout; readable; reusable across compilers</td>
+<td>must follow the ABI by hand; no inlining; per-architecture files</td>
+<td>crypto (OpenSSL's perlasm), codecs (FFmpeg, dav1d), context switches, startup code</td>
+</tr>
+<tr>
+<td>intrinsics (<code>&lt;immintrin.h&gt;</code>, <code>&lt;arm_neon.h&gt;</code>)</td>
+<td>the compiler allocates registers, schedules and inlines; type-checked; portable across compilers</td>
+<td>the compiler may not generate exactly what you intended; verbose</td>
+<td>most SIMD code</td>
+</tr>
+<tr>
+<td>inline assembly (<code>asm</code>)</td>
+<td>single special instructions inside C (<code>rdtsc</code>, <code>cpuid</code>, <code>pause</code>, barriers, <code>xgetbv</code>)</td>
+<td>easy to get subtly wrong; blocks optimisation; GCC/Clang-specific syntax (MSVC x64 has none)</td>
+<td>wrappers around one or two instructions</td>
+</tr>
+</tbody>
+</table>
+<p>A good rule: intrinsics first, inline assembly only for an instruction without an intrinsic, separate files for whole functions where the last bit of control matters.</p>
+<div class="quiz" data-qid="31-assembly-in-practice-q1" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>You need an AVX2 loop that the compiler should inline into several callers. Which form is usually best?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="31-assembly-in-practice-q1"><span class="opt-text">a separate <code>.s</code> file</span></label><label class="opt" data-correct="1"><input type="radio" name="31-assembly-in-practice-q1"><span class="opt-text">intrinsics in C</span></label><label class="opt" data-correct="0"><input type="radio" name="31-assembly-in-practice-q1"><span class="opt-text">one big inline <code>asm</code> statement</span></label><label class="opt" data-correct="0"><input type="radio" name="31-assembly-in-practice-q1"><span class="opt-text">hand-written machine code in a byte array</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Intrinsics let the compiler inline, allocate registers and schedule around the caller's code, while you still choose the instructions. A separate file can't be inlined; a large inline asm block hides everything from the optimiser.</p></div></div>
+<h2 id="31-2-gcc-extended-inline-assembly"><a class="anchor" href="#31-2-gcc-extended-inline-assembly">#</a>31.2 GCC extended inline assembly</h2>
+<div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="k">asm</span><span class="w"> </span><span class="p">[</span><span class="k">volatile</span><span class="p">]</span><span class="w"> </span><span class="p">(</span><span class="w"> </span><span class="s">"template"</span>
+</span><span class="ln"><span class="w">                 </span><span class="o">:</span><span class="w"> </span><span class="n">outputs</span><span class="w">        </span><span class="cm">/* "=r"(var), "+m"(mem) ...            */</span>
+</span><span class="ln"><span class="w">                 </span><span class="o">:</span><span class="w"> </span><span class="n">inputs</span><span class="w">         </span><span class="cm">/* "r"(expr), "i"(constant) ...        */</span>
+</span><span class="ln"><span class="w">                 </span><span class="o">:</span><span class="w"> </span><span class="n">clobbers</span><span class="w"> </span><span class="p">);</span><span class="w">    </span><span class="cm">/* "cc", "memory", "rcx" ...           */</span>
+</span></code></pre><textarea class="raw" hidden>asm [volatile] ( &quot;template&quot;
+                 : outputs        /* &quot;=r&quot;(var), &quot;+m&quot;(mem) ...            */
+                 : inputs         /* &quot;r&quot;(expr), &quot;i&quot;(constant) ...        */
+                 : clobbers );    /* &quot;cc&quot;, &quot;memory&quot;, &quot;rcx&quot; ...           */</textarea></div>
+<p>The compiler treats the template as an opaque string: it substitutes operands (<code>%0</code>, <code>%1</code>, or <code>%[name]</code>), and trusts the constraints to tell it what the code reads, writes and destroys. It doesn't read the instructions. Everything therefore hinges on the constraints:</p>
+<table>
+<thead>
+<tr>
+<th>Constraint</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>r</code></td>
+<td>any general-purpose register</td>
+</tr>
+<tr>
+<td><code>a</code>, <code>b</code>, <code>c</code>, <code>d</code>, <code>S</code>, <code>D</code></td>
+<td>specifically <code>rax</code>, <code>rbx</code>, <code>rcx</code>, <code>rdx</code>, <code>rsi</code>, <code>rdi</code> (x86)</td>
+</tr>
+<tr>
+<td><code>m</code></td>
+<td>a memory operand</td>
+</tr>
+<tr>
+<td><code>i</code>, <code>n</code></td>
+<td>an immediate constant</td>
+</tr>
+<tr>
+<td><code>x</code></td>
+<td>an SSE register (x86); <code>w</code> a NEON/FP register (ARM64), <code>f</code> (RISC-V)</td>
+</tr>
+<tr>
+<td><code>=</code></td>
+<td>output, written only (its old value isn't an input)</td>
+</tr>
+<tr>
+<td><code>+</code></td>
+<td>input and output (read and written)</td>
+</tr>
+<tr>
+<td><code>&amp;</code></td>
+<td>early-clobber: written before all inputs are consumed, so it must not share a register with an input</td>
+</tr>
+<tr>
+<td><code>0</code>, <code>1</code> …</td>
+<td>"same location as operand N"</td>
+</tr>
+</tbody>
+</table>
+<p>Clobbers: <code>"cc"</code> (the flags are changed), <code>"memory"</code> (the code reads or writes memory not listed in the operands, so the compiler must not cache memory values across it: also the standard <strong>compiler barrier</strong> <code>asm volatile("" ::: "memory")</code>), and register names for registers used internally. <code>volatile</code> prevents the compiler from deleting or moving the statement when its outputs look unused (required for <code>rdtsc</code>, <code>pause</code>, I/O). <code>asm goto</code> may jump to C labels listed after the clobbers.</p>
+<p>GCC's default inline-asm syntax on x86 is <strong>AT&amp;T</strong> (Module 17), with <code>%%</code> for register names when operands are present: <code>"addq %2, %0"</code> or <code>"add %%rcx, %0"</code>. (Compiling with <code>-masm=intel</code> switches it.)</p>
+<p>Example: the time-stamp counter.</p>
+<div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C with inline assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kr">inline</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="nf">rdtsc</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="n">lo</span><span class="p">,</span><span class="w"> </span><span class="n">hi</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">asm</span><span class="w"> </span><span class="k">volatile</span><span class="p">(</span><span class="s">"rdtsc"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s">"=a"</span><span class="p">(</span><span class="n">lo</span><span class="p">),</span><span class="w"> </span><span class="s">"=d"</span><span class="p">(</span><span class="n">hi</span><span class="p">));</span><span class="w">   </span><span class="cm">/* outputs in eax and edx */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="p">((</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="p">)</span><span class="n">hi</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="mi">32</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">lo</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>static inline unsigned long rdtsc(void) {
+    unsigned lo, hi;
+    asm volatile(&quot;rdtsc&quot; : &quot;=a&quot;(lo), &quot;=d&quot;(hi));   /* outputs in eax and edx */
+    return ((unsigned long)hi &lt;&lt; 32) | lo;
+}</textarea></div>
+<div class="exercise" data-eid="31-assembly-in-practice-ex1" data-lang="c"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Add with carry-out in inline assembly</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>unsigned long add_carry(unsigned long a, unsigned long b, int *carry)</code> in C with one inline <code>asm</code> statement: add <code>b</code> to <code>a</code> with <code>add</code>, and capture the carry flag into a byte with <code>setc</code>. Store the carry (0 or 1) in <code>*carry</code> and return the sum.</p></div><textarea class="ex-starter" hidden>unsigned long add_carry(unsigned long a, unsigned long b, int *carry) {
+    unsigned char c;
+    asm(&quot;addq %2, %0\n\t&quot;
+        &quot;setnc %1&quot;
+        : &quot;+r&quot;(a), &quot;=q&quot;(c)
+        : &quot;r&quot;(b)
+        : &quot;cc&quot;);
+    *carry = c;
+    return a;
+}</textarea><textarea class="ex-tests" hidden>unsigned long add_carry(unsigned long a, unsigned long b, int *carry);
+int main(void) {
+    int c = 7;
+    CHECK_UINT(add_carry(5, 7, &amp;c), 12);
+    CHECK_INT(c, 0);
+    CHECK_UINT(add_carry(0xFFFFFFFFFFFFFFFFUL, 2, &amp;c), 1);
+    CHECK_INT(c, 1);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with gcc and run on Compiler Explorer · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 4 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_UINT(add_carry(5, 7, &amp;c), 12);</code></li><li><code>CHECK_INT(c, 0);</code></li><li><code>CHECK_UINT(add_carry(0xFFFFFFFFFFFFFFFFUL, 2, &amp;c), 1);</code></li><li><code>CHECK_INT(c, 1);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="nf">add_carry</span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">carry</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">7</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">add_carry</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="mi">7</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">c</span><span class="p">),</span><span class="w"> </span><span class="mi">12</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">c</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">add_carry</span><span class="p">(</span><span class="mh">0xFFFFFFFFFFFFFFFFUL</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">c</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">c</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>unsigned long add_carry(unsigned long a, unsigned long b, int *carry);
+int main(void) {
+    int c = 7;
+    CHECK_UINT(add_carry(5, 7, &amp;c), 12);
+    CHECK_INT(c, 0);
+    CHECK_UINT(add_carry(0xFFFFFFFFFFFFFFFFUL, 2, &amp;c), 1);
+    CHECK_INT(c, 1);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C with inline assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="nf">add_carry</span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">carry</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="n">c</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">asm</span><span class="p">(</span><span class="s">"addq %2, %0</span><span class="se">\n\t</span><span class="s">"</span><span class="w">      </span><span class="cm">/* a += b, sets CF on unsigned overflow */</span>
+</span><span class="ln"><span class="w">        </span><span class="s">"setc %1"</span><span class="w">              </span><span class="cm">/* c = CF */</span>
+</span><span class="ln"><span class="w">        </span><span class="o">:</span><span class="w"> </span><span class="s">"+r"</span><span class="p">(</span><span class="n">a</span><span class="p">),</span><span class="w"> </span><span class="s">"=q"</span><span class="p">(</span><span class="n">c</span><span class="p">)</span><span class="w">     </span><span class="cm">/* a is read and written; c is a byte register */</span>
+</span><span class="ln"><span class="w">        </span><span class="o">:</span><span class="w"> </span><span class="s">"r"</span><span class="p">(</span><span class="n">b</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="o">:</span><span class="w"> </span><span class="s">"cc"</span><span class="p">);</span><span class="w">               </span><span class="cm">/* the flags are modified */</span>
+</span><span class="ln"><span class="w">    </span><span class="o">*</span><span class="n">carry</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">c</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">a</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>unsigned long add_carry(unsigned long a, unsigned long b, int *carry) {
+    unsigned char c;
+    asm(&quot;addq %2, %0\n\t&quot;      /* a += b, sets CF on unsigned overflow */
+        &quot;setc %1&quot;              /* c = CF */
+        : &quot;+r&quot;(a), &quot;=q&quot;(c)     /* a is read and written; c is a byte register */
+        : &quot;r&quot;(b)
+        : &quot;cc&quot;);               /* the flags are modified */
+    *carry = c;
+    return a;
+}</textarea></div><ul>
+<li><strong>L3–L4</strong> The template in AT&amp;T syntax: <code>%0</code> is <code>a</code>, <code>%1</code> is <code>c</code>, <code>%2</code> is <code>b</code>. <code>setc</code> stores CF as 0 or 1. The starter's <code>setnc</code> stored the inverted carry.</li>
+<li><strong>L5</strong> <code>"+r"(a)</code>: <code>a</code> is both input and output. <code>"=q"(c)</code>: an output in a register with an addressable low byte (<code>al</code>, <code>bl</code>, <code>cl</code>, <code>dl</code> … any on x86-64).</li>
+<li><strong>L7</strong> <code>"cc"</code>: the asm modifies the flags (on x86 GCC assumes it anyway, but stating it is correct and portable).</li>
+<li>In real code, <code>__builtin_add_overflow(a, b, &amp;sum)</code> or <code>_addcarry_u64</code> express this without inline assembly and let the compiler optimise around it.</li>
+</ul></div></details></div>
+<div class="exercise" data-eid="31-assembly-in-practice-ex2" data-lang="c"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">The highest set bit with bsr</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>int highest_bit(unsigned long x)</code> in C with inline <code>asm</code> using <code>bsr</code> (bit scan reverse), which puts the index of the highest set bit of its source in its destination. <code>x</code> is never 0.</p></div><textarea class="ex-starter" hidden>int highest_bit(unsigned long x) {
+    unsigned long r;
+    asm(&quot;bsfq %1, %0&quot; : &quot;=r&quot;(r) : &quot;rm&quot;(x) : &quot;cc&quot;);
+    return (int)r;
+}</textarea><textarea class="ex-tests" hidden>int highest_bit(unsigned long x);
+int main(void) {
+    CHECK_INT(highest_bit(1), 0);
+    CHECK_INT(highest_bit(12), 3);
+    CHECK_INT(highest_bit(0x8000000000000001UL), 63);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with gcc and run on Compiler Explorer · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 3 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(highest_bit(1), 0);</code></li><li><code>CHECK_INT(highest_bit(12), 3);</code></li><li><code>CHECK_INT(highest_bit(0x8000000000000001UL), 63);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">highest_bit</span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">x</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">highest_bit</span><span class="p">(</span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">highest_bit</span><span class="p">(</span><span class="mi">12</span><span class="p">),</span><span class="w"> </span><span class="mi">3</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">highest_bit</span><span class="p">(</span><span class="mh">0x8000000000000001UL</span><span class="p">),</span><span class="w"> </span><span class="mi">63</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int highest_bit(unsigned long x);
+int main(void) {
+    CHECK_INT(highest_bit(1), 0);
+    CHECK_INT(highest_bit(12), 3);
+    CHECK_INT(highest_bit(0x8000000000000001UL), 63);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C with inline assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">highest_bit</span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">r</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">asm</span><span class="p">(</span><span class="s">"bsrq %1, %0"</span><span class="w">          </span><span class="cm">/* r = index of the highest 1 bit of x */</span>
+</span><span class="ln"><span class="w">        </span><span class="o">:</span><span class="w"> </span><span class="s">"=r"</span><span class="p">(</span><span class="n">r</span><span class="p">)</span><span class="w">              </span><span class="cm">/* output: any register */</span>
+</span><span class="ln"><span class="w">        </span><span class="o">:</span><span class="w"> </span><span class="s">"rm"</span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="w">              </span><span class="cm">/* input: register or memory, the compiler chooses */</span>
+</span><span class="ln"><span class="w">        </span><span class="o">:</span><span class="w"> </span><span class="s">"cc"</span><span class="p">);</span><span class="w">               </span><span class="cm">/* bsr sets ZF */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="p">)</span><span class="n">r</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int highest_bit(unsigned long x) {
+    unsigned long r;
+    asm(&quot;bsrq %1, %0&quot;          /* r = index of the highest 1 bit of x */
+        : &quot;=r&quot;(r)              /* output: any register */
+        : &quot;rm&quot;(x)              /* input: register or memory, the compiler chooses */
+        : &quot;cc&quot;);               /* bsr sets ZF */
+    return (int)r;
+}</textarea></div><ul>
+<li><strong>L3</strong> <code>bsr</code> scans from the top; the starter's <code>bsf</code> scans from the bottom (lowest set bit: 2 for 12).</li>
+<li><strong>L5</strong> <code>"rm"</code> lets the compiler pass <code>x</code> in a register or straight from memory, whichever is cheaper.</li>
+<li>For x = 0 <code>bsr</code> leaves the destination undefined, hence the precondition. <code>__builtin_clzl</code> / <code>63 - __builtin_clzl(x)</code> is the portable form, and compiles to <code>bsr</code> or <code>lzcnt</code>.</li>
+</ul></div></details></div>
+<div class="exercise" data-eid="31-assembly-in-practice-ex3" data-lang="c"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Multiple fixed-register outputs: cpuid</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>unsigned max_leaf(void)</code> in C with inline <code>asm</code> executing <code>cpuid</code> with <code>eax</code> = 0 and returning the highest supported standard leaf, which <code>cpuid</code> returns in <code>eax</code>. Declare all four registers <code>cpuid</code> writes as outputs.</p></div><textarea class="ex-starter" hidden>unsigned max_leaf(void) {
+    unsigned a, b, c, d;
+    asm volatile(&quot;cpuid&quot; : &quot;=a&quot;(a), &quot;=b&quot;(b), &quot;=c&quot;(c), &quot;=d&quot;(d) : &quot;a&quot;(0));
+    return b;
+}</textarea><textarea class="ex-tests" hidden>#include &lt;cpuid.h&gt;
+unsigned max_leaf(void);
+int main(void) {
+    unsigned a = 0, b = 0, c = 0, d = 0;
+    __cpuid(0, a, b, c, d);
+    CHECK_INT(max_leaf(), a);
+    CHECK(max_leaf() &gt;= 1);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with gcc and run on Compiler Explorer · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 2 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(max_leaf(), a);</code></li><li><code>CHECK(max_leaf() &gt;= 1);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;cpuid.h&gt;</span>
+</span><span class="ln"><span class="kt">unsigned</span><span class="w"> </span><span class="nf">max_leaf</span><span class="p">(</span><span class="kt">void</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">__cpuid</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="n">c</span><span class="p">,</span><span class="w"> </span><span class="n">d</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">max_leaf</span><span class="p">(),</span><span class="w"> </span><span class="n">a</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">max_leaf</span><span class="p">()</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;cpuid.h&gt;
+unsigned max_leaf(void);
+int main(void) {
+    unsigned a = 0, b = 0, c = 0, d = 0;
+    __cpuid(0, a, b, c, d);
+    CHECK_INT(max_leaf(), a);
+    CHECK(max_leaf() &gt;= 1);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C with inline assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">unsigned</span><span class="w"> </span><span class="nf">max_leaf</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="n">c</span><span class="p">,</span><span class="w"> </span><span class="n">d</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">asm</span><span class="w"> </span><span class="k">volatile</span><span class="p">(</span><span class="s">"cpuid"</span>
+</span><span class="ln"><span class="w">                 </span><span class="o">:</span><span class="w"> </span><span class="s">"=a"</span><span class="p">(</span><span class="n">a</span><span class="p">),</span><span class="w"> </span><span class="s">"=b"</span><span class="p">(</span><span class="n">b</span><span class="p">),</span><span class="w"> </span><span class="s">"=c"</span><span class="p">(</span><span class="n">c</span><span class="p">),</span><span class="w"> </span><span class="s">"=d"</span><span class="p">(</span><span class="n">d</span><span class="p">)</span><span class="w">   </span><span class="cm">/* all four are written */</span>
+</span><span class="ln"><span class="w">                 </span><span class="o">:</span><span class="w"> </span><span class="s">"a"</span><span class="p">(</span><span class="mi">0</span><span class="p">));</span><span class="w">                            </span><span class="cm">/* leaf 0 in eax */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">a</span><span class="p">;</span><span class="w">                                          </span><span class="cm">/* eax: the highest standard leaf */</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>unsigned max_leaf(void) {
+    unsigned a, b, c, d;
+    asm volatile(&quot;cpuid&quot;
+                 : &quot;=a&quot;(a), &quot;=b&quot;(b), &quot;=c&quot;(c), &quot;=d&quot;(d)   /* all four are written */
+                 : &quot;a&quot;(0));                            /* leaf 0 in eax */
+    return a;                                          /* eax: the highest standard leaf */
+}</textarea></div><ul>
+<li><strong>L4–L5</strong> <code>"=a"</code> etc. bind each output to its fixed register, and <code>"a"(0)</code> loads the input into <code>eax</code> before the instruction. Declaring <code>ebx</code> as an output tells the compiler it's overwritten (forgetting it would corrupt a callee-saved register the compiler relies on).</li>
+<li><strong>L6</strong> Leaf 0 returns the maximum leaf in <code>eax</code> and the vendor string in <code>ebx</code>, <code>edx</code>, <code>ecx</code> (Module 23). The starter returned <code>ebx</code> ("Genu" or "Auth" as a number).</li>
+<li><code>volatile</code> is appropriate because the result depends on the processor, not on the inputs alone (and the compiler mustn't hoist it out of code that runs once).</li>
+</ul></div></details></div>
+<div class="exercise" data-eid="31-assembly-in-practice-ex4" data-lang="c"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">asm goto</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>int is_zero(long x)</code> in C using <code>asm goto</code>: test <code>x</code> against itself and jump to a C label when it's zero.</p></div><textarea class="ex-starter" hidden>int is_zero(long x) {
+    asm goto(&quot;testq %0, %0\n\t&quot;
+             &quot;jnz %l[zero]&quot;
+             : : &quot;r&quot;(x) : &quot;cc&quot; : zero);
+    return 0;
+zero:
+    return 1;
+}</textarea><textarea class="ex-tests" hidden>int is_zero(long x);
+int main(void) {
+    CHECK_INT(is_zero(0), 1);
+    CHECK_INT(is_zero(5), 0);
+    CHECK_INT(is_zero(-1), 0);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with gcc and run on Compiler Explorer · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 3 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(is_zero(0), 1);</code></li><li><code>CHECK_INT(is_zero(5), 0);</code></li><li><code>CHECK_INT(is_zero(-1), 0);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">is_zero</span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">x</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">is_zero</span><span class="p">(</span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">is_zero</span><span class="p">(</span><span class="mi">5</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">is_zero</span><span class="p">(</span><span class="mi">-1</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int is_zero(long x);
+int main(void) {
+    CHECK_INT(is_zero(0), 1);
+    CHECK_INT(is_zero(5), 0);
+    CHECK_INT(is_zero(-1), 0);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">is_zero</span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">asm</span><span class="w"> </span><span class="k">goto</span><span class="p">(</span><span class="s">"testq %0, %0</span><span class="se">\n\t</span><span class="s">"</span><span class="w">     </span><span class="cm">/* ZF = (x == 0) */</span>
+</span><span class="ln"><span class="w">             </span><span class="s">"jz %l[zero]"</span><span class="w">          </span><span class="cm">/* jump to the C label if zero */</span>
+</span><span class="ln"><span class="w">             </span><span class="o">:</span><span class="w"> </span><span class="cm">/* asm goto: no outputs in older compilers */</span>
+</span><span class="ln"><span class="w">             </span><span class="o">:</span><span class="w"> </span><span class="s">"r"</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+</span><span class="ln"><span class="w">             </span><span class="o">:</span><span class="w"> </span><span class="s">"cc"</span>
+</span><span class="ln"><span class="w">             </span><span class="o">:</span><span class="w"> </span><span class="n">zero</span><span class="p">);</span><span class="w">               </span><span class="cm">/* the labels the asm may jump to */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="nl">zero</span><span class="p">:</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int is_zero(long x) {
+    asm goto(&quot;testq %0, %0\n\t&quot;     /* ZF = (x == 0) */
+             &quot;jz %l[zero]&quot;          /* jump to the C label if zero */
+             : /* asm goto: no outputs in older compilers */
+             : &quot;r&quot;(x)
+             : &quot;cc&quot;
+             : zero);               /* the labels the asm may jump to */
+    return 0;
+zero:
+    return 1;
+}</textarea></div><ul>
+<li><strong>L3</strong> <code>jz</code> jumps when ZF = 1, i.e. when x is zero. The starter's <code>jnz</code> inverted the result.</li>
+<li><strong>L4</strong> <code>%l[zero]</code> refers to a label listed in the fourth section; the compiler emits its assembly name. The Linux kernel uses <code>asm goto</code> for static keys (branches patched at run time) and for exception-table based user-memory accesses.</li>
+</ul></div></details></div>
+<div class="quiz" data-qid="31-assembly-in-practice-q2" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Why does the <code>rdtsc</code> wrapper need <code>volatile</code>?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="31-assembly-in-practice-q2"><span class="opt-text"><code>rdtsc</code> is a privileged instruction</span></label><label class="opt" data-correct="1"><input type="radio" name="31-assembly-in-practice-q2"><span class="opt-text">without it, the compiler may treat two calls with no inputs as returning the same value and merge them, or move the instruction out of the timed region</span></label><label class="opt" data-correct="0"><input type="radio" name="31-assembly-in-practice-q2"><span class="opt-text"><code>volatile</code> makes the counter more precise</span></label><label class="opt" data-correct="0"><input type="radio" name="31-assembly-in-practice-q2"><span class="opt-text">to mark <code>eax</code> and <code>edx</code> as clobbered</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>A non-volatile asm is assumed to be a pure function of its inputs. <code>rdtsc</code> has no inputs and a different result each time, so it must be volatile.</p></div></div>
+<h2 id="31-3-the-classic-inline-asm-bugs"><a class="anchor" href="#31-3-the-classic-inline-asm-bugs">#</a>31.3 The classic inline-asm bugs</h2>
+<ol>
+<li><strong>Missing outputs or clobbers</strong>: the asm writes a register the compiler thinks is unchanged; the program breaks only at some optimisation levels or after unrelated edits.</li>
+<li><strong>Missing <code>"memory"</code></strong>: the asm reads or writes memory not described by its operands, and the compiler keeps a stale value in a register across it.</li>
+<li><strong>Missing early-clobber <code>&amp;</code></strong>: the template writes an output before reading all inputs, and the compiler had allocated the same register to both.</li>
+<li><strong>Missing <code>volatile</code></strong>: an asm with unused outputs (or no outputs) is deleted or hoisted out of a loop.</li>
+<li><strong>Wrong operand size</strong>: <code>%0</code> with a 32-bit variable in a 64-bit instruction (or <code>%k0</code>, <code>%q0</code>, <code>%b0</code> modifiers forgotten), producing assembler errors or wrong code.</li>
+<li><strong>Changing the stack or the red zone</strong>: x86-64 code may keep data below <code>rsp</code> (the 128-byte red zone); a <code>push</code> inside inline asm overwrites it.</li>
+</ol>
+<p>When the asm grows beyond a few lines, move it to a separate file with a proper function interface.</p>
+<div class="quiz" data-qid="31-assembly-in-practice-q3" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>An inline asm statement executes <code>rep movsb</code> to copy <code>n</code> bytes from <code>src</code> to <code>dst</code>. Which constraint and clobber choices are needed?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="31-assembly-in-practice-q3"><span class="opt-text"><code>"+D"(dst), "+S"(src), "+c"(n)</code> as outputs, because the instruction advances all three registers</span></label><label class="opt" data-correct="1"><input type="checkbox" name="31-assembly-in-practice-q3"><span class="opt-text">a <code>"memory"</code> clobber, because it writes memory not described by an operand</span></label><label class="opt" data-correct="0"><input type="checkbox" name="31-assembly-in-practice-q3"><span class="opt-text">nothing: the compiler can see that <code>movsb</code> writes memory</span></label><label class="opt" data-correct="1"><input type="checkbox" name="31-assembly-in-practice-q3"><span class="opt-text"><code>volatile</code> or a used output, so it isn't removed</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>The compiler never inspects the template. The register updates, the memory side effects and the need to keep the statement must all be declared.</p></div></div>
+<div class="quiz" data-qid="31-assembly-in-practice-q4" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>What does <code>asm volatile("" ::: "memory")</code> do?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="31-assembly-in-practice-q4"><span class="opt-text">it emits a memory fence instruction</span></label><label class="opt" data-correct="1"><input type="radio" name="31-assembly-in-practice-q4"><span class="opt-text">nothing at run time; it stops the compiler from caching memory values in registers or reordering memory accesses across it</span></label><label class="opt" data-correct="0"><input type="radio" name="31-assembly-in-practice-q4"><span class="opt-text">it flushes the caches</span></label><label class="opt" data-correct="0"><input type="radio" name="31-assembly-in-practice-q4"><span class="opt-text">it's a syntax error</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>It's a pure compiler barrier: zero instructions, but the compiler must assume all memory may have been read and written. For ordering between cores you need a real fence or atomics (Module 21).</p></div></div>
+<h2 id="31-4-run-time-dispatch"><a class="anchor" href="#31-4-run-time-dispatch">#</a>31.4 Run-time dispatch</h2>
+<p>A program distributed as one binary must run on processors with different features. The usual structure (Module 16) is several implementations and a choice made once:</p>
+<ul>
+<li><strong>Function pointers</strong> set during initialisation after <code>__builtin_cpu_supports</code> / <code>cpuid</code> checks.</li>
+<li><strong>GNU IFUNC</strong>: a symbol whose address is computed by a <strong>resolver</strong> function that the dynamic loader calls once (during relocation processing, before <code>main</code>), binding calls through the PLT/GOT to the chosen implementation (Module 22). glibc selects <code>memcpy</code>, <code>strlen</code> and dozens of other functions this way. In C: <code>__attribute__((ifunc("resolver")))</code>; in assembly: <code>.type sym, @gnu_indirect_function</code>. The resolver runs very early, so it must not depend on anything not yet initialised (it may call <code>__builtin_cpu_init()</code>; on ARM64 glibc passes the hardware capabilities to it).</li>
+<li><strong>Multi-versioning</strong> in the compiler: <code>__attribute__((target_clones("avx2", "default")))</code> compiles a function several times and generates the IFUNC automatically.</li>
+</ul>
+<div class="quiz" data-qid="31-assembly-in-practice-q5" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which statements about GNU IFUNC are true?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="31-assembly-in-practice-q5"><span class="opt-text">the resolver runs once, during dynamic relocation, before <code>main</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="31-assembly-in-practice-q5"><span class="opt-text">calls go through the PLT/GOT to the implementation the resolver returned</span></label><label class="opt" data-correct="0"><input type="checkbox" name="31-assembly-in-practice-q5"><span class="opt-text">the resolver runs on every call</span></label><label class="opt" data-correct="1"><input type="checkbox" name="31-assembly-in-practice-q5"><span class="opt-text">glibc uses it to choose optimised <code>memcpy</code> and <code>strlen</code> variants</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>The binding happens once; afterwards calls cost the same as any call through the PLT.</p></div></div>
+<h2 id="31-5-testing-assembly"><a class="anchor" href="#31-5-testing-assembly">#</a>31.5 Testing assembly</h2>
+<p>Assembly has no type system, no bounds checks and no compiler warnings about logic errors, so tests are the only safety net. A good test suite for an assembly function has:</p>
+<ol>
+<li><strong>A reference implementation</strong> in plain C (or another language), simple enough to be obviously correct, even if slow.</li>
+<li><strong>Known-answer tests</strong> from specifications or other libraries (test vectors for CRCs, hashes, ciphers).</li>
+<li><strong>Edge cases</strong>: empty input, one element, the largest values, values that hit thresholds exactly (a modulus, a vector width, a page boundary), misaligned pointers, lengths that are and aren't multiples of the unroll or vector width.</li>
+<li><strong>Differential random testing</strong>: thousands of random inputs compared with the reference. Cheap and effective, but random inputs rarely hit exact thresholds, as the project demonstrates.</li>
+<li><strong>Mutation testing</strong>: deliberately introduce small changes (<code>jb</code> → <code>jbe</code>, <code>cmovae</code> → <code>cmova</code>, an off-by-one offset) and check that some test fails. A surviving mutant shows either a missing test or an <em>equivalent mutant</em> that can't change behaviour.</li>
+<li><strong>Sanitizers and tools</strong>: AddressSanitizer catches out-of-bounds reads by assembly called from instrumented C only partially (assembly accesses aren't instrumented), so place guard pages after buffers (<code>mmap</code> + <code>mprotect</code>) to catch overreads; Valgrind's memcheck does see assembly accesses.</li>
+<li><strong>Every target architecture in CI</strong>: cross-compile and run the same tests under <code>qemu-aarch64</code>, <code>qemu-riscv64</code> (and SDE or QEMU for x86 features the CI machine lacks, like AVX-512).</li>
+</ol>
+<div class="quiz" data-qid="31-assembly-in-practice-q6" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>A random-input test suite passes 2 000 cases, yet a mutant changing <code>cmovae</code> to <code>cmova</code> in a modular reduction survives. What's the most likely reason?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="31-assembly-in-practice-q6"><span class="opt-text">random testing can't find any bugs</span></label><label class="opt" data-correct="1"><input type="radio" name="31-assembly-in-practice-q6"><span class="opt-text">the difference only matters when a value equals the modulus exactly, which random inputs almost never produce at the moment it's observable</span></label><label class="opt" data-correct="0"><input type="radio" name="31-assembly-in-practice-q6"><span class="opt-text">the mutant is always equivalent</span></label><label class="opt" data-correct="0"><input type="radio" name="31-assembly-in-practice-q6"><span class="opt-text">the reference implementation has the same bug</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>The project shows this case: the mutant differs only when the running value lands exactly on 65 521 at the end of the input. A targeted edge-case test kills it.</p></div></div>
+<h2 id="31-6-abi-discipline-across-architectures"><a class="anchor" href="#31-6-abi-discipline-across-architectures">#</a>31.6 ABI discipline across architectures</h2>
+<p>When the same function exists in several architectures' assembly:</p>
+<ul>
+<li>Keep a single C prototype in a header, and document per architecture which registers hold the arguments.</li>
+<li>Respect each ABI's callee-saved registers, stack alignment and red zone (x86-64 has one, Windows x64 doesn't; ARM64 Linux has none).</li>
+<li>Mark functions with <code>.type</code>/<code>.size</code>, add CFI directives (or <code>.cfi_startproc</code>/<code>.cfi_endproc</code> at least) so debuggers and profilers can unwind through them, mark the stack non-executable, add CET/BTI landing pads when the build enables them (Module 24).</li>
+<li>Name the files by architecture (<code>foo_x86_64.S</code>, <code>foo_aarch64.S</code>) and let the build system pick one, with the C reference as the fallback for other architectures.</li>
+</ul>
+<div class="exercise" data-eid="31-assembly-in-practice-ex5" data-lang="arm64"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">ARM64: dispatch through a table of function pointers</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>long dispatch(long op, long a, long b)</code> in ARM64 that calls one of three functions through a table of 8-byte pointers in <code>.data.rel.ro</code> (op 0: add, 1: sub, 2: mul; op is always valid) and returns its result. Each table entry is an absolute address, so load it with a 64-bit <code>ldr</code>.</p></div><textarea class="ex-starter" hidden>    .section .data.rel.ro, &quot;aw&quot;
+    .balign 8
+table: .quad op_add, op_sub, op_mul
+    .text
+op_add: add x0, x0, x1
+    ret
+op_sub: sub x0, x0, x1
+    ret
+op_mul: mul x0, x0, x1
+    ret
+    .globl dispatch
+dispatch:
+    adrp x3, table
+    add x3, x3, :lo12:table
+    ldr w4, [x3, x0, lsl #2]
+    mov x0, x1
+    mov x1, x2
+    br x4</textarea><textarea class="ex-tests" hidden>long dispatch(long op, long a, long b);
+int main(void) {
+    CHECK_INT(dispatch(0, 6, 7), 13);
+    CHECK_INT(dispatch(1, 6, 7), -1);
+    CHECK_INT(dispatch(2, 6, 7), 42);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by an AArch64 gcc and run on Compiler Explorer's ARM runner · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 3 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(dispatch(0, 6, 7), 13);</code></li><li><code>CHECK_INT(dispatch(1, 6, 7), -1);</code></li><li><code>CHECK_INT(dispatch(2, 6, 7), 42);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">long</span><span class="w"> </span><span class="nf">dispatch</span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">op</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">b</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">dispatch</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">6</span><span class="p">,</span><span class="w"> </span><span class="mi">7</span><span class="p">),</span><span class="w"> </span><span class="mi">13</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">dispatch</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">6</span><span class="p">,</span><span class="w"> </span><span class="mi">7</span><span class="p">),</span><span class="w"> </span><span class="mi">-1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">dispatch</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">6</span><span class="p">,</span><span class="w"> </span><span class="mi">7</span><span class="p">),</span><span class="w"> </span><span class="mi">42</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>long dispatch(long op, long a, long b);
+int main(void) {
+    CHECK_INT(dispatch(0, 6, 7), 13);
+    CHECK_INT(dispatch(1, 6, 7), -1);
+    CHECK_INT(dispatch(2, 6, 7), 42);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="arm64" data-mode="norun"><div class="code-head"><span class="code-label">ARM64 (AArch64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.section</span><span class="w"> </span><span class="no">.data.rel.ro</span><span class="p">,</span><span class="w"> </span><span class="s">"aw"</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.balign</span><span class="w"> </span><span class="mi">8</span>
+</span><span class="ln"><span class="nl">table:</span><span class="w"> </span><span class="na">.quad</span><span class="w"> </span><span class="no">op_add</span><span class="p">,</span><span class="w"> </span><span class="no">op_sub</span><span class="p">,</span><span class="w"> </span><span class="no">op_mul</span><span class="w">          </span><span class="c1">// absolute addresses, relocated at load time</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="nl">op_add:</span><span class="w"> </span><span class="nf">add</span><span class="w"> </span><span class="no">x0</span><span class="p">,</span><span class="w"> </span><span class="no">x0</span><span class="p">,</span><span class="w"> </span><span class="no">x1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span><span class="ln"><span class="nl">op_sub:</span><span class="w"> </span><span class="nf">sub</span><span class="w"> </span><span class="no">x0</span><span class="p">,</span><span class="w"> </span><span class="no">x0</span><span class="p">,</span><span class="w"> </span><span class="no">x1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span><span class="ln"><span class="nl">op_mul:</span><span class="w"> </span><span class="nf">mul</span><span class="w"> </span><span class="no">x0</span><span class="p">,</span><span class="w"> </span><span class="no">x0</span><span class="p">,</span><span class="w"> </span><span class="no">x1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">dispatch</span>
+</span><span class="ln"><span class="nl">dispatch:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">adrp</span><span class="w"> </span><span class="no">x3</span><span class="p">,</span><span class="w"> </span><span class="no">table</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">x3</span><span class="p">,</span><span class="w"> </span><span class="no">x3</span><span class="p">,</span><span class="w"> </span><span class="p">:</span><span class="no">lo12</span><span class="p">:</span><span class="no">table</span><span class="w">                  </span><span class="c1">// x3 = &amp;table</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ldr</span><span class="w"> </span><span class="no">x4</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">x3</span><span class="p">,</span><span class="w"> </span><span class="no">x0</span><span class="p">,</span><span class="w"> </span><span class="no">lsl</span><span class="w"> </span><span class="mi">#3</span><span class="p">]</span><span class="w">                 </span><span class="c1">// x4 = table[op]: 8-byte entries</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">x0</span><span class="p">,</span><span class="w"> </span><span class="no">x1</span><span class="w">                               </span><span class="c1">// the callee's arguments: a, b</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">x1</span><span class="p">,</span><span class="w"> </span><span class="no">x2</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">br</span><span class="w"> </span><span class="no">x4</span><span class="w">                                    </span><span class="c1">// tail call: the callee returns to our caller</span>
+</span></code></pre><textarea class="raw" hidden>    .section .data.rel.ro, &quot;aw&quot;
+    .balign 8
+table: .quad op_add, op_sub, op_mul          // absolute addresses, relocated at load time
+    .text
+op_add: add x0, x0, x1
+    ret
+op_sub: sub x0, x0, x1
+    ret
+op_mul: mul x0, x0, x1
+    ret
+    .globl dispatch
+dispatch:
+    adrp x3, table
+    add x3, x3, :lo12:table                  // x3 = &amp;table
+    ldr x4, [x3, x0, lsl #3]                 // x4 = table[op]: 8-byte entries
+    mov x0, x1                               // the callee&#x27;s arguments: a, b
+    mov x1, x2
+    br x4                                    // tail call: the callee returns to our caller</textarea></div><ul>
+<li><strong>L1–L3</strong> The table holds absolute code addresses; in a position-independent program they need dynamic relocations, so it lives in <code>.data.rel.ro</code> (writable during relocation, read-only afterwards with RELRO, Module 22).</li>
+<li><strong>L15</strong> Entries are 8 bytes: scale the index by 8 (<code>lsl #3</code>). The starter loaded 32-bit words with a 4-byte scale: op 0 got only the low half of the address (zero-extended), so <code>br</code> jumped to a truncated address and crashed.</li>
+<li><strong>L16–L18</strong> Shift the arguments into place and <strong>tail-call</strong> with <code>br</code> (not <code>blr</code>): <code>x30</code> still holds our caller's return address, so the callee returns directly there.</li>
+</ul></div></details></div>
+<div class="exercise" data-eid="31-assembly-in-practice-ex6" data-lang="riscv"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">RISC-V: a ninth argument on the stack</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>The RISC-V calling convention passes the first 8 integer arguments in <code>a0</code>–<code>a7</code> and the rest on the stack, the 9th at <code>0(sp)</code> on entry. Write <code>sum9(a, b, c, d, e, f, g, h, i)</code> returning the sum of all nine.</p></div><textarea class="ex-starter" hidden>    .globl sum9
+    .text
+sum9:
+    add a0, a0, a1
+    add a0, a0, a2
+    add a0, a0, a3
+    add a0, a0, a4
+    add a0, a0, a5
+    add a0, a0, a6
+    add a0, a0, a7
+    ld t0, 8(sp)
+    add a0, a0, t0
+    ret</textarea><textarea class="ex-tests" hidden>    .globl tests
+    .text
+tests:
+    addi sp, sp, -32
+    sd ra, 24(sp)
+    li t0, 9
+    sd t0, 0(sp)               # 9th argument at 0(sp) at the call
+    li t0, 777
+    sd t0, 8(sp)               # something else just above it
+    li a0, 1
+    li a1, 2
+    li a2, 3
+    li a3, 4
+    li a4, 5
+    li a5, 6
+    li a6, 7
+    li a7, 8
+    call sum9
+    CHECK_EQ a0, 45, &quot;1 + 2 + ... + 9&quot;
+    ld ra, 24(sp)
+    addi sp, sp, 32
+    ret</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · assembled and run in this page by the course's RISC-V simulator · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The check your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_EQ a0, 45, &quot;1 + 2 + ... + 9&quot;</code></li></ul><div class="code" data-lang="riscv" data-mode="norun"><div class="code-head"><span class="code-label">RISC-V (RV64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">tests</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="nl">tests:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">-32</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sd</span><span class="w"> </span><span class="no">ra</span><span class="p">,</span><span class="w"> </span><span class="mi">24</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="mi">9</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sd</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span><span class="w">               </span><span class="c1"># 9th argument at 0(sp) at the call</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="mi">777</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sd</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span><span class="w">               </span><span class="c1"># something else just above it</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a2</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a3</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a4</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a5</span><span class="p">,</span><span class="w"> </span><span class="mi">6</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a6</span><span class="p">,</span><span class="w"> </span><span class="mi">7</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a7</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">sum9</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">CHECK_EQ</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">45</span><span class="p">,</span><span class="w"> </span><span>"</span><span class="mi">1</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">...</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">9</span><span>"</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ld</span><span class="w"> </span><span class="no">ra</span><span class="p">,</span><span class="w"> </span><span class="mi">24</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">32</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .globl tests
+    .text
+tests:
+    addi sp, sp, -32
+    sd ra, 24(sp)
+    li t0, 9
+    sd t0, 0(sp)               # 9th argument at 0(sp) at the call
+    li t0, 777
+    sd t0, 8(sp)               # something else just above it
+    li a0, 1
+    li a1, 2
+    li a2, 3
+    li a3, 4
+    li a4, 5
+    li a5, 6
+    li a6, 7
+    li a7, 8
+    call sum9
+    CHECK_EQ a0, 45, &quot;1 + 2 + ... + 9&quot;
+    ld ra, 24(sp)
+    addi sp, sp, 32
+    ret</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="riscv" data-mode="norun"><div class="code-head"><span class="code-label">RISC-V (RV64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">sum9</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="nl">sum9:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a2</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a3</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a4</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a5</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a6</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a7</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ld</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span><span class="w">               </span><span class="c1"># the 9th argument: first stack slot of the caller's frame</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">t0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .globl sum9
+    .text
+sum9:
+    add a0, a0, a1
+    add a0, a0, a2
+    add a0, a0, a3
+    add a0, a0, a4
+    add a0, a0, a5
+    add a0, a0, a6
+    add a0, a0, a7
+    ld t0, 0(sp)               # the 9th argument: first stack slot of the caller&#x27;s frame
+    add a0, a0, t0
+    ret</textarea></div><ul>
+<li><strong>L11</strong> On entry, <code>sp</code> points at the caller's outgoing argument area: the 9th argument is at <code>0(sp)</code>, the 10th at <code>8(sp)</code>, and so on. The starter read <code>8(sp)</code>, picking up whatever the caller had there (777 in the test).</li>
+<li>A function that adjusts <code>sp</code> in its prologue must add the frame size to these offsets.</li>
+</ul></div></details></div>
+<div class="quiz" data-qid="31-assembly-in-practice-q7" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>A RISC-V function has the prologue <code>addi sp, sp, -32</code>. Where is its 9th integer argument afterwards?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="31-assembly-in-practice-q7"><span class="opt-text"><code>0(sp)</code></span></label><label class="opt" data-correct="1"><input type="radio" name="31-assembly-in-practice-q7"><span class="opt-text"><code>32(sp)</code>: the caller placed it at the old <code>0(sp)</code>, which is now 32 bytes higher relative to the new <code>sp</code></span></label><label class="opt" data-correct="0"><input type="radio" name="31-assembly-in-practice-q7"><span class="opt-text"><code>-8(sp)</code></span></label><label class="opt" data-correct="0"><input type="radio" name="31-assembly-in-practice-q7"><span class="opt-text">in <code>a8</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Stack arguments live in the caller's frame; after the callee allocates its own frame, their offsets grow by the frame size. There is no <code>a8</code> register.</p></div></div>
+<h2 id="31-7-when-not-to-write-assembly"><a class="anchor" href="#31-7-when-not-to-write-assembly">#</a>31.7 When not to write assembly</h2>
+<ul>
+<li>When the compiler already generates good code: check the listing first (Module 18).</li>
+<li>When intrinsics express it: you get inlining, register allocation and portability across compilers.</li>
+<li>When the bottleneck is elsewhere: measure (Module 20) before optimising.</li>
+<li>When the code must be maintained by people who don't read assembly, unless it's isolated behind a clear interface with a C reference and tests.</li>
+<li>When correctness is subtle and the gain is small: a 5 % speedup isn't worth a security bug.</li>
+</ul>
+<p>And when to write it: special instructions (CRC, AES, carry chains, <code>rdtsc</code>, barriers), guarantees the compiler can't give (constant time, exact instruction sequences, no stack use), the last factor of 2–5 in a hot kernel (Module 30), bootstrapping and context switching, and understanding: reading compiler output and crashes requires knowing all of the above.</p>
+<h2 id="challenge-questions"><a class="anchor" href="#challenge-questions">#</a>Challenge questions</h2>
+<ol>
+<li><strong>Find the bug.</strong> <code>asm("movq %1, %0\n\taddq %2, %0" : "=r"(r) : "r"(a), "r"(b));</code> sometimes returns 2·a instead of a + b. Why, and what's the fix?</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>The output <code>r</code> has no early-clobber marker, so the compiler may assign it the same register as the input <code>b</code>: it assumes outputs are written only after all inputs have been read. When <code>%0</code> and <code>%2</code> are the same register, <code>movq %1, %0</code> overwrites <code>b</code> with <code>a</code>, and <code>addq %2, %0</code> then adds that register to itself: 2·a. Whether it happens depends on register allocation, so the bug appears and disappears with unrelated changes. Fix: mark the output early-clobber, <code>"=&amp;r"(r)</code>, or restructure so no early write is needed: <code>asm("addq %2, %0" : "=r"(r) : "0"(a), "r"(b))</code> ties <code>a</code> to the output register. Best of all, write <code>r = a + b;</code> in C.</p></div></details>
+<ol start="2">
+<li><strong>IFUNC resolver pitfalls.</strong> Why must an IFUNC resolver avoid calling functions like <code>getenv</code> or <code>malloc</code>, and how does glibc give resolvers the CPU information they need?</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>Resolvers run while the dynamic loader is still processing relocations, before constructors and before libc is fully initialised; other IFUNC-resolved functions (including parts of libc itself) may not be bound yet, so calling arbitrary library functions can crash or recurse. They should only inspect CPU features. glibc initialises its CPU-features structure in the loader before running resolvers; on x86 <code>__builtin_cpu_init()</code> makes GCC's feature data available; on ARM64 the resolver receives <code>AT_HWCAP</code> (and <code>AT_HWCAP2</code>) as arguments. Feature choices that depend on configuration (environment variables) belong in ordinary initialisation code with function pointers, not in IFUNCs (glibc's own tunables are read by the loader before relocation, which is why it can use them).</p></div></details>
+<ol start="3">
+<li><strong>Equivalent mutants.</strong> In the project, the mutant <code>cmovae</code> → <code>cmova</code> in the <code>a</code> reduction survives 2 000 random tests. Is the analogous mutant in the <code>b</code> reduction (<code>cmovae edx, ecx</code> → <code>cmova edx, ecx</code>) equivalent, i.e. undetectable by any input?</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>No. With <code>cmova</code>, a running value of exactly 65 521 stays unreduced instead of becoming 0. If that happens to <code>b</code> in the middle of the input, the next step repairs it: b + a ≥ 65 521 is reduced once (b + a &lt; 2 × 65 521 still holds), giving a, the same as the correct 0 + a (the only exception, a = 65 521 unreduced too, is the <code>a</code> mutant, not this one). So intermediate differences vanish. But if b ends <strong>exactly</strong> at 65 521 after the last byte, the mutant returns 0xFFF1 in the upper 16 bits where the correct result has 0: a test with that final state detects it. Equivalent mutants do exist (e.g. replacing <code>xor edx, edx</code> by <code>mov edx, 0</code>), but equivalence must be shown, not assumed; here the lesson is the same as for <code>a</code>: test every threshold exactly.</p></div></details>
+<h2 id="plan-your-project-a-tested-multi-architecture-checksum-library"><a class="anchor" href="#plan-your-project-a-tested-multi-architecture-checksum-library">#</a>Plan your project: a tested multi-architecture checksum library</h2>
+<p>Build a small library computing the <strong>Adler-32</strong> checksum (used by zlib): a = 1 + Σ bytes, b = Σ a after each byte, both mod 65 521; result = b·65 536 + a.</p>
+<p><strong>Deliverables</strong></p>
+<ol>
+<li><code>adler_x86.s</code>: an x86-64 implementation without division (each running sum stays below 2 × 65 521, so one conditional subtraction with <code>cmov</code> reduces it).</li>
+<li><code>adler_arm64.s</code>: the same with <code>subs</code>/<code>csel</code>.</li>
+<li><code>adler.c</code>: a portable C reference <code>adler32_c</code> and the public <code>adler32</code>, which on x86-64 is an <strong>IFUNC</strong> choosing the assembly version (it requires <code>cmov</code>, present on every x86-64 CPU, as a stand-in for a real feature test) and elsewhere calls the assembly version.</li>
+<li><code>test.c</code>: known answers (empty input = 1; "Wikipedia" = 0x11E60398), 64 KiB of 0xFF bytes, ~2 000 random inputs with random misalignment compared with the reference, and an edge case where <code>a</code> lands exactly on the modulus.</li>
+<li>Runs on x86-64 natively and on ARM64 under QEMU; a mutation check.</li>
+</ol>
+<p><strong>Extensions</strong>: a fast version deferring the modulus (5 552 bytes can be summed in 32 bits without overflow) with SIMD; a RISC-V port tested with <code>qemu-riscv64</code>; guard-page tests that catch any overread; fuzzing with libFuzzer comparing against the reference.</p>
+<details class="answer"><summary>Full solution with line-by-line explanation</summary><div class="answer-body"><p>The x86-64 implementation:</p>
+<div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.section</span><span class="w"> </span><span class="no">.note.GNU-stack</span><span class="p">,</span><span class="s">""</span><span class="p">,</span><span class="na">@progbits</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="c1"># uint32_t adler32_asm(const unsigned char *p, size_t n)</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">adler32_asm</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.type</span><span class="w"> </span><span class="no">adler32_asm</span><span class="p">,</span><span class="w"> </span><span class="na">@function</span>
+</span><span class="ln"><span class="nl">adler32_asm:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="w">                    </span><span class="c1"># a = 1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">edx</span><span class="p">,</span><span class="w"> </span><span class="no">edx</span><span class="w">                  </span><span class="c1"># b = 0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">r8d</span><span class="p">,</span><span class="w"> </span><span class="mi">65521</span><span class="w">                </span><span class="c1"># the modulus (largest prime below 2^16)</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">test</span><span class="w"> </span><span class="no">rsi</span><span class="p">,</span><span class="w"> </span><span class="no">rsi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jz</span><span class="w"> </span><span class="mi">2</span><span class="no">f</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">movzx</span><span class="w"> </span><span class="no">ecx</span><span class="p">,</span><span class="w"> </span><span class="no">byte</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">ecx</span><span class="w">                  </span><span class="c1"># a += byte  (a &lt; 65521 + 255: one subtraction reduces it)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">ecx</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rax</span><span class="w"> </span><span class="p">-</span><span class="w"> </span><span class="mi">65521</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">r8d</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmovae</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">ecx</span><span class="w">               </span><span class="c1"># a %= 65521 without div</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">edx</span><span class="p">,</span><span class="w"> </span><span class="no">eax</span><span class="w">                  </span><span class="c1"># b += a     (b &lt; 2 * 65521)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">ecx</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rdx</span><span class="w"> </span><span class="p">-</span><span class="w"> </span><span class="mi">65521</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">edx</span><span class="p">,</span><span class="w"> </span><span class="no">r8d</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmovae</span><span class="w"> </span><span class="no">edx</span><span class="p">,</span><span class="w"> </span><span class="no">ecx</span><span class="w">               </span><span class="c1"># b %= 65521</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">inc</span><span class="w"> </span><span class="no">rdi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">dec</span><span class="w"> </span><span class="no">rsi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jmp</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span>
+</span><span class="ln"><span>2:</span><span class="w">  </span><span class="nf">shl</span><span class="w"> </span><span class="no">edx</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">or</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">edx</span><span class="w">                   </span><span class="c1"># (b &lt;&lt; 16) | a</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.size</span><span class="w"> </span><span class="no">adler32_asm</span><span class="p">,</span><span class="w"> </span><span class="p">.</span><span class="w"> </span><span class="p">-</span><span class="w"> </span><span class="no">adler32_asm</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .section .note.GNU-stack,&quot;&quot;,@progbits
+    .text
+# uint32_t adler32_asm(const unsigned char *p, size_t n)
+    .globl adler32_asm
+    .type adler32_asm, @function
+adler32_asm:
+    mov eax, 1                    # a = 1
+    xor edx, edx                  # b = 0
+    mov r8d, 65521                # the modulus (largest prime below 2^16)
+1:  test rsi, rsi
+    jz 2f
+    movzx ecx, byte ptr [rdi]
+    add eax, ecx                  # a += byte  (a &lt; 65521 + 255: one subtraction reduces it)
+    lea ecx, [rax - 65521]
+    cmp eax, r8d
+    cmovae eax, ecx               # a %= 65521 without div
+    add edx, eax                  # b += a     (b &lt; 2 * 65521)
+    lea ecx, [rdx - 65521]
+    cmp edx, r8d
+    cmovae edx, ecx               # b %= 65521
+    inc rdi
+    dec rsi
+    jmp 1b
+2:  shl edx, 16
+    or eax, edx                   # (b &lt;&lt; 16) | a
+    ret
+    .size adler32_asm, . - adler32_asm</textarea></div>
+<ul>
+<li><strong>L2</strong> Non-executable stack note; <strong>L5–L6</strong> symbol and type for tools.</li>
+<li><strong>L8–L10</strong> a = 1, b = 0, and the modulus in a register for the comparisons.</li>
+<li><strong>L11–L12</strong> Stop at the end of the input.</li>
+<li><strong>L13–L17</strong> a += byte; since a &lt; 65 521 and a byte &lt; 256, the sum is below 2 × 65 521, so subtracting the modulus once when a ≥ 65 521 (<code>cmovae</code>) completes the reduction, branch-free.</li>
+<li><strong>L18–L21</strong> The same for b += a.</li>
+<li><strong>L22–L24</strong> Next byte.</li>
+<li><strong>L25–L27</strong> Combine (b &lt;&lt; 16) | a and return; <strong>L28</strong> <code>.size</code> for tools.</li>
+</ul>
+<p>The ARM64 implementation (same algorithm; <code>subs</code> computes the reduced value and sets the flags, <code>csel … hs</code> keeps it when no borrow occurred):</p>
+<div class="code" data-lang="arm64" data-mode="norun"><div class="code-head"><span class="code-label">ARM64 (AArch64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="c1">// uint32_t adler32_asm(const unsigned char *p, size_t n)</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">adler32_asm</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.type</span><span class="w"> </span><span class="no">adler32_asm</span><span class="p">,</span><span class="w"> </span><span class="nv">%function</span>
+</span><span class="ln"><span class="nl">adler32_asm:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">w2</span><span class="p">,</span><span class="w"> </span><span class="mi">#1</span><span class="w">                    </span><span class="c1">// a = 1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">w3</span><span class="p">,</span><span class="w"> </span><span class="mi">#0</span><span class="w">                    </span><span class="c1">// b = 0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">w4</span><span class="p">,</span><span class="w"> </span><span class="mi">#65521</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cbz</span><span class="w"> </span><span class="no">x1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="no">f</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">ldrb</span><span class="w"> </span><span class="no">w5</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">x0</span><span class="p">],</span><span class="w"> </span><span class="mi">#1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">w2</span><span class="p">,</span><span class="w"> </span><span class="no">w2</span><span class="p">,</span><span class="w"> </span><span class="no">w5</span><span class="w">                </span><span class="c1">// a += byte</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">subs</span><span class="w"> </span><span class="no">w6</span><span class="p">,</span><span class="w"> </span><span class="no">w2</span><span class="p">,</span><span class="w"> </span><span class="no">w4</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">csel</span><span class="w"> </span><span class="no">w2</span><span class="p">,</span><span class="w"> </span><span class="no">w6</span><span class="p">,</span><span class="w"> </span><span class="no">w2</span><span class="p">,</span><span class="w"> </span><span class="no">hs</span><span class="w">           </span><span class="c1">// a &gt;= 65521: subtract</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">w3</span><span class="p">,</span><span class="w"> </span><span class="no">w3</span><span class="p">,</span><span class="w"> </span><span class="no">w2</span><span class="w">                </span><span class="c1">// b += a</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">subs</span><span class="w"> </span><span class="no">w6</span><span class="p">,</span><span class="w"> </span><span class="no">w3</span><span class="p">,</span><span class="w"> </span><span class="no">w4</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">csel</span><span class="w"> </span><span class="no">w3</span><span class="p">,</span><span class="w"> </span><span class="no">w6</span><span class="p">,</span><span class="w"> </span><span class="no">w3</span><span class="p">,</span><span class="w"> </span><span class="no">hs</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">subs</span><span class="w"> </span><span class="no">x1</span><span class="p">,</span><span class="w"> </span><span class="no">x1</span><span class="p">,</span><span class="w"> </span><span class="mi">#1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">b.ne</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span>
+</span><span class="ln"><span>2:</span><span class="w">  </span><span class="nf">orr</span><span class="w"> </span><span class="no">w0</span><span class="p">,</span><span class="w"> </span><span class="no">w2</span><span class="p">,</span><span class="w"> </span><span class="no">w3</span><span class="p">,</span><span class="w"> </span><span class="no">lsl</span><span class="w"> </span><span class="mi">#16</span><span class="w">       </span><span class="c1">// (b &lt;&lt; 16) | a</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.size</span><span class="w"> </span><span class="no">adler32_asm</span><span class="p">,</span><span class="w"> </span><span class="p">.</span><span class="w"> </span><span class="p">-</span><span class="w"> </span><span class="no">adler32_asm</span>
+</span></code></pre><textarea class="raw" hidden>    .text
+// uint32_t adler32_asm(const unsigned char *p, size_t n)
+    .globl adler32_asm
+    .type adler32_asm, %function
+adler32_asm:
+    mov w2, #1                    // a = 1
+    mov w3, #0                    // b = 0
+    mov w4, #65521
+    cbz x1, 2f
+1:  ldrb w5, [x0], #1
+    add w2, w2, w5                // a += byte
+    subs w6, w2, w4
+    csel w2, w6, w2, hs           // a &gt;= 65521: subtract
+    add w3, w3, w2                // b += a
+    subs w6, w3, w4
+    csel w3, w6, w3, hs
+    subs x1, x1, #1
+    b.ne 1b
+2:  orr w0, w2, w3, lsl #16       // (b &lt;&lt; 16) | a
+    ret
+    .size adler32_asm, . - adler32_asm</textarea></div>
+<p>The C side, with the reference and the IFUNC:</p>
+<div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C with inline assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stddef.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdint.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">uint32_t</span><span class="w"> </span><span class="nf">adler32_asm</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="kt">size_t</span><span class="w"> </span><span class="n">n</span><span class="p">);</span>
+</span><span class="ln">
+</span><span class="ln"><span class="cm">/* portable reference */</span>
+</span><span class="ln"><span class="kt">uint32_t</span><span class="w"> </span><span class="nf">adler32_c</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="kt">size_t</span><span class="w"> </span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">size_t</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">a</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">p</span><span class="p">[</span><span class="n">i</span><span class="p">])</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">65521</span><span class="p">;</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">b</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">a</span><span class="p">)</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">65521</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="p">(</span><span class="n">b</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="mi">16</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">a</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="cp">#if defined(__x86_64__)</span>
+</span><span class="ln"><span class="cm">/* IFUNC: the dynamic loader calls the resolver once and binds adler32 to its result */</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">uint32_t</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="n">resolve_adler32</span><span class="p">(</span><span class="kt">void</span><span class="p">))(</span><span class="k">const</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="p">,</span><span class="w"> </span><span class="kt">size_t</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">__builtin_cpu_init</span><span class="p">();</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">__builtin_cpu_supports</span><span class="p">(</span><span class="s">"cmov"</span><span class="p">)</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">adler32_asm</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">adler32_c</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln"><span class="kt">uint32_t</span><span class="w"> </span><span class="n">adler32</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="kt">size_t</span><span class="w"> </span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="n">__attribute__</span><span class="p">((</span><span class="n">ifunc</span><span class="p">(</span><span class="s">"resolve_adler32"</span><span class="p">)));</span>
+</span><span class="ln"><span class="cp">#else</span>
+</span><span class="ln"><span class="kt">uint32_t</span><span class="w"> </span><span class="nf">adler32</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="kt">size_t</span><span class="w"> </span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">adler32_asm</span><span class="p">(</span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">);</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="cp">#endif</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stddef.h&gt;
+#include &lt;stdint.h&gt;
+
+uint32_t adler32_asm(const unsigned char *p, size_t n);
+
+/* portable reference */
+uint32_t adler32_c(const unsigned char *p, size_t n) {
+    uint32_t a = 1, b = 0;
+    for (size_t i = 0; i &lt; n; i++) { a = (a + p[i]) % 65521; b = (b + a) % 65521; }
+    return (b &lt;&lt; 16) | a;
+}
+
+#if defined(__x86_64__)
+/* IFUNC: the dynamic loader calls the resolver once and binds adler32 to its result */
+static uint32_t (*resolve_adler32(void))(const unsigned char *, size_t) {
+    __builtin_cpu_init();
+    return __builtin_cpu_supports(&quot;cmov&quot;) ? adler32_asm : adler32_c;
+}
+uint32_t adler32(const unsigned char *p, size_t n) __attribute__((ifunc(&quot;resolve_adler32&quot;)));
+#else
+uint32_t adler32(const unsigned char *p, size_t n) { return adler32_asm(p, n); }
+#endif</textarea></div>
+<p>The test suite:</p>
+<div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdint.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdlib.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;string.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">uint32_t</span><span class="w"> </span><span class="nf">adler32</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="kt">size_t</span><span class="w"> </span><span class="n">n</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">uint32_t</span><span class="w"> </span><span class="nf">adler32_c</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="kt">size_t</span><span class="w"> </span><span class="n">n</span><span class="p">);</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">fails</span><span class="p">;</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">check</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">what</span><span class="p">,</span><span class="w"> </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">got</span><span class="p">,</span><span class="w"> </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">want</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">got</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">want</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">fails</span><span class="o">++</span><span class="p">;</span><span class="w"> </span><span class="n">printf</span><span class="p">(</span><span class="s">"FAIL %s: got %08x want %08x</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">what</span><span class="p">,</span><span class="w"> </span><span class="n">got</span><span class="p">,</span><span class="w"> </span><span class="n">want</span><span class="p">);</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="cm">/* known values */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">check</span><span class="p">(</span><span class="s">"empty"</span><span class="p">,</span><span class="w"> </span><span class="n">adler32</span><span class="p">((</span><span class="k">const</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="s">""</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="mh">0x00000001</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">check</span><span class="p">(</span><span class="s">"Wikipedia"</span><span class="p">,</span><span class="w"> </span><span class="n">adler32</span><span class="p">((</span><span class="k">const</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="s">"Wikipedia"</span><span class="p">,</span><span class="w"> </span><span class="mi">9</span><span class="p">),</span><span class="w"> </span><span class="mh">0x11E60398</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="cm">/* edge cases: all 0xFF bytes push a and b through the modulus often */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">static</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="n">buf</span><span class="p">[</span><span class="mi">1</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="mi">16</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="n">memset</span><span class="p">(</span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="mh">0xFF</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="n">buf</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">check</span><span class="p">(</span><span class="s">"64 KiB of 0xFF"</span><span class="p">,</span><span class="w"> </span><span class="n">adler32</span><span class="p">(</span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="n">buf</span><span class="p">),</span><span class="w"> </span><span class="n">adler32_c</span><span class="p">(</span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="n">buf</span><span class="p">));</span>
+</span><span class="ln"><span class="w">    </span><span class="cm">/* a lands exactly on the modulus: 1 + 256 * 255 + 240 = 65521 */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">memset</span><span class="p">(</span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="mh">0xFF</span><span class="p">,</span><span class="w"> </span><span class="mi">256</span><span class="p">);</span><span class="w"> </span><span class="n">buf</span><span class="p">[</span><span class="mi">256</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">240</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">check</span><span class="p">(</span><span class="s">"a == 65521"</span><span class="p">,</span><span class="w"> </span><span class="n">adler32</span><span class="p">(</span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="mi">257</span><span class="p">),</span><span class="w"> </span><span class="n">adler32_c</span><span class="p">(</span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="mi">257</span><span class="p">));</span>
+</span><span class="ln"><span class="w">    </span><span class="cm">/* differential random testing against the C reference */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">srand</span><span class="p">(</span><span class="mi">12345</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">cases</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">2000</span><span class="p">;</span><span class="w"> </span><span class="n">t</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">size_t</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">rand</span><span class="p">()</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">5000</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">size_t</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">buf</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">rand</span><span class="p">();</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">size_t</span><span class="w"> </span><span class="n">off</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">rand</span><span class="p">()</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">8</span><span class="p">;</span><span class="w">                        </span><span class="cm">/* misaligned starts too */</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">off</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">check</span><span class="p">(</span><span class="s">"random"</span><span class="p">,</span><span class="w"> </span><span class="n">adler32</span><span class="p">(</span><span class="n">buf</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">off</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">off</span><span class="p">),</span><span class="w"> </span><span class="n">adler32_c</span><span class="p">(</span><span class="n">buf</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">off</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">off</span><span class="p">));</span><span class="w"> </span><span class="n">cases</span><span class="o">++</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"%d random cases + 4 fixed cases: %s</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">cases</span><span class="p">,</span><span class="w"> </span><span class="n">fails</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s">"FAILURES"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s">"all pass"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">fails</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+#include &lt;stdint.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;string.h&gt;
+
+uint32_t adler32(const unsigned char *p, size_t n);
+uint32_t adler32_c(const unsigned char *p, size_t n);
+
+static int fails;
+static void check(const char *what, uint32_t got, uint32_t want) {
+    if (got != want) { fails++; printf(&quot;FAIL %s: got %08x want %08x\n&quot;, what, got, want); }
+}
+
+int main(void) {
+    /* known values */
+    check(&quot;empty&quot;, adler32((const unsigned char *)&quot;&quot;, 0), 0x00000001);
+    check(&quot;Wikipedia&quot;, adler32((const unsigned char *)&quot;Wikipedia&quot;, 9), 0x11E60398);
+    /* edge cases: all 0xFF bytes push a and b through the modulus often */
+    static unsigned char buf[1 &lt;&lt; 16];
+    memset(buf, 0xFF, sizeof buf);
+    check(&quot;64 KiB of 0xFF&quot;, adler32(buf, sizeof buf), adler32_c(buf, sizeof buf));
+    /* a lands exactly on the modulus: 1 + 256 * 255 + 240 = 65521 */
+    memset(buf, 0xFF, 256); buf[256] = 240;
+    check(&quot;a == 65521&quot;, adler32(buf, 257), adler32_c(buf, 257));
+    /* differential random testing against the C reference */
+    srand(12345);
+    int cases = 0;
+    for (int t = 0; t &lt; 2000; t++) {
+        size_t n = rand() % 5000;
+        for (size_t i = 0; i &lt; n; i++) buf[i] = rand();
+        size_t off = rand() % 8;                        /* misaligned starts too */
+        if (n &gt; off) { check(&quot;random&quot;, adler32(buf + off, n - off), adler32_c(buf + off, n - off)); cases++; }
+    }
+    printf(&quot;%d random cases + 4 fixed cases: %s\n&quot;, cases, fails ? &quot;FAILURES&quot; : &quot;all pass&quot;);
+    return fails != 0;
+}</textarea></div>
+<p>Build and run:</p>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">$ gcc -O2 -o test_x86 test.c adler.c adler_x86.s &amp;&amp; ./test_x86
+</span><span class="ln">1998 random cases + 4 fixed cases: all pass
+</span><span class="ln">$ aarch64-linux-gnu-gcc -O2 -static -o test_arm64 test.c adler.c adler_arm64.s &amp;&amp; qemu-aarch64 ./test_arm64
+</span><span class="ln">1998 random cases + 4 fixed cases: all pass
+</span><span class="ln">$ nm test_x86 | grep adler
+</span><span class="ln">0000000000002500 i adler32
+</span><span class="ln">000000000000252d T adler32_asm
+</span><span class="ln">0000000000002480 T adler32_c
+</span><span class="ln">0000000000002500 t resolve_adler32
+</span></code></pre><textarea class="raw" hidden>$ gcc -O2 -o test_x86 test.c adler.c adler_x86.s &amp;&amp; ./test_x86
+1998 random cases + 4 fixed cases: all pass
+$ aarch64-linux-gnu-gcc -O2 -static -o test_arm64 test.c adler.c adler_arm64.s &amp;&amp; qemu-aarch64 ./test_arm64
+1998 random cases + 4 fixed cases: all pass
+$ nm test_x86 | grep adler
+0000000000002500 i adler32
+000000000000252d T adler32_asm
+0000000000002480 T adler32_c
+0000000000002500 t resolve_adler32</textarea></div>
+<p><code>nm</code> shows <code>adler32</code> as type <code>i</code>, an indirect function: its address is the resolver's, and the loader binds callers to the function the resolver returns.</p>
+<p><strong>The mutation check.</strong> Changing <code>cmovae eax, ecx</code> to <code>cmova eax, ecx</code> (reducing only when a &gt; 65 521) passes the three original fixed tests and all 1 998 random cases: the mutant's results differ only when <code>a</code> equals 65 521 exactly at the end of the input. The fourth fixed test (256 bytes of 0xFF and one byte of 240, making a = 1 + 65 280 + 240 = 65 521) was added for this reason, and kills the mutant:</p>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">$ ./test_mut
+</span><span class="ln">FAIL a == 65521: got 0800fff1 want 08000000
+</span><span class="ln">1998 random cases + 4 fixed cases: FAILURES
+</span></code></pre><textarea class="raw" hidden>$ ./test_mut
+FAIL a == 65521: got 0800fff1 want 08000000
+1998 random cases + 4 fixed cases: FAILURES</textarea></div></div></details>
+  <div class="module-done"><button class="btn" id="mark-done" data-mod="31-assembly-in-practice">Mark module as completed ✓</button></div>
+  <nav class="prevnext"><a class="prev" href="30-numerical-kernels.html">← 30. Numerical Kernels with AVX2 and FMA</a><a class="next" href="../progress.html">See your progress →</a></nav>
+</article></main>
+</div>
+<div id="toast" class="toast" hidden></div>
+<script src="../assets/search-index.js?v=301c886fc0" defer></script>
+<script src="../assets/memviz.js?v=301c886fc0" defer></script>
+<script src="../assets/rvsim.js?v=301c886fc0" defer></script>
+<script src="../assets/x86trace.js?v=301c886fc0" defer></script>
+<script src="../assets/widgets.js?v=301c886fc0" defer></script>
+<script src="../assets/app.js?v=301c886fc0" defer></script>
+</body>
+</html>
