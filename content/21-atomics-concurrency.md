@@ -23,6 +23,15 @@ The project measures it: two threads each adding 1 to a shared counter 10⁷ tim
 
 Single-core interleaving (threads time-sliced on one core) can't split a single instruction, because interrupts arrive between instructions; that's why such races often hide on one core and appear on many.
 
+:::quiz single
+A program's two threads each execute `inc qword ptr [counter]` (no `lock`) one million times. On a machine with one core (threads time-sliced), what is the final value?
+- [x] exactly 2 000 000: an interrupt can't split a single instruction, so time-slicing alone can't interleave the load and store of one `inc`
+- [ ] about 1 000 000
+- [ ] it's undefined and usually much less
+- [ ] the program crashes
+> Context switches happen between instructions. With one core, each `inc` completes before another thread runs. On two or more cores the load and store of different cores interleave and updates are lost. (A load/inc/store sequence of *three* instructions can lose updates even on one core.)
+:::
+
 ## 21.2 The lock prefix and atomic instructions
 
 The **`lock` prefix** makes a read-modify-write instruction atomic: the core holds the cache line exclusively from the load to the store, so no other core can access it in between. It applies to `add`, `sub`, `inc`, `dec`, `and`, `or`, `xor`, `not`, `neg`, `adc`, `sbb`, `bts`, `btr`, `btc`, `xadd`, `cmpxchg`, `cmpxchg8b`/`cmpxchg16b`, with a **memory destination**.
@@ -72,6 +81,16 @@ int main(void) {
 ```
 - **L6** `lock xadd` exchanges the register with the memory operand and stores their sum in memory, as one atomic operation: afterwards `rax` holds the old value. This is `atomic_fetch_add` in C11 and the building block of counters, reference counts and ticket locks.
 - The starter added `v` again, returning the *new* value. That's `atomic_add_fetch`, a different (and equally useful) operation, but not the one asked: callers that use the old value as a unique ticket or index would get duplicates.
+:::
+
+:::quiz multi
+Which instructions are atomic read-modify-writes on memory?
+- [x] `lock add qword ptr [rdi], 1`
+- [x] `xchg eax, dword ptr [rdi]`
+- [ ] `add qword ptr [rdi], 1` on a multi-core machine
+- [x] `lock bts qword ptr [rdi], 3`
+- [ ] `lock mov qword ptr [rdi], rax`
+> `lock` only applies to read-modify-write instructions with a memory destination; `lock mov` is invalid (#UD). `xchg` with memory is implicitly locked. A plain store is already atomic for aligned sizes up to 8 bytes, but it isn't a read-modify-write.
 :::
 
 ## 21.3 Compare-and-swap loops
@@ -278,6 +297,24 @@ int main(void) {
 ```
 - **L6** `xchg` with a memory operand is atomic without a `lock` prefix: it writes 1 and returns the previous state.
 - **L7** The previous state is 0 when we acquired the lock, so the result is its inverse. The starter returned the old value directly: 0 on success and 1 on failure, the opposite of the contract (a caller would think it failed and never release the lock it actually holds).
+:::
+
+:::quiz single
+Why does the spin-wait loop read the lock with `cmp` instead of retrying `xchg` immediately?
+- [ ] `xchg` can't be used in loops
+- [x] reading keeps a shared copy of the line in the cache without invalidating other cores' copies; repeated `xchg` would demand the line exclusively on every iteration and slow down the lock holder
+- [ ] `cmp` is atomic and `xchg` isn't
+- [ ] to make the lock fair
+> Test-and-test-and-set spins on a cached read and only attempts the expensive atomic when the lock looks free. It reduces coherence traffic but doesn't make the lock fair (a ticket lock does).
+:::
+
+:::quiz single
+What does the `pause` instruction do in a spin loop?
+- [ ] it releases the lock
+- [ ] it puts the thread to sleep until the lock is free
+- [x] it tells the core this is a spin-wait: it delays briefly, saves power, avoids a costly pipeline flush when the loop exits, and gives resources to the sibling hyperthread
+- [ ] it's a memory barrier
+> `pause` is a hint, not a synchronisation instruction. Its delay varies a lot between micro-architectures (about 10 to 140 cycles), which is why spin loops shouldn't count iterations to measure time.
 :::
 
 ## 21.6 Cache coherence, contention and false sharing
