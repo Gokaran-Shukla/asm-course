@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Algorithms in Assembly · Assembly Mastery</title>
+<meta name="description" content="Learn assembly language from the bits up: how the processor really works, x86-64 in depth, ARM64 and RISC-V, the calling conventions and system interfaces that connect assembly to C and the operating system, SIMD, performance, linking and debugging, and real programs written and run in your browser">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%232f5fb4'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>ASM</text></svg>">
+<script>try{var t=localStorage.getItem('asm-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
+<link rel="stylesheet" href="../assets/style.css?v=1d9ae609de">
+<link rel="stylesheet" href="../assets/pygments.css?v=1d9ae609de">
+
+</head>
+<body data-page="module" data-root="../">
+<div class="progress-bar" id="readbar"></div>
+<header class="topbar">
+  <button class="icon-btn" id="menu-btn" aria-label="Open navigation">☰</button>
+  <a class="brand" href="../index.html"><span class="logo">ASM</span> <span>Assembly Mastery</span></a>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Search the course…  ( / )" autocomplete="off" aria-label="Search">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <nav class="top-links">
+    <a href="../playground.html">Playground</a>
+    <a href="../arena.html">Practice Arena</a>
+    <a href="../progress.html">Progress</a>
+  </nav>
+  <button class="icon-btn" id="theme-btn" aria-label="Toggle dark mode">◐</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar"><div class="side-head">Course modules</div><ol class="modlist"><li class="side-part">Part I · Foundations</li><li class=""><a href="../modules/01-why-assembly.html" data-mod="01-why-assembly"><span class="mnum">1</span><span class="mtitle">Why Assembly? Your First Programs</span><span class="mprog" data-mod="01-why-assembly"></span></a></li><li class=""><a href="../modules/02-numbers.html" data-mod="02-numbers"><span class="mnum">2</span><span class="mtitle">Numbers in the Machine: Bits, Integers and Characters</span><span class="mprog" data-mod="02-numbers"></span></a></li><li class=""><a href="../modules/03-computer-organisation.html" data-mod="03-computer-organisation"><span class="mnum">3</span><span class="mtitle">How the Machine Runs Instructions</span><span class="mprog" data-mod="03-computer-organisation"></span></a></li><li class=""><a href="../modules/04-toolchain.html" data-mod="04-toolchain"><span class="mnum">4</span><span class="mtitle">The Toolchain: Assembler, Linker, ELF and Debugger</span><span class="mprog" data-mod="04-toolchain"></span></a></li><li class="side-part">Part II · x86-64 Core</li><li class=""><a href="../modules/05-registers-data-movement.html" data-mod="05-registers-data-movement"><span class="mnum">5</span><span class="mtitle">Registers and Data Movement</span><span class="mprog" data-mod="05-registers-data-movement"></span></a></li><li class=""><a href="../modules/06-addressing-modes.html" data-mod="06-addressing-modes"><span class="mnum">6</span><span class="mtitle">Memory and Addressing Modes</span><span class="mprog" data-mod="06-addressing-modes"></span></a></li><li class=""><a href="../modules/07-arithmetic-flags.html" data-mod="07-arithmetic-flags"><span class="mnum">7</span><span class="mtitle">Integer Arithmetic and the Flags</span><span class="mprog" data-mod="07-arithmetic-flags"></span></a></li><li class=""><a href="../modules/08-bitwise.html" data-mod="08-bitwise"><span class="mnum">8</span><span class="mtitle">Bitwise Operations, Shifts and Bit Manipulation</span><span class="mprog" data-mod="08-bitwise"></span></a></li><li class=""><a href="../modules/09-control-flow.html" data-mod="09-control-flow"><span class="mnum">9</span><span class="mtitle">Control Flow: Branches, Loops and Switches</span><span class="mprog" data-mod="09-control-flow"></span></a></li><li class=""><a href="../modules/10-stack-functions.html" data-mod="10-stack-functions"><span class="mnum">10</span><span class="mtitle">The Stack and Functions: the System V ABI</span><span class="mprog" data-mod="10-stack-functions"></span></a></li><li class=""><a href="../modules/11-interfacing-c.html" data-mod="11-interfacing-c"><span class="mnum">11</span><span class="mtitle">Assembly and C Together</span><span class="mprog" data-mod="11-interfacing-c"></span></a></li><li class=""><a href="../modules/12-strings.html" data-mod="12-strings"><span class="mnum">12</span><span class="mtitle">Strings and Memory Blocks</span><span class="mprog" data-mod="12-strings"></span></a></li><li class=""><a href="../modules/13-system-calls.html" data-mod="13-system-calls"><span class="mnum">13</span><span class="mtitle">System Calls and Programs Without libc</span><span class="mprog" data-mod="13-system-calls"></span></a></li><li class=""><a href="../modules/14-floating-point.html" data-mod="14-floating-point"><span class="mnum">14</span><span class="mtitle">Floating Point: SSE Scalar Arithmetic</span><span class="mprog" data-mod="14-floating-point"></span></a></li><li class=""><a href="../modules/15-simd-sse-avx.html" data-mod="15-simd-sse-avx"><span class="mnum">15</span><span class="mtitle">SIMD I: SSE and AVX</span><span class="mprog" data-mod="15-simd-sse-avx"></span></a></li><li class=""><a href="../modules/16-simd-avx2-avx512.html" data-mod="16-simd-avx2-avx512"><span class="mnum">16</span><span class="mtitle">SIMD II: AVX2 and AVX-512</span><span class="mprog" data-mod="16-simd-avx2-avx512"></span></a></li><li class="side-part">Part III · Tools and Techniques</li><li class=""><a href="../modules/17-macros-directives-syntax.html" data-mod="17-macros-directives-syntax"><span class="mnum">17</span><span class="mtitle">Macros, Directives, AT&amp;T Syntax and NASM</span><span class="mprog" data-mod="17-macros-directives-syntax"></span></a></li><li class=""><a href="../modules/18-reading-compiler-output.html" data-mod="18-reading-compiler-output"><span class="mnum">18</span><span class="mtitle">Reading Compiler Output</span><span class="mprog" data-mod="18-reading-compiler-output"></span></a></li><li class=""><a href="../modules/19-debugging-reverse-engineering.html" data-mod="19-debugging-reverse-engineering"><span class="mnum">19</span><span class="mtitle">Debugging and Reverse Engineering Your Own Programs</span><span class="mprog" data-mod="19-debugging-reverse-engineering"></span></a></li><li class=""><a href="../modules/20-performance.html" data-mod="20-performance"><span class="mnum">20</span><span class="mtitle">Performance: Pipelines, Latency and Measurement</span><span class="mprog" data-mod="20-performance"></span></a></li><li class=""><a href="../modules/21-atomics-concurrency.html" data-mod="21-atomics-concurrency"><span class="mnum">21</span><span class="mtitle">Atomics and Concurrency</span><span class="mprog" data-mod="21-atomics-concurrency"></span></a></li><li class=""><a href="../modules/22-linkers-loaders-elf.html" data-mod="22-linkers-loaders-elf"><span class="mnum">22</span><span class="mtitle">Linkers, Loaders and ELF</span><span class="mprog" data-mod="22-linkers-loaders-elf"></span></a></li><li class="side-part">Part IV · Systems</li><li class=""><a href="../modules/23-privilege-interrupts-paging.html" data-mod="23-privilege-interrupts-paging"><span class="mnum">23</span><span class="mtitle">Privilege, Interrupts, Paging and Booting</span><span class="mprog" data-mod="23-privilege-interrupts-paging"></span></a></li><li class=""><a href="../modules/24-security-aware-assembly.html" data-mod="24-security-aware-assembly"><span class="mnum">24</span><span class="mtitle">Security-Aware Assembly</span><span class="mprog" data-mod="24-security-aware-assembly"></span></a></li><li class="side-part">Part V · Other Architectures</li><li class=""><a href="../modules/25-arm64-fundamentals.html" data-mod="25-arm64-fundamentals"><span class="mnum">25</span><span class="mtitle">ARM64 I: Registers, Instructions and the Calling Convention</span><span class="mprog" data-mod="25-arm64-fundamentals"></span></a></li><li class=""><a href="../modules/26-arm64-advanced.html" data-mod="26-arm64-advanced"><span class="mnum">26</span><span class="mtitle">ARM64 II: Floating Point, NEON and the Memory Model</span><span class="mprog" data-mod="26-arm64-advanced"></span></a></li><li class=""><a href="../modules/27-riscv-fundamentals.html" data-mod="27-riscv-fundamentals"><span class="mnum">27</span><span class="mtitle">RISC-V I: The Base ISA and the Calling Convention</span><span class="mprog" data-mod="27-riscv-fundamentals"></span></a></li><li class=""><a href="../modules/28-riscv-advanced.html" data-mod="28-riscv-advanced"><span class="mnum">28</span><span class="mtitle">RISC-V II: Floating Point, Extensions and Multi-Precision</span><span class="mprog" data-mod="28-riscv-advanced"></span></a></li><li class="side-part">Part VI · Putting It Together</li><li class="active"><a href="../modules/29-algorithms.html" data-mod="29-algorithms"><span class="mnum">29</span><span class="mtitle">Algorithms in Assembly</span><span class="mprog" data-mod="29-algorithms"></span></a></li></ol><div class="side-foot"><a href="../index.html#plan">Study plan</a> · <a href="../cheatsheet.html">Cheat sheet</a></div></aside>
+  <main class="content" id="main">
+<article class="module" data-module="29-algorithms">
+  <div class="module-hero">
+    <div class="kicker">Module 29 <span class="pill focus">★★★ Core</span><span class="pill">⏱ 12 h</span><span class="pill">4 quizzes</span><span class="pill">6 exercises</span></div>
+    <h1>Algorithms in Assembly</h1>
+    <p class="lede">Classic algorithms written for the machine. Searching - binary search and its branch-free form with cmov; sorting - insertion sort, partitioning, and radix sort, a non-comparison sort whose inner loops are counting and scattering; hashing and checksums - FNV, CRC-32C with the SSE4.2 crc32 instruction; number theory - Euclid&#x27;s algorithm and binary GCD with tzcnt; bit sets and population counts (popcnt, ARM64 cnt); how data layout, branches and memory access patterns decide speed more than instruction counts; when an algorithm in assembly beats the C library and when it doesn&#x27;t. Project - an LSD radix sort in x86-64 assembly against qsort on ten million keys.</p>
+    <div class="mod-score" data-mod="29-algorithms"></div>
+  </div>
+  <details class="toc" open><summary>In this module</summary><ol><li><a href="#29-1-searching">29.1 Searching</a></li><li><a href="#29-2-sorting">29.2 Sorting</a></li><li><a href="#29-3-hashing-and-checksums">29.3 Hashing and checksums</a></li><li><a href="#29-4-number-theory-gcd">29.4 Number theory: GCD</a></li><li><a href="#29-5-bit-sets-and-population-counts">29.5 Bit sets and population counts</a></li><li><a href="#challenge-questions">Challenge questions</a></li><li><a href="#plan-your-project-radix-sort-against-qsort">Plan your project: radix sort against qsort</a></li></ol></details>
+  <p>Everything so far comes together here: loops, addressing, flags, conditional moves, SIMD and performance thinking, applied to the algorithms every programmer knows. The goal isn't to beat a good compiler at writing quicksort, but to see what each algorithm asks of the machine (comparisons, branches, memory access patterns) and which instructions express it best. The exercises are implementations you can test; the project is a measurement.</p>
+<h2 id="29-1-searching"><a class="anchor" href="#29-1-searching">#</a>29.1 Searching</h2>
+<p>Binary search halves the range with each comparison, so it does log₂ n comparisons, but each depends on the previous load and on a <strong>branch that's unpredictable</strong> (50/50 by construction). Two machine-level improvements:</p>
+<ul>
+<li><strong>Branch-free</strong> search: compute the next base with <code>cmov</code> instead of jumping. The loop runs exactly ⌈log₂ n⌉ times, with no mispredictions; the critical path is load latency + compare + cmov per step.</li>
+<li><strong>Prefetching or a cache-friendly layout</strong> (Eytzinger order, B-trees) for arrays much larger than the cache, where each step's load misses.</li>
+</ul>
+<div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cm">/* the branch-free lower bound, in C */</span>
+</span><span class="ln"><span class="kt">long</span><span class="w"> </span><span class="nf">lower_bound</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="o">*</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">key</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">base</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">long</span><span class="w"> </span><span class="n">half</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="n">base</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">a</span><span class="p">[</span><span class="n">base</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">half</span><span class="p">]</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">key</span><span class="p">)</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">base</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">half</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">base</span><span class="p">;</span><span class="w">   </span><span class="cm">/* cmov */</span>
+</span><span class="ln"><span class="w">        </span><span class="n">n</span><span class="w"> </span><span class="o">-=</span><span class="w"> </span><span class="n">half</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">base</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="p">(</span><span class="n">a</span><span class="p">[</span><span class="n">base</span><span class="p">]</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">key</span><span class="p">);</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>/* the branch-free lower bound, in C */
+long lower_bound(const long *a, long n, long key) {
+    long base = 0;
+    if (n == 0) return 0;
+    while (n &gt; 1) {
+        long half = n / 2;
+        base = (a[base + half] &lt; key) ? base + half : base;   /* cmov */
+        n -= half;
+    }
+    return base + (a[base] &lt; key);
+}</textarea></div>
+<div class="exercise" data-eid="29-algorithms-ex1" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Branch-free lower bound</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>long lower_bound(const long *a, long n, long key)</code> in x86-64: the index of the first element ≥ <code>key</code> in the sorted array (n if there is none), following the C code above, with <code>cmov</code> for the base update and <code>setl</code> for the final step.</p></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .text
+    .globl lower_bound
+lower_bound:
+    xor eax, eax
+    test rsi, rsi
+    jz 3f
+1:  cmp rsi, 1
+    jbe 2f
+    mov rcx, rsi
+    shr rcx, 1
+    lea r8, [rax + rcx]
+    cmp qword ptr [rdi + r8*8], rdx
+    cmovle rax, r8
+    sub rsi, rcx
+    jmp 1b
+2:  xor ecx, ecx
+    cmp qword ptr [rdi + rax*8], rdx
+    setl cl
+    add rax, rcx
+3:  ret</textarea><textarea class="ex-tests" hidden>long lower_bound(const long *a, long n, long key);
+int main(void) {
+    long a[8] = {1, 3, 3, 5, 8, 13, 21, 34};
+    CHECK_INT(lower_bound(a, 8, 3), 1);
+    CHECK_INT(lower_bound(a, 8, 4), 3);
+    CHECK_INT(lower_bound(a, 8, 0), 0);
+    CHECK_INT(lower_bound(a, 8, 34), 7);
+    CHECK_INT(lower_bound(a, 8, 99), 8);
+    CHECK_INT(lower_bound(a, 0, 5), 0);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 6 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(lower_bound(a, 8, 3), 1);</code></li><li><code>CHECK_INT(lower_bound(a, 8, 4), 3);</code></li><li><code>CHECK_INT(lower_bound(a, 8, 0), 0);</code></li><li><code>CHECK_INT(lower_bound(a, 8, 34), 7);</code></li><li><code>CHECK_INT(lower_bound(a, 8, 99), 8);</code></li><li><code>CHECK_INT(lower_bound(a, 0, 5), 0);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">long</span><span class="w"> </span><span class="nf">lower_bound</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="o">*</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">key</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="mi">8</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">,</span><span class="w"> </span><span class="mi">13</span><span class="p">,</span><span class="w"> </span><span class="mi">21</span><span class="p">,</span><span class="w"> </span><span class="mi">34</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">lower_bound</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">lower_bound</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">),</span><span class="w"> </span><span class="mi">3</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">lower_bound</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">lower_bound</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">,</span><span class="w"> </span><span class="mi">34</span><span class="p">),</span><span class="w"> </span><span class="mi">7</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">lower_bound</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">,</span><span class="w"> </span><span class="mi">99</span><span class="p">),</span><span class="w"> </span><span class="mi">8</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">lower_bound</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>long lower_bound(const long *a, long n, long key);
+int main(void) {
+    long a[8] = {1, 3, 3, 5, 8, 13, 21, 34};
+    CHECK_INT(lower_bound(a, 8, 3), 1);
+    CHECK_INT(lower_bound(a, 8, 4), 3);
+    CHECK_INT(lower_bound(a, 8, 0), 0);
+    CHECK_INT(lower_bound(a, 8, 34), 7);
+    CHECK_INT(lower_bound(a, 8, 99), 8);
+    CHECK_INT(lower_bound(a, 0, 5), 0);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">lower_bound</span>
+</span><span class="ln"><span class="nl">lower_bound:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">eax</span><span class="w">                          </span><span class="c1"># base = 0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">test</span><span class="w"> </span><span class="no">rsi</span><span class="p">,</span><span class="w"> </span><span class="no">rsi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jz</span><span class="w"> </span><span class="mi">3</span><span class="no">f</span><span class="w">                                 </span><span class="c1"># empty array: 0</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">cmp</span><span class="w"> </span><span class="no">rsi</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jbe</span><span class="w"> </span><span class="mi">2</span><span class="no">f</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rcx</span><span class="p">,</span><span class="w"> </span><span class="no">rsi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">shr</span><span class="w"> </span><span class="no">rcx</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="w">                            </span><span class="c1"># half = n / 2</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">r8</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rax</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">rcx</span><span class="p">]</span><span class="w">                   </span><span class="c1"># base + half</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">r8</span><span class="p">*</span><span class="mi">8</span><span class="p">],</span><span class="w"> </span><span class="no">rdx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmovl</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">r8</span><span class="w">                         </span><span class="c1"># a[base + half] &lt; key: move up (no branch)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sub</span><span class="w"> </span><span class="no">rsi</span><span class="p">,</span><span class="w"> </span><span class="no">rcx</span><span class="w">                          </span><span class="c1"># n -= half</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jmp</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span>
+</span><span class="ln"><span>2:</span><span class="w">  </span><span class="nf">xor</span><span class="w"> </span><span class="no">ecx</span><span class="p">,</span><span class="w"> </span><span class="no">ecx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">rax</span><span class="p">*</span><span class="mi">8</span><span class="p">],</span><span class="w"> </span><span class="no">rdx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">setl</span><span class="w"> </span><span class="no">cl</span><span class="w">                               </span><span class="c1"># 1 if a[base] &lt; key</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rcx</span>
+</span><span class="ln"><span>3:</span><span class="w">  </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .text
+    .globl lower_bound
+lower_bound:
+    xor eax, eax                          # base = 0
+    test rsi, rsi
+    jz 3f                                 # empty array: 0
+1:  cmp rsi, 1
+    jbe 2f
+    mov rcx, rsi
+    shr rcx, 1                            # half = n / 2
+    lea r8, [rax + rcx]                   # base + half
+    cmp qword ptr [rdi + r8*8], rdx
+    cmovl rax, r8                         # a[base + half] &lt; key: move up (no branch)
+    sub rsi, rcx                          # n -= half
+    jmp 1b
+2:  xor ecx, ecx
+    cmp qword ptr [rdi + rax*8], rdx
+    setl cl                               # 1 if a[base] &lt; key
+    add rax, rcx
+3:  ret</textarea></div><ul>
+<li><strong>L5–L7</strong> <code>rax</code> is <code>base</code>; an empty array returns 0.</li>
+<li><strong>L8–L13</strong> While more than one candidate remains: <code>half</code> = n / 2, and the element at <code>base + half</code> is compared with the key.</li>
+<li><strong>L14</strong> <code>cmovl</code> moves the base up only when that element is <strong>strictly less</strong> than the key, so equal elements stay in range and the first of them is found. The starter's <code>cmovle</code> also skipped equal elements, finding the first element <strong>greater</strong> than the key (index 3 for key 3: an upper bound).</li>
+<li><strong>L15</strong> The range shrinks by <code>half</code> whether or not the base moved: the loop count depends only on n.</li>
+<li><strong>L17–L20</strong> The last candidate: add 1 if it's still less than the key.</li>
+</ul></div></details></div>
+<h2 id="29-2-sorting"><a class="anchor" href="#29-2-sorting">#</a>29.2 Sorting</h2>
+<p><strong>Insertion sort</strong> moves each element left past larger ones: O(n²) comparisons, but sequential memory access and tiny code, which makes it the fastest choice for short arrays (≤ 16–32 elements); library sorts switch to it for small partitions.</p>
+<p><strong>Quicksort</strong> partitions around a pivot: the partition loop's branch ("is this element smaller than the pivot?") is unpredictable on random data, so fast implementations write the partition branch-free (compute both destinations, store to one with an index chosen by <code>setcc</code>/<code>adc</code>), as in pdqsort's block partitioning.</p>
+<p><strong>Radix sort</strong> doesn't compare at all: it distributes keys by digits. For 32-bit keys, four passes over 8-bit digits, each counting digit frequencies, turning counts into positions (a prefix sum) and scattering the keys. It's O(n) with predictable branches, and the project shows it beating <code>qsort</code> by a large factor.</p>
+<div class="exercise" data-eid="29-algorithms-ex2" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Insertion sort</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>void isort(long *a, long n)</code> in x86-64 sorting <code>n</code> longs in ascending order by insertion: for each i from 1, hold <code>a[i]</code> aside and shift larger elements of <code>a[0..i-1]</code> one place right, then put it in the gap.</p></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .text
+    .globl isort
+isort:
+    mov ecx, 1
+1:  cmp rcx, rsi
+    jae 4f
+    mov rax, qword ptr [rdi + rcx*8]
+    mov rdx, rcx
+2:  cmp rdx, 1
+    jbe 3f
+    mov r8, qword ptr [rdi + rdx*8 - 8]
+    cmp r8, rax
+    jle 3f
+    mov qword ptr [rdi + rdx*8], r8
+    dec rdx
+    jmp 2b
+3:  mov qword ptr [rdi + rdx*8], rax
+    inc rcx
+    jmp 1b
+4:  ret</textarea><textarea class="ex-tests" hidden>void isort(long *a, long n);
+int main(void) {
+    long a[7] = {5, -2, 9, 0, 5, 100, -50};
+    isort(a, 7);
+    CHECK_INT(a[0], -50);
+    CHECK_INT(a[1], -2);
+    CHECK_INT(a[4], 5);
+    CHECK_INT(a[6], 100);
+    long b[1] = {42};
+    isort(b, 1);
+    CHECK_INT(b[0], 42);
+    isort(b, 0);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 5 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(a[0], -50);</code></li><li><code>CHECK_INT(a[1], -2);</code></li><li><code>CHECK_INT(a[4], 5);</code></li><li><code>CHECK_INT(a[6], 100);</code></li><li><code>CHECK_INT(b[0], 42);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="nf">isort</span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="o">*</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="mi">7</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="mi">-2</span><span class="p">,</span><span class="w"> </span><span class="mi">9</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="mi">100</span><span class="p">,</span><span class="w"> </span><span class="mi">-50</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="n">isort</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="mi">7</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">a</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="mi">-50</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">a</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span><span class="w"> </span><span class="mi">-2</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">a</span><span class="p">[</span><span class="mi">4</span><span class="p">],</span><span class="w"> </span><span class="mi">5</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">a</span><span class="p">[</span><span class="mi">6</span><span class="p">],</span><span class="w"> </span><span class="mi">100</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">b</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">42</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="n">isort</span><span class="p">(</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">b</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="mi">42</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">isort</span><span class="p">(</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>void isort(long *a, long n);
+int main(void) {
+    long a[7] = {5, -2, 9, 0, 5, 100, -50};
+    isort(a, 7);
+    CHECK_INT(a[0], -50);
+    CHECK_INT(a[1], -2);
+    CHECK_INT(a[4], 5);
+    CHECK_INT(a[6], 100);
+    long b[1] = {42};
+    isort(b, 1);
+    CHECK_INT(b[0], 42);
+    isort(b, 0);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">isort</span>
+</span><span class="ln"><span class="nl">isort:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">ecx</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="w">                            </span><span class="c1"># i = 1</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">cmp</span><span class="w"> </span><span class="no">rcx</span><span class="p">,</span><span class="w"> </span><span class="no">rsi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jae</span><span class="w"> </span><span class="mi">4</span><span class="no">f</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">rcx</span><span class="p">*</span><span class="mi">8</span><span class="p">]</span><span class="w">      </span><span class="c1"># key = a[i]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rdx</span><span class="p">,</span><span class="w"> </span><span class="no">rcx</span><span class="w">                          </span><span class="c1"># j = i: the gap</span>
+</span><span class="ln"><span>2:</span><span class="w">  </span><span class="nf">test</span><span class="w"> </span><span class="no">rdx</span><span class="p">,</span><span class="w"> </span><span class="no">rdx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jz</span><span class="w"> </span><span class="mi">3</span><span class="no">f</span><span class="w">                                 </span><span class="c1"># gap at the front: stop</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">r8</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">rdx</span><span class="p">*</span><span class="mi">8</span><span class="w"> </span><span class="p">-</span><span class="w"> </span><span class="mi">8</span><span class="p">]</span><span class="w">   </span><span class="c1"># a[j - 1]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">r8</span><span class="p">,</span><span class="w"> </span><span class="no">rax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jle</span><span class="w"> </span><span class="mi">3</span><span class="no">f</span><span class="w">                                </span><span class="c1"># not larger than the key: stop (keeps equal keys in order)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">rdx</span><span class="p">*</span><span class="mi">8</span><span class="p">],</span><span class="w"> </span><span class="no">r8</span><span class="w">       </span><span class="c1"># shift it right</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">dec</span><span class="w"> </span><span class="no">rdx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jmp</span><span class="w"> </span><span class="mi">2</span><span class="no">b</span>
+</span><span class="ln"><span>3:</span><span class="w">  </span><span class="nf">mov</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">rdx</span><span class="p">*</span><span class="mi">8</span><span class="p">],</span><span class="w"> </span><span class="no">rax</span><span class="w">      </span><span class="c1"># drop the key into the gap</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">inc</span><span class="w"> </span><span class="no">rcx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jmp</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span>
+</span><span class="ln"><span>4:</span><span class="w">  </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .text
+    .globl isort
+isort:
+    mov ecx, 1                            # i = 1
+1:  cmp rcx, rsi
+    jae 4f
+    mov rax, qword ptr [rdi + rcx*8]      # key = a[i]
+    mov rdx, rcx                          # j = i: the gap
+2:  test rdx, rdx
+    jz 3f                                 # gap at the front: stop
+    mov r8, qword ptr [rdi + rdx*8 - 8]   # a[j - 1]
+    cmp r8, rax
+    jle 3f                                # not larger than the key: stop (keeps equal keys in order)
+    mov qword ptr [rdi + rdx*8], r8       # shift it right
+    dec rdx
+    jmp 2b
+3:  mov qword ptr [rdi + rdx*8], rax      # drop the key into the gap
+    inc rcx
+    jmp 1b
+4:  ret</textarea></div><ul>
+<li><strong>L9–L10</strong> The inner loop stops when the gap reaches index 0. The starter stopped at index 1 (<code>cmp rdx, 1</code> / <code>jbe</code>), so nothing could ever move into position 0: −50 stayed behind −2.</li>
+<li><strong>L12–L13</strong> <code>jle</code> stops at an element equal to the key, so equal elements keep their order (a <strong>stable</strong> sort).</li>
+<li><strong>L14–L15</strong> Shift the larger element into the gap and move the gap left.</li>
+<li><strong>L16</strong> The key fills the gap.</li>
+</ul></div></details></div>
+<h2 id="29-3-hashing-and-checksums"><a class="anchor" href="#29-3-hashing-and-checksums">#</a>29.3 Hashing and checksums</h2>
+<p>Hash functions mix bits with cheap instructions: FNV-1a (XOR then multiply by a prime, Module 19's project), multiply-shift hashing (<code>imul</code> by an odd constant, keep the top bits), and modern designs (xxHash, wyhash) that use 64×64→128-bit multiplications (<code>mul</code>, <code>mulx</code>) to mix fast.</p>
+<p>Checksums detect corruption. <strong>CRC-32C</strong> (Castagnoli polynomial, used by iSCSI, ext4, Btrfs and many network protocols) has a dedicated x86 instruction since SSE4.2: <code>crc32 eax, byte ptr [rsi]</code> (also 2-, 4- and 8-byte forms) updates the CRC in one instruction (latency 3, throughput 1 per cycle). The standard convention starts from 0xFFFFFFFF and inverts the final value. ARM64 has <code>crc32cb</code>/<code>crc32cx</code>, RISC-V uses carry-less multiplication (Zbc <code>clmul</code>) for CRCs.</p>
+<div class="exercise" data-eid="29-algorithms-ex3" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">CRC-32C with the crc32 instruction</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>unsigned crc32c(const unsigned char *p, long n)</code> in x86-64 computing the standard CRC-32C of <code>n</code> bytes with the SSE4.2 <code>crc32</code> instruction, one byte at a time: start from 0xFFFFFFFF and invert the result.</p></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .text
+    .globl crc32c
+crc32c:
+    mov eax, -1
+    xor ecx, ecx
+1:  cmp rcx, rsi
+    jae 2f
+    crc32 eax, byte ptr [rdi + rcx]
+    inc rcx
+    jmp 1b
+2:  ret</textarea><textarea class="ex-tests" hidden>unsigned crc32c(const unsigned char *p, long n);
+int main(void) {
+    CHECK_HEX(crc32c((const unsigned char *)&quot;123456789&quot;, 9), 0xE3069283);
+    CHECK_HEX(crc32c((const unsigned char *)&quot;&quot;, 0), 0);
+    CHECK_HEX(crc32c((const unsigned char *)&quot;a&quot;, 1), 0xC1D04330);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 3 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_HEX(crc32c((const unsigned char *)&quot;123456789&quot;, 9), 0xE3069283);</code></li><li><code>CHECK_HEX(crc32c((const unsigned char *)&quot;&quot;, 0), 0);</code></li><li><code>CHECK_HEX(crc32c((const unsigned char *)&quot;a&quot;, 1), 0xC1D04330);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">unsigned</span><span class="w"> </span><span class="nf">crc32c</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_HEX</span><span class="p">(</span><span class="n">crc32c</span><span class="p">((</span><span class="k">const</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="s">"123456789"</span><span class="p">,</span><span class="w"> </span><span class="mi">9</span><span class="p">),</span><span class="w"> </span><span class="mh">0xE3069283</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_HEX</span><span class="p">(</span><span class="n">crc32c</span><span class="p">((</span><span class="k">const</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="s">""</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_HEX</span><span class="p">(</span><span class="n">crc32c</span><span class="p">((</span><span class="k">const</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="s">"a"</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="mh">0xC1D04330</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>unsigned crc32c(const unsigned char *p, long n);
+int main(void) {
+    CHECK_HEX(crc32c((const unsigned char *)&quot;123456789&quot;, 9), 0xE3069283);
+    CHECK_HEX(crc32c((const unsigned char *)&quot;&quot;, 0), 0);
+    CHECK_HEX(crc32c((const unsigned char *)&quot;a&quot;, 1), 0xC1D04330);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">crc32c</span>
+</span><span class="ln"><span class="nl">crc32c:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">-1</span><span class="w">                           </span><span class="c1"># initial value 0xFFFFFFFF</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">ecx</span><span class="p">,</span><span class="w"> </span><span class="no">ecx</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">cmp</span><span class="w"> </span><span class="no">rcx</span><span class="p">,</span><span class="w"> </span><span class="no">rsi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jae</span><span class="w"> </span><span class="mi">2</span><span class="no">f</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">crc32</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">byte</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">rcx</span><span class="p">]</span><span class="w">       </span><span class="c1"># fold one byte into the CRC</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">inc</span><span class="w"> </span><span class="no">rcx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jmp</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span>
+</span><span class="ln"><span>2:</span><span class="w">  </span><span class="nf">not</span><span class="w"> </span><span class="no">eax</span><span class="w">                               </span><span class="c1"># final inversion</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .text
+    .globl crc32c
+crc32c:
+    mov eax, -1                           # initial value 0xFFFFFFFF
+    xor ecx, ecx
+1:  cmp rcx, rsi
+    jae 2f
+    crc32 eax, byte ptr [rdi + rcx]       # fold one byte into the CRC
+    inc rcx
+    jmp 1b
+2:  not eax                               # final inversion
+    ret</textarea></div><ul>
+<li><strong>L5</strong> The CRC register starts with all bits set, so leading zero bytes still change the result.</li>
+<li><strong>L9</strong> One instruction per byte. A fast version processes 8 bytes per instruction (<code>crc32 rax, qword ptr [rdi + rcx]</code>) and interleaves three independent streams to hide the 3-cycle latency.</li>
+<li><strong>L12</strong> The final inversion. 0xE3069283 for "123456789" is the standard check value of CRC-32C. The starter skipped it and returned its complement, 0x1CF96D7C.</li>
+</ul></div></details></div>
+<h2 id="29-4-number-theory-gcd"><a class="anchor" href="#29-4-number-theory-gcd">#</a>29.4 Number theory: GCD</h2>
+<p>Euclid's algorithm repeats (a, b) → (b, a mod b): simple, but each step is a division (20–90 cycles). <strong>Binary GCD</strong> (Stein's algorithm) uses only shifts, subtractions and comparisons: remove common factors of 2 (counted with <code>tzcnt</code> on a | b), make both numbers odd, then repeatedly subtract the smaller from the larger and remove the factors of 2 from the difference. With <code>tzcnt</code>, each step is a few cycles.</p>
+<div class="exercise" data-eid="29-algorithms-ex4" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Binary GCD</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>unsigned long gcd(unsigned long a, unsigned long b)</code> in x86-64 with Stein's algorithm: gcd(0, b) = b, gcd(a, 0) = a; otherwise k = tzcnt(a | b), make a odd, then loop: make b odd, order so that a ≤ b, b −= a, until b = 0; the result is a &lt;&lt; k.</p></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .text
+    .globl gcd
+gcd:
+    mov rax, rsi
+    test rdi, rdi
+    jz 9f
+    mov rax, rdi
+    test rsi, rsi
+    jz 9f
+    mov rax, rdi
+    or rax, rsi
+    tzcnt r8, rax
+    tzcnt rcx, rdi
+    shr rdi, cl
+1:  tzcnt rcx, rsi
+    shr rsi, cl
+    cmp rdi, rsi
+    jbe 2f
+    xchg rdi, rsi
+2:  sub rsi, rdi
+    jnz 1b
+    mov rax, rdi
+9:  ret</textarea><textarea class="ex-tests" hidden>unsigned long gcd(unsigned long a, unsigned long b);
+int main(void) {
+    CHECK_UINT(gcd(12, 18), 6);
+    CHECK_UINT(gcd(17, 5), 1);
+    CHECK_UINT(gcd(0, 9), 9);
+    CHECK_UINT(gcd(48, 0), 48);
+    CHECK_UINT(gcd(1UL &lt;&lt; 40, 1UL &lt;&lt; 35), 1UL &lt;&lt; 35);
+    CHECK_UINT(gcd(1071, 462), 21);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 6 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_UINT(gcd(12, 18), 6);</code></li><li><code>CHECK_UINT(gcd(17, 5), 1);</code></li><li><code>CHECK_UINT(gcd(0, 9), 9);</code></li><li><code>CHECK_UINT(gcd(48, 0), 48);</code></li><li><code>CHECK_UINT(gcd(1UL &lt;&lt; 40, 1UL &lt;&lt; 35), 1UL &lt;&lt; 35);</code></li><li><code>CHECK_UINT(gcd(1071, 462), 21);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="nf">gcd</span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">b</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">gcd</span><span class="p">(</span><span class="mi">12</span><span class="p">,</span><span class="w"> </span><span class="mi">18</span><span class="p">),</span><span class="w"> </span><span class="mi">6</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">gcd</span><span class="p">(</span><span class="mi">17</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">gcd</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">9</span><span class="p">),</span><span class="w"> </span><span class="mi">9</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">gcd</span><span class="p">(</span><span class="mi">48</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="mi">48</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">gcd</span><span class="p">(</span><span class="mi">1UL</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="mi">40</span><span class="p">,</span><span class="w"> </span><span class="mi">1UL</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="mi">35</span><span class="p">),</span><span class="w"> </span><span class="mi">1UL</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="mi">35</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">gcd</span><span class="p">(</span><span class="mi">1071</span><span class="p">,</span><span class="w"> </span><span class="mi">462</span><span class="p">),</span><span class="w"> </span><span class="mi">21</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>unsigned long gcd(unsigned long a, unsigned long b);
+int main(void) {
+    CHECK_UINT(gcd(12, 18), 6);
+    CHECK_UINT(gcd(17, 5), 1);
+    CHECK_UINT(gcd(0, 9), 9);
+    CHECK_UINT(gcd(48, 0), 48);
+    CHECK_UINT(gcd(1UL &lt;&lt; 40, 1UL &lt;&lt; 35), 1UL &lt;&lt; 35);
+    CHECK_UINT(gcd(1071, 462), 21);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">gcd</span>
+</span><span class="ln"><span class="nl">gcd:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rsi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">test</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jz</span><span class="w"> </span><span class="mi">9</span><span class="no">f</span><span class="w">                     </span><span class="c1"># gcd(0, b) = b</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">test</span><span class="w"> </span><span class="no">rsi</span><span class="p">,</span><span class="w"> </span><span class="no">rsi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jz</span><span class="w"> </span><span class="mi">9</span><span class="no">f</span><span class="w">                     </span><span class="c1"># gcd(a, 0) = a</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">or</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rsi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">tzcnt</span><span class="w"> </span><span class="no">r8</span><span class="p">,</span><span class="w"> </span><span class="no">rax</span><span class="w">             </span><span class="c1"># k = number of common factors of 2</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">tzcnt</span><span class="w"> </span><span class="no">rcx</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">shr</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="no">cl</span><span class="w">               </span><span class="c1"># a becomes odd</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">tzcnt</span><span class="w"> </span><span class="no">rcx</span><span class="p">,</span><span class="w"> </span><span class="no">rsi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">shr</span><span class="w"> </span><span class="no">rsi</span><span class="p">,</span><span class="w"> </span><span class="no">cl</span><span class="w">               </span><span class="c1"># b becomes odd</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="no">rsi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jbe</span><span class="w"> </span><span class="mi">2</span><span class="no">f</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xchg</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="no">rsi</span><span class="w">             </span><span class="c1"># keep a &lt;= b</span>
+</span><span class="ln"><span>2:</span><span class="w">  </span><span class="nf">sub</span><span class="w"> </span><span class="no">rsi</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span><span class="w">              </span><span class="c1"># b - a: even (or 0)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jnz</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rcx</span><span class="p">,</span><span class="w"> </span><span class="no">r8</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">shl</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">cl</span><span class="w">               </span><span class="c1"># restore the common factors of 2</span>
+</span><span class="ln"><span>9:</span><span class="w">  </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .text
+    .globl gcd
+gcd:
+    mov rax, rsi
+    test rdi, rdi
+    jz 9f                     # gcd(0, b) = b
+    mov rax, rdi
+    test rsi, rsi
+    jz 9f                     # gcd(a, 0) = a
+    mov rax, rdi
+    or rax, rsi
+    tzcnt r8, rax             # k = number of common factors of 2
+    tzcnt rcx, rdi
+    shr rdi, cl               # a becomes odd
+1:  tzcnt rcx, rsi
+    shr rsi, cl               # b becomes odd
+    cmp rdi, rsi
+    jbe 2f
+    xchg rdi, rsi             # keep a &lt;= b
+2:  sub rsi, rdi              # b - a: even (or 0)
+    jnz 1b
+    mov rax, rdi
+    mov rcx, r8
+    shl rax, cl               # restore the common factors of 2
+9:  ret</textarea></div><ul>
+<li><strong>L5–L10</strong> The zero cases (<code>tzcnt</code> of 0 is 64, which would break the shifts).</li>
+<li><strong>L11–L13</strong> gcd(2ᵏ·a′, 2ᵏ·b′) = 2ᵏ·gcd(a′, b′): count the common factors of 2 once.</li>
+<li><strong>L14–L15</strong> a odd. (The shift count goes in <code>cl</code>, so <code>rcx</code> is the counting register.)</li>
+<li><strong>L16–L22</strong> The loop: b odd; swap so that a ≤ b; subtract (odd − odd is even, so the next <code>tzcnt</code> removes at least one factor); stop when b reaches 0. The gcd of the odd parts is then in <code>rdi</code>.</li>
+<li><strong>L23–L25</strong> Multiply back the common power of two. The starter forgot it: gcd(12, 18) came out as 3 instead of 6.</li>
+</ul></div></details></div>
+<h2 id="29-5-bit-sets-and-population-counts"><a class="anchor" href="#29-5-bit-sets-and-population-counts">#</a>29.5 Bit sets and population counts</h2>
+<p>A set of small integers as a bitmap: insertion <code>bts</code>, removal <code>btr</code>, membership <code>bt</code> (Module 8); union, intersection and difference are <code>or</code>, <code>and</code>, <code>andn</code> on whole words (or SIMD registers); the set's size is a population count: <code>popcnt</code> on x86, <code>cnt</code> + <code>addv</code> on ARM64 NEON (counting bits per byte, then summing the bytes), <code>cpop</code> with RISC-V Zbb.</p>
+<div class="exercise" data-eid="29-algorithms-ex5" data-lang="arm64"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">ARM64: the size of a bit set</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>long popcount_words(const unsigned long *w, long n)</code> in ARM64 returning the total number of 1 bits in <code>n</code> 64-bit words. For each word: load it into <code>d0</code>, count the bits of each byte with <code>cnt v0.8b, v0.8b</code>, add the 8 byte counts with <code>addv</code>, and move the result to a general register.</p></div><textarea class="ex-starter" hidden>    .text
+    .globl popcount_words
+popcount_words:
+    mov x2, #0
+    cbz x1, 2f
+1:  ldr d0, [x0], #8
+    cnt v0.8b, v0.8b
+    umov w3, v0.b[0]
+    add x2, x2, x3
+    subs x1, x1, #1
+    b.ne 1b
+2:  mov x0, x2
+    ret</textarea><textarea class="ex-tests" hidden>long popcount_words(const unsigned long *w, long n);
+int main(void) {
+    unsigned long w[3] = {0xFFUL, 0x8000000000000001UL, 0xF0F0F0F0F0F0F0F0UL};
+    CHECK_INT(popcount_words(w, 3), 8 + 2 + 32);
+    CHECK_INT(popcount_words(w + 1, 1), 2);
+    CHECK_INT(popcount_words(w, 0), 0);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by an AArch64 gcc and run on Compiler Explorer's ARM runner · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 3 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(popcount_words(w, 3), 8 + 2 + 32);</code></li><li><code>CHECK_INT(popcount_words(w + 1, 1), 2);</code></li><li><code>CHECK_INT(popcount_words(w, 0), 0);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">long</span><span class="w"> </span><span class="nf">popcount_words</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="o">*</span><span class="n">w</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">w</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mh">0xFFUL</span><span class="p">,</span><span class="w"> </span><span class="mh">0x8000000000000001UL</span><span class="p">,</span><span class="w"> </span><span class="mh">0xF0F0F0F0F0F0F0F0UL</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">popcount_words</span><span class="p">(</span><span class="n">w</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">),</span><span class="w"> </span><span class="mi">8</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">32</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">popcount_words</span><span class="p">(</span><span class="n">w</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">popcount_words</span><span class="p">(</span><span class="n">w</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>long popcount_words(const unsigned long *w, long n);
+int main(void) {
+    unsigned long w[3] = {0xFFUL, 0x8000000000000001UL, 0xF0F0F0F0F0F0F0F0UL};
+    CHECK_INT(popcount_words(w, 3), 8 + 2 + 32);
+    CHECK_INT(popcount_words(w + 1, 1), 2);
+    CHECK_INT(popcount_words(w, 0), 0);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="arm64" data-mode="norun"><div class="code-head"><span class="code-label">ARM64 (AArch64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">popcount_words</span>
+</span><span class="ln"><span class="nl">popcount_words:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">x2</span><span class="p">,</span><span class="w"> </span><span class="mi">#0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cbz</span><span class="w"> </span><span class="no">x1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="no">f</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">ldr</span><span class="w"> </span><span class="no">d0</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">x0</span><span class="p">],</span><span class="w"> </span><span class="mi">#8</span><span class="w">           </span><span class="c1">// one word into the low half of v0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cnt</span><span class="w"> </span><span class="no">v0.8b</span><span class="p">,</span><span class="w"> </span><span class="no">v0.8b</span><span class="w">           </span><span class="c1">// number of 1 bits in each of the 8 bytes</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addv</span><span class="w"> </span><span class="no">b0</span><span class="p">,</span><span class="w"> </span><span class="no">v0.8b</span><span class="w">             </span><span class="c1">// sum of the 8 counts (at most 64: fits a byte)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">umov</span><span class="w"> </span><span class="no">w3</span><span class="p">,</span><span class="w"> </span><span class="no">v0.b</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">x2</span><span class="p">,</span><span class="w"> </span><span class="no">x2</span><span class="p">,</span><span class="w"> </span><span class="no">x3</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">subs</span><span class="w"> </span><span class="no">x1</span><span class="p">,</span><span class="w"> </span><span class="no">x1</span><span class="p">,</span><span class="w"> </span><span class="mi">#1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">b.ne</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span>
+</span><span class="ln"><span>2:</span><span class="w">  </span><span class="nf">mov</span><span class="w"> </span><span class="no">x0</span><span class="p">,</span><span class="w"> </span><span class="no">x2</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .text
+    .globl popcount_words
+popcount_words:
+    mov x2, #0
+    cbz x1, 2f
+1:  ldr d0, [x0], #8           // one word into the low half of v0
+    cnt v0.8b, v0.8b           // number of 1 bits in each of the 8 bytes
+    addv b0, v0.8b             // sum of the 8 counts (at most 64: fits a byte)
+    umov w3, v0.b[0]
+    add x2, x2, x3
+    subs x1, x1, #1
+    b.ne 1b
+2:  mov x0, x2
+    ret</textarea></div><ul>
+<li><strong>L6</strong> <code>ldr d0</code> loads 64 bits into the vector register file.</li>
+<li><strong>L7–L8</strong> <code>cnt</code> counts bits per byte; <code>addv</code> sums the bytes. The starter skipped <code>addv</code> and used only byte 0's count, missing every bit outside the lowest byte (8 + 1 + 4 instead of 42).</li>
+<li>ARM64 has no scalar popcount before the CSSC extension (ARMv8.9), so compilers generate exactly this sequence for <code>__builtin_popcountll</code>.</li>
+</ul></div></details></div>
+<div class="exercise" data-eid="29-algorithms-ex6" data-lang="riscv"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">RISC-V: Euclid&#x27;s algorithm</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>gcd(a, b)</code> in RISC-V with Euclid's algorithm on unsigned values: while b ≠ 0, (a, b) = (b, a mod b); return a.</p></div><textarea class="ex-starter" hidden>    .globl gcd
+    .text
+gcd:
+1:  beqz a1, 2f
+    remu t0, a0, a1
+    mv a0, a1
+    mv a1, t0
+    j 1b
+2:  mv a0, a1
+    ret</textarea><textarea class="ex-tests" hidden>    .globl tests
+    .text
+tests:
+    addi sp, sp, -16
+    sd ra, 8(sp)
+    li a0, 1071
+    li a1, 462
+    call gcd
+    CHECK_EQ a0, 21, &quot;gcd(1071, 462)&quot;
+    li a0, 9
+    li a1, 0
+    call gcd
+    CHECK_EQ a0, 9, &quot;gcd(9, 0)&quot;
+    li a0, 0
+    li a1, 9
+    call gcd
+    CHECK_EQ a0, 9, &quot;gcd(0, 9)&quot;
+    ld ra, 8(sp)
+    addi sp, sp, 16
+    ret</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · assembled and run in this page by the course's RISC-V simulator · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 3 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_EQ a0, 21, &quot;gcd(1071, 462)&quot;</code></li><li><code>CHECK_EQ a0, 9, &quot;gcd(9, 0)&quot;</code></li><li><code>CHECK_EQ a0, 9, &quot;gcd(0, 9)&quot;</code></li></ul><div class="code" data-lang="riscv" data-mode="norun"><div class="code-head"><span class="code-label">RISC-V (RV64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">tests</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="nl">tests:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">-16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sd</span><span class="w"> </span><span class="no">ra</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">1071</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a1</span><span class="p">,</span><span class="w"> </span><span class="mi">462</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">gcd</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">CHECK_EQ</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">21</span><span class="p">,</span><span class="w"> </span><span>"</span><span class="no">gcd</span><span class="p">(</span><span class="mi">1071</span><span class="p">,</span><span class="w"> </span><span class="mi">462</span><span class="p">)</span><span>"</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">9</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">gcd</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">CHECK_EQ</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">9</span><span class="p">,</span><span class="w"> </span><span>"</span><span class="no">gcd</span><span class="p">(</span><span class="mi">9</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span>"</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a1</span><span class="p">,</span><span class="w"> </span><span class="mi">9</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">gcd</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">CHECK_EQ</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">9</span><span class="p">,</span><span class="w"> </span><span>"</span><span class="no">gcd</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">9</span><span class="p">)</span><span>"</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ld</span><span class="w"> </span><span class="no">ra</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .globl tests
+    .text
+tests:
+    addi sp, sp, -16
+    sd ra, 8(sp)
+    li a0, 1071
+    li a1, 462
+    call gcd
+    CHECK_EQ a0, 21, &quot;gcd(1071, 462)&quot;
+    li a0, 9
+    li a1, 0
+    call gcd
+    CHECK_EQ a0, 9, &quot;gcd(9, 0)&quot;
+    li a0, 0
+    li a1, 9
+    call gcd
+    CHECK_EQ a0, 9, &quot;gcd(0, 9)&quot;
+    ld ra, 8(sp)
+    addi sp, sp, 16
+    ret</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="riscv" data-mode="norun"><div class="code-head"><span class="code-label">RISC-V (RV64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">gcd</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="nl">gcd:</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">beqz</span><span class="w"> </span><span class="no">a1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="no">f</span><span class="w">                </span><span class="c1"># b == 0: the answer is a</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">remu</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a1</span><span class="w">            </span><span class="c1"># a mod b</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mv</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a1</span><span class="w">                  </span><span class="c1"># a = b</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mv</span><span class="w"> </span><span class="no">a1</span><span class="p">,</span><span class="w"> </span><span class="no">t0</span><span class="w">                  </span><span class="c1"># b = a mod b</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">j</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span>
+</span><span class="ln"><span>2:</span><span class="w">  </span><span class="nf">ret</span><span class="w">                        </span><span class="c1"># the result is already in a0</span>
+</span></code></pre><textarea class="raw" hidden>    .globl gcd
+    .text
+gcd:
+1:  beqz a1, 2f                # b == 0: the answer is a
+    remu t0, a0, a1            # a mod b
+    mv a0, a1                  # a = b
+    mv a1, t0                  # b = a mod b
+    j 1b
+2:  ret                        # the result is already in a0</textarea></div><ul>
+<li><strong>L4–L8</strong> Each iteration replaces (a, b) by (b, a mod b). The number of iterations is at most about 1.44 log₂ of the smaller input (Lamé's theorem).</li>
+<li><strong>L9</strong> When b is 0, <code>a0</code> already holds the result. The starter copied <code>a1</code> (which is 0) into <code>a0</code> and always returned 0.</li>
+</ul></div></details></div>
+<div class="quiz" data-qid="29-algorithms-q1" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Why can a branch-free binary search be faster than a branchy one on random queries, even though it never exits early?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="29-algorithms-q1"><span class="opt-text">it does fewer comparisons</span></label><label class="opt" data-correct="1"><input type="radio" name="29-algorithms-q1"><span class="opt-text">the branchy version mispredicts about half of its branches, costing ~15–20 cycles each, while the branch-free one only waits for loads</span></label><label class="opt" data-correct="0"><input type="radio" name="29-algorithms-q1"><span class="opt-text"><code>cmov</code> is faster than <code>cmp</code></span></label><label class="opt" data-correct="0"><input type="radio" name="29-algorithms-q1"><span class="opt-text">the branch-free version uses SIMD</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Each step's direction is essentially a coin toss, so branch prediction fails half the time. Removing the branch turns mispredictions into a data dependency, which is cheaper when the array is in cache.</p></div></div>
+<div class="quiz" data-qid="29-algorithms-q2" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which properties make LSD radix sort fast for 32-bit integer keys?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="29-algorithms-q2"><span class="opt-text">no comparisons between keys, so no unpredictable comparison branches</span></label><label class="opt" data-correct="1"><input type="checkbox" name="29-algorithms-q2"><span class="opt-text">each pass reads the input sequentially</span></label><label class="opt" data-correct="1"><input type="checkbox" name="29-algorithms-q2"><span class="opt-text">the counting array (256 counters) fits in L1 cache</span></label><label class="opt" data-correct="0"><input type="checkbox" name="29-algorithms-q2"><span class="opt-text">it sorts in place without extra memory</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>It needs an extra buffer of the same size. The scatter step writes to 256 different streams, which is its main cost; with 8-bit digits the streams' write positions stay cache-friendly enough.</p></div></div>
+<div class="quiz" data-qid="29-algorithms-q3" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>An insertion sort uses <code>jl</code> instead of <code>jle</code> to stop shifting in its inner loop (shifting while a[j−1] ≥ key). What changes?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="29-algorithms-q3"><span class="opt-text">the result is no longer sorted</span></label><label class="opt" data-correct="1"><input type="radio" name="29-algorithms-q3"><span class="opt-text">equal elements are moved past each other, so the sort is no longer stable, and it does extra moves</span></label><label class="opt" data-correct="0"><input type="radio" name="29-algorithms-q3"><span class="opt-text">it crashes on duplicates</span></label><label class="opt" data-correct="0"><input type="radio" name="29-algorithms-q3"><span class="opt-text">nothing at all</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Shifting equal elements reverses their order, which matters when sorting records by a key. The output is still sorted by key.</p></div></div>
+<div class="quiz" data-qid="29-algorithms-q4" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Why does CRC-32C start from 0xFFFFFFFF instead of 0?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="29-algorithms-q4"><span class="opt-text">it makes the computation faster</span></label><label class="opt" data-correct="1"><input type="radio" name="29-algorithms-q4"><span class="opt-text">with 0, leading zero bytes wouldn't change the CRC, so messages differing only in leading zeros would collide</span></label><label class="opt" data-correct="0"><input type="radio" name="29-algorithms-q4"><span class="opt-text">the crc32 instruction requires it</span></label><label class="opt" data-correct="0"><input type="radio" name="29-algorithms-q4"><span class="opt-text">to produce positive values</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>A CRC is linear: starting from 0, a zero byte maps 0 to 0. A nonzero initial value (and the final inversion, which protects against trailing-zero changes) makes the checksum sensitive to them.</p></div></div>
+<h2 id="challenge-questions"><a class="anchor" href="#challenge-questions">#</a>Challenge questions</h2>
+<ol>
+<li><strong>Binary search on a billion elements.</strong> A sorted 8 GiB array of <code>long</code> is searched 10⁶ times with random keys. Estimate the time per search, and propose a layout that is several times faster.</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>log₂(10⁹) ≈ 30 steps. The first ~15 steps touch a small set of popular elements (the top levels of the implicit tree), which stay in cache; the remaining ~15 land on random cache lines and miss all caches: ~15 × 100 ns = 1.5 µs per search, dominated by DRAM latency, branch-free or not. Better layouts: <strong>Eytzinger</strong> order (store the implicit binary tree breadth-first: children of i at 2i and 2i+1), which makes the first levels contiguous and lets you <strong>prefetch</strong> the descendants several levels ahead (they're 16 consecutive cache lines at depth +4), overlapping misses; or a <strong>B-tree / S-tree</strong> layout with 8–16 keys per node compared with SIMD, which reduces the number of dependent misses from ~15 to ~4–5. Both give 3–5× speedups in practice.</p></div></details>
+<ol start="2">
+<li><strong>Radix sort's weak spot.</strong> For which inputs would the project's radix sort lose to <code>qsort</code> or <code>std::sort</code>, and why?</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>(1) <strong>Small n</strong>: each pass clears and scans 256 counters and does a prefix sum, a fixed cost that dominates below a few hundred elements; insertion sort wins there. (2) <strong>Keys wider than 32 bits</strong> or variable-length keys (strings): the number of passes grows with key length, not log n. (3) <strong>Records with large payloads</strong>: every pass moves whole records (4 times), while comparison sorts can sort indices or pointers. (4) <strong>Already sorted or nearly sorted data</strong>: adaptive sorts (pdqsort, Timsort) run in O(n) on it, while radix sort still makes all its passes. (5) Memory-constrained cases: it needs a second buffer of n elements.</p></div></details>
+<ol start="3">
+<li><strong>Why not <code>div</code> in the GCD loop?</strong> For 64-bit inputs, compare Euclid with <code>div</code> to binary GCD with <code>tzcnt</code>: which is faster on a modern x86 core, and is the answer the same everywhere?</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>On recent Intel and AMD cores, 64-bit <code>div</code> takes roughly 15–40 cycles (much faster than older cores' 40–90), and Euclid needs fewer iterations (about 1.44 log₂ n worst case, often fewer) than binary GCD (up to about 2 log₂ n iterations of a few cycles each). Binary GCD's loop (<code>tzcnt</code>, <code>shr</code>, <code>cmp</code>, <code>cmov</code>-able swap, <code>sub</code>) runs in ~4–5 cycles per iteration, and typical measurements show binary GCD ahead by about 2× for random 64-bit inputs on current x86. On cores with slow dividers (older x86, small ARM and RISC-V cores where division may take 30–60+ cycles or isn't pipelined) the advantage grows; on cores with very fast division, Euclid narrows the gap. Measure on the target, as in Module 20.</p></div></details>
+<h2 id="plan-your-project-radix-sort-against-qsort"><a class="anchor" href="#plan-your-project-radix-sort-against-qsort">#</a>Plan your project: radix sort against qsort</h2>
+<p>Sort 10⁷ pseudo-random unsigned 32-bit keys with an LSD radix sort written in x86-64 assembly, compare the time with the C library's <code>qsort</code>, and check that both produce identical output.</p>
+<p><strong>Design</strong></p>
+<ul>
+<li>Four passes, one per byte (shift 0, 8, 16, 24). Each pass: clear 256 counters on the stack (<code>rep stosd</code>), count each key's digit, turn the counts into starting positions with an exclusive prefix sum, and <strong>scatter</strong> each key to <code>dst[pos[digit]++]</code>. Scanning the input in order makes each pass stable, which is what makes LSD radix sort correct.</li>
+<li>Alternate between the array and a temporary buffer (<code>xchg</code> of the two pointers): after an even number of passes the result is back in the original array.</li>
+<li>The driver generates keys with xorshift32, sorts a copy with <code>qsort</code> (with a comparison function that avoids overflow), and compares with <code>memcmp</code>.</li>
+</ul>
+<p><strong>Milestones</strong>: (1) one counting-sort pass on the low byte, checked against a C version; (2) four passes; (3) timing; (4) the comparison.</p>
+<p><strong>Extensions</strong>: 11-bit digits (3 passes); computing all four histograms in a single initial pass; sorting 64-bit keys; sorting signed integers (flip the sign bit on the last pass); an ARM64 port.</p>
+<details class="answer"><summary>Full solution with line-by-line explanation</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.section</span><span class="w"> </span><span class="no">.note.GNU-stack</span><span class="p">,</span><span class="s">""</span><span class="p">,</span><span class="na">@progbits</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="c1"># void radix_sort_u32(unsigned *a, unsigned *tmp, long n)</span>
+</span><span class="ln"><span class="c1"># LSD radix sort: 4 stable counting-sort passes on 8-bit digits.</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">radix_sort_u32</span>
+</span><span class="ln"><span class="nl">radix_sort_u32:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">push</span><span class="w"> </span><span class="no">rbx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">push</span><span class="w"> </span><span class="no">r12</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">push</span><span class="w"> </span><span class="no">r13</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">push</span><span class="w"> </span><span class="no">r14</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sub</span><span class="w"> </span><span class="no">rsp</span><span class="p">,</span><span class="w"> </span><span class="mi">1024</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">8</span><span class="w">                    </span><span class="c1"># 256 counters of 4 bytes (+8: alignment)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">r12</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span><span class="w">                         </span><span class="c1"># src</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">r13</span><span class="p">,</span><span class="w"> </span><span class="no">rsi</span><span class="w">                         </span><span class="c1"># dst</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">r14</span><span class="p">,</span><span class="w"> </span><span class="no">rdx</span><span class="w">                         </span><span class="c1"># n</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">ecx</span><span class="p">,</span><span class="w"> </span><span class="no">ecx</span><span class="w">                         </span><span class="c1"># shift = 0, 8, 16, 24</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="c1"># --- clear the 256 counters</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="no">rsp</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">eax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">r8</span><span class="p">,</span><span class="w"> </span><span class="no">rcx</span><span class="w">                          </span><span class="c1"># rep stosd uses rcx: keep the shift in r8</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">ecx</span><span class="p">,</span><span class="w"> </span><span class="mi">256</span>
+</span><span class="ln"><span class="w">    </span><span class="na">rep</span><span class="w"> </span><span class="nf">stosd</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rcx</span><span class="p">,</span><span class="w"> </span><span class="no">r8</span>
+</span><span class="ln"><span class="w">    </span><span class="c1"># --- histogram of the current digit</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">r9d</span><span class="p">,</span><span class="w"> </span><span class="no">r9d</span>
+</span><span class="ln"><span>2:</span><span class="w">  </span><span class="nf">cmp</span><span class="w"> </span><span class="no">r9</span><span class="p">,</span><span class="w"> </span><span class="no">r14</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jae</span><span class="w"> </span><span class="mi">3</span><span class="no">f</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">dword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">r12</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">r9</span><span class="p">*</span><span class="mi">4</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">shr</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">cl</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">movzx</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">al</span><span class="w">                        </span><span class="c1"># the 8-bit digit</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">inc</span><span class="w"> </span><span class="no">dword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rsp</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">rax</span><span class="p">*</span><span class="mi">4</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">inc</span><span class="w"> </span><span class="no">r9</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jmp</span><span class="w"> </span><span class="mi">2</span><span class="no">b</span>
+</span><span class="ln"><span>3:</span><span class="w">  </span><span class="c1"># --- exclusive prefix sum: count[d] becomes the first output index of digit d</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">eax</span><span class="w">                         </span><span class="c1"># running total</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">r9d</span><span class="p">,</span><span class="w"> </span><span class="no">r9d</span>
+</span><span class="ln"><span>4:</span><span class="w">  </span><span class="nf">mov</span><span class="w"> </span><span class="no">r10d</span><span class="p">,</span><span class="w"> </span><span class="no">dword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rsp</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">r9</span><span class="p">*</span><span class="mi">4</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">dword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rsp</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">r9</span><span class="p">*</span><span class="mi">4</span><span class="p">],</span><span class="w"> </span><span class="no">eax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">r10d</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">inc</span><span class="w"> </span><span class="no">r9</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">r9</span><span class="p">,</span><span class="w"> </span><span class="mi">256</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jb</span><span class="w"> </span><span class="mi">4</span><span class="no">b</span>
+</span><span class="ln"><span class="w">    </span><span class="c1"># --- scatter, in input order (stable)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">r9d</span><span class="p">,</span><span class="w"> </span><span class="no">r9d</span>
+</span><span class="ln"><span>5:</span><span class="w">  </span><span class="nf">cmp</span><span class="w"> </span><span class="no">r9</span><span class="p">,</span><span class="w"> </span><span class="no">r14</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jae</span><span class="w"> </span><span class="mi">6</span><span class="no">f</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">ebx</span><span class="p">,</span><span class="w"> </span><span class="no">dword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">r12</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">r9</span><span class="p">*</span><span class="mi">4</span><span class="p">]</span><span class="w">      </span><span class="c1"># the key</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">ebx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">shr</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">cl</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">movzx</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">al</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">r10d</span><span class="p">,</span><span class="w"> </span><span class="no">dword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rsp</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">rax</span><span class="p">*</span><span class="mi">4</span><span class="p">]</span><span class="w">    </span><span class="c1"># its output position</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">inc</span><span class="w"> </span><span class="no">dword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rsp</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">rax</span><span class="p">*</span><span class="mi">4</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">dword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">r13</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">r10</span><span class="p">*</span><span class="mi">4</span><span class="p">],</span><span class="w"> </span><span class="no">ebx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">inc</span><span class="w"> </span><span class="no">r9</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jmp</span><span class="w"> </span><span class="mi">5</span><span class="no">b</span>
+</span><span class="ln"><span>6:</span><span class="w">  </span><span class="nf">xchg</span><span class="w"> </span><span class="no">r12</span><span class="p">,</span><span class="w"> </span><span class="no">r13</span><span class="w">                        </span><span class="c1"># the output becomes the next pass's input</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">ecx</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">ecx</span><span class="p">,</span><span class="w"> </span><span class="mi">32</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jb</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span>
+</span><span class="ln"><span class="w">    </span><span class="c1"># after 4 passes the sorted data is back in the original array (r12 == a)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">rsp</span><span class="p">,</span><span class="w"> </span><span class="mi">1024</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">8</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">pop</span><span class="w"> </span><span class="no">r14</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">pop</span><span class="w"> </span><span class="no">r13</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">pop</span><span class="w"> </span><span class="no">r12</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">pop</span><span class="w"> </span><span class="no">rbx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .section .note.GNU-stack,&quot;&quot;,@progbits
+    .text
+# void radix_sort_u32(unsigned *a, unsigned *tmp, long n)
+# LSD radix sort: 4 stable counting-sort passes on 8-bit digits.
+    .globl radix_sort_u32
+radix_sort_u32:
+    push rbx
+    push r12
+    push r13
+    push r14
+    sub rsp, 1024 + 8                    # 256 counters of 4 bytes (+8: alignment)
+    mov r12, rdi                         # src
+    mov r13, rsi                         # dst
+    mov r14, rdx                         # n
+    xor ecx, ecx                         # shift = 0, 8, 16, 24
+1:  # --- clear the 256 counters
+    mov rdi, rsp
+    xor eax, eax
+    mov r8, rcx                          # rep stosd uses rcx: keep the shift in r8
+    mov ecx, 256
+    rep stosd
+    mov rcx, r8
+    # --- histogram of the current digit
+    xor r9d, r9d
+2:  cmp r9, r14
+    jae 3f
+    mov eax, dword ptr [r12 + r9*4]
+    shr eax, cl
+    movzx eax, al                        # the 8-bit digit
+    inc dword ptr [rsp + rax*4]
+    inc r9
+    jmp 2b
+3:  # --- exclusive prefix sum: count[d] becomes the first output index of digit d
+    xor eax, eax                         # running total
+    xor r9d, r9d
+4:  mov r10d, dword ptr [rsp + r9*4]
+    mov dword ptr [rsp + r9*4], eax
+    add eax, r10d
+    inc r9
+    cmp r9, 256
+    jb 4b
+    # --- scatter, in input order (stable)
+    xor r9d, r9d
+5:  cmp r9, r14
+    jae 6f
+    mov ebx, dword ptr [r12 + r9*4]      # the key
+    mov eax, ebx
+    shr eax, cl
+    movzx eax, al
+    mov r10d, dword ptr [rsp + rax*4]    # its output position
+    inc dword ptr [rsp + rax*4]
+    mov dword ptr [r13 + r10*4], ebx
+    inc r9
+    jmp 5b
+6:  xchg r12, r13                        # the output becomes the next pass&#x27;s input
+    add ecx, 8
+    cmp ecx, 32
+    jb 1b
+    # after 4 passes the sorted data is back in the original array (r12 == a)
+    add rsp, 1024 + 8
+    pop r14
+    pop r13
+    pop r12
+    pop rbx
+    ret</textarea></div>
+<ul>
+<li><strong>L8–L12</strong> Save the callee-saved registers used, and reserve 1 024 bytes of counters plus 8 bytes so <code>rsp</code> stays 16-byte aligned (no calls are made, but it costs nothing).</li>
+<li><strong>L13–L16</strong> <code>r12</code> = source, <code>r13</code> = destination, <code>r14</code> = n, <code>ecx</code> = the current shift (in <code>cl</code> for <code>shr</code>).</li>
+<li><strong>L17–L23</strong> Clear the counters with <code>rep stosd</code> (256 dwords of <code>eax</code> = 0). <code>rep stosd</code> uses <code>rcx</code> as its count, so the shift is parked in <code>r8</code> and restored.</li>
+<li><strong>L24–L33</strong> The histogram: extract the digit (<code>shr</code> by <code>cl</code>, then the low byte with <code>movzx</code>) and increment its counter.</li>
+<li><strong>L34–L42</strong> The exclusive prefix sum: each counter becomes the number of keys with smaller digits, i.e. the first output index for its digit.</li>
+<li><strong>L43–L55</strong> The scatter: for each key in input order, read its digit's position, increment it, and store the key there. Equal digits keep their input order: the pass is stable.</li>
+<li><strong>L56</strong> Swap source and destination for the next pass.</li>
+<li><strong>L57–L59</strong> Next digit, four in total.</li>
+<li><strong>L60–L66</strong> After four passes (an even number of swaps), <code>r12</code> points to the original array, which holds the sorted keys. Restore and return.</li>
+</ul>
+<p>The driver:</p>
+<div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdlib.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;string.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;time.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="nf">radix_sort_u32</span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="o">*</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="o">*</span><span class="n">tmp</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="p">);</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="nf">cmp_u32</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">y</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">*</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">*</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="n">y</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="p">(</span><span class="n">a</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">b</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="p">(</span><span class="n">a</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">b</span><span class="p">);</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="nf">now</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">timespec</span><span class="w"> </span><span class="n">t</span><span class="p">;</span><span class="w"> </span><span class="n">clock_gettime</span><span class="p">(</span><span class="n">CLOCK_MONOTONIC</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">t</span><span class="p">);</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">t</span><span class="p">.</span><span class="n">tv_sec</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">1e-9</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">t</span><span class="p">.</span><span class="n">tv_nsec</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">10000000</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="o">*</span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">malloc</span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">4</span><span class="p">),</span><span class="w"> </span><span class="o">*</span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">malloc</span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">4</span><span class="p">),</span><span class="w"> </span><span class="o">*</span><span class="n">tmp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">malloc</span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">4</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2463534242u</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">^=</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="mi">13</span><span class="p">;</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">^=</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">17</span><span class="p">;</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">^=</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="mi">5</span><span class="p">;</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">b</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">s</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">t0</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">now</span><span class="p">();</span><span class="w"> </span><span class="n">qsort</span><span class="p">(</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="n">cmp_u32</span><span class="p">);</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">t1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">now</span><span class="p">();</span>
+</span><span class="ln"><span class="w">    </span><span class="n">radix_sort_u32</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">tmp</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">);</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">t2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">now</span><span class="p">();</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"qsort        : %6.0f ms</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="mf">1e3</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="n">t1</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">t0</span><span class="p">));</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"radix (asm)  : %6.0f ms</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="mf">1e3</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="n">t2</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">t1</span><span class="p">));</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"identical    : %s</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">memcmp</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">4</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s">"yes"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s">"NO"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"first, last  : %u %u</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="n">n</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">]);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;string.h&gt;
+#include &lt;time.h&gt;
+
+void radix_sort_u32(unsigned *a, unsigned *tmp, long n);
+
+static int cmp_u32(const void *x, const void *y) {
+    unsigned a = *(const unsigned *)x, b = *(const unsigned *)y;
+    return (a &gt; b) - (a &lt; b);
+}
+static double now(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &amp;t); return t.tv_sec + 1e-9 * t.tv_nsec; }
+
+int main(void) {
+    long n = 10000000;
+    unsigned *a = malloc(n * 4), *b = malloc(n * 4), *tmp = malloc(n * 4);
+    unsigned s = 2463534242u;
+    for (long i = 0; i &lt; n; i++) { s ^= s &lt;&lt; 13; s ^= s &gt;&gt; 17; s ^= s &lt;&lt; 5; a[i] = b[i] = s; }
+    double t0 = now(); qsort(b, n, 4, cmp_u32); double t1 = now();
+    radix_sort_u32(a, tmp, n); double t2 = now();
+    printf(&quot;qsort        : %6.0f ms\n&quot;, 1e3 * (t1 - t0));
+    printf(&quot;radix (asm)  : %6.0f ms\n&quot;, 1e3 * (t2 - t1));
+    printf(&quot;identical    : %s\n&quot;, memcmp(a, b, n * 4) == 0 ? &quot;yes&quot; : &quot;NO&quot;);
+    printf(&quot;first, last  : %u %u\n&quot;, a[0], a[n - 1]);
+    return 0;
+}</textarea></div>
+<p>Output (gcc -O2, two runs on the test machine):</p>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">qsort        :   1766 ms
+</span><span class="ln">radix (asm)  :    250 ms
+</span><span class="ln">identical    : yes
+</span><span class="ln">first, last  : 204 4294967242
+</span><span class="ln">qsort        :   2105 ms
+</span><span class="ln">radix (asm)  :    319 ms
+</span><span class="ln">identical    : yes
+</span><span class="ln">first, last  : 204 4294967242
+</span></code></pre><textarea class="raw" hidden>qsort        :   1766 ms
+radix (asm)  :    250 ms
+identical    : yes
+first, last  : 204 4294967242
+qsort        :   2105 ms
+radix (asm)  :    319 ms
+identical    : yes
+first, last  : 204 4294967242</textarea></div>
+<p>The radix sort is about 7× faster than <code>qsort</code>. Part of <code>qsort</code>'s cost is the call to the comparison function for each of its ~2.3 × 10⁸ comparisons (n log₂ n ≈ 10⁷ × 23), and part is mispredicted comparison branches; the radix sort performs 4 passes of predictable, sequential work per key. Run-to-run variation of 20 % comes from the shared test machine; the ratio is stable. A C++ <code>std::sort</code> (inlined comparisons) would be roughly 2–3× faster than <code>qsort</code>, and still well behind radix sort for this key type.</p></div></details>
+  <div class="module-done"><button class="btn" id="mark-done" data-mod="29-algorithms">Mark module as completed ✓</button></div>
+  <nav class="prevnext"><a class="prev" href="28-riscv-advanced.html">← 28. RISC-V II: Floating Point, Extensions and Multi-Precision</a><a class="next" href="../progress.html">See your progress →</a></nav>
+</article></main>
+</div>
+<div id="toast" class="toast" hidden></div>
+<script src="../assets/search-index.js?v=1d9ae609de" defer></script>
+<script src="../assets/memviz.js?v=1d9ae609de" defer></script>
+<script src="../assets/rvsim.js?v=1d9ae609de" defer></script>
+<script src="../assets/x86trace.js?v=1d9ae609de" defer></script>
+<script src="../assets/widgets.js?v=1d9ae609de" defer></script>
+<script src="../assets/app.js?v=1d9ae609de" defer></script>
+</body>
+</html>
