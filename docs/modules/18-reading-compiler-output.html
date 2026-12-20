@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reading Compiler Output · Assembly Mastery</title>
+<meta name="description" content="Learn assembly language from the bits up: how the processor really works, x86-64 in depth, ARM64 and RISC-V, the calling conventions and system interfaces that connect assembly to C and the operating system, SIMD, performance, linking and debugging, and real programs written and run in your browser">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%232f5fb4'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>ASM</text></svg>">
+<script>try{var t=localStorage.getItem('asm-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
+<link rel="stylesheet" href="../assets/style.css?v=0eed42f9d6">
+<link rel="stylesheet" href="../assets/pygments.css?v=0eed42f9d6">
+
+</head>
+<body data-page="module" data-root="../">
+<div class="progress-bar" id="readbar"></div>
+<header class="topbar">
+  <button class="icon-btn" id="menu-btn" aria-label="Open navigation">☰</button>
+  <a class="brand" href="../index.html"><span class="logo">ASM</span> <span>Assembly Mastery</span></a>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Search the course…  ( / )" autocomplete="off" aria-label="Search">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <nav class="top-links">
+    <a href="../playground.html">Playground</a>
+    <a href="../arena.html">Practice Arena</a>
+    <a href="../progress.html">Progress</a>
+  </nav>
+  <button class="icon-btn" id="theme-btn" aria-label="Toggle dark mode">◐</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar"><div class="side-head">Course modules</div><ol class="modlist"><li class="side-part">Part I · Foundations</li><li class=""><a href="../modules/01-why-assembly.html" data-mod="01-why-assembly"><span class="mnum">1</span><span class="mtitle">Why Assembly? Your First Programs</span><span class="mprog" data-mod="01-why-assembly"></span></a></li><li class=""><a href="../modules/02-numbers.html" data-mod="02-numbers"><span class="mnum">2</span><span class="mtitle">Numbers in the Machine: Bits, Integers and Characters</span><span class="mprog" data-mod="02-numbers"></span></a></li><li class=""><a href="../modules/03-computer-organisation.html" data-mod="03-computer-organisation"><span class="mnum">3</span><span class="mtitle">How the Machine Runs Instructions</span><span class="mprog" data-mod="03-computer-organisation"></span></a></li><li class=""><a href="../modules/04-toolchain.html" data-mod="04-toolchain"><span class="mnum">4</span><span class="mtitle">The Toolchain: Assembler, Linker, ELF and Debugger</span><span class="mprog" data-mod="04-toolchain"></span></a></li><li class="side-part">Part II · x86-64 Core</li><li class=""><a href="../modules/05-registers-data-movement.html" data-mod="05-registers-data-movement"><span class="mnum">5</span><span class="mtitle">Registers and Data Movement</span><span class="mprog" data-mod="05-registers-data-movement"></span></a></li><li class=""><a href="../modules/06-addressing-modes.html" data-mod="06-addressing-modes"><span class="mnum">6</span><span class="mtitle">Memory and Addressing Modes</span><span class="mprog" data-mod="06-addressing-modes"></span></a></li><li class=""><a href="../modules/07-arithmetic-flags.html" data-mod="07-arithmetic-flags"><span class="mnum">7</span><span class="mtitle">Integer Arithmetic and the Flags</span><span class="mprog" data-mod="07-arithmetic-flags"></span></a></li><li class=""><a href="../modules/08-bitwise.html" data-mod="08-bitwise"><span class="mnum">8</span><span class="mtitle">Bitwise Operations, Shifts and Bit Manipulation</span><span class="mprog" data-mod="08-bitwise"></span></a></li><li class=""><a href="../modules/09-control-flow.html" data-mod="09-control-flow"><span class="mnum">9</span><span class="mtitle">Control Flow: Branches, Loops and Switches</span><span class="mprog" data-mod="09-control-flow"></span></a></li><li class=""><a href="../modules/10-stack-functions.html" data-mod="10-stack-functions"><span class="mnum">10</span><span class="mtitle">The Stack and Functions: the System V ABI</span><span class="mprog" data-mod="10-stack-functions"></span></a></li><li class=""><a href="../modules/11-interfacing-c.html" data-mod="11-interfacing-c"><span class="mnum">11</span><span class="mtitle">Assembly and C Together</span><span class="mprog" data-mod="11-interfacing-c"></span></a></li><li class=""><a href="../modules/12-strings.html" data-mod="12-strings"><span class="mnum">12</span><span class="mtitle">Strings and Memory Blocks</span><span class="mprog" data-mod="12-strings"></span></a></li><li class=""><a href="../modules/13-system-calls.html" data-mod="13-system-calls"><span class="mnum">13</span><span class="mtitle">System Calls and Programs Without libc</span><span class="mprog" data-mod="13-system-calls"></span></a></li><li class=""><a href="../modules/14-floating-point.html" data-mod="14-floating-point"><span class="mnum">14</span><span class="mtitle">Floating Point: SSE Scalar Arithmetic</span><span class="mprog" data-mod="14-floating-point"></span></a></li><li class=""><a href="../modules/15-simd-sse-avx.html" data-mod="15-simd-sse-avx"><span class="mnum">15</span><span class="mtitle">SIMD I: SSE and AVX</span><span class="mprog" data-mod="15-simd-sse-avx"></span></a></li><li class=""><a href="../modules/16-simd-avx2-avx512.html" data-mod="16-simd-avx2-avx512"><span class="mnum">16</span><span class="mtitle">SIMD II: AVX2 and AVX-512</span><span class="mprog" data-mod="16-simd-avx2-avx512"></span></a></li><li class="side-part">Part III · Tools and Techniques</li><li class=""><a href="../modules/17-macros-directives-syntax.html" data-mod="17-macros-directives-syntax"><span class="mnum">17</span><span class="mtitle">Macros, Directives, AT&amp;T Syntax and NASM</span><span class="mprog" data-mod="17-macros-directives-syntax"></span></a></li><li class="active"><a href="../modules/18-reading-compiler-output.html" data-mod="18-reading-compiler-output"><span class="mnum">18</span><span class="mtitle">Reading Compiler Output</span><span class="mprog" data-mod="18-reading-compiler-output"></span></a></li></ol><div class="side-foot"><a href="../index.html#plan">Study plan</a> · <a href="../cheatsheet.html">Cheat sheet</a></div></aside>
+  <main class="content" id="main">
+<article class="module" data-module="18-reading-compiler-output">
+  <div class="module-hero">
+    <div class="kicker">Module 18 <span class="pill focus">★★★ Core</span><span class="pill">⏱ 9 h</span><span class="pill">9 quizzes</span><span class="pill">6 exercises</span></div>
+    <h1>Reading Compiler Output</h1>
+    <p class="lede">How to read what gcc and clang produce, the skill you&#x27;ll use most often after this course. Producing assembly listings (-S, -masm=intel, objdump, Compiler Explorer) and filtering the noise; what changes between -O0, -O2 and -O3; the idioms optimisers use - xor zeroing, lea arithmetic, multiplication by magic constants instead of division, signed division by powers of two, branch-free abs, min, max and sign with cmov and setcc, switch as jump table, rotated loops with the test at the bottom, strength reduction, unrolling and vectorisation, inlining and tail calls, frame-pointer omission; why undefined behaviour and aliasing change the code; mapping assembly back to source with -g and objdump -S. Project - a line-by-line annotation of real gcc -O2 output for a digit-sum loop and a switch.</p>
+    <div class="mod-score" data-mod="18-reading-compiler-output"></div>
+  </div>
+  <details class="toc" open><summary>In this module</summary><ol><li><a href="#18-1-getting-listings-and-removing-the-noise">18.1 Getting listings and removing the noise</a></li><li><a href="#18-2--o0--o2--o3">18.2 -O0, -O2, -O3</a></li><li><a href="#18-3-arithmetic-idioms">18.3 Arithmetic idioms</a></li><li><a href="#18-4-branch-free-selection">18.4 Branch-free selection</a></li><li><a href="#18-5-control-flow-loops-switches-and-calls">18.5 Control flow: loops, switches and calls</a></li><li><a href="#18-6-why-the-compiler-did-that-ub-aliasing-and-volatile">18.6 Why the compiler did that: UB, aliasing and volatile</a></li><li><a href="#18-7-reading-arm64-and-risc-v-compiler-output">18.7 Reading ARM64 and RISC-V compiler output</a></li><li><a href="#challenge-questions">Challenge questions</a></li><li><a href="#plan-your-project-annotate-real-compiler-output">Plan your project: annotate real compiler output</a></li></ol></details>
+  <p>You will read far more assembly than you write. Every time you ask "why is this slow?", "did the compiler vectorise this loop?", "what does this crash address correspond to?" or "is this constant-time?", the answer is in the compiler's output. This module teaches you to read it fluently. Every listing here is real output of gcc 13.3 with <code>-O2 -masm=intel -fno-asynchronous-unwind-tables -fcf-protection=none</code> (the last two options remove CFI directives and <code>endbr64</code> instructions, which are important but clutter listings).</p>
+<h2 id="18-1-getting-listings-and-removing-the-noise"><a class="anchor" href="#18-1-getting-listings-and-removing-the-noise">#</a>18.1 Getting listings and removing the noise</h2>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Gives</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>gcc -O2 -S -masm=intel f.c -o -</code></td>
+<td>assembly as the compiler emits it, to the terminal</td>
+</tr>
+<tr>
+<td><code>gcc -O2 -c f.c &amp;&amp; objdump -d -M intel --no-show-raw-insn f.o</code></td>
+<td>the disassembled object file (after the assembler)</td>
+</tr>
+<tr>
+<td><code>gcc -O2 -g -c f.c &amp;&amp; objdump -d -S -M intel f.o</code></td>
+<td>disassembly interleaved with the C source lines</td>
+</tr>
+<tr>
+<td><code>gcc -O2 -fverbose-asm -S</code></td>
+<td>comments naming the C variables held in registers</td>
+</tr>
+<tr>
+<td><code>gcc -O2 -fopt-info-vec-optimized</code></td>
+<td>which loops were vectorised, and why others weren't (<code>-fopt-info-vec-missed</code>)</td>
+</tr>
+<tr>
+<td>Compiler Explorer (godbolt.org)</td>
+<td>the same, with colour mapping between source and assembly lines, for hundreds of compilers</td>
+</tr>
+</tbody>
+</table>
+<p>In the course's playground, the <strong>Compiler output</strong> button on C code shows exactly this. When reading, skip:</p>
+<ul>
+<li>directives other than labels and data: <code>.file</code>, <code>.ident</code>, <code>.p2align</code> (alignment padding for loop entries), <code>.type</code>, <code>.size</code>, <code>.cfi_*</code>;</li>
+<li><code>endbr64</code> at function entries (Intel CET, Module 24);</li>
+<li>labels like <code>.LFB0</code>/<code>.LFE0</code> (function begin/end markers for debug info).</li>
+</ul>
+<p>What remains: function labels, local labels <code>.L2</code> (jump targets), data labels <code>.LC0</code> (constants), and instructions.</p>
+<h2 id="18-2--o0--o2--o3"><a class="anchor" href="#18-2--o0--o2--o3">#</a>18.2 -O0, -O2, -O3</h2>
+<p>The same function at three optimisation levels:</p>
+<div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">long</span><span class="w"> </span><span class="nf">sum</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="o">*</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="n">i</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">s</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>long sum(const long *a, long n) {
+    long s = 0;
+    for (long i = 0; i &lt; n; i++) s += a[i];
+    return s;
+}</textarea></div>
+<ul>
+<li><strong>-O0</strong> keeps every variable in memory on the stack (<code>s</code> and <code>i</code> live at <code>[rbp-8]</code> and <code>[rbp-16]</code>): each statement loads its operands and stores its result. It's easy to map back to the source and useless for performance analysis. Never draw conclusions about speed from <code>-O0</code> code.</li>
+<li><strong>-O2</strong> keeps <code>s</code>, <code>i</code> and the pointer in registers, rotates the loop so the test is at the bottom, and removes redundant work. This is the level most software ships with.</li>
+<li><strong>-O3</strong> adds aggressive inlining, unrolling and <strong>auto-vectorisation</strong>: the loop above becomes a <code>paddq</code> loop over XMM registers with a scalar tail. (gcc 12 and later also vectorise some loops at <code>-O2</code>, with a cheaper cost model.)</li>
+</ul>
+<p>Press <strong>Compiler output</strong> on this block, then edit the <code>// gcc-flags</code> line between <code>-O0</code>, <code>-O2</code> and <code>-O3</code> to compare:</p>
+<div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="c1">// gcc-flags: -O2</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="kt">long</span><span class="w"> </span><span class="nf">sum</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="o">*</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="n">i</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">s</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="mi">100</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">100</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">i</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"%ld</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">sum</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="mi">100</span><span class="p">));</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>// gcc-flags: -O2
+#include &lt;stdio.h&gt;
+long sum(const long *a, long n) {
+    long s = 0;
+    for (long i = 0; i &lt; n; i++) s += a[i];
+    return s;
+}
+int main(void) {
+    long a[100];
+    for (int i = 0; i &lt; 100; i++) a[i] = i;
+    printf(&quot;%ld\n&quot;, sum(a, 100));
+    return 0;
+}</textarea></div>
+<div class="quiz" data-qid="18-reading-compiler-output-q1" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>In <code>-O0</code> code, why does every statement begin with loads from <code>[rbp - …]</code> and end with a store?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="18-reading-compiler-output-q1"><span class="opt-text">the processor requires variables in memory</span></label><label class="opt" data-correct="1"><input type="radio" name="18-reading-compiler-output-q1"><span class="opt-text">without optimisation, gcc keeps each variable in its stack slot so a debugger can inspect and modify it at any statement</span></label><label class="opt" data-correct="0"><input type="radio" name="18-reading-compiler-output-q1"><span class="opt-text">the frame pointer makes register allocation impossible</span></label><label class="opt" data-correct="0"><input type="radio" name="18-reading-compiler-output-q1"><span class="opt-text"><code>-O0</code> uses the x87 stack for integers</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Unoptimised code gives every variable a home in memory and treats each statement independently. It's predictable and debuggable; optimisation moves values into registers and across statements.</p></div></div>
+<h2 id="18-3-arithmetic-idioms"><a class="anchor" href="#18-3-arithmetic-idioms">#</a>18.3 Arithmetic idioms</h2>
+<table>
+<thead>
+<tr>
+<th>You see</th>
+<th>It means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>xor eax, eax</code></td>
+<td><code>eax = 0</code> (shorter than <code>mov eax, 0</code>; also clears the upper 32 bits and breaks dependencies)</td>
+</tr>
+<tr>
+<td><code>lea eax, [rdi + rdi*4]</code></td>
+<td><code>eax = edi * 5</code> (lea computes addresses but is used as a 3-operand add/multiply)</td>
+</tr>
+<tr>
+<td><code>lea eax, [rdi + rsi - 1]</code></td>
+<td><code>a + b - 1</code> without changing flags</td>
+</tr>
+<tr>
+<td><code>add eax, eax</code>, <code>shl</code></td>
+<td>multiplication by 2, by a power of 2</td>
+</tr>
+<tr>
+<td><code>imul eax, edi, 37</code></td>
+<td>multiplication by other constants (or a <code>lea</code> sequence when shorter)</td>
+</tr>
+<tr>
+<td><code>movabs rax, &lt;big constant&gt;</code> + <code>mul</code> + <code>shr rdx, k</code></td>
+<td><strong>division by a constant</strong> (next section)</td>
+</tr>
+<tr>
+<td><code>test edi, edi</code> / <code>cmovs</code> / <code>sar</code></td>
+<td>signed division by a power of two, abs, sign</td>
+</tr>
+<tr>
+<td><code>movzx</code>, <code>movsx</code>, <code>cdqe</code> (<code>cltq</code>)</td>
+<td>C's integer promotions and conversions</td>
+</tr>
+<tr>
+<td><code>mov eax, edi</code> with no operation</td>
+<td>zero-extends a 32-bit unsigned to 64 bits (writing a 32-bit register clears the top)</td>
+</tr>
+</tbody>
+</table>
+<div class="quiz" data-qid="18-reading-compiler-output-q2" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Which instruction computes <code>eax = edi * 9</code> in one instruction without <code>imul</code>?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="18-reading-compiler-output-q2"><span class="opt-text"><code>lea eax, [rdi*9]</code></span></label><label class="opt" data-correct="1"><input type="radio" name="18-reading-compiler-output-q2"><span class="opt-text"><code>lea eax, [rdi + rdi*8]</code></span></label><label class="opt" data-correct="0"><input type="radio" name="18-reading-compiler-output-q2"><span class="opt-text"><code>shl eax, 3</code> followed by nothing</span></label><label class="opt" data-correct="0"><input type="radio" name="18-reading-compiler-output-q2"><span class="opt-text"><code>add eax, edi*8</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Scale factors are limited to 1, 2, 4 and 8, so 9x is written as x + 8x. Likewise 3x = x + 2x and 5x = x + 4x.</p></div></div>
+<div class="quiz" data-qid="18-reading-compiler-output-q3" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>gcc emits <code>mov eax, edi</code> as the only instruction of <code>unsigned long widen(unsigned x) { return x; }</code>. Why is that enough?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="18-reading-compiler-output-q3"><span class="opt-text"><code>ret</code> clears the upper half of <code>rax</code></span></label><label class="opt" data-correct="1"><input type="radio" name="18-reading-compiler-output-q3"><span class="opt-text">writing a 32-bit register zeroes bits 32–63 of the 64-bit register</span></label><label class="opt" data-correct="0"><input type="radio" name="18-reading-compiler-output-q3"><span class="opt-text">the caller ignores the upper half</span></label><label class="opt" data-correct="0"><input type="radio" name="18-reading-compiler-output-q3"><span class="opt-text">it isn't enough: the result is wrong for large x</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Every instruction that writes a 32-bit register zero-extends into the full 64-bit register, so a 32-bit <code>mov</code> is the zero extension.</p></div></div>
+<h3 id="division-by-a-constant"><a class="anchor" href="#division-by-a-constant">#</a>Division by a constant</h3>
+<p>Division costs 20–90 cycles; multiplication 3. So <code>x / 10</code> for unsigned 64-bit x compiles to a multiplication by a "magic" approximation of 2⁶⁷ / 10 and a shift:</p>
+<div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="nf">movabs</span><span class="w">  </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="mi">-3689348814741910323</span><span class="w">   </span><span class="c1"># 0xCCCCCCCCCCCCCCCD = ceil(2^67 / 10)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mul</span><span class="w">     </span><span class="no">rdi</span><span class="w">                         </span><span class="c1"># rdx:rax = x * magic</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">shr</span><span class="w">     </span><span class="no">rdx</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="w">                      </span><span class="c1"># rdx = floor(x * magic / 2^67) = x / 10</span>
+</span></code></pre><textarea class="raw" hidden>    movabs  rax, -3689348814741910323   # 0xCCCCCCCCCCCCCCCD = ceil(2^67 / 10)
+    mul     rdi                         # rdx:rax = x * magic
+    shr     rdx, 3                      # rdx = floor(x * magic / 2^67) = x / 10</textarea></div>
+<p>Taking the high 64 bits of the product (<code>rdx</code>) divides by 2⁶⁴; the extra shift by 3 makes 2⁶⁷. The constant is chosen (rounded up) so the result is exact for every 64-bit x. Recognise it by the <code>movabs</code> of a strange constant followed by <code>mul</code> or <code>imul</code> and shifts; gdb prints the constant in decimal, so it helps to know a few in hex: <code>0xCCCCCCCCCCCCCCCD</code> (÷10, ÷5), <code>0xAAAAAAAAAAAAAAAB</code> (÷3, ÷6), <code>0x8888888888888889</code> (÷15, ÷30). Remainders follow as <code>x − q·10</code>, computed with <code>lea</code> and <code>add</code> (see the project).</p>
+<div class="exercise" data-eid="18-reading-compiler-output-ex1" data-lang="c"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Recognise the function</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>gcc -O2 compiled a function <code>unsigned long mystery1(unsigned long x)</code> to:</p>
+<div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="nl">mystery1:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">movabs</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="mi">2951479051793528259</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">shr</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mul</span><span class="w"> </span><span class="no">rdi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">shr</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>mystery1:
+    movabs rax, 2951479051793528259
+    shr rdi, 2
+    mul rdi
+    mov rax, rdx
+    shr rax, 2
+    ret</textarea></div>
+<p>Write it in C. (Hint: 2951479051793528259 = 0x28F5C28F5C28F5C3 ≈ 2⁶⁶ / 25. Count every shift.)</p></div><textarea class="ex-starter" hidden>unsigned long mystery1(unsigned long x) {
+    return x / 25;
+}</textarea><textarea class="ex-tests" hidden>unsigned long mystery1(unsigned long x);
+int main(void) {
+    CHECK_UINT(mystery1(0), 0);
+    CHECK_UINT(mystery1(99), 0);
+    CHECK_UINT(mystery1(100), 1);
+    CHECK_UINT(mystery1(123456789), 1234567);
+    CHECK_UINT(mystery1(0xFFFFFFFFFFFFFFFFUL), 184467440737095516UL);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with gcc and run on Compiler Explorer · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 5 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_UINT(mystery1(0), 0);</code></li><li><code>CHECK_UINT(mystery1(99), 0);</code></li><li><code>CHECK_UINT(mystery1(100), 1);</code></li><li><code>CHECK_UINT(mystery1(123456789), 1234567);</code></li><li><code>CHECK_UINT(mystery1(0xFFFFFFFFFFFFFFFFUL), 184467440737095516UL);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="nf">mystery1</span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">x</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">mystery1</span><span class="p">(</span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">mystery1</span><span class="p">(</span><span class="mi">99</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">mystery1</span><span class="p">(</span><span class="mi">100</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">mystery1</span><span class="p">(</span><span class="mi">123456789</span><span class="p">),</span><span class="w"> </span><span class="mi">1234567</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">mystery1</span><span class="p">(</span><span class="mh">0xFFFFFFFFFFFFFFFFUL</span><span class="p">),</span><span class="w"> </span><span class="mi">184467440737095516UL</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>unsigned long mystery1(unsigned long x);
+int main(void) {
+    CHECK_UINT(mystery1(0), 0);
+    CHECK_UINT(mystery1(99), 0);
+    CHECK_UINT(mystery1(100), 1);
+    CHECK_UINT(mystery1(123456789), 1234567);
+    CHECK_UINT(mystery1(0xFFFFFFFFFFFFFFFFUL), 184467440737095516UL);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="nf">mystery1</span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="cm">/* shr 2 (÷4), multiply by ~2^66/25 and keep the high half (÷2^64), shr 2 (÷4):</span>
+</span><span class="ln"><span class="cm">       overall x / 4 / 25 = x / 100 */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">100</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>unsigned long mystery1(unsigned long x) {
+    /* shr 2 (÷4), multiply by ~2^66/25 and keep the high half (÷2^64), shr 2 (÷4):
+       overall x / 4 / 25 = x / 100 */
+    return x / 100;
+}</textarea></div><ul>
+<li><strong>L2–L3</strong> The listing divides by 4 first (<code>shr rdi, 2</code>), multiplies by about 2⁶⁶ / 25 and keeps the high half, then shifts by 2 more. That is x / 4 × (2⁶⁶ / 25) / 2⁶⁴ / 4 = x / 100. The pre-shift makes a smaller magic constant exact (100 = 4 × 25 and 25 is odd). The starter's <code>x / 25</code> missed the factor 4.</li>
+<li>Press <strong>Compiler output</strong> on your solution to confirm gcc produces the same instructions.</li>
+</ul></div></details></div>
+<div class="exercise" data-eid="18-reading-compiler-output-ex2" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Divide by 10 without div</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>unsigned long div10(unsigned long x)</code> in x86-64 without <code>div</code>: multiply by the magic constant 0xCCCCCCCCCCCCCCCD, keep the high half of the 128-bit product and shift it right by 3.</p></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .text
+    .globl div10
+div10:
+    movabs rax, 0xCCCCCCCCCCCCCCCD
+    mul rdi
+    mov rax, rdx
+    shr rax, 2
+    ret</textarea><textarea class="ex-tests" hidden>unsigned long div10(unsigned long x);
+int main(void) {
+    CHECK_UINT(div10(0), 0);
+    CHECK_UINT(div10(9), 0);
+    CHECK_UINT(div10(10), 1);
+    CHECK_UINT(div10(1234567890), 123456789);
+    CHECK_UINT(div10(0xFFFFFFFFFFFFFFFFUL), 1844674407370955161UL);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 5 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_UINT(div10(0), 0);</code></li><li><code>CHECK_UINT(div10(9), 0);</code></li><li><code>CHECK_UINT(div10(10), 1);</code></li><li><code>CHECK_UINT(div10(1234567890), 123456789);</code></li><li><code>CHECK_UINT(div10(0xFFFFFFFFFFFFFFFFUL), 1844674407370955161UL);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="nf">div10</span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">x</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">div10</span><span class="p">(</span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">div10</span><span class="p">(</span><span class="mi">9</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">div10</span><span class="p">(</span><span class="mi">10</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">div10</span><span class="p">(</span><span class="mi">1234567890</span><span class="p">),</span><span class="w"> </span><span class="mi">123456789</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">div10</span><span class="p">(</span><span class="mh">0xFFFFFFFFFFFFFFFFUL</span><span class="p">),</span><span class="w"> </span><span class="mi">1844674407370955161UL</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>unsigned long div10(unsigned long x);
+int main(void) {
+    CHECK_UINT(div10(0), 0);
+    CHECK_UINT(div10(9), 0);
+    CHECK_UINT(div10(10), 1);
+    CHECK_UINT(div10(1234567890), 123456789);
+    CHECK_UINT(div10(0xFFFFFFFFFFFFFFFFUL), 1844674407370955161UL);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">div10</span>
+</span><span class="ln"><span class="nl">div10:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">movabs</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="mi">0xCCCCCCCCCCCCCCCD</span><span class="w">    </span><span class="c1"># ceil(2^67 / 10)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mul</span><span class="w"> </span><span class="no">rdi</span><span class="w">                           </span><span class="c1"># rdx:rax = x * magic (unsigned 128-bit product)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdx</span><span class="w">                      </span><span class="c1"># high half: x * magic / 2^64</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">shr</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="w">                        </span><span class="c1"># / 8 more: x * magic / 2^67 = floor(x / 10)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .text
+    .globl div10
+div10:
+    movabs rax, 0xCCCCCCCCCCCCCCCD    # ceil(2^67 / 10)
+    mul rdi                           # rdx:rax = x * magic (unsigned 128-bit product)
+    mov rax, rdx                      # high half: x * magic / 2^64
+    shr rax, 3                        # / 8 more: x * magic / 2^67 = floor(x / 10)
+    ret</textarea></div><ul>
+<li><strong>L5</strong> The magic constant is ⌈2⁶⁷ / 10⌉: 2⁶⁷ / 10 = 14757395258967641292.8, rounded up to 14757395258967641293 = 0xCCCCCCCCCCCCCCCD.</li>
+<li><strong>L6</strong> <code>mul</code> (unsigned) puts the full 128-bit product in <code>rdx:rax</code>.</li>
+<li><strong>L7–L8</strong> Taking <code>rdx</code> divides by 2⁶⁴; the shift by 3 completes the division by 2⁶⁷. The starter shifted by 2, which computes x / 5 (the same magic constant serves ÷5 with shift 2: try it).</li>
+<li>The rounding error of the magic constant is smaller than 1/10 of a unit for every 64-bit x, which is why the floor is exact. The proof (Granlund and Montgomery, 1994) is the basis of every compiler's division-by-constant code; <code>libdivide</code> applies the same method to divisors known only at run time.</li>
+</ul></div></details></div>
+<h3 id="signed-division-by-a-power-of-two"><a class="anchor" href="#signed-division-by-a-power-of-two">#</a>Signed division by a power of two</h3>
+<p><code>x / 4</code> for <strong>signed</strong> x must round toward zero, while <code>sar</code> rounds toward −∞ (−1 &gt;&gt; 2 = −1, but −1 / 4 = 0). Compilers add 3 (the divisor minus one) to negative values first:</p>
+<div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="nl">sdiv4:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">test</span><span class="w">    </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w">     </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">3</span><span class="p">]</span><span class="w">       </span><span class="c1"># x + 3</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmovns</span><span class="w">  </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span><span class="w">             </span><span class="c1"># not negative: use x unchanged</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sar</span><span class="w">     </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>sdiv4:
+    test    rdi, rdi
+    lea     rax, [rdi + 3]       # x + 3
+    cmovns  rax, rdi             # not negative: use x unchanged
+    sar     rax, 2
+    ret</textarea></div>
+<p>That's why <code>x / 4</code> on a signed integer is longer than <code>x &gt;&gt; 2</code>, and why <code>unsigned</code> loop counters and array indices sometimes produce shorter code.</p>
+<div class="exercise" data-eid="18-reading-compiler-output-ex3" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Signed division by 8</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>long sdiv8(long x)</code> in x86-64 without <code>idiv</code>, returning x / 8 with C semantics (rounding toward zero).</p></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .text
+    .globl sdiv8
+sdiv8:
+    mov rax, rdi
+    sar rax, 3
+    ret</textarea><textarea class="ex-tests" hidden>long sdiv8(long x);
+int main(void) {
+    CHECK_INT(sdiv8(17), 2);
+    CHECK_INT(sdiv8(16), 2);
+    CHECK_INT(sdiv8(-1), 0);
+    CHECK_INT(sdiv8(-8), -1);
+    CHECK_INT(sdiv8(-17), -2);
+    CHECK_INT(sdiv8(-9223372036854775807L - 1), -1152921504606846976L);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 6 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(sdiv8(17), 2);</code></li><li><code>CHECK_INT(sdiv8(16), 2);</code></li><li><code>CHECK_INT(sdiv8(-1), 0);</code></li><li><code>CHECK_INT(sdiv8(-8), -1);</code></li><li><code>CHECK_INT(sdiv8(-17), -2);</code></li><li><code>CHECK_INT(sdiv8(-9223372036854775807L - 1), -1152921504606846976L);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">long</span><span class="w"> </span><span class="nf">sdiv8</span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">x</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">sdiv8</span><span class="p">(</span><span class="mi">17</span><span class="p">),</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">sdiv8</span><span class="p">(</span><span class="mi">16</span><span class="p">),</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">sdiv8</span><span class="p">(</span><span class="mi">-1</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">sdiv8</span><span class="p">(</span><span class="mi">-8</span><span class="p">),</span><span class="w"> </span><span class="mi">-1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">sdiv8</span><span class="p">(</span><span class="mi">-17</span><span class="p">),</span><span class="w"> </span><span class="mi">-2</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">sdiv8</span><span class="p">(</span><span class="mi">-9223372036854775807L</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="mi">-1152921504606846976L</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>long sdiv8(long x);
+int main(void) {
+    CHECK_INT(sdiv8(17), 2);
+    CHECK_INT(sdiv8(16), 2);
+    CHECK_INT(sdiv8(-1), 0);
+    CHECK_INT(sdiv8(-8), -1);
+    CHECK_INT(sdiv8(-17), -2);
+    CHECK_INT(sdiv8(-9223372036854775807L - 1), -1152921504606846976L);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">sdiv8</span>
+</span><span class="ln"><span class="nl">sdiv8:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">test</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span><span class="w">             </span><span class="c1"># SF = sign of x</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">7</span><span class="p">]</span><span class="w">        </span><span class="c1"># x + (8 - 1), for negative x</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmovns</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span><span class="w">           </span><span class="c1"># x &gt;= 0: no adjustment</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sar</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="w">                </span><span class="c1"># arithmetic shift: now rounds toward zero</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .text
+    .globl sdiv8
+sdiv8:
+    test rdi, rdi             # SF = sign of x
+    lea rax, [rdi + 7]        # x + (8 - 1), for negative x
+    cmovns rax, rdi           # x &gt;= 0: no adjustment
+    sar rax, 3                # arithmetic shift: now rounds toward zero
+    ret</textarea></div><ul>
+<li><strong>L5</strong> <code>test</code> sets the sign flag from x; <code>lea</code> doesn't change flags, so the <code>cmov</code> on L7 still sees it.</li>
+<li><strong>L6</strong> For negative x, adding 7 before the arithmetic shift turns floor division into truncation: −1 + 7 = 6 &gt;&gt; 3 = 0; −17 + 7 = −10 &gt;&gt; 3 = −2.</li>
+<li><strong>L7</strong> For non-negative x the bias would be wrong (16 + 7 = 23 &gt;&gt; 3 = 2 is still right, but 1 + 7 = 8 &gt;&gt; 3 = 1 isn't), so <code>cmovns</code> keeps x.</li>
+<li>The starter's plain <code>sar</code> gave −1 for −1 / 8 and −3 for −17 / 8.</li>
+</ul></div></details></div>
+<div class="quiz" data-qid="18-reading-compiler-output-q4" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>In <code>sdiv4</code> above, why is <code>lea rax, [rdi + 3]</code> placed between <code>test</code> and <code>cmovns</code>?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="radio" name="18-reading-compiler-output-q4"><span class="opt-text"><code>lea</code> doesn't modify flags, so the flags from <code>test</code> survive until <code>cmovns</code></span></label><label class="opt" data-correct="0"><input type="radio" name="18-reading-compiler-output-q4"><span class="opt-text"><code>lea</code> sets the sign flag for <code>cmovns</code></span></label><label class="opt" data-correct="0"><input type="radio" name="18-reading-compiler-output-q4"><span class="opt-text"><code>cmovns</code> requires its source operand to come from <code>lea</code></span></label><label class="opt" data-correct="0"><input type="radio" name="18-reading-compiler-output-q4"><span class="opt-text">it's arbitrary; any order works</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>The scheduler interleaves independent instructions, but only those that don't clobber the flags can go between a flag-setting instruction and its consumer. <code>add rax, 3</code> there would destroy the sign of x.</p></div></div>
+<h2 id="18-4-branch-free-selection"><a class="anchor" href="#18-4-branch-free-selection">#</a>18.4 Branch-free selection</h2>
+<p>Optimisers turn simple conditionals into flag-based instructions:</p>
+<table>
+<thead>
+<tr>
+<th>C</th>
+<th>gcc -O2</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>x &lt; 0 ? -x : x</code> (long)</td>
+<td><code>mov rax, rdi</code> / <code>neg rax</code> / <code>cmovs rax, rdi</code></td>
+</tr>
+<tr>
+<td><code>(x &gt; 0) - (x &lt; 0)</code> (int)</td>
+<td><code>xor eax, eax</code> / <code>test edi, edi</code> / <code>setg al</code> / <code>shr edi, 31</code> / <code>sub eax, edi</code></td>
+</tr>
+<tr>
+<td><code>a &lt; b ? a : b</code></td>
+<td><code>cmp</code> / <code>cmovl</code></td>
+</tr>
+<tr>
+<td><code>c == ' '</code> as an integer</td>
+<td><code>cmp al, 32</code> / <code>sete al</code> / <code>movzx eax, al</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>setcc</code> writes 0 or 1 into a byte register, hence the <code>movzx</code> (or a prior <code>xor eax, eax</code>, which is why that zeroing instruction often appears <em>before</em> the <code>test</code>: it must come before the flags are set, since <code>xor</code> changes them). <code>shr edi, 31</code> extracts the sign bit: 1 for negative values.</p>
+<div class="exercise" data-eid="18-reading-compiler-output-ex4" data-lang="c"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Recognise a loop</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>gcc -O2 compiled <code>long mystery2(const char *s)</code> to:</p>
+<div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="nl">mystery2:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">movzx</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">BYTE</span><span class="w"> </span><span class="no">PTR</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">edx</span><span class="p">,</span><span class="w"> </span><span class="no">edx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">test</span><span class="w"> </span><span class="no">al</span><span class="p">,</span><span class="w"> </span><span class="no">al</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">je</span><span class="w"> </span><span class="no">.L3</span>
+</span><span class="ln"><span class="nl">.L5:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">al</span><span class="p">,</span><span class="w"> </span><span class="mi">32</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sete</span><span class="w"> </span><span class="no">al</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">movzx</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">al</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">rdx</span><span class="p">,</span><span class="w"> </span><span class="no">rax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">movzx</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">BYTE</span><span class="w"> </span><span class="no">PTR</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">test</span><span class="w"> </span><span class="no">al</span><span class="p">,</span><span class="w"> </span><span class="no">al</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jne</span><span class="w"> </span><span class="no">.L5</span>
+</span><span class="ln"><span class="nl">.L3:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>mystery2:
+    movzx eax, BYTE PTR [rdi]
+    xor edx, edx
+    test al, al
+    je .L3
+.L5:
+    cmp al, 32
+    sete al
+    add rdi, 1
+    movzx eax, al
+    add rdx, rax
+    movzx eax, BYTE PTR [rdi]
+    test al, al
+    jne .L5
+.L3:
+    mov rax, rdx
+    ret</textarea></div>
+<p>Write it in C.</p></div><textarea class="ex-starter" hidden>long mystery2(const char *s) {
+    long n = 0;
+    for (; *s; s++) n++;
+    return n;
+}</textarea><textarea class="ex-tests" hidden>long mystery2(const char *s);
+int main(void) {
+    CHECK_INT(mystery2(&quot;&quot;), 0);
+    CHECK_INT(mystery2(&quot;abc&quot;), 0);
+    CHECK_INT(mystery2(&quot;a b c&quot;), 2);
+    CHECK_INT(mystery2(&quot;   &quot;), 3);
+    CHECK_INT(mystery2(&quot; x\ty &quot;), 2);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with gcc and run on Compiler Explorer · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 5 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(mystery2(&quot;&quot;), 0);</code></li><li><code>CHECK_INT(mystery2(&quot;abc&quot;), 0);</code></li><li><code>CHECK_INT(mystery2(&quot;a b c&quot;), 2);</code></li><li><code>CHECK_INT(mystery2(&quot;   &quot;), 3);</code></li><li><code>CHECK_INT(mystery2(&quot; x\ty &quot;), 2);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">long</span><span class="w"> </span><span class="nf">mystery2</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">s</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">mystery2</span><span class="p">(</span><span class="s">""</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">mystery2</span><span class="p">(</span><span class="s">"abc"</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">mystery2</span><span class="p">(</span><span class="s">"a b c"</span><span class="p">),</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">mystery2</span><span class="p">(</span><span class="s">"   "</span><span class="p">),</span><span class="w"> </span><span class="mi">3</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">mystery2</span><span class="p">(</span><span class="s">" x</span><span class="se">\t</span><span class="s">y "</span><span class="p">),</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>long mystery2(const char *s);
+int main(void) {
+    CHECK_INT(mystery2(&quot;&quot;), 0);
+    CHECK_INT(mystery2(&quot;abc&quot;), 0);
+    CHECK_INT(mystery2(&quot;a b c&quot;), 2);
+    CHECK_INT(mystery2(&quot;   &quot;), 3);
+    CHECK_INT(mystery2(&quot; x\ty &quot;), 2);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">long</span><span class="w"> </span><span class="nf">mystery2</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">s</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w">                          </span><span class="cm">/* rdx */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(;</span><span class="w"> </span><span class="o">*</span><span class="n">s</span><span class="p">;</span><span class="w"> </span><span class="n">s</span><span class="o">++</span><span class="p">)</span><span class="w">                      </span><span class="cm">/* test al, al / jne: until the terminator */</span>
+</span><span class="ln"><span class="w">        </span><span class="n">n</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="n">s</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="sc">' '</span><span class="p">);</span><span class="w">                </span><span class="cm">/* cmp al, 32 / sete / add: count spaces */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">n</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>long mystery2(const char *s) {
+    long n = 0;                          /* rdx */
+    for (; *s; s++)                      /* test al, al / jne: until the terminator */
+        n += (*s == &#x27; &#x27;);                /* cmp al, 32 / sete / add: count spaces */
+    return n;
+}</textarea></div><ul>
+<li><strong>L2–L3</strong> <code>n</code> lives in <code>rdx</code> (zeroed by <code>xor edx, edx</code> in the listing), <code>s</code> in <code>rdi</code>. The listing tests <code>*s</code> once before the loop (<code>je .L3</code>) and again at the bottom: this is a <strong>rotated loop</strong>, the standard shape of <code>for</code> and <code>while</code> loops at -O2.</li>
+<li><strong>L4</strong> <code>cmp al, 32</code> / <code>sete al</code> / <code>add rdx, rax</code> adds 1 exactly when the character is a space (ASCII 32). The starter counted every character (it computed <code>strlen</code>).</li>
+</ul></div></details></div>
+<h2 id="18-5-control-flow-loops-switches-and-calls"><a class="anchor" href="#18-5-control-flow-loops-switches-and-calls">#</a>18.5 Control flow: loops, switches and calls</h2>
+<p><strong>Loops.</strong> A <code>for (i = 0; i &lt; n; i++)</code> loop at -O2 typically looks like: a guard (<code>test rsi, rsi</code> / <code>jle .Lend</code>), the body, the increment, and a compare-and-branch back at the bottom. Expect <strong>strength reduction</strong> (an index <code>i</code> multiplied by 8 becomes a pointer advancing by 8), <strong>induction variable elimination</strong> (the loop counts down to zero, or compares the pointer with an end pointer), and at -O3 <strong>unrolling</strong> (the body repeated 2–8 times) and vectorisation (a SIMD main loop, a scalar remainder loop, and often a run-time check that arrays don't overlap).</p>
+<p><strong>Switches.</strong> Dense <code>case</code> values become a <strong>jump table</strong>: a bounds check, then an indirect jump through a table of offsets (the project shows one). Sparse values become a binary tree of comparisons; a switch that maps values to constants may become a lookup table of the results with no jump at all.</p>
+<p><strong>Calls.</strong> Small functions are <strong>inlined</strong> (no <code>call</code> at all; their code is merged into the caller and optimised with it). A call in tail position becomes <strong><code>jmp</code></strong> (a tail call: the callee returns directly to our caller). <code>call __stack_chk_fail</code> at the end of a function is the stack protector's failure path (Module 24). Calls to <code>memcpy</code>/<code>memset</code> may appear for loops you wrote by hand, because the compiler recognised the idiom.</p>
+<p><strong>Frames.</strong> At -O2, <code>rbp</code> is an ordinary register (<code>-fomit-frame-pointer</code>); locals are addressed from <code>rsp</code>, and functions that need no stack space don't adjust <code>rsp</code> at all. Some distributions now compile with <code>-fno-omit-frame-pointer</code> to make profiling cheaper.</p>
+<div class="quiz" data-qid="18-reading-compiler-output-q5" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>A function ends with <code>jmp printf@PLT</code> instead of <code>call printf@PLT</code> followed by <code>ret</code>. What is this?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="18-reading-compiler-output-q5"><span class="opt-text">a bug: printf never returns to the caller</span></label><label class="opt" data-correct="1"><input type="radio" name="18-reading-compiler-output-q5"><span class="opt-text">a tail call: printf will return directly to this function's caller</span></label><label class="opt" data-correct="0"><input type="radio" name="18-reading-compiler-output-q5"><span class="opt-text">a jump table entry</span></label><label class="opt" data-correct="0"><input type="radio" name="18-reading-compiler-output-q5"><span class="opt-text">a sign that printf was inlined</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>When a call is the last thing a function does and no cleanup is needed, the compiler jumps to the callee with the stack exactly as it was on entry, so the callee's <code>ret</code> returns to our caller. This saves a return and stack space (and makes tail-recursive functions iterate).</p></div></div>
+<div class="quiz" data-qid="18-reading-compiler-output-q6" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which features do you expect in gcc -O3 output for a simple loop summing an int array?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="18-reading-compiler-output-q6"><span class="opt-text">SIMD instructions such as <code>paddd</code> on XMM registers</span></label><label class="opt" data-correct="1"><input type="checkbox" name="18-reading-compiler-output-q6"><span class="opt-text">a scalar loop or sequence for the remaining elements</span></label><label class="opt" data-correct="0"><input type="checkbox" name="18-reading-compiler-output-q6"><span class="opt-text">a <code>call</code> to a vectorisation library</span></label><label class="opt" data-correct="1"><input type="checkbox" name="18-reading-compiler-output-q6"><span class="opt-text">a horizontal reduction after the main loop</span></label><label class="opt" data-correct="0"><input type="checkbox" name="18-reading-compiler-output-q6"><span class="opt-text">the loop variable kept in memory</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>The vectoriser produces a SIMD main loop with several partial sums, a reduction (shuffles and adds), and scalar code for the remainder. No library call is involved.</p></div></div>
+<h2 id="18-6-why-the-compiler-did-that-ub-aliasing-and-volatile"><a class="anchor" href="#18-6-why-the-compiler-did-that-ub-aliasing-and-volatile">#</a>18.6 Why the compiler did that: UB, aliasing and volatile</h2>
+<p>Some surprises in compiler output come from the C rules rather than from the processor:</p>
+<ul>
+<li><strong>Signed overflow is undefined behaviour</strong>, so the compiler may assume it never happens: <code>for (int i = 0; i &lt;= n; i++)</code> can be treated as running exactly n + 1 times, and <code>x + 1 &gt; x</code> becomes <code>true</code>. Unsigned arithmetic wraps by definition and gets no such assumptions.</li>
+<li><strong>Aliasing</strong>: if two pointers might point to the same memory, the compiler must reload after every store through either. <code>restrict</code> promises they don't overlap, and lets the compiler keep values in registers and vectorise without run-time overlap checks. Type-based aliasing rules say an <code>int *</code> and a <code>float *</code> don't alias.</li>
+<li><strong><code>volatile</code></strong> forces every access to happen as written, in order (for device registers and signal handlers); it does <strong>not</strong> make accesses atomic or ordered with respect to other threads (Module 21).</li>
+<li><strong>Dead code</strong>: computations whose results are unused disappear entirely, which is why benchmarks must consume their results (print them, or pass them to an opaque function).</li>
+</ul>
+<p>In this function, gcc 13 -O2 re-reads <code>*n</code> from memory in every iteration (<code>cmp DWORD PTR [rsi], eax</code> inside the loop). Why, and what removes the reload?</p>
+<div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="nf">fill</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="o">*</span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>void fill(int *a, const int *n) { for (int i = 0; i &lt; *n; i++) a[i] = 1; }</textarea></div>
+<div class="quiz" data-qid="18-reading-compiler-output-q7" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Which explanation is right?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="18-reading-compiler-output-q7"><span class="opt-text"><code>const</code> forbids keeping <code>*n</code> in a register</span></label><label class="opt" data-correct="1"><input type="radio" name="18-reading-compiler-output-q7"><span class="opt-text">the store to <code>a[i]</code> might modify <code>*n</code> (both are <code>int</code>, they may alias); declaring <code>int *restrict a</code> lets gcc load <code>*n</code> once</span></label><label class="opt" data-correct="0"><input type="radio" name="18-reading-compiler-output-q7"><span class="opt-text"><code>-O2</code> never hoists loads out of loops; <code>-O3</code> does</span></label><label class="opt" data-correct="0"><input type="radio" name="18-reading-compiler-output-q7"><span class="opt-text">the reload is needed because <code>i</code> is signed</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>const int *n</code> only means <em>this function</em> doesn't write through <code>n</code>; another pointer can. With <code>restrict</code> on <code>a</code>, gcc 13 loads <code>*n</code> once before the loop and even unrolls the loop by two.</p></div></div>
+<h2 id="18-7-reading-arm64-and-risc-v-compiler-output"><a class="anchor" href="#18-7-reading-arm64-and-risc-v-compiler-output">#</a>18.7 Reading ARM64 and RISC-V compiler output</h2>
+<p>The same idioms appear with different instructions. gcc -O2 for <code>(x &gt; 0) - (x &lt; 0)</code> on ARM64 and for signed <code>x / 4</code> on RISC-V:</p>
+<div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="c1">// ARM64</span>
+</span><span class="ln"><span class="nl">sign:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w">     </span><span class="no">w0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cset</span><span class="w">    </span><span class="no">w1</span><span class="p">,</span><span class="w"> </span><span class="no">gt</span><span class="w">              </span><span class="c1">// w1 = (x &gt; 0)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sub</span><span class="w">     </span><span class="no">w0</span><span class="p">,</span><span class="w"> </span><span class="no">w1</span><span class="p">,</span><span class="w"> </span><span class="no">w0</span><span class="p">,</span><span class="w"> </span><span class="no">lsr</span><span class="w"> </span><span class="mi">31</span><span class="w">  </span><span class="c1">// minus the sign bit (shift of the operand, free)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span><span class="ln">
+</span><span class="ln"><span class="c1"># RISC-V</span>
+</span><span class="ln"><span class="nl">sdiv4:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">srai</span><span class="w">    </span><span class="no">a5</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">63</span><span class="w">          </span><span class="c1"># all ones if negative, else 0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">andi</span><span class="w">    </span><span class="no">a5</span><span class="p">,</span><span class="w"> </span><span class="no">a5</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="w">           </span><span class="c1"># bias 3 or 0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w">     </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a5</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">srai</span><span class="w">    </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>// ARM64
+sign:
+    cmp     w0, 0
+    cset    w1, gt              // w1 = (x &gt; 0)
+    sub     w0, w1, w0, lsr 31  // minus the sign bit (shift of the operand, free)
+    ret
+
+# RISC-V
+sdiv4:
+    srai    a5, a0, 63          # all ones if negative, else 0
+    andi    a5, a5, 3           # bias 3 or 0
+    add     a0, a5, a0
+    srai    a0, a0, 2
+    ret</textarea></div>
+<p>ARM64 folds shifts into arithmetic operands and has <code>cset</code>/<code>csel</code>/<code>csinc</code>/<code>csneg</code> for selection; RISC-V has no flags, so it builds masks with <code>srai</code> by 63 and <code>slt</code>/<code>sltu</code> comparisons.</p>
+<div class="exercise" data-eid="18-reading-compiler-output-ex5" data-lang="arm64"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">ARM64: the sign function</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>int sign(int x)</code> in ARM64 returning −1, 0 or 1, branch-free, with <code>cmp</code>, <code>cset</code> and a subtraction of the sign bit (as in the listing above).</p></div><textarea class="ex-starter" hidden>    .text
+    .globl sign
+sign:
+    cmp w0, #0
+    cset w1, ge
+    sub w0, w1, w0, lsr #31
+    ret</textarea><textarea class="ex-tests" hidden>int sign(int x);
+int main(void) {
+    CHECK_INT(sign(5), 1);
+    CHECK_INT(sign(0), 0);
+    CHECK_INT(sign(-3), -1);
+    CHECK_INT(sign(-2147483647 - 1), -1);
+    CHECK_INT(sign(2147483647), 1);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by an AArch64 gcc and run on Compiler Explorer's ARM runner · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 5 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(sign(5), 1);</code></li><li><code>CHECK_INT(sign(0), 0);</code></li><li><code>CHECK_INT(sign(-3), -1);</code></li><li><code>CHECK_INT(sign(-2147483647 - 1), -1);</code></li><li><code>CHECK_INT(sign(2147483647), 1);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">sign</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">sign</span><span class="p">(</span><span class="mi">5</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">sign</span><span class="p">(</span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">sign</span><span class="p">(</span><span class="mi">-3</span><span class="p">),</span><span class="w"> </span><span class="mi">-1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">sign</span><span class="p">(</span><span class="mi">-2147483647</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="mi">-1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">sign</span><span class="p">(</span><span class="mi">2147483647</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int sign(int x);
+int main(void) {
+    CHECK_INT(sign(5), 1);
+    CHECK_INT(sign(0), 0);
+    CHECK_INT(sign(-3), -1);
+    CHECK_INT(sign(-2147483647 - 1), -1);
+    CHECK_INT(sign(2147483647), 1);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="arm64" data-mode="norun"><div class="code-head"><span class="code-label">ARM64 (AArch64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">sign</span>
+</span><span class="ln"><span class="nl">sign:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">w0</span><span class="p">,</span><span class="w"> </span><span class="mi">#0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cset</span><span class="w"> </span><span class="no">w1</span><span class="p">,</span><span class="w"> </span><span class="no">gt</span><span class="w">                </span><span class="c1">// 1 if x &gt; 0, else 0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sub</span><span class="w"> </span><span class="no">w0</span><span class="p">,</span><span class="w"> </span><span class="no">w1</span><span class="p">,</span><span class="w"> </span><span class="no">w0</span><span class="p">,</span><span class="w"> </span><span class="no">lsr</span><span class="w"> </span><span class="mi">#31</span><span class="w">    </span><span class="c1">// minus 1 if x &lt; 0 (the sign bit)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .text
+    .globl sign
+sign:
+    cmp w0, #0
+    cset w1, gt                // 1 if x &gt; 0, else 0
+    sub w0, w1, w0, lsr #31    // minus 1 if x &lt; 0 (the sign bit)
+    ret</textarea></div><ul>
+<li><strong>L5</strong> <code>cset w1, gt</code> sets 1 for strictly positive values. The starter used <code>ge</code>, so sign(0) was 1.</li>
+<li><strong>L6</strong> <code>w0, lsr #31</code> is the sign bit (1 for negative values); ARM64 applies the shift to the second operand for free. The result is (x &gt; 0) − (x &lt; 0).</li>
+</ul></div></details></div>
+<div class="exercise" data-eid="18-reading-compiler-output-ex6" data-lang="riscv"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">RISC-V: branch-free absolute value</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>abs64(x)</code> in RISC-V without branches: m = x &gt;&gt; 63 (arithmetic: all ones for negative x, else 0), then (x ^ m) − m. This is what compilers emit on cores without a conditional move.</p></div><textarea class="ex-starter" hidden>    .globl abs64
+    .text
+abs64:
+    srai t0, a0, 63
+    xor a0, a0, t0
+    add a0, a0, t0
+    ret</textarea><textarea class="ex-tests" hidden>    .globl tests
+    .text
+tests:
+    addi sp, sp, -16
+    sd ra, 8(sp)
+    li a0, 42
+    call abs64
+    CHECK_EQ a0, 42, &quot;abs(42)&quot;
+    li a0, -42
+    call abs64
+    CHECK_EQ a0, 42, &quot;abs(-42)&quot;
+    li a0, 0
+    call abs64
+    CHECK_EQ a0, 0, &quot;abs(0)&quot;
+    ld ra, 8(sp)
+    addi sp, sp, 16
+    ret</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · assembled and run in this page by the course's RISC-V simulator · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 3 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_EQ a0, 42, &quot;abs(42)&quot;</code></li><li><code>CHECK_EQ a0, 42, &quot;abs(-42)&quot;</code></li><li><code>CHECK_EQ a0, 0, &quot;abs(0)&quot;</code></li></ul><div class="code" data-lang="riscv" data-mode="norun"><div class="code-head"><span class="code-label">RISC-V (RV64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">tests</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="nl">tests:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">-16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sd</span><span class="w"> </span><span class="no">ra</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">42</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">abs64</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">CHECK_EQ</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">42</span><span class="p">,</span><span class="w"> </span><span>"</span><span class="no">abs</span><span class="p">(</span><span class="mi">42</span><span class="p">)</span><span>"</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">-42</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">abs64</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">CHECK_EQ</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">42</span><span class="p">,</span><span class="w"> </span><span>"</span><span class="no">abs</span><span class="p">(-</span><span class="mi">42</span><span class="p">)</span><span>"</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">abs64</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">CHECK_EQ</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span>"</span><span class="no">abs</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span><span>"</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ld</span><span class="w"> </span><span class="no">ra</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .globl tests
+    .text
+tests:
+    addi sp, sp, -16
+    sd ra, 8(sp)
+    li a0, 42
+    call abs64
+    CHECK_EQ a0, 42, &quot;abs(42)&quot;
+    li a0, -42
+    call abs64
+    CHECK_EQ a0, 42, &quot;abs(-42)&quot;
+    li a0, 0
+    call abs64
+    CHECK_EQ a0, 0, &quot;abs(0)&quot;
+    ld ra, 8(sp)
+    addi sp, sp, 16
+    ret</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="riscv" data-mode="norun"><div class="code-head"><span class="code-label">RISC-V (RV64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">abs64</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="nl">abs64:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">srai</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">63</span><span class="w">            </span><span class="c1"># m = -1 if x &lt; 0, else 0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">t0</span><span class="w">             </span><span class="c1"># x ^ m: unchanged, or ~x = -x - 1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sub</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">t0</span><span class="w">             </span><span class="c1"># minus m: unchanged, or -x - 1 + 1 = -x</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .globl abs64
+    .text
+abs64:
+    srai t0, a0, 63            # m = -1 if x &lt; 0, else 0
+    xor a0, a0, t0             # x ^ m: unchanged, or ~x = -x - 1
+    sub a0, a0, t0             # minus m: unchanged, or -x - 1 + 1 = -x
+    ret</textarea></div><ul>
+<li><strong>L4</strong> <code>srai</code> by 63 copies the sign bit into every bit: a mask of all ones (−1) or zeros.</li>
+<li><strong>L5–L6</strong> For negative x, <code>x ^ −1</code> is <code>~x</code> = −x − 1, and subtracting −1 adds 1: −x. For non-negative x both steps do nothing. The starter added the mask instead of subtracting it: −42 became 41 − 1 = 40.</li>
+<li>As in C, abs of the most negative value overflows (and returns itself).</li>
+</ul></div></details></div>
+<div class="quiz" data-qid="18-reading-compiler-output-q8" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>You compile with <code>-g</code> and run <code>objdump -d -S</code>. What does <code>-S</code> add?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="18-reading-compiler-output-q8"><span class="opt-text">the assembly source before assembly</span></label><label class="opt" data-correct="1"><input type="radio" name="18-reading-compiler-output-q8"><span class="opt-text">the C source lines interleaved with the disassembly they produced</span></label><label class="opt" data-correct="0"><input type="radio" name="18-reading-compiler-output-q8"><span class="opt-text">symbol sizes</span></label><label class="opt" data-correct="0"><input type="radio" name="18-reading-compiler-output-q8"><span class="opt-text">the stack layout</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>With debug information, objdump can print each source line before its instructions. At -O2 the mapping is approximate: lines appear out of order, repeated or interleaved, because the optimiser moves and merges code.</p></div></div>
+<div class="quiz" data-qid="18-reading-compiler-output-q9" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which of these are typical results of optimisation that make -O2 code hard to map back to source lines?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="18-reading-compiler-output-q9"><span class="opt-text">instructions from different statements interleaved by the scheduler</span></label><label class="opt" data-correct="1"><input type="checkbox" name="18-reading-compiler-output-q9"><span class="opt-text">a small function's code merged into its caller (inlining)</span></label><label class="opt" data-correct="1"><input type="checkbox" name="18-reading-compiler-output-q9"><span class="opt-text">a variable that exists in no register at some points because its value is no longer needed</span></label><label class="opt" data-correct="0"><input type="checkbox" name="18-reading-compiler-output-q9"><span class="opt-text">the compiler reordering the program's observable output</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Optimisation preserves observable behaviour (output, volatile accesses) but freely moves, merges and deletes computations, which is why debuggers show "<optimized out>" variables and jumpy line numbers at -O2.</p></div></div>
+<h2 id="challenge-questions"><a class="anchor" href="#challenge-questions">#</a>Challenge questions</h2>
+<ol>
+<li><strong>Find the magic.</strong> Without a compiler, explain why <code>0xAAAAAAAAAAAAAAAB</code> followed by <code>shr rdx, 1</code> divides an unsigned 64-bit value by 3.</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>0xAAAAAAAAAAAAAAAB = (2⁶⁵ + 1) / 3 (2⁶⁵ = 36893488147419103232, plus 1, divided by 3 is 12297829382473034411 = 0xAAAAAAAAAAAAAAAB, an integer because 2⁶⁵ ≡ 2 mod 3). Then <code>mul</code> + taking <code>rdx</code> + <code>shr 1</code> computes ⌊x · (2⁶⁵ + 1) / 3 / 2⁶⁵⌋ = ⌊x/3 + x/(3·2⁶⁵)⌋. The error term x / (3·2⁶⁵) is less than 1/6 for every x &lt; 2⁶⁴, while the fractional part of x/3 is 0, 1/3 or 2/3: adding less than 1/6 never pushes it to the next integer, so the floor equals ⌊x / 3⌋ exactly.</p></div></details>
+<ol start="2">
+<li><strong>Explain the switch.</strong> For a dense switch of 6 cases, gcc emitted <code>cmp edi, 5</code> / <code>ja .Ldefault</code> before using the table. Why <code>ja</code> (unsigned) and not <code>jg</code>, and what happens to negative case values?</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p><code>ja</code> treats <code>edi</code> as unsigned: a negative value like −1 is 0xFFFFFFFF, far above 5, so one unsigned comparison rejects both <code>c &lt; 0</code> and <code>c &gt; 5</code>. A signed <code>jg</code> would let negative values through, and they'd index before the table. This "one unsigned compare for a range check" trick works for any range <code>[lo, hi]</code>: subtract lo first, then compare with hi − lo using <code>ja</code>.</p></div></details>
+<ol start="3">
+<li><strong>Where did my code go?</strong> A benchmark of <code>for (i = 0; i &lt; N; i++) x = sqrt(i);</code> reports 0 ns per iteration at -O2. Look at what the compiler must have generated, and fix the benchmark.</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>Only the last value of <code>x</code> is observable, and only if <code>x</code> is used afterwards; if not, the whole loop is dead code and is removed (the listing shows no loop at all). Even if <code>x</code> is printed, the compiler may compute only <code>sqrt(N − 1)</code>. Fix it by making every iteration's result matter: accumulate (<code>sum += sqrt(i)</code>) and print the sum, or pass each result to a function the compiler can't see through (<code>asm volatile("" :: "x"(x))</code>, a barrier that tells the compiler the value is used). Then check the listing to see that the loop and the <code>sqrtsd</code> are really there.</p></div></details>
+<h2 id="plan-your-project-annotate-real-compiler-output"><a class="anchor" href="#plan-your-project-annotate-real-compiler-output">#</a>Plan your project: annotate real compiler output</h2>
+<p>Take a small C program, compile it with <code>gcc -O2 -S -masm=intel</code>, and write a line-by-line annotation of the output that maps every instruction back to the source. Choose a program with several idioms. The one used here:</p>
+<div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdlib.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">unsigned</span><span class="w"> </span><span class="nf">digit_sum</span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">do</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">10</span><span class="p">;</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">/=</span><span class="w"> </span><span class="mi">10</span><span class="p">;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">x</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">s</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="nf">kind</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">c</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">switch</span><span class="w"> </span><span class="p">(</span><span class="n">c</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">case</span><span class="w"> </span><span class="mi">0</span><span class="p">:</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="s">"zero"</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">case</span><span class="w"> </span><span class="mi">1</span><span class="p">:</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="s">"one"</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">case</span><span class="w"> </span><span class="mi">2</span><span class="p">:</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="s">"two"</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">case</span><span class="w"> </span><span class="mi">3</span><span class="p">:</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="s">"three"</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">case</span><span class="w"> </span><span class="mi">4</span><span class="p">:</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="s">"four"</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">case</span><span class="w"> </span><span class="mi">5</span><span class="p">:</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="s">"five"</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">default</span><span class="o">:</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="s">"many"</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">argc</span><span class="p">,</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">**</span><span class="n">argv</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">argc</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">strtoul</span><span class="p">(</span><span class="n">argv</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">)</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="mi">1234567890UL</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"digit_sum(%lu) = %u, %s</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="n">digit_sum</span><span class="p">(</span><span class="n">x</span><span class="p">),</span><span class="w"> </span><span class="n">kind</span><span class="p">((</span><span class="kt">int</span><span class="p">)(</span><span class="n">x</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">7</span><span class="p">)));</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+
+unsigned digit_sum(unsigned long x) {
+    unsigned s = 0;
+    do { s += x % 10; x /= 10; } while (x);
+    return s;
+}
+
+const char *kind(int c) {
+    switch (c) {
+    case 0: return &quot;zero&quot;;
+    case 1: return &quot;one&quot;;
+    case 2: return &quot;two&quot;;
+    case 3: return &quot;three&quot;;
+    case 4: return &quot;four&quot;;
+    case 5: return &quot;five&quot;;
+    default: return &quot;many&quot;;
+    }
+}
+
+int main(int argc, char **argv) {
+    unsigned long x = argc &gt; 1 ? strtoul(argv[1], 0, 10) : 1234567890UL;
+    printf(&quot;digit_sum(%lu) = %u, %s\n&quot;, x, digit_sum(x), kind((int)(x % 7)));
+    return 0;
+}</textarea></div>
+<p><strong>Method</strong></p>
+<ol>
+<li>Generate the listing: <code>gcc -O2 -S -masm=intel -fno-asynchronous-unwind-tables -fcf-protection=none ds.c</code>.</li>
+<li>Find each function's label; strip alignment and metadata directives in your head.</li>
+<li>Identify where each variable lives (registers at function entry come from the ABI: <code>rdi</code> = first argument, …).</li>
+<li>Identify the shape of each loop (rotated? unrolled?) and each branch.</li>
+<li>Decode every constant (magic numbers, table offsets, string labels).</li>
+<li>Check your understanding by predicting the output for an input and running the program.</li>
+<li>Then look at <code>main</code>: what did the compiler inline?</li>
+</ol>
+<p><strong>Extensions</strong>: compare with clang (<code>clang -O2 -S -masm=intel</code>); compile at -O0 and -O3 and describe the differences; do the same for an ARM64 build (<code>aarch64-linux-gnu-gcc -O2 -S</code>).</p>
+<details class="answer"><summary>Full solution with line-by-line explanation</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="nl">digit_sum:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">movabs</span><span class="w"> </span><span class="no">r8</span><span class="p">,</span><span class="w"> </span><span class="mi">-3689348814741910323</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">ecx</span><span class="p">,</span><span class="w"> </span><span class="no">ecx</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.p2align</span><span class="w"> </span><span class="mi">4</span><span class="p">,,</span><span class="mi">10</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.p2align</span><span class="w"> </span><span class="mi">3</span>
+</span><span class="ln"><span class="nl">.L2:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rsi</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mul</span><span class="w"> </span><span class="no">r8</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">shr</span><span class="w"> </span><span class="no">rdx</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rdx</span><span>+</span><span class="no">rdx</span><span class="p">*</span><span class="mi">4</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sub</span><span class="w"> </span><span class="no">rsi</span><span class="p">,</span><span class="w"> </span><span class="no">rax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="no">rdx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">ecx</span><span class="p">,</span><span class="w"> </span><span class="no">esi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="mi">9</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ja</span><span class="w"> </span><span class="no">.L2</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">ecx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.size</span><span class="w"> </span><span class="no">digit_sum</span><span class="p">,</span><span class="w"> </span><span class="no">.-digit_sum</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.section</span><span class="w"> </span><span class="no">.rodata.str1.1</span><span class="p">,</span><span class="s">"aMS"</span><span class="p">,</span><span class="na">@progbits</span><span class="p">,</span><span class="mi">1</span>
+</span><span class="ln"><span class="nl">.LC0:</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.string</span><span class="w"> </span><span class="s">"zero"</span>
+</span><span class="ln"><span class="nl">.LC1:</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.string</span><span class="w"> </span><span class="s">"one"</span>
+</span><span class="ln"><span class="nl">.LC2:</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.string</span><span class="w"> </span><span class="s">"two"</span>
+</span><span class="ln"><span class="nl">.LC3:</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.string</span><span class="w"> </span><span class="s">"three"</span>
+</span><span class="ln"><span class="nl">.LC4:</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.string</span><span class="w"> </span><span class="s">"four"</span>
+</span><span class="ln"><span class="nl">.LC5:</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.string</span><span class="w"> </span><span class="s">"five"</span>
+</span><span class="ln"><span class="nl">.LC6:</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.string</span><span class="w"> </span><span class="s">"many"</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.p2align</span><span class="w"> </span><span class="mi">4</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">kind</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.type</span><span class="w"> </span><span class="no">kind</span><span class="p">,</span><span class="w"> </span><span class="na">@function</span>
+</span><span class="ln"><span class="nl">kind:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">edi</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ja</span><span class="w"> </span><span class="no">.L6</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rdx</span><span class="p">,</span><span class="w"> </span><span class="no">.L8</span><span class="p">[</span><span class="no">rip</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">edi</span><span class="p">,</span><span class="w"> </span><span class="no">edi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">movsx</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">DWORD</span><span class="w"> </span><span class="no">PTR</span><span class="w"> </span><span class="p">[</span><span class="no">rdx</span><span>+</span><span class="no">rdi</span><span class="p">*</span><span class="mi">4</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jmp</span><span class="w"> </span><span class="no">rax</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.section</span><span class="w"> </span><span class="no">.rodata</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.align</span><span class="w"> </span><span class="mi">4</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.align</span><span class="w"> </span><span class="mi">4</span>
+</span><span class="ln"><span class="nl">.L8:</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.long</span><span class="w"> </span><span class="no">.L13-.L8</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.long</span><span class="w"> </span><span class="no">.L14-.L8</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.long</span><span class="w"> </span><span class="no">.L11-.L8</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.long</span><span class="w"> </span><span class="no">.L10-.L8</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.long</span><span class="w"> </span><span class="no">.L9-.L8</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.long</span><span class="w"> </span><span class="no">.L7-.L8</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.p2align</span><span class="w"> </span><span class="mi">4</span><span class="p">,,</span><span class="mi">10</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.p2align</span><span class="w"> </span><span class="mi">3</span>
+</span><span class="ln"><span class="nl">.L14:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">.LC1</span><span class="p">[</span><span class="no">rip</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.p2align</span><span class="w"> </span><span class="mi">4</span><span class="p">,,</span><span class="mi">10</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.p2align</span><span class="w"> </span><span class="mi">3</span>
+</span><span class="ln"><span class="nl">.L13:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">.LC0</span><span class="p">[</span><span class="no">rip</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.p2align</span><span class="w"> </span><span class="mi">4</span><span class="p">,,</span><span class="mi">10</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.p2align</span><span class="w"> </span><span class="mi">3</span>
+</span><span class="ln"><span class="nl">.L7:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">.LC5</span><span class="p">[</span><span class="no">rip</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.p2align</span><span class="w"> </span><span class="mi">4</span><span class="p">,,</span><span class="mi">10</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.p2align</span><span class="w"> </span><span class="mi">3</span>
+</span><span class="ln"><span class="nl">.L11:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">.LC2</span><span class="p">[</span><span class="no">rip</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.p2align</span><span class="w"> </span><span class="mi">4</span><span class="p">,,</span><span class="mi">10</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.p2align</span><span class="w"> </span><span class="mi">3</span>
+</span><span class="ln"><span class="nl">.L10:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">.LC3</span><span class="p">[</span><span class="no">rip</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.p2align</span><span class="w"> </span><span class="mi">4</span><span class="p">,,</span><span class="mi">10</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.p2align</span><span class="w"> </span><span class="mi">3</span>
+</span><span class="ln"><span class="nl">.L9:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">.LC4</span><span class="p">[</span><span class="no">rip</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span><span class="ln"><span class="nl">.L6:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">.LC6</span><span class="p">[</span><span class="no">rip</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.size</span><span class="w"> </span><span class="no">kind</span><span class="p">,</span><span class="w"> </span><span class="no">.-kind</span>
+</span></code></pre><textarea class="raw" hidden>digit_sum:
+    movabs r8, -3689348814741910323
+    xor ecx, ecx
+    .p2align 4,,10
+    .p2align 3
+.L2:
+    mov rax, rdi
+    mov rsi, rdi
+    mul r8
+    shr rdx, 3
+    lea rax, [rdx+rdx*4]
+    add rax, rax
+    sub rsi, rax
+    mov rax, rdi
+    mov rdi, rdx
+    add ecx, esi
+    cmp rax, 9
+    ja .L2
+    mov eax, ecx
+    ret
+    .size digit_sum, .-digit_sum
+    .section .rodata.str1.1,&quot;aMS&quot;,@progbits,1
+.LC0:
+    .string &quot;zero&quot;
+.LC1:
+    .string &quot;one&quot;
+.LC2:
+    .string &quot;two&quot;
+.LC3:
+    .string &quot;three&quot;
+.LC4:
+    .string &quot;four&quot;
+.LC5:
+    .string &quot;five&quot;
+.LC6:
+    .string &quot;many&quot;
+    .text
+    .p2align 4
+    .globl kind
+    .type kind, @function
+kind:
+    cmp edi, 5
+    ja .L6
+    lea rdx, .L8[rip]
+    mov edi, edi
+    movsx rax, DWORD PTR [rdx+rdi*4]
+    add rax, rdx
+    jmp rax
+    .section .rodata
+    .align 4
+    .align 4
+.L8:
+    .long .L13-.L8
+    .long .L14-.L8
+    .long .L11-.L8
+    .long .L10-.L8
+    .long .L9-.L8
+    .long .L7-.L8
+    .text
+    .p2align 4,,10
+    .p2align 3
+.L14:
+    lea rax, .LC1[rip]
+    ret
+    .p2align 4,,10
+    .p2align 3
+.L13:
+    lea rax, .LC0[rip]
+    ret
+    .p2align 4,,10
+    .p2align 3
+.L7:
+    lea rax, .LC5[rip]
+    ret
+    .p2align 4,,10
+    .p2align 3
+.L11:
+    lea rax, .LC2[rip]
+    ret
+    .p2align 4,,10
+    .p2align 3
+.L10:
+    lea rax, .LC3[rip]
+    ret
+    .p2align 4,,10
+    .p2align 3
+.L9:
+    lea rax, .LC4[rip]
+    ret
+.L6:
+    lea rax, .LC6[rip]
+    ret
+    .size kind, .-kind</textarea></div>
+<p><strong><code>digit_sum</code></strong></p>
+<ul>
+<li><strong>L2</strong> The magic constant for ÷10, <code>0xCCCCCCCCCCCCCCCD</code>, printed in decimal as a negative number: gcc prints 64-bit immediates as signed. It's loaded once, outside the loop (loop-invariant code motion), into <code>r8</code>.</li>
+<li><strong>L3</strong> <code>s</code> lives in <code>ecx</code> (a 32-bit <code>unsigned</code>), initialised with <code>xor</code>.</li>
+<li><strong>L4–L5</strong> Alignment padding so the loop starts on a 16-byte boundary (if that costs at most 10 bytes, else 8): ignore when reading.</li>
+<li><strong>L6</strong> The loop. <code>x</code> lives in <code>rdi</code>, where the ABI delivered it.</li>
+<li><strong>L7–L10</strong> q = x / 10: copy x to <code>rax</code> for <code>mul</code>, keep a copy in <code>rsi</code>, multiply by the magic constant, take <code>rdx</code> and shift by 3.</li>
+<li><strong>L11–L13</strong> The remainder x − 10q without a second division: <code>lea rax, [rdx + rdx*4]</code> is 5q, <code>add rax, rax</code> doubles it to 10q, and <code>sub rsi, rax</code> gives x − 10q in <code>rsi</code>.</li>
+<li><strong>L14–L15</strong> Save the old x in <code>rax</code> and set x = q (<code>rdi = rdx</code>).</li>
+<li><strong>L16</strong> <code>s += x % 10</code> (32-bit addition, because <code>s</code> is <code>unsigned</code>).</li>
+<li><strong>L17–L18</strong> The <code>do … while (x)</code> test, rewritten: the new x (= old x / 10) is non-zero exactly when the old x was &gt; 9, and the old x is already in a register while the new one has just been produced. The compiler tests <code>old x &gt; 9</code> with an unsigned <code>ja</code>, which also removes a dependency on the multiplication result.</li>
+<li><strong>L19–L20</strong> Return <code>s</code> in <code>eax</code>.</li>
+</ul>
+<p><strong>The strings</strong></p>
+<ul>
+<li><strong>L22–L36</strong> The string literals in a mergeable string section (<code>"aMS"</code>): the linker may share identical strings between object files. <code>.string</code> is <code>.asciz</code>.</li>
+</ul>
+<p><strong><code>kind</code></strong></p>
+<ul>
+<li><strong>L42–L43</strong> The range check: <code>cmp edi, 5</code> / <code>ja .L6</code> sends every value outside 0 … 5, <em>including negative ones</em> (as unsigned they are huge), to the default case.</li>
+<li><strong>L44</strong> <code>rdx</code> = address of the jump table <code>.L8</code>.</li>
+<li><strong>L45</strong> <code>mov edi, edi</code> zero-extends the 32-bit <code>c</code> to 64 bits so it can index (it was proven 0 … 5).</li>
+<li><strong>L46–L48</strong> Load the 32-bit entry <code>table[c]</code>, sign-extend it, add the table's address, and jump. The entries (L53–L58) are <strong>offsets relative to the table</strong> (<code>.L13 - .L8</code>), not absolute addresses: the table needs no relocation in a position-independent executable, and each entry takes 4 bytes instead of 8.</li>
+<li><strong>L49–L58</strong> The table itself, in <code>.rodata</code>: entry 0 → <code>.L13</code> ("zero"), 1 → <code>.L14</code> ("one"), 2 → <code>.L11</code>, 3 → <code>.L10</code>, 4 → <code>.L9</code>, 5 → <code>.L7</code>. The order of the case blocks in the code (L62–L89) differs from the source; only the table matters.</li>
+<li><strong>L62–L89</strong> Each case loads the address of its string (RIP-relative <code>lea</code>) and returns: the <code>return</code> statements were duplicated into each case instead of jumping to a common exit ("tail duplication").</li>
+<li><strong>L90–L92</strong> The default case.</li>
+</ul>
+<p>In the full listing, <code>main</code> contains <strong>no call to <code>digit_sum</code></strong>: the compiler inlined it (the same multiply/<code>lea</code>/<code>add</code>/<code>sub</code> loop appears with different registers). The call to <code>kind</code> remains. <code>x % 7</code> uses a different magic constant (<code>2635249153387078803</code>) with an extra add-and-shift correction, because no 64-bit constant is exact for ÷7 with a plain shift. <code>printf</code> became <code>__printf_chk</code> because Ubuntu's gcc enables <code>_FORTIFY_SOURCE</code> by default.</p>
+<p>Output (<code>gcc -O2 ds.c -o ds &amp;&amp; ./ds &amp;&amp; ./ds 99999</code>):</p>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">digit_sum(1234567890) = 45, three
+</span><span class="ln">digit_sum(99999) = 45, four
+</span></code></pre><textarea class="raw" hidden>digit_sum(1234567890) = 45, three
+digit_sum(99999) = 45, four</textarea></div>
+<p>1 234 567 890 = 7 × 176 366 841 + 3, so <code>kind(3)</code> is "three"; 99 999 = 7 × 14 285 + 4.</p></div></details>
+  <div class="module-done"><button class="btn" id="mark-done" data-mod="18-reading-compiler-output">Mark module as completed ✓</button></div>
+  <nav class="prevnext"><a class="prev" href="17-macros-directives-syntax.html">← 17. Macros, Directives, AT&amp;T Syntax and NASM</a><a class="next" href="../progress.html">See your progress →</a></nav>
+</article></main>
+</div>
+<div id="toast" class="toast" hidden></div>
+<script src="../assets/search-index.js?v=0eed42f9d6" defer></script>
+<script src="../assets/memviz.js?v=0eed42f9d6" defer></script>
+<script src="../assets/rvsim.js?v=0eed42f9d6" defer></script>
+<script src="../assets/x86trace.js?v=0eed42f9d6" defer></script>
+<script src="../assets/widgets.js?v=0eed42f9d6" defer></script>
+<script src="../assets/app.js?v=0eed42f9d6" defer></script>
+</body>
+</html>
