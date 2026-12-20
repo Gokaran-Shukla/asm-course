@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Numerical Kernels with AVX2 and FMA · Assembly Mastery</title>
+<meta name="description" content="Learn assembly language from the bits up: how the processor really works, x86-64 in depth, ARM64 and RISC-V, the calling conventions and system interfaces that connect assembly to C and the operating system, SIMD, performance, linking and debugging, and real programs written and run in your browser">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%232f5fb4'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>ASM</text></svg>">
+<script>try{var t=localStorage.getItem('asm-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
+<link rel="stylesheet" href="../assets/style.css?v=7beafae065">
+<link rel="stylesheet" href="../assets/pygments.css?v=7beafae065">
+
+</head>
+<body data-page="module" data-root="../">
+<div class="progress-bar" id="readbar"></div>
+<header class="topbar">
+  <button class="icon-btn" id="menu-btn" aria-label="Open navigation">☰</button>
+  <a class="brand" href="../index.html"><span class="logo">ASM</span> <span>Assembly Mastery</span></a>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Search the course…  ( / )" autocomplete="off" aria-label="Search">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <nav class="top-links">
+    <a href="../playground.html">Playground</a>
+    <a href="../arena.html">Practice Arena</a>
+    <a href="../progress.html">Progress</a>
+  </nav>
+  <button class="icon-btn" id="theme-btn" aria-label="Toggle dark mode">◐</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar"><div class="side-head">Course modules</div><ol class="modlist"><li class="side-part">Part I · Foundations</li><li class=""><a href="../modules/01-why-assembly.html" data-mod="01-why-assembly"><span class="mnum">1</span><span class="mtitle">Why Assembly? Your First Programs</span><span class="mprog" data-mod="01-why-assembly"></span></a></li><li class=""><a href="../modules/02-numbers.html" data-mod="02-numbers"><span class="mnum">2</span><span class="mtitle">Numbers in the Machine: Bits, Integers and Characters</span><span class="mprog" data-mod="02-numbers"></span></a></li><li class=""><a href="../modules/03-computer-organisation.html" data-mod="03-computer-organisation"><span class="mnum">3</span><span class="mtitle">How the Machine Runs Instructions</span><span class="mprog" data-mod="03-computer-organisation"></span></a></li><li class=""><a href="../modules/04-toolchain.html" data-mod="04-toolchain"><span class="mnum">4</span><span class="mtitle">The Toolchain: Assembler, Linker, ELF and Debugger</span><span class="mprog" data-mod="04-toolchain"></span></a></li><li class="side-part">Part II · x86-64 Core</li><li class=""><a href="../modules/05-registers-data-movement.html" data-mod="05-registers-data-movement"><span class="mnum">5</span><span class="mtitle">Registers and Data Movement</span><span class="mprog" data-mod="05-registers-data-movement"></span></a></li><li class=""><a href="../modules/06-addressing-modes.html" data-mod="06-addressing-modes"><span class="mnum">6</span><span class="mtitle">Memory and Addressing Modes</span><span class="mprog" data-mod="06-addressing-modes"></span></a></li><li class=""><a href="../modules/07-arithmetic-flags.html" data-mod="07-arithmetic-flags"><span class="mnum">7</span><span class="mtitle">Integer Arithmetic and the Flags</span><span class="mprog" data-mod="07-arithmetic-flags"></span></a></li><li class=""><a href="../modules/08-bitwise.html" data-mod="08-bitwise"><span class="mnum">8</span><span class="mtitle">Bitwise Operations, Shifts and Bit Manipulation</span><span class="mprog" data-mod="08-bitwise"></span></a></li><li class=""><a href="../modules/09-control-flow.html" data-mod="09-control-flow"><span class="mnum">9</span><span class="mtitle">Control Flow: Branches, Loops and Switches</span><span class="mprog" data-mod="09-control-flow"></span></a></li><li class=""><a href="../modules/10-stack-functions.html" data-mod="10-stack-functions"><span class="mnum">10</span><span class="mtitle">The Stack and Functions: the System V ABI</span><span class="mprog" data-mod="10-stack-functions"></span></a></li><li class=""><a href="../modules/11-interfacing-c.html" data-mod="11-interfacing-c"><span class="mnum">11</span><span class="mtitle">Assembly and C Together</span><span class="mprog" data-mod="11-interfacing-c"></span></a></li><li class=""><a href="../modules/12-strings.html" data-mod="12-strings"><span class="mnum">12</span><span class="mtitle">Strings and Memory Blocks</span><span class="mprog" data-mod="12-strings"></span></a></li><li class=""><a href="../modules/13-system-calls.html" data-mod="13-system-calls"><span class="mnum">13</span><span class="mtitle">System Calls and Programs Without libc</span><span class="mprog" data-mod="13-system-calls"></span></a></li><li class=""><a href="../modules/14-floating-point.html" data-mod="14-floating-point"><span class="mnum">14</span><span class="mtitle">Floating Point: SSE Scalar Arithmetic</span><span class="mprog" data-mod="14-floating-point"></span></a></li><li class=""><a href="../modules/15-simd-sse-avx.html" data-mod="15-simd-sse-avx"><span class="mnum">15</span><span class="mtitle">SIMD I: SSE and AVX</span><span class="mprog" data-mod="15-simd-sse-avx"></span></a></li><li class=""><a href="../modules/16-simd-avx2-avx512.html" data-mod="16-simd-avx2-avx512"><span class="mnum">16</span><span class="mtitle">SIMD II: AVX2 and AVX-512</span><span class="mprog" data-mod="16-simd-avx2-avx512"></span></a></li><li class="side-part">Part III · Tools and Techniques</li><li class=""><a href="../modules/17-macros-directives-syntax.html" data-mod="17-macros-directives-syntax"><span class="mnum">17</span><span class="mtitle">Macros, Directives, AT&amp;T Syntax and NASM</span><span class="mprog" data-mod="17-macros-directives-syntax"></span></a></li><li class=""><a href="../modules/18-reading-compiler-output.html" data-mod="18-reading-compiler-output"><span class="mnum">18</span><span class="mtitle">Reading Compiler Output</span><span class="mprog" data-mod="18-reading-compiler-output"></span></a></li><li class=""><a href="../modules/19-debugging-reverse-engineering.html" data-mod="19-debugging-reverse-engineering"><span class="mnum">19</span><span class="mtitle">Debugging and Reverse Engineering Your Own Programs</span><span class="mprog" data-mod="19-debugging-reverse-engineering"></span></a></li><li class=""><a href="../modules/20-performance.html" data-mod="20-performance"><span class="mnum">20</span><span class="mtitle">Performance: Pipelines, Latency and Measurement</span><span class="mprog" data-mod="20-performance"></span></a></li><li class=""><a href="../modules/21-atomics-concurrency.html" data-mod="21-atomics-concurrency"><span class="mnum">21</span><span class="mtitle">Atomics and Concurrency</span><span class="mprog" data-mod="21-atomics-concurrency"></span></a></li><li class=""><a href="../modules/22-linkers-loaders-elf.html" data-mod="22-linkers-loaders-elf"><span class="mnum">22</span><span class="mtitle">Linkers, Loaders and ELF</span><span class="mprog" data-mod="22-linkers-loaders-elf"></span></a></li><li class="side-part">Part IV · Systems</li><li class=""><a href="../modules/23-privilege-interrupts-paging.html" data-mod="23-privilege-interrupts-paging"><span class="mnum">23</span><span class="mtitle">Privilege, Interrupts, Paging and Booting</span><span class="mprog" data-mod="23-privilege-interrupts-paging"></span></a></li><li class=""><a href="../modules/24-security-aware-assembly.html" data-mod="24-security-aware-assembly"><span class="mnum">24</span><span class="mtitle">Security-Aware Assembly</span><span class="mprog" data-mod="24-security-aware-assembly"></span></a></li><li class="side-part">Part V · Other Architectures</li><li class=""><a href="../modules/25-arm64-fundamentals.html" data-mod="25-arm64-fundamentals"><span class="mnum">25</span><span class="mtitle">ARM64 I: Registers, Instructions and the Calling Convention</span><span class="mprog" data-mod="25-arm64-fundamentals"></span></a></li><li class=""><a href="../modules/26-arm64-advanced.html" data-mod="26-arm64-advanced"><span class="mnum">26</span><span class="mtitle">ARM64 II: Floating Point, NEON and the Memory Model</span><span class="mprog" data-mod="26-arm64-advanced"></span></a></li><li class=""><a href="../modules/27-riscv-fundamentals.html" data-mod="27-riscv-fundamentals"><span class="mnum">27</span><span class="mtitle">RISC-V I: The Base ISA and the Calling Convention</span><span class="mprog" data-mod="27-riscv-fundamentals"></span></a></li><li class=""><a href="../modules/28-riscv-advanced.html" data-mod="28-riscv-advanced"><span class="mnum">28</span><span class="mtitle">RISC-V II: Floating Point, Extensions and Multi-Precision</span><span class="mprog" data-mod="28-riscv-advanced"></span></a></li><li class="side-part">Part VI · Putting It Together</li><li class=""><a href="../modules/29-algorithms.html" data-mod="29-algorithms"><span class="mnum">29</span><span class="mtitle">Algorithms in Assembly</span><span class="mprog" data-mod="29-algorithms"></span></a></li><li class="active"><a href="../modules/30-numerical-kernels.html" data-mod="30-numerical-kernels"><span class="mnum">30</span><span class="mtitle">Numerical Kernels with AVX2 and FMA</span><span class="mprog" data-mod="30-numerical-kernels"></span></a></li></ol><div class="side-foot"><a href="../index.html#plan">Study plan</a> · <a href="../cheatsheet.html">Cheat sheet</a></div></aside>
+  <main class="content" id="main">
+<article class="module" data-module="30-numerical-kernels">
+  <div class="module-hero">
+    <div class="kicker">Module 30 <span class="pill focus">★★ Advanced</span><span class="pill">⏱ 12 h</span><span class="pill">5 quizzes</span><span class="pill">6 exercises</span></div>
+    <h1>Numerical Kernels with AVX2 and FMA</h1>
+    <p class="lede">The inner loops of scientific computing. Peak floating-point throughput and the roofline model (arithmetic intensity versus memory bandwidth); dot products and reductions with several vector accumulators and fused multiply-add; vectorised polynomial evaluation (Horner and Estrin); stencils with unaligned neighbour loads; matrix-vector products with broadcasts; matrix multiplication - why the naive loop order is slow, register blocking, a 4×8 micro-kernel with eight ymm accumulators, and what limits it; accuracy - FMA rounding, summation order and reproducibility; ARM64 NEON (fmla, faddp) and RISC-V scalar FMA equivalents. Project - a register-blocked DGEMM micro-kernel in x86-64 assembly reaching about 40 % of peak, against naive and vectorised C.</p>
+    <div class="mod-score" data-mod="30-numerical-kernels"></div>
+  </div>
+  <details class="toc" open><summary>In this module</summary><ol><li><a href="#30-1-peak-throughput-and-the-roofline">30.1 Peak throughput and the roofline</a></li><li><a href="#30-2-reductions-dot-products">30.2 Reductions: dot products</a></li><li><a href="#30-3-polynomials">30.3 Polynomials</a></li><li><a href="#30-4-stencils">30.4 Stencils</a></li><li><a href="#30-5-matrix-products-and-register-blocking">30.5 Matrix products and register blocking</a></li><li><a href="#30-6-accuracy-and-reproducibility">30.6 Accuracy and reproducibility</a></li><li><a href="#30-7-arm64-and-risc-v">30.7 ARM64 and RISC-V</a></li><li><a href="#challenge-questions">Challenge questions</a></li><li><a href="#plan-your-project-a-register-blocked-dgemm-micro-kernel">Plan your project: a register-blocked DGEMM micro-kernel</a></li></ol></details>
+  <p>Numerical code spends its time in a few small loops: dot products, stencils, matrix products. Those loops are where hand-tuned assembly (and the libraries written in it: OpenBLAS, BLIS, MKL, FFTW) still beats compilers by large factors. This module applies the SIMD (Modules 15–16) and performance (Module 20) material to them. Exercises use AVX2 and FMA, which the online runner supports.</p>
+<h2 id="30-1-peak-throughput-and-the-roofline"><a class="anchor" href="#30-1-peak-throughput-and-the-roofline">#</a>30.1 Peak throughput and the roofline</h2>
+<p>A core with two 256-bit FMA units performs per cycle 2 FMAs × 4 doubles × 2 floating-point operations = <strong>16 double-precision FLOPs</strong> (32 in single precision; twice that with AVX-512 on cores with two 512-bit units). At 2.8 GHz that's about 45 GFLOP/s per core.</p>
+<p>Few kernels reach it, because data must arrive fast enough. The <strong>roofline model</strong> compares a kernel's <strong>arithmetic intensity</strong> (FLOPs per byte moved from memory) with the machine's balance:</p>
+<table>
+<thead>
+<tr>
+<th>Kernel</th>
+<th>FLOPs per element</th>
+<th>Bytes per element</th>
+<th>Intensity</th>
+<th>Bound by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>dot product <code>x·y</code></td>
+<td>2</td>
+<td>16</td>
+<td>0.125</td>
+<td>memory bandwidth</td>
+</tr>
+<tr>
+<td><code>y = a·x + y</code> (AXPY)</td>
+<td>2</td>
+<td>24</td>
+<td>0.08</td>
+<td>memory bandwidth</td>
+</tr>
+<tr>
+<td>3-point stencil</td>
+<td>5</td>
+<td>16</td>
+<td>0.3</td>
+<td>memory bandwidth</td>
+</tr>
+<tr>
+<td>n × n matrix product</td>
+<td>2n³ total</td>
+<td>24n² total</td>
+<td>~n/12</td>
+<td>compute (for large n, if blocked)</td>
+</tr>
+</tbody>
+</table>
+<p>With ~15 GB/s of memory bandwidth per core, a kernel with intensity 0.125 can do at most ~2 GFLOP/s on data from DRAM, whatever the instructions: for such kernels, SIMD helps only while data is in cache. Matrix multiplication reuses each element n times, which is why it alone approaches peak, and why its kernel is the classic showcase.</p>
+<div class="quiz" data-qid="30-numerical-kernels-q1" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>A kernel reads 24 bytes and performs 2 FLOPs per element on an array much larger than the caches, on a core with 45 GFLOP/s peak and 15 GB/s bandwidth. What's its best possible speed?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="30-numerical-kernels-q1"><span class="opt-text">45 GFLOP/s</span></label><label class="opt" data-correct="1"><input type="radio" name="30-numerical-kernels-q1"><span class="opt-text">about 1.25 GFLOP/s (15 GB/s ÷ 24 bytes × 2 FLOPs)</span></label><label class="opt" data-correct="0"><input type="radio" name="30-numerical-kernels-q1"><span class="opt-text">22.5 GFLOP/s</span></label><label class="opt" data-correct="0"><input type="radio" name="30-numerical-kernels-q1"><span class="opt-text">0.6 GFLOP/s</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Memory delivers 15 × 10⁹ / 24 = 0.625 × 10⁹ elements per second, each worth 2 FLOPs. The roofline is the minimum of peak compute and intensity × bandwidth.</p></div></div>
+<h2 id="30-2-reductions-dot-products"><a class="anchor" href="#30-2-reductions-dot-products">#</a>30.2 Reductions: dot products</h2>
+<p>A dot product is a reduction: one accumulator would serialise every FMA (latency 4 cycles), so fast code keeps several vector accumulators (Module 20: latency × throughput = 4 × 2 = 8 to saturate both FMA units), combines them at the end, and reduces the final vector horizontally.</p>
+<div class="exercise" data-eid="30-numerical-kernels-ex1" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">An AVX2 dot product</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>double dot(const double *a, const double *b, long n)</code> in x86-64 with AVX2 and FMA: two ymm accumulators (8 doubles per iteration), combined and reduced to a scalar at the end. <code>n</code> is a multiple of 8, possibly 0.</p></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .text
+    .globl dot
+dot:
+    vxorpd xmm0, xmm0, xmm0
+    vxorpd xmm1, xmm1, xmm1
+    xor eax, eax
+1:  cmp rax, rdx
+    jae 2f
+    vmovupd ymm2, ymmword ptr [rdi + rax*8]
+    vfmadd231pd ymm0, ymm2, ymmword ptr [rsi + rax*8]
+    vmovupd ymm3, ymmword ptr [rdi + rax*8 + 32]
+    vfmadd231pd ymm1, ymm3, ymmword ptr [rsi + rax*8 + 32]
+    add rax, 8
+    jmp 1b
+2:  vextractf128 xmm1, ymm0, 1
+    vaddpd xmm0, xmm0, xmm1
+    vunpckhpd xmm1, xmm0, xmm0
+    vaddsd xmm0, xmm0, xmm1
+    vzeroupper
+    ret</textarea><textarea class="ex-tests" hidden>// gcc-flags: -mavx2 -mfma
+double dot(const double *a, const double *b, long n);
+int main(void) {
+    double a[16], b[16];
+    for (int i = 0; i &lt; 16; i++) { a[i] = i + 1; b[i] = 0.5; }
+    CHECK_DBL(dot(a, b, 16), 68.0, 0);
+    CHECK_DBL(dot(a, b, 8), 18.0, 0);
+    CHECK_DBL(dot(a, b, 0), 0.0, 0);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 3 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_DBL(dot(a, b, 16), 68.0, 0);</code></li><li><code>CHECK_DBL(dot(a, b, 8), 18.0, 0);</code></li><li><code>CHECK_DBL(dot(a, b, 0), 0.0, 0);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="c1">// gcc-flags: -mavx2 -mfma</span>
+</span><span class="ln"><span class="kt">double</span><span class="w"> </span><span class="nf">dot</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="mi">16</span><span class="p">],</span><span class="w"> </span><span class="n">b</span><span class="p">[</span><span class="mi">16</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">16</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">b</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.5</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">dot</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span><span class="p">),</span><span class="w"> </span><span class="mf">68.0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">dot</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">),</span><span class="w"> </span><span class="mf">18.0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">dot</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>// gcc-flags: -mavx2 -mfma
+double dot(const double *a, const double *b, long n);
+int main(void) {
+    double a[16], b[16];
+    for (int i = 0; i &lt; 16; i++) { a[i] = i + 1; b[i] = 0.5; }
+    CHECK_DBL(dot(a, b, 16), 68.0, 0);
+    CHECK_DBL(dot(a, b, 8), 18.0, 0);
+    CHECK_DBL(dot(a, b, 0), 0.0, 0);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">dot</span>
+</span><span class="ln"><span class="nl">dot:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vxorpd</span><span class="w"> </span><span class="no">xmm0</span><span class="p">,</span><span class="w"> </span><span class="no">xmm0</span><span class="p">,</span><span class="w"> </span><span class="no">xmm0</span><span class="w">                               </span><span class="c1"># accumulator 0 (4 doubles)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vxorpd</span><span class="w"> </span><span class="no">xmm1</span><span class="p">,</span><span class="w"> </span><span class="no">xmm1</span><span class="p">,</span><span class="w"> </span><span class="no">xmm1</span><span class="w">                               </span><span class="c1"># accumulator 1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">eax</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">cmp</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jae</span><span class="w"> </span><span class="mi">2</span><span class="no">f</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vmovupd</span><span class="w"> </span><span class="no">ymm2</span><span class="p">,</span><span class="w"> </span><span class="no">ymmword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">rax</span><span class="p">*</span><span class="mi">8</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vfmadd231pd</span><span class="w"> </span><span class="no">ymm0</span><span class="p">,</span><span class="w"> </span><span class="no">ymm2</span><span class="p">,</span><span class="w"> </span><span class="no">ymmword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rsi</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">rax</span><span class="p">*</span><span class="mi">8</span><span class="p">]</span><span class="w">     </span><span class="c1"># acc0 += a[i..i+3] * b[i..i+3]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vmovupd</span><span class="w"> </span><span class="no">ymm3</span><span class="p">,</span><span class="w"> </span><span class="no">ymmword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">rax</span><span class="p">*</span><span class="mi">8</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">32</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vfmadd231pd</span><span class="w"> </span><span class="no">ymm1</span><span class="p">,</span><span class="w"> </span><span class="no">ymm3</span><span class="p">,</span><span class="w"> </span><span class="no">ymmword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rsi</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">rax</span><span class="p">*</span><span class="mi">8</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">32</span><span class="p">]</span><span class="w">   </span><span class="c1"># acc1: an independent chain</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jmp</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span>
+</span><span class="ln"><span>2:</span><span class="w">  </span><span class="nf">vaddpd</span><span class="w"> </span><span class="no">ymm0</span><span class="p">,</span><span class="w"> </span><span class="no">ymm0</span><span class="p">,</span><span class="w"> </span><span class="no">ymm1</span><span class="w">                               </span><span class="c1"># combine the accumulators</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vextractf128</span><span class="w"> </span><span class="no">xmm1</span><span class="p">,</span><span class="w"> </span><span class="no">ymm0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="w">                            </span><span class="c1"># fold 256 -&gt; 128 bits</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vaddpd</span><span class="w"> </span><span class="no">xmm0</span><span class="p">,</span><span class="w"> </span><span class="no">xmm0</span><span class="p">,</span><span class="w"> </span><span class="no">xmm1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vunpckhpd</span><span class="w"> </span><span class="no">xmm1</span><span class="p">,</span><span class="w"> </span><span class="no">xmm0</span><span class="p">,</span><span class="w"> </span><span class="no">xmm0</span><span class="w">                            </span><span class="c1"># fold 128 -&gt; 64 bits</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vaddsd</span><span class="w"> </span><span class="no">xmm0</span><span class="p">,</span><span class="w"> </span><span class="no">xmm0</span><span class="p">,</span><span class="w"> </span><span class="no">xmm1</span><span class="w">                               </span><span class="c1"># the result in xmm0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vzeroupper</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .text
+    .globl dot
+dot:
+    vxorpd xmm0, xmm0, xmm0                               # accumulator 0 (4 doubles)
+    vxorpd xmm1, xmm1, xmm1                               # accumulator 1
+    xor eax, eax
+1:  cmp rax, rdx
+    jae 2f
+    vmovupd ymm2, ymmword ptr [rdi + rax*8]
+    vfmadd231pd ymm0, ymm2, ymmword ptr [rsi + rax*8]     # acc0 += a[i..i+3] * b[i..i+3]
+    vmovupd ymm3, ymmword ptr [rdi + rax*8 + 32]
+    vfmadd231pd ymm1, ymm3, ymmword ptr [rsi + rax*8 + 32]   # acc1: an independent chain
+    add rax, 8
+    jmp 1b
+2:  vaddpd ymm0, ymm0, ymm1                               # combine the accumulators
+    vextractf128 xmm1, ymm0, 1                            # fold 256 -&gt; 128 bits
+    vaddpd xmm0, xmm0, xmm1
+    vunpckhpd xmm1, xmm0, xmm0                            # fold 128 -&gt; 64 bits
+    vaddsd xmm0, xmm0, xmm1                               # the result in xmm0
+    vzeroupper
+    ret</textarea></div><ul>
+<li><strong>L9–L12</strong> Two independent FMA chains, each with a memory operand for <code>b</code> (VEX instructions accept unaligned memory operands).</li>
+<li><strong>L15</strong> Combine the two accumulators first. The starter skipped this line, so the products of elements 4–7 of every block (in <code>ymm1</code>) were lost: 18 − 11 = 7 for n = 8. (It even overwrote <code>xmm1</code> during the reduction.)</li>
+<li><strong>L16–L19</strong> The horizontal reduction: high 128 bits onto low, then the high double onto the low one.</li>
+</ul></div></details></div>
+<h2 id="30-3-polynomials"><a class="anchor" href="#30-3-polynomials">#</a>30.3 Polynomials</h2>
+<p>Polynomial approximations are the core of <code>exp</code>, <code>log</code>, <code>sin</code> implementations. <strong>Horner's</strong> form <code>((c₃x + c₂)x + c₁)x + c₀</code> is one FMA per coefficient but a serial chain; <strong>Estrin's</strong> scheme evaluates sub-polynomials in parallel (<code>(c₃x + c₂)·x² + (c₁x + c₀)</code>), shortening the chain for high degrees. Vectorising over many x values hides the chain's latency entirely: 4 (or 8) independent evaluations per instruction.</p>
+<div class="exercise" data-eid="30-numerical-kernels-ex2" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Evaluate a cubic for 4 points at once</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>void poly4(double *y, const double *x, long n, const double *c)</code> in x86-64 with AVX2/FMA: for each i, y[i] = ((c[3]·x + c[2])·x + c[1])·x + c[0] with x = x[i], 4 values per iteration (<code>n</code> a multiple of 4). Broadcast the coefficients once, before the loop.</p></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .text
+    .globl poly4
+poly4:
+    vbroadcastsd ymm4, qword ptr [rcx]
+    vbroadcastsd ymm5, qword ptr [rcx + 8]
+    vbroadcastsd ymm6, qword ptr [rcx + 16]
+    vbroadcastsd ymm7, qword ptr [rcx + 24]
+    xor eax, eax
+1:  cmp rax, rdx
+    jae 2f
+    vmovupd ymm0, ymmword ptr [rsi + rax*8]
+    vmovapd ymm1, ymm4
+    vfmadd213pd ymm1, ymm0, ymm5
+    vfmadd213pd ymm1, ymm0, ymm6
+    vfmadd213pd ymm1, ymm0, ymm7
+    vmovupd ymmword ptr [rdi + rax*8], ymm1
+    add rax, 4
+    jmp 1b
+2:  vzeroupper
+    ret</textarea><textarea class="ex-tests" hidden>// gcc-flags: -mavx2 -mfma
+void poly4(double *y, const double *x, long n, const double *c);
+int main(void) {
+    double c[4] = {1, 2, 3, 4};          /* 1 + 2x + 3x^2 + 4x^3 */
+    double x[8] = {0, 1, 2, -1, 0.5, 3, -2, 10}, y[8];
+    poly4(y, x, 8, c);
+    CHECK_DBL(y[0], 1, 0);
+    CHECK_DBL(y[1], 10, 0);
+    CHECK_DBL(y[2], 49, 0);
+    CHECK_DBL(y[3], -2, 0);
+    CHECK_DBL(y[4], 3.25, 0);
+    CHECK_DBL(y[7], 4321, 0);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 6 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_DBL(y[0], 1, 0);</code></li><li><code>CHECK_DBL(y[1], 10, 0);</code></li><li><code>CHECK_DBL(y[2], 49, 0);</code></li><li><code>CHECK_DBL(y[3], -2, 0);</code></li><li><code>CHECK_DBL(y[4], 3.25, 0);</code></li><li><code>CHECK_DBL(y[7], 4321, 0);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="c1">// gcc-flags: -mavx2 -mfma</span>
+</span><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="nf">poly4</span><span class="p">(</span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">y</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">c</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">c</span><span class="p">[</span><span class="mi">4</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">};</span><span class="w">          </span><span class="cm">/* 1 + 2x + 3x^2 + 4x^3 */</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">x</span><span class="p">[</span><span class="mi">8</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">-1</span><span class="p">,</span><span class="w"> </span><span class="mf">0.5</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">-2</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">},</span><span class="w"> </span><span class="n">y</span><span class="p">[</span><span class="mi">8</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="n">poly4</span><span class="p">(</span><span class="n">y</span><span class="p">,</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">,</span><span class="w"> </span><span class="n">c</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">y</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">y</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">y</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span><span class="w"> </span><span class="mi">49</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">y</span><span class="p">[</span><span class="mi">3</span><span class="p">],</span><span class="w"> </span><span class="mi">-2</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">y</span><span class="p">[</span><span class="mi">4</span><span class="p">],</span><span class="w"> </span><span class="mf">3.25</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">y</span><span class="p">[</span><span class="mi">7</span><span class="p">],</span><span class="w"> </span><span class="mi">4321</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>// gcc-flags: -mavx2 -mfma
+void poly4(double *y, const double *x, long n, const double *c);
+int main(void) {
+    double c[4] = {1, 2, 3, 4};          /* 1 + 2x + 3x^2 + 4x^3 */
+    double x[8] = {0, 1, 2, -1, 0.5, 3, -2, 10}, y[8];
+    poly4(y, x, 8, c);
+    CHECK_DBL(y[0], 1, 0);
+    CHECK_DBL(y[1], 10, 0);
+    CHECK_DBL(y[2], 49, 0);
+    CHECK_DBL(y[3], -2, 0);
+    CHECK_DBL(y[4], 3.25, 0);
+    CHECK_DBL(y[7], 4321, 0);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">poly4</span>
+</span><span class="ln"><span class="nl">poly4:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vbroadcastsd</span><span class="w"> </span><span class="no">ymm4</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rcx</span><span class="p">]</span><span class="w">         </span><span class="c1"># c0 in all lanes</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vbroadcastsd</span><span class="w"> </span><span class="no">ymm5</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rcx</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">8</span><span class="p">]</span><span class="w">     </span><span class="c1"># c1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vbroadcastsd</span><span class="w"> </span><span class="no">ymm6</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rcx</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">16</span><span class="p">]</span><span class="w">    </span><span class="c1"># c2</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vbroadcastsd</span><span class="w"> </span><span class="no">ymm7</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rcx</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">24</span><span class="p">]</span><span class="w">    </span><span class="c1"># c3</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">eax</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">cmp</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jae</span><span class="w"> </span><span class="mi">2</span><span class="no">f</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vmovupd</span><span class="w"> </span><span class="no">ymm0</span><span class="p">,</span><span class="w"> </span><span class="no">ymmword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rsi</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">rax</span><span class="p">*</span><span class="mi">8</span><span class="p">]</span><span class="w">    </span><span class="c1"># 4 values of x</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vmovapd</span><span class="w"> </span><span class="no">ymm1</span><span class="p">,</span><span class="w"> </span><span class="no">ymm7</span><span class="w">                         </span><span class="c1"># p = c3</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vfmadd213pd</span><span class="w"> </span><span class="no">ymm1</span><span class="p">,</span><span class="w"> </span><span class="no">ymm0</span><span class="p">,</span><span class="w"> </span><span class="no">ymm6</span><span class="w">               </span><span class="c1"># p = p*x + c2</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vfmadd213pd</span><span class="w"> </span><span class="no">ymm1</span><span class="p">,</span><span class="w"> </span><span class="no">ymm0</span><span class="p">,</span><span class="w"> </span><span class="no">ymm5</span><span class="w">               </span><span class="c1"># p = p*x + c1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vfmadd213pd</span><span class="w"> </span><span class="no">ymm1</span><span class="p">,</span><span class="w"> </span><span class="no">ymm0</span><span class="p">,</span><span class="w"> </span><span class="no">ymm4</span><span class="w">               </span><span class="c1"># p = p*x + c0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vmovupd</span><span class="w"> </span><span class="no">ymmword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">rax</span><span class="p">*</span><span class="mi">8</span><span class="p">],</span><span class="w"> </span><span class="no">ymm1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jmp</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span>
+</span><span class="ln"><span>2:</span><span class="w">  </span><span class="nf">vzeroupper</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .text
+    .globl poly4
+poly4:
+    vbroadcastsd ymm4, qword ptr [rcx]         # c0 in all lanes
+    vbroadcastsd ymm5, qword ptr [rcx + 8]     # c1
+    vbroadcastsd ymm6, qword ptr [rcx + 16]    # c2
+    vbroadcastsd ymm7, qword ptr [rcx + 24]    # c3
+    xor eax, eax
+1:  cmp rax, rdx
+    jae 2f
+    vmovupd ymm0, ymmword ptr [rsi + rax*8]    # 4 values of x
+    vmovapd ymm1, ymm7                         # p = c3
+    vfmadd213pd ymm1, ymm0, ymm6               # p = p*x + c2
+    vfmadd213pd ymm1, ymm0, ymm5               # p = p*x + c1
+    vfmadd213pd ymm1, ymm0, ymm4               # p = p*x + c0
+    vmovupd ymmword ptr [rdi + rax*8], ymm1
+    add rax, 4
+    jmp 1b
+2:  vzeroupper
+    ret</textarea></div><ul>
+<li><strong>L5–L8</strong> One broadcast per coefficient, outside the loop.</li>
+<li><strong>L13–L16</strong> Horner's scheme starts from the <strong>highest</strong> coefficient. <code>vfmadd213pd a, b, c</code> computes a·b + c into a. The starter started from c₀ and added the coefficients in increasing order, computing the polynomial with the coefficients reversed (4 + 3x + 2x² + x³: 10 at x = 1 by coincidence, but 26 instead of 49 at x = 2).</li>
+<li>The 4 lanes are independent evaluations; across loop iterations the out-of-order core overlaps several chains.</li>
+</ul></div></details></div>
+<h2 id="30-4-stencils"><a class="anchor" href="#30-4-stencils">#</a>30.4 Stencils</h2>
+<p>A stencil updates each point from its neighbours, e.g. the 1-D smoothing y[i] = ¼x[i−1] + ½x[i] + ¼x[i+1]. With SIMD, the neighbours of 4 consecutive points are 4 consecutive values starting one element earlier or later: just <strong>unaligned loads at offsets −1 and +1</strong>. Each input is loaded three times, but from L1 cache, and stencils are usually memory-bound anyway (30.1). 2-D and 3-D stencils add rows at offsets ±n; cache blocking ("tiling") and time-skewing raise their intensity.</p>
+<div class="exercise" data-eid="30-numerical-kernels-ex3" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">A three-point stencil</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>void smooth(double *y, const double *x, long n)</code> in x86-64 with AVX2/FMA computing y[i] = 0.25·x[i−1] + 0.5·x[i] + 0.25·x[i+1] for i = 1 … n − 2, four at a time (n − 2 is a multiple of 4). Don't write y[0] or y[n−1].</p></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .section .rodata
+    .balign 8
+quarter: .double 0.25
+half:    .double 0.5
+    .text
+    .globl smooth
+smooth:
+    vbroadcastsd ymm4, qword ptr [rip + quarter]
+    vbroadcastsd ymm5, qword ptr [rip + half]
+    lea rcx, [rdx - 1]
+    mov eax, 1
+1:  cmp rax, rcx
+    jae 2f
+    vmovupd ymm0, ymmword ptr [rsi + rax*8 - 8]
+    vaddpd ymm0, ymm0, ymmword ptr [rsi + rax*8 + 16]
+    vmulpd ymm0, ymm0, ymm4
+    vfmadd231pd ymm0, ymm5, ymmword ptr [rsi + rax*8]
+    vmovupd ymmword ptr [rdi + rax*8], ymm0
+    add rax, 4
+    jmp 1b
+2:  vzeroupper
+    ret</textarea><textarea class="ex-tests" hidden>// gcc-flags: -mavx2 -mfma
+void smooth(double *y, const double *x, long n);
+int main(void) {
+    double x[10] = {0, 0, 4, 0, 0, 8, 8, 8, 0, 100}, y[10];
+    for (int i = 0; i &lt; 10; i++) y[i] = -1;
+    smooth(y, x, 10);
+    CHECK_DBL(y[0], -1, 0);
+    CHECK_DBL(y[1], 1, 0);
+    CHECK_DBL(y[2], 2, 0);
+    CHECK_DBL(y[3], 1, 0);
+    CHECK_DBL(y[5], 6, 0);
+    CHECK_DBL(y[8], 27, 0);
+    CHECK_DBL(y[9], -1, 0);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 7 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_DBL(y[0], -1, 0);</code></li><li><code>CHECK_DBL(y[1], 1, 0);</code></li><li><code>CHECK_DBL(y[2], 2, 0);</code></li><li><code>CHECK_DBL(y[3], 1, 0);</code></li><li><code>CHECK_DBL(y[5], 6, 0);</code></li><li><code>CHECK_DBL(y[8], 27, 0);</code></li><li><code>CHECK_DBL(y[9], -1, 0);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="c1">// gcc-flags: -mavx2 -mfma</span>
+</span><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="nf">smooth</span><span class="p">(</span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">y</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">x</span><span class="p">[</span><span class="mi">10</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">100</span><span class="p">},</span><span class="w"> </span><span class="n">y</span><span class="p">[</span><span class="mi">10</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">10</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">y</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">-1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">smooth</span><span class="p">(</span><span class="n">y</span><span class="p">,</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">y</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="mi">-1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">y</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">y</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">y</span><span class="p">[</span><span class="mi">3</span><span class="p">],</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">y</span><span class="p">[</span><span class="mi">5</span><span class="p">],</span><span class="w"> </span><span class="mi">6</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">y</span><span class="p">[</span><span class="mi">8</span><span class="p">],</span><span class="w"> </span><span class="mi">27</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">y</span><span class="p">[</span><span class="mi">9</span><span class="p">],</span><span class="w"> </span><span class="mi">-1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>// gcc-flags: -mavx2 -mfma
+void smooth(double *y, const double *x, long n);
+int main(void) {
+    double x[10] = {0, 0, 4, 0, 0, 8, 8, 8, 0, 100}, y[10];
+    for (int i = 0; i &lt; 10; i++) y[i] = -1;
+    smooth(y, x, 10);
+    CHECK_DBL(y[0], -1, 0);
+    CHECK_DBL(y[1], 1, 0);
+    CHECK_DBL(y[2], 2, 0);
+    CHECK_DBL(y[3], 1, 0);
+    CHECK_DBL(y[5], 6, 0);
+    CHECK_DBL(y[8], 27, 0);
+    CHECK_DBL(y[9], -1, 0);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.section</span><span class="w"> </span><span class="no">.rodata</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.balign</span><span class="w"> </span><span class="mi">8</span>
+</span><span class="ln"><span class="nl">quarter:</span><span class="w"> </span><span class="na">.double</span><span class="w"> </span><span class="mi">0</span><span class="no">.25</span>
+</span><span class="ln"><span class="nl">half:</span><span class="w">    </span><span class="na">.double</span><span class="w"> </span><span class="mi">0</span><span class="no">.5</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">smooth</span>
+</span><span class="ln"><span class="nl">smooth:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vbroadcastsd</span><span class="w"> </span><span class="no">ymm4</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">quarter</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vbroadcastsd</span><span class="w"> </span><span class="no">ymm5</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">half</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rcx</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rdx</span><span class="w"> </span><span class="p">-</span><span class="w"> </span><span class="mi">1</span><span class="p">]</span><span class="w">                                 </span><span class="c1"># i runs from 1 to n - 2</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">cmp</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rcx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jae</span><span class="w"> </span><span class="mi">2</span><span class="no">f</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vmovupd</span><span class="w"> </span><span class="no">ymm0</span><span class="p">,</span><span class="w"> </span><span class="no">ymmword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rsi</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">rax</span><span class="p">*</span><span class="mi">8</span><span class="w"> </span><span class="p">-</span><span class="w"> </span><span class="mi">8</span><span class="p">]</span><span class="w">        </span><span class="c1"># x[i-1 .. i+2]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vaddpd</span><span class="w"> </span><span class="no">ymm0</span><span class="p">,</span><span class="w"> </span><span class="no">ymm0</span><span class="p">,</span><span class="w"> </span><span class="no">ymmword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rsi</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">rax</span><span class="p">*</span><span class="mi">8</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">8</span><span class="p">]</span><span class="w">   </span><span class="c1"># + x[i+1 .. i+4]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vmulpd</span><span class="w"> </span><span class="no">ymm0</span><span class="p">,</span><span class="w"> </span><span class="no">ymm0</span><span class="p">,</span><span class="w"> </span><span class="no">ymm4</span><span class="w">                            </span><span class="c1"># * 0.25</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vfmadd231pd</span><span class="w"> </span><span class="no">ymm0</span><span class="p">,</span><span class="w"> </span><span class="no">ymm5</span><span class="p">,</span><span class="w"> </span><span class="no">ymmword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rsi</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">rax</span><span class="p">*</span><span class="mi">8</span><span class="p">]</span><span class="w">  </span><span class="c1"># + 0.5 * x[i .. i+3]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vmovupd</span><span class="w"> </span><span class="no">ymmword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">rax</span><span class="p">*</span><span class="mi">8</span><span class="p">],</span><span class="w"> </span><span class="no">ymm0</span><span class="w">            </span><span class="c1"># y[i .. i+3]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jmp</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span>
+</span><span class="ln"><span>2:</span><span class="w">  </span><span class="nf">vzeroupper</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .section .rodata
+    .balign 8
+quarter: .double 0.25
+half:    .double 0.5
+    .text
+    .globl smooth
+smooth:
+    vbroadcastsd ymm4, qword ptr [rip + quarter]
+    vbroadcastsd ymm5, qword ptr [rip + half]
+    lea rcx, [rdx - 1]                                 # i runs from 1 to n - 2
+    mov eax, 1
+1:  cmp rax, rcx
+    jae 2f
+    vmovupd ymm0, ymmword ptr [rsi + rax*8 - 8]        # x[i-1 .. i+2]
+    vaddpd ymm0, ymm0, ymmword ptr [rsi + rax*8 + 8]   # + x[i+1 .. i+4]
+    vmulpd ymm0, ymm0, ymm4                            # * 0.25
+    vfmadd231pd ymm0, ymm5, ymmword ptr [rsi + rax*8]  # + 0.5 * x[i .. i+3]
+    vmovupd ymmword ptr [rdi + rax*8], ymm0            # y[i .. i+3]
+    add rax, 4
+    jmp 1b
+2:  vzeroupper
+    ret</textarea></div><ul>
+<li><strong>L15–L16</strong> The left and right neighbours of x[i … i+3] are the 4-element windows starting at i − 1 (byte offset −8) and i + 1 (offset +8). The starter used offset +16 (i + 2), so every "right neighbour" was two places away.</li>
+<li><strong>L17–L18</strong> ¼(left + right) + ½·centre, with the centre folded in by one FMA.</li>
+<li><strong>L12–L13</strong> The loop covers i = 1 … n − 2 exactly, so y[0] and y[n−1] are untouched.</li>
+</ul></div></details></div>
+<h2 id="30-5-matrix-products-and-register-blocking"><a class="anchor" href="#30-5-matrix-products-and-register-blocking">#</a>30.5 Matrix products and register blocking</h2>
+<p>The obvious triple loop <code>C[i][j] += A[i][k] · B[k][j]</code> with k innermost reads B column-wise (a new cache line per element for row-major storage) and does one FMA per two loads: about 1 GFLOP/s. Reordering to i-k-j makes the inner loop a vectorisable AXPY over rows of B and C, several times faster but still limited by loads and stores of C. High-performance kernels use <strong>register blocking</strong>: keep a small tile of C (e.g. 4 rows × 8 columns = 8 ymm registers) in registers for the whole k loop. Each k step then loads 2 vectors of B and broadcasts 4 elements of A to perform <strong>8 FMAs</strong>: 8 FMAs per 6 loads, all accumulators independent. Real libraries add <strong>cache blocking</strong> (packing panels of A and B into contiguous buffers sized for L1/L2) around such a micro-kernel and reach 85–95 % of peak. The project builds the micro-kernel.</p>
+<div class="exercise" data-eid="30-numerical-kernels-ex4" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">A 4×4 matrix-vector product with broadcasts</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>void matvec4(double *y, const double *A, const double *x)</code> in x86-64 with AVX2/FMA: y = A·x for a 4×4 matrix stored <strong>column-major</strong> (column j is <code>A[4j .. 4j+3]</code>). Compute y as the sum over j of x[j] times column j: four broadcasts and four FMAs.</p></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .text
+    .globl matvec4
+matvec4:
+    vbroadcastsd ymm1, qword ptr [rdx]
+    vmulpd ymm0, ymm1, ymmword ptr [rsi]
+    vfmadd231pd ymm0, ymm1, ymmword ptr [rsi + 32]
+    vfmadd231pd ymm0, ymm1, ymmword ptr [rsi + 64]
+    vfmadd231pd ymm0, ymm1, ymmword ptr [rsi + 96]
+    vmovupd ymmword ptr [rdi], ymm0
+    vzeroupper
+    ret</textarea><textarea class="ex-tests" hidden>// gcc-flags: -mavx2 -mfma
+void matvec4(double *y, const double *A, const double *x);
+int main(void) {
+    /* column-major: A = [[1,2,3,4],[5,6,7,8],[9,10,11,12],[13,14,15,16]] */
+    double A[16] = {1, 5, 9, 13, 2, 6, 10, 14, 3, 7, 11, 15, 4, 8, 12, 16};
+    double x[4] = {1, 0, -1, 2}, y[4];
+    matvec4(y, A, x);
+    CHECK_DBL(y[0], 1 - 3 + 8, 0);
+    CHECK_DBL(y[1], 5 - 7 + 16, 0);
+    CHECK_DBL(y[3], 13 - 15 + 32, 0);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 3 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_DBL(y[0], 1 - 3 + 8, 0);</code></li><li><code>CHECK_DBL(y[1], 5 - 7 + 16, 0);</code></li><li><code>CHECK_DBL(y[3], 13 - 15 + 32, 0);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="c1">// gcc-flags: -mavx2 -mfma</span>
+</span><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="nf">matvec4</span><span class="p">(</span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">y</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">A</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">x</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="cm">/* column-major: A = [[1,2,3,4],[5,6,7,8],[9,10,11,12],[13,14,15,16]] */</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">A</span><span class="p">[</span><span class="mi">16</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="mi">9</span><span class="p">,</span><span class="w"> </span><span class="mi">13</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">6</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="mi">14</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">7</span><span class="p">,</span><span class="w"> </span><span class="mi">11</span><span class="p">,</span><span class="w"> </span><span class="mi">15</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">,</span><span class="w"> </span><span class="mi">12</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">x</span><span class="p">[</span><span class="mi">4</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">-1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">},</span><span class="w"> </span><span class="n">y</span><span class="p">[</span><span class="mi">4</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="n">matvec4</span><span class="p">(</span><span class="n">y</span><span class="p">,</span><span class="w"> </span><span class="n">A</span><span class="p">,</span><span class="w"> </span><span class="n">x</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">y</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">3</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">8</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">y</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span><span class="w"> </span><span class="mi">5</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">7</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">16</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">y</span><span class="p">[</span><span class="mi">3</span><span class="p">],</span><span class="w"> </span><span class="mi">13</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">15</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">32</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>// gcc-flags: -mavx2 -mfma
+void matvec4(double *y, const double *A, const double *x);
+int main(void) {
+    /* column-major: A = [[1,2,3,4],[5,6,7,8],[9,10,11,12],[13,14,15,16]] */
+    double A[16] = {1, 5, 9, 13, 2, 6, 10, 14, 3, 7, 11, 15, 4, 8, 12, 16};
+    double x[4] = {1, 0, -1, 2}, y[4];
+    matvec4(y, A, x);
+    CHECK_DBL(y[0], 1 - 3 + 8, 0);
+    CHECK_DBL(y[1], 5 - 7 + 16, 0);
+    CHECK_DBL(y[3], 13 - 15 + 32, 0);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">matvec4</span>
+</span><span class="ln"><span class="nl">matvec4:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vbroadcastsd</span><span class="w"> </span><span class="no">ymm1</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdx</span><span class="p">]</span><span class="w">                </span><span class="c1"># x[0] in all lanes</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vmulpd</span><span class="w"> </span><span class="no">ymm0</span><span class="p">,</span><span class="w"> </span><span class="no">ymm1</span><span class="p">,</span><span class="w"> </span><span class="no">ymmword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rsi</span><span class="p">]</span><span class="w">              </span><span class="c1"># x[0] * column 0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vbroadcastsd</span><span class="w"> </span><span class="no">ymm1</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdx</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">8</span><span class="p">]</span><span class="w">            </span><span class="c1"># x[1]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vfmadd231pd</span><span class="w"> </span><span class="no">ymm0</span><span class="p">,</span><span class="w"> </span><span class="no">ymm1</span><span class="p">,</span><span class="w"> </span><span class="no">ymmword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rsi</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">32</span><span class="p">]</span><span class="w">    </span><span class="c1"># + x[1] * column 1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vbroadcastsd</span><span class="w"> </span><span class="no">ymm1</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdx</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">16</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vfmadd231pd</span><span class="w"> </span><span class="no">ymm0</span><span class="p">,</span><span class="w"> </span><span class="no">ymm1</span><span class="p">,</span><span class="w"> </span><span class="no">ymmword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rsi</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">64</span><span class="p">]</span><span class="w">    </span><span class="c1"># + x[2] * column 2</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vbroadcastsd</span><span class="w"> </span><span class="no">ymm1</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdx</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">24</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vfmadd231pd</span><span class="w"> </span><span class="no">ymm0</span><span class="p">,</span><span class="w"> </span><span class="no">ymm1</span><span class="p">,</span><span class="w"> </span><span class="no">ymmword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rsi</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">96</span><span class="p">]</span><span class="w">    </span><span class="c1"># + x[3] * column 3</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vmovupd</span><span class="w"> </span><span class="no">ymmword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="p">],</span><span class="w"> </span><span class="no">ymm0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vzeroupper</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .text
+    .globl matvec4
+matvec4:
+    vbroadcastsd ymm1, qword ptr [rdx]                # x[0] in all lanes
+    vmulpd ymm0, ymm1, ymmword ptr [rsi]              # x[0] * column 0
+    vbroadcastsd ymm1, qword ptr [rdx + 8]            # x[1]
+    vfmadd231pd ymm0, ymm1, ymmword ptr [rsi + 32]    # + x[1] * column 1
+    vbroadcastsd ymm1, qword ptr [rdx + 16]
+    vfmadd231pd ymm0, ymm1, ymmword ptr [rsi + 64]    # + x[2] * column 2
+    vbroadcastsd ymm1, qword ptr [rdx + 24]
+    vfmadd231pd ymm0, ymm1, ymmword ptr [rsi + 96]    # + x[3] * column 3
+    vmovupd ymmword ptr [rdi], ymm0
+    vzeroupper
+    ret</textarea></div><ul>
+<li><strong>L5–L6</strong> Broadcast x[0] and multiply column 0 (4 consecutive doubles in column-major order).</li>
+<li><strong>L7–L12</strong> Each further column needs its <strong>own</strong> broadcast. The starter broadcast x[0] once and used it for every column, computing x[0]·(sum of the columns).</li>
+<li>No horizontal reduction is needed: column-major storage lets each output lane accumulate its own row. With row-major storage you'd compute 4 dot products and need reductions (or transpose first).</li>
+</ul></div></details></div>
+<h2 id="30-6-accuracy-and-reproducibility"><a class="anchor" href="#30-6-accuracy-and-reproducibility">#</a>30.6 Accuracy and reproducibility</h2>
+<ul>
+<li><strong>FMA</strong> rounds once, so <code>a·b + c</code> with FMA can differ in the last bit from separate multiply and add; usually more accurate, but different. Compilers contract <code>a*b + c</code> into FMA when allowed (<code>-ffp-contract=fast</code>, GCC's default outside strict ISO mode).</li>
+<li><strong>Summation order</strong>: SIMD and multiple accumulators add in a different order than the sequential loop. For well-conditioned sums the differences are tiny, but results aren't bitwise reproducible across vector widths, thread counts or library versions. Kahan or pairwise summation (Module 14) reduce the error; reproducible-BLAS libraries fix the order.</li>
+<li><strong>Denormals</strong> slow everything down (Module 20); numerical codes often enable FTZ/DAZ.</li>
+</ul>
+<h2 id="30-7-arm64-and-risc-v"><a class="anchor" href="#30-7-arm64-and-risc-v">#</a>30.7 ARM64 and RISC-V</h2>
+<p>NEON: <code>fmla v0.2d, v1.2d, v2.2d</code> (2 doubles; 4 floats with <code>.4s</code>), <code>fmla</code> by element (<code>v0.2d, v1.2d, v2.d[1]</code>: a built-in broadcast, ideal for matrix kernels), <code>faddp</code> for pairwise reduction, <code>ld1</code>/<code>ld1r</code> (load and replicate). Server cores (Neoverse V1/V2) also run SVE with longer vectors. RISC-V: <code>fmadd.d</code> in scalar code; RVV's <code>vfmacc.vf</code> (vector × scalar accumulate) for kernels.</p>
+<div class="exercise" data-eid="30-numerical-kernels-ex5" data-lang="arm64"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">ARM64: a NEON dot product</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>double dot_neon(const double *a, const double *b, long n)</code> in ARM64 with NEON: <code>fmla</code> on 2 doubles per iteration (<code>n</code> even, possibly 0), then <code>faddp</code> to add the two lanes into <code>d0</code>, the return register.</p></div><textarea class="ex-starter" hidden>    .text
+    .globl dot_neon
+dot_neon:
+    movi v0.2d, #0
+    cbz x2, 2f
+1:  ld1 {v1.2d}, [x0], #16
+    ld1 {v2.2d}, [x1], #16
+    fmla v0.2d, v1.2d, v2.2d
+    subs x2, x2, #2
+    b.ne 1b
+2:  ret</textarea><textarea class="ex-tests" hidden>double dot_neon(const double *a, const double *b, long n);
+int main(void) {
+    double a[6] = {1, 2, 3, 4, 5, 6}, b[6] = {1, 1, 1, 1, 1, 1};
+    CHECK_DBL(dot_neon(a, b, 6), 21.0, 0);
+    CHECK_DBL(dot_neon(a, b, 2), 3.0, 0);
+    CHECK_DBL(dot_neon(a, b, 0), 0.0, 0);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by an AArch64 gcc and run on Compiler Explorer's ARM runner · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 3 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_DBL(dot_neon(a, b, 6), 21.0, 0);</code></li><li><code>CHECK_DBL(dot_neon(a, b, 2), 3.0, 0);</code></li><li><code>CHECK_DBL(dot_neon(a, b, 0), 0.0, 0);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">double</span><span class="w"> </span><span class="nf">dot_neon</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="mi">6</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="mi">6</span><span class="p">},</span><span class="w"> </span><span class="n">b</span><span class="p">[</span><span class="mi">6</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">dot_neon</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="mi">6</span><span class="p">),</span><span class="w"> </span><span class="mf">21.0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">dot_neon</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">),</span><span class="w"> </span><span class="mf">3.0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">dot_neon</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>double dot_neon(const double *a, const double *b, long n);
+int main(void) {
+    double a[6] = {1, 2, 3, 4, 5, 6}, b[6] = {1, 1, 1, 1, 1, 1};
+    CHECK_DBL(dot_neon(a, b, 6), 21.0, 0);
+    CHECK_DBL(dot_neon(a, b, 2), 3.0, 0);
+    CHECK_DBL(dot_neon(a, b, 0), 0.0, 0);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="arm64" data-mode="norun"><div class="code-head"><span class="code-label">ARM64 (AArch64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">dot_neon</span>
+</span><span class="ln"><span class="nl">dot_neon:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">movi</span><span class="w"> </span><span class="no">v0.2d</span><span class="p">,</span><span class="w"> </span><span class="mi">#0</span><span class="w">                 </span><span class="c1">// two partial sums</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cbz</span><span class="w"> </span><span class="no">x2</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="no">f</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">ld1</span><span class="w"> </span><span class="p">{</span><span class="no">v1.2d</span><span class="p">},</span><span class="w"> </span><span class="p">[</span><span class="no">x0</span><span class="p">],</span><span class="w"> </span><span class="mi">#16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ld1</span><span class="w"> </span><span class="p">{</span><span class="no">v2.2d</span><span class="p">},</span><span class="w"> </span><span class="p">[</span><span class="no">x1</span><span class="p">],</span><span class="w"> </span><span class="mi">#16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">fmla</span><span class="w"> </span><span class="no">v0.2d</span><span class="p">,</span><span class="w"> </span><span class="no">v1.2d</span><span class="p">,</span><span class="w"> </span><span class="no">v2.2d</span><span class="w">       </span><span class="c1">// v0 += v1 * v2, lane-wise, fused</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">subs</span><span class="w"> </span><span class="no">x2</span><span class="p">,</span><span class="w"> </span><span class="no">x2</span><span class="p">,</span><span class="w"> </span><span class="mi">#2</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">b.ne</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span>
+</span><span class="ln"><span>2:</span><span class="w">  </span><span class="nf">faddp</span><span class="w"> </span><span class="no">d0</span><span class="p">,</span><span class="w"> </span><span class="no">v0.2d</span><span class="w">                </span><span class="c1">// d0 = lane 0 + lane 1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .text
+    .globl dot_neon
+dot_neon:
+    movi v0.2d, #0                 // two partial sums
+    cbz x2, 2f
+1:  ld1 {v1.2d}, [x0], #16
+    ld1 {v2.2d}, [x1], #16
+    fmla v0.2d, v1.2d, v2.2d       // v0 += v1 * v2, lane-wise, fused
+    subs x2, x2, #2
+    b.ne 1b
+2:  faddp d0, v0.2d                // d0 = lane 0 + lane 1
+    ret</textarea></div><ul>
+<li><strong>L6–L8</strong> Load 2 doubles from each array and accumulate their products with one fused multiply-add per lane.</li>
+<li><strong>L11</strong> <code>faddp d0, v0.2d</code> adds the two lanes into the scalar <code>d0</code>. The starter returned <code>v0</code> as it was: <code>d0</code> is lane 0, the sum of the even-indexed products only (9 instead of 21).</li>
+</ul></div></details></div>
+<div class="exercise" data-eid="30-numerical-kernels-ex6" data-lang="riscv"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">RISC-V: a scalar FMA dot product</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>dot_rv(a, b, n)</code> in RISC-V returning in <code>fa0</code> the dot product of <code>n</code> doubles at <code>a</code> and <code>b</code>, using <code>fmadd.d</code>.</p></div><textarea class="ex-starter" hidden>    .globl dot_rv
+    .text
+dot_rv:
+    fmv.d.x fa0, zero
+1:  beqz a2, 2f
+    fld ft0, 0(a0)
+    fld ft1, 0(a1)
+    fmsub.d fa0, ft0, ft1, fa0
+    addi a0, a0, 8
+    addi a1, a1, 8
+    addi a2, a2, -1
+    j 1b
+2:  ret</textarea><textarea class="ex-tests" hidden>    .globl tests
+    .data
+    .balign 8
+va: .double 1.0, 2.0, 3.0
+vb: .double 4.0, 5.0, 6.0
+    .text
+tests:
+    addi sp, sp, -16
+    sd ra, 8(sp)
+    la a0, va
+    la a1, vb
+    li a2, 3
+    call dot_rv
+    fcvt.l.d a0, fa0
+    CHECK_EQ a0, 32, &quot;1*4 + 2*5 + 3*6&quot;
+    ld ra, 8(sp)
+    addi sp, sp, 16
+    ret</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · assembled and run in this page by the course's RISC-V simulator · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The check your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_EQ a0, 32, &quot;1*4 + 2*5 + 3*6&quot;</code></li></ul><div class="code" data-lang="riscv" data-mode="norun"><div class="code-head"><span class="code-label">RISC-V (RV64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">tests</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.data</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.balign</span><span class="w"> </span><span class="mi">8</span>
+</span><span class="ln"><span class="nl">va:</span><span class="w"> </span><span class="na">.double</span><span class="w"> </span><span class="mi">1</span><span class="no">.0</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="no">.0</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="no">.0</span>
+</span><span class="ln"><span class="nl">vb:</span><span class="w"> </span><span class="na">.double</span><span class="w"> </span><span class="mi">4</span><span class="no">.0</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="no">.0</span><span class="p">,</span><span class="w"> </span><span class="mi">6</span><span class="no">.0</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="nl">tests:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">-16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sd</span><span class="w"> </span><span class="no">ra</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">la</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">va</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">la</span><span class="w"> </span><span class="no">a1</span><span class="p">,</span><span class="w"> </span><span class="no">vb</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a2</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">dot_rv</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">fcvt.l.d</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">fa0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">CHECK_EQ</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">32</span><span class="p">,</span><span class="w"> </span><span>"</span><span class="mi">1</span><span class="p">*</span><span class="mi">4</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">2</span><span class="p">*</span><span class="mi">5</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">3</span><span class="p">*</span><span class="mi">6</span><span>"</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ld</span><span class="w"> </span><span class="no">ra</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .globl tests
+    .data
+    .balign 8
+va: .double 1.0, 2.0, 3.0
+vb: .double 4.0, 5.0, 6.0
+    .text
+tests:
+    addi sp, sp, -16
+    sd ra, 8(sp)
+    la a0, va
+    la a1, vb
+    li a2, 3
+    call dot_rv
+    fcvt.l.d a0, fa0
+    CHECK_EQ a0, 32, &quot;1*4 + 2*5 + 3*6&quot;
+    ld ra, 8(sp)
+    addi sp, sp, 16
+    ret</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="riscv" data-mode="norun"><div class="code-head"><span class="code-label">RISC-V (RV64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">dot_rv</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="nl">dot_rv:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">fmv.d.x</span><span class="w"> </span><span class="no">fa0</span><span class="p">,</span><span class="w"> </span><span class="no">zero</span><span class="w">              </span><span class="c1"># sum = 0.0</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">beqz</span><span class="w"> </span><span class="no">a2</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="no">f</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">fld</span><span class="w"> </span><span class="no">ft0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">(</span><span class="no">a0</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">fld</span><span class="w"> </span><span class="no">ft1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">(</span><span class="no">a1</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">fmadd.d</span><span class="w"> </span><span class="no">fa0</span><span class="p">,</span><span class="w"> </span><span class="no">ft0</span><span class="p">,</span><span class="w"> </span><span class="no">ft1</span><span class="p">,</span><span class="w"> </span><span class="no">fa0</span><span class="w">     </span><span class="c1"># sum = a[i] * b[i] + sum</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">a1</span><span class="p">,</span><span class="w"> </span><span class="no">a1</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">a2</span><span class="p">,</span><span class="w"> </span><span class="no">a2</span><span class="p">,</span><span class="w"> </span><span class="mi">-1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">j</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span>
+</span><span class="ln"><span>2:</span><span class="w">  </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .globl dot_rv
+    .text
+dot_rv:
+    fmv.d.x fa0, zero              # sum = 0.0
+1:  beqz a2, 2f
+    fld ft0, 0(a0)
+    fld ft1, 0(a1)
+    fmadd.d fa0, ft0, ft1, fa0     # sum = a[i] * b[i] + sum
+    addi a0, a0, 8
+    addi a1, a1, 8
+    addi a2, a2, -1
+    j 1b
+2:  ret</textarea></div><ul>
+<li><strong>L8</strong> <code>fmadd.d rd, rs1, rs2, rs3</code> = rs1·rs2 + rs3. The starter's <code>fmsub.d</code> computed a·b − sum, alternating signs (32 became 18 − (10 − 4) = 12).</li>
+<li>A single accumulator makes this latency-bound (Module 20); unrolling with 2–4 accumulators in <code>ft</code> registers speeds it up on out-of-order RISC-V cores.</li>
+</ul></div></details></div>
+<div class="quiz" data-qid="30-numerical-kernels-q2" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which statements about the 4×8 register-blocked matrix kernel are true?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="30-numerical-kernels-q2"><span class="opt-text">it keeps 32 elements of C in 8 ymm registers for the whole k loop</span></label><label class="opt" data-correct="1"><input type="checkbox" name="30-numerical-kernels-q2"><span class="opt-text">each k step performs 8 FMAs using 2 vector loads of B and 4 broadcasts of A</span></label><label class="opt" data-correct="0"><input type="checkbox" name="30-numerical-kernels-q2"><span class="opt-text">it needs no stores to C at all</span></label><label class="opt" data-correct="0"><input type="checkbox" name="30-numerical-kernels-q2"><span class="opt-text">it works only for square matrices</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>C is read and written once per tile, after the k loop. The register budget (16 ymm registers: 8 accumulators, 2 for B, 1 for the broadcast) limits the tile size; AVX-512's 32 registers allow larger tiles.</p></div></div>
+<div class="quiz" data-qid="30-numerical-kernels-q3" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Why is the naive i-j-k matrix multiplication of row-major matrices slow even though it performs the same FLOPs?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="30-numerical-kernels-q3"><span class="opt-text">it uses division</span></label><label class="opt" data-correct="1"><input type="radio" name="30-numerical-kernels-q3"><span class="opt-text">its inner loop walks down a column of B, touching a new cache line (and often a new page) for every element, and its single accumulator serialises the additions</span></label><label class="opt" data-correct="0"><input type="radio" name="30-numerical-kernels-q3"><span class="opt-text">it can't use floating point</span></label><label class="opt" data-correct="0"><input type="radio" name="30-numerical-kernels-q3"><span class="opt-text">the compiler refuses to optimise it</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Stride-n accesses waste 7/8 of each cache line and defeat the prefetcher; the dependent sum is a latency chain. Reordering the loops or blocking fixes both.</p></div></div>
+<div class="quiz" data-qid="30-numerical-kernels-q4" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>A dot product of two 1 GiB arrays runs at 1.9 GFLOP/s, and a colleague proposes AVX-512 to make it faster. What's your answer?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="30-numerical-kernels-q4"><span class="opt-text">AVX-512 doubles the speed</span></label><label class="opt" data-correct="1"><input type="radio" name="30-numerical-kernels-q4"><span class="opt-text">it won't help much: the kernel is memory-bound (0.125 FLOP/byte), so it's limited by bandwidth, not by vector width</span></label><label class="opt" data-correct="0"><input type="radio" name="30-numerical-kernels-q4"><span class="opt-text">use more accumulators</span></label><label class="opt" data-correct="0"><input type="radio" name="30-numerical-kernels-q4"><span class="opt-text">switch to single precision for 4× speed</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>1.9 GFLOP/s × 8 bytes per FLOP = ~15 GB/s, the memory bandwidth. Single precision halves the bytes per element and can nearly double the speed, but wider vectors and more accumulators don't.</p></div></div>
+<div class="quiz" data-qid="30-numerical-kernels-q5" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Two runs of the same SIMD sum, one compiled for SSE2 and one for AVX2, give results differing in the last digit. Why?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="30-numerical-kernels-q5"><span class="opt-text">one of them has a bug</span></label><label class="opt" data-correct="1"><input type="radio" name="30-numerical-kernels-q5"><span class="opt-text">they add the elements in different orders (2 vs 4 partial sums per register), and floating-point addition isn't associative</span></label><label class="opt" data-correct="0"><input type="radio" name="30-numerical-kernels-q5"><span class="opt-text">AVX2 uses less precise arithmetic</span></label><label class="opt" data-correct="0"><input type="radio" name="30-numerical-kernels-q5"><span class="opt-text">denormals</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Both are correct roundings of different expression trees. Reproducibility across vector widths requires fixing the summation order.</p></div></div>
+<h2 id="challenge-questions"><a class="anchor" href="#challenge-questions">#</a>Challenge questions</h2>
+<ol>
+<li><strong>How far from peak?</strong> The project's kernel reaches about 17.5 GFLOP/s on a core whose peak is about 45 GFLOP/s. List the main reasons and what a production library does about each.</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>(1) <strong>No cache blocking</strong>: for each 4×8 tile the kernel streams a full 512-row panel of B (8 columns × 512 rows × 8 bytes = 32 KiB) from L2 or L3, with rows 4 KiB apart, so the loads of B often miss L1 and hit L2 or worse; libraries pack panels of B into contiguous buffers sized for L1/L2 and reuse them across many tiles. (2) <strong>The 4×8 tile is small</strong>: 8 FMAs per 6 loads/broadcasts, while two FMA units and two load ports favour a higher FMA:load ratio; production AVX2 kernels use 6×16 or 8×12 (12 accumulators of ymm). (3) <strong>The A accesses are strided</strong> (4 rows, 4 KiB apart): packing A into a contiguous micro-panel fixes this. (4) <strong>Loop overhead and the tile write-back</strong> are amortised over only n = 512 iterations; (5) the core's actual frequency under AVX load may be lower than the nominal peak assumption. With packing and a larger tile, OpenBLAS or BLIS reach ~85–90 % of peak on the same machine.</p></div></details>
+<ol start="2">
+<li><strong>Estrin vs Horner.</strong> For a degree-7 polynomial evaluated for one x, compare the critical-path length (in FMA latencies) of Horner and of Estrin's scheme. When does Horner win anyway?</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>Horner is a chain of 7 FMAs: 7 × 4 = 28 cycles of latency. Estrin computes x², x⁴ (2 multiplies, in parallel with the first level), then four degree-1 pairs (c₁x + c₀, c₃x + c₂, …) in parallel, combines them pairwise with x² (2 FMAs in parallel), then once with x⁴: a critical path of about 3 FMA levels plus the x² and x⁴ chain, roughly 3–4 × 4 = 12–16 cycles. Horner wins when many independent evaluations are in flight (a vectorised loop over many x values, as in the poly4 exercise): throughput, not latency, is then the limit, and Horner uses the fewest operations (7 FMAs versus ~9–10 operations for Estrin). Estrin helps for a single evaluation or short loops.</p></div></details>
+<ol start="3">
+<li><strong>Stencil intensity.</strong> The 3-point stencil loads each element three times. Why doesn't that triple its memory traffic, and how would you raise its arithmetic intensity for many time steps?</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>The three loads hit the same cache lines within a few iterations: only the first touch of each line comes from memory, so DRAM traffic stays at about one read of x and one write of y per element (16 bytes, plus the write-allocate read of y if streaming stores aren't used). The extra loads cost L1 bandwidth, not memory bandwidth. To raise intensity across many time steps, apply several steps to a cache-sized block before moving on (<strong>temporal blocking</strong> / time skewing, or wavefront schemes): each element loaded from DRAM then receives k updates, multiplying FLOPs per byte by k, at the price of redundant computation at block edges.</p></div></details>
+<h2 id="plan-your-project-a-register-blocked-dgemm-micro-kernel"><a class="anchor" href="#plan-your-project-a-register-blocked-dgemm-micro-kernel">#</a>Plan your project: a register-blocked DGEMM micro-kernel</h2>
+<p>Write the micro-kernel of a double-precision matrix multiplication C = A·B (n × n, row-major) in x86-64 with AVX2 and FMA, drive it from C, and compare it with two C versions.</p>
+<p><strong>Design</strong></p>
+<ul>
+<li><code>kernel4x8(A, B, C, n)</code> computes a 4 × 8 tile of C: rows i … i+3, columns j … j+7. Its arguments point at row i of A, column j of B, and element (i, j) of C; <code>n</code> is the row stride.</li>
+<li>8 accumulators (<code>ymm0</code>–<code>ymm7</code>): 2 per row of the tile, each holding 4 doubles.</li>
+<li>For each k: load B[k][j … j+3] and B[k][j+4 … j+7], then for each of the 4 rows broadcast A[i+r][k] and do 2 FMAs. Advance the B pointer by one row.</li>
+<li>After the k loop, add the tile into C (C is zeroed beforehand by the driver).</li>
+<li>The driver calls the kernel for every tile (n a multiple of 8), and compares it with a naive i-j-k triple loop and the vectorisable i-k-j order, best of 3 runs each, and checks the largest difference from the naive result.</li>
+</ul>
+<p><strong>Milestones</strong>: (1) a 4×4 version with one accumulator per row; (2) 4×8; (3) the driver and timing; (4) compare with the peak estimate from 30.1.</p>
+<p><strong>Extensions</strong>: packing B panels into contiguous buffers; a 6×16 tile with 12 accumulators; edge handling for n not a multiple of the tile; AVX-512 with 8 doubles per register and 32 registers; compare with OpenBLAS (<code>cblas_dgemm</code>).</p>
+<details class="answer"><summary>Full solution with line-by-line explanation</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.section</span><span class="w"> </span><span class="no">.note.GNU-stack</span><span class="p">,</span><span class="s">""</span><span class="p">,</span><span class="na">@progbits</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="c1"># void kernel4x8(const double *A, const double *B, double *C, long n)</span>
+</span><span class="ln"><span class="c1"># C[0..3][0..7] += A[0..3][0..n-1] * B[0..n-1][0..7]  (row-major, row stride n)</span>
+</span><span class="ln"><span class="c1"># A points at row i of A, B at column j of B, C at element (i, j) of C.</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">kernel4x8</span>
+</span><span class="ln"><span class="nl">kernel4x8:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">r8</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rcx</span><span class="p">*</span><span class="mi">8</span><span class="p">]</span><span class="w">                      </span><span class="c1"># row stride in bytes</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vxorpd</span><span class="w"> </span><span class="no">ymm0</span><span class="p">,</span><span class="w"> </span><span class="no">ymm0</span><span class="p">,</span><span class="w"> </span><span class="no">ymm0</span><span class="w">              </span><span class="c1"># 8 accumulators = a 4 x 8 tile of C</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vxorpd</span><span class="w"> </span><span class="no">ymm1</span><span class="p">,</span><span class="w"> </span><span class="no">ymm1</span><span class="p">,</span><span class="w"> </span><span class="no">ymm1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vxorpd</span><span class="w"> </span><span class="no">ymm2</span><span class="p">,</span><span class="w"> </span><span class="no">ymm2</span><span class="p">,</span><span class="w"> </span><span class="no">ymm2</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vxorpd</span><span class="w"> </span><span class="no">ymm3</span><span class="p">,</span><span class="w"> </span><span class="no">ymm3</span><span class="p">,</span><span class="w"> </span><span class="no">ymm3</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vxorpd</span><span class="w"> </span><span class="no">ymm4</span><span class="p">,</span><span class="w"> </span><span class="no">ymm4</span><span class="p">,</span><span class="w"> </span><span class="no">ymm4</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vxorpd</span><span class="w"> </span><span class="no">ymm5</span><span class="p">,</span><span class="w"> </span><span class="no">ymm5</span><span class="p">,</span><span class="w"> </span><span class="no">ymm5</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vxorpd</span><span class="w"> </span><span class="no">ymm6</span><span class="p">,</span><span class="w"> </span><span class="no">ymm6</span><span class="p">,</span><span class="w"> </span><span class="no">ymm6</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vxorpd</span><span class="w"> </span><span class="no">ymm7</span><span class="p">,</span><span class="w"> </span><span class="no">ymm7</span><span class="p">,</span><span class="w"> </span><span class="no">ymm7</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">r9</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">r8</span><span class="p">]</span><span class="w">                   </span><span class="c1"># row 1 of A</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">r10</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">r8</span><span class="p">*</span><span class="mi">2</span><span class="p">]</span><span class="w">                </span><span class="c1"># row 2</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">r11</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">r9</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">r8</span><span class="p">*</span><span class="mi">2</span><span class="p">]</span><span class="w">                 </span><span class="c1"># row 3</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">eax</span><span class="w">                         </span><span class="c1"># k</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">vmovupd</span><span class="w"> </span><span class="no">ymm8</span><span class="p">,</span><span class="w"> </span><span class="no">ymmword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rsi</span><span class="p">]</span><span class="w">      </span><span class="c1"># B[k][j .. j+3]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vmovupd</span><span class="w"> </span><span class="no">ymm9</span><span class="p">,</span><span class="w"> </span><span class="no">ymmword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rsi</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">32</span><span class="p">]</span><span class="w"> </span><span class="c1"># B[k][j+4 .. j+7]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vbroadcastsd</span><span class="w"> </span><span class="no">ymm10</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">rax</span><span class="p">*</span><span class="mi">8</span><span class="p">]</span><span class="w">   </span><span class="c1"># A[i][k]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vfmadd231pd</span><span class="w"> </span><span class="no">ymm0</span><span class="p">,</span><span class="w"> </span><span class="no">ymm10</span><span class="p">,</span><span class="w"> </span><span class="no">ymm8</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vfmadd231pd</span><span class="w"> </span><span class="no">ymm1</span><span class="p">,</span><span class="w"> </span><span class="no">ymm10</span><span class="p">,</span><span class="w"> </span><span class="no">ymm9</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vbroadcastsd</span><span class="w"> </span><span class="no">ymm10</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">r9</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">rax</span><span class="p">*</span><span class="mi">8</span><span class="p">]</span><span class="w">    </span><span class="c1"># A[i+1][k]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vfmadd231pd</span><span class="w"> </span><span class="no">ymm2</span><span class="p">,</span><span class="w"> </span><span class="no">ymm10</span><span class="p">,</span><span class="w"> </span><span class="no">ymm8</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vfmadd231pd</span><span class="w"> </span><span class="no">ymm3</span><span class="p">,</span><span class="w"> </span><span class="no">ymm10</span><span class="p">,</span><span class="w"> </span><span class="no">ymm9</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vbroadcastsd</span><span class="w"> </span><span class="no">ymm10</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">r10</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">rax</span><span class="p">*</span><span class="mi">8</span><span class="p">]</span><span class="w">   </span><span class="c1"># A[i+2][k]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vfmadd231pd</span><span class="w"> </span><span class="no">ymm4</span><span class="p">,</span><span class="w"> </span><span class="no">ymm10</span><span class="p">,</span><span class="w"> </span><span class="no">ymm8</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vfmadd231pd</span><span class="w"> </span><span class="no">ymm5</span><span class="p">,</span><span class="w"> </span><span class="no">ymm10</span><span class="p">,</span><span class="w"> </span><span class="no">ymm9</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vbroadcastsd</span><span class="w"> </span><span class="no">ymm10</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">r11</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">rax</span><span class="p">*</span><span class="mi">8</span><span class="p">]</span><span class="w">   </span><span class="c1"># A[i+3][k]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vfmadd231pd</span><span class="w"> </span><span class="no">ymm6</span><span class="p">,</span><span class="w"> </span><span class="no">ymm10</span><span class="p">,</span><span class="w"> </span><span class="no">ymm8</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vfmadd231pd</span><span class="w"> </span><span class="no">ymm7</span><span class="p">,</span><span class="w"> </span><span class="no">ymm10</span><span class="p">,</span><span class="w"> </span><span class="no">ymm9</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">rsi</span><span class="p">,</span><span class="w"> </span><span class="no">r8</span><span class="w">                          </span><span class="c1"># next row of B</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">inc</span><span class="w"> </span><span class="no">rax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rcx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jb</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span>
+</span><span class="ln"><span class="w">    </span><span class="c1"># C tile += accumulators</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vaddpd</span><span class="w"> </span><span class="no">ymm0</span><span class="p">,</span><span class="w"> </span><span class="no">ymm0</span><span class="p">,</span><span class="w"> </span><span class="no">ymmword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdx</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vaddpd</span><span class="w"> </span><span class="no">ymm1</span><span class="p">,</span><span class="w"> </span><span class="no">ymm1</span><span class="p">,</span><span class="w"> </span><span class="no">ymmword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdx</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">32</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vmovupd</span><span class="w"> </span><span class="no">ymmword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdx</span><span class="p">],</span><span class="w"> </span><span class="no">ymm0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vmovupd</span><span class="w"> </span><span class="no">ymmword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdx</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">32</span><span class="p">],</span><span class="w"> </span><span class="no">ymm1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">rdx</span><span class="p">,</span><span class="w"> </span><span class="no">r8</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vaddpd</span><span class="w"> </span><span class="no">ymm2</span><span class="p">,</span><span class="w"> </span><span class="no">ymm2</span><span class="p">,</span><span class="w"> </span><span class="no">ymmword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdx</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vaddpd</span><span class="w"> </span><span class="no">ymm3</span><span class="p">,</span><span class="w"> </span><span class="no">ymm3</span><span class="p">,</span><span class="w"> </span><span class="no">ymmword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdx</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">32</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vmovupd</span><span class="w"> </span><span class="no">ymmword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdx</span><span class="p">],</span><span class="w"> </span><span class="no">ymm2</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vmovupd</span><span class="w"> </span><span class="no">ymmword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdx</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">32</span><span class="p">],</span><span class="w"> </span><span class="no">ymm3</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">rdx</span><span class="p">,</span><span class="w"> </span><span class="no">r8</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vaddpd</span><span class="w"> </span><span class="no">ymm4</span><span class="p">,</span><span class="w"> </span><span class="no">ymm4</span><span class="p">,</span><span class="w"> </span><span class="no">ymmword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdx</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vaddpd</span><span class="w"> </span><span class="no">ymm5</span><span class="p">,</span><span class="w"> </span><span class="no">ymm5</span><span class="p">,</span><span class="w"> </span><span class="no">ymmword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdx</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">32</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vmovupd</span><span class="w"> </span><span class="no">ymmword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdx</span><span class="p">],</span><span class="w"> </span><span class="no">ymm4</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vmovupd</span><span class="w"> </span><span class="no">ymmword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdx</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">32</span><span class="p">],</span><span class="w"> </span><span class="no">ymm5</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">rdx</span><span class="p">,</span><span class="w"> </span><span class="no">r8</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vaddpd</span><span class="w"> </span><span class="no">ymm6</span><span class="p">,</span><span class="w"> </span><span class="no">ymm6</span><span class="p">,</span><span class="w"> </span><span class="no">ymmword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdx</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vaddpd</span><span class="w"> </span><span class="no">ymm7</span><span class="p">,</span><span class="w"> </span><span class="no">ymm7</span><span class="p">,</span><span class="w"> </span><span class="no">ymmword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdx</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">32</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vmovupd</span><span class="w"> </span><span class="no">ymmword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdx</span><span class="p">],</span><span class="w"> </span><span class="no">ymm6</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vmovupd</span><span class="w"> </span><span class="no">ymmword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdx</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">32</span><span class="p">],</span><span class="w"> </span><span class="no">ymm7</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vzeroupper</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .section .note.GNU-stack,&quot;&quot;,@progbits
+    .text
+# void kernel4x8(const double *A, const double *B, double *C, long n)
+# C[0..3][0..7] += A[0..3][0..n-1] * B[0..n-1][0..7]  (row-major, row stride n)
+# A points at row i of A, B at column j of B, C at element (i, j) of C.
+    .globl kernel4x8
+kernel4x8:
+    lea r8, [rcx*8]                      # row stride in bytes
+    vxorpd ymm0, ymm0, ymm0              # 8 accumulators = a 4 x 8 tile of C
+    vxorpd ymm1, ymm1, ymm1
+    vxorpd ymm2, ymm2, ymm2
+    vxorpd ymm3, ymm3, ymm3
+    vxorpd ymm4, ymm4, ymm4
+    vxorpd ymm5, ymm5, ymm5
+    vxorpd ymm6, ymm6, ymm6
+    vxorpd ymm7, ymm7, ymm7
+    lea r9, [rdi + r8]                   # row 1 of A
+    lea r10, [rdi + r8*2]                # row 2
+    lea r11, [r9 + r8*2]                 # row 3
+    xor eax, eax                         # k
+1:  vmovupd ymm8, ymmword ptr [rsi]      # B[k][j .. j+3]
+    vmovupd ymm9, ymmword ptr [rsi + 32] # B[k][j+4 .. j+7]
+    vbroadcastsd ymm10, qword ptr [rdi + rax*8]   # A[i][k]
+    vfmadd231pd ymm0, ymm10, ymm8
+    vfmadd231pd ymm1, ymm10, ymm9
+    vbroadcastsd ymm10, qword ptr [r9 + rax*8]    # A[i+1][k]
+    vfmadd231pd ymm2, ymm10, ymm8
+    vfmadd231pd ymm3, ymm10, ymm9
+    vbroadcastsd ymm10, qword ptr [r10 + rax*8]   # A[i+2][k]
+    vfmadd231pd ymm4, ymm10, ymm8
+    vfmadd231pd ymm5, ymm10, ymm9
+    vbroadcastsd ymm10, qword ptr [r11 + rax*8]   # A[i+3][k]
+    vfmadd231pd ymm6, ymm10, ymm8
+    vfmadd231pd ymm7, ymm10, ymm9
+    add rsi, r8                          # next row of B
+    inc rax
+    cmp rax, rcx
+    jb 1b
+    # C tile += accumulators
+    vaddpd ymm0, ymm0, ymmword ptr [rdx]
+    vaddpd ymm1, ymm1, ymmword ptr [rdx + 32]
+    vmovupd ymmword ptr [rdx], ymm0
+    vmovupd ymmword ptr [rdx + 32], ymm1
+    add rdx, r8
+    vaddpd ymm2, ymm2, ymmword ptr [rdx]
+    vaddpd ymm3, ymm3, ymmword ptr [rdx + 32]
+    vmovupd ymmword ptr [rdx], ymm2
+    vmovupd ymmword ptr [rdx + 32], ymm3
+    add rdx, r8
+    vaddpd ymm4, ymm4, ymmword ptr [rdx]
+    vaddpd ymm5, ymm5, ymmword ptr [rdx + 32]
+    vmovupd ymmword ptr [rdx], ymm4
+    vmovupd ymmword ptr [rdx + 32], ymm5
+    add rdx, r8
+    vaddpd ymm6, ymm6, ymmword ptr [rdx]
+    vaddpd ymm7, ymm7, ymmword ptr [rdx + 32]
+    vmovupd ymmword ptr [rdx], ymm6
+    vmovupd ymmword ptr [rdx + 32], ymm7
+    vzeroupper
+    ret</textarea></div>
+<ul>
+<li><strong>L2</strong> Non-executable stack note.</li>
+<li><strong>L9</strong> <code>r8</code> = the row stride in bytes (n × 8).</li>
+<li><strong>L10–L17</strong> Zero the 8 accumulators (writing the <code>xmm</code> half with a VEX instruction zeroes the whole <code>ymm</code>).</li>
+<li><strong>L18–L20</strong> Pointers to rows 1, 2 and 3 of the A panel (row 0 is <code>rdi</code>), so each broadcast is a single addressing mode with the k index.</li>
+<li><strong>L21</strong> k = 0.</li>
+<li><strong>L22–L23</strong> The 8 elements of row k of B covered by the tile.</li>
+<li><strong>L24–L35</strong> For each of the 4 rows: broadcast A[i+r][k] into all lanes and update the row's two accumulators. 8 FMAs, all independent of each other within the step; each accumulator's chain advances once per k (latency 4), and 8 chains keep two FMA units busy.</li>
+<li><strong>L36–L39</strong> Next row of B, next k, until n.</li>
+<li><strong>L40–L59</strong> Add each accumulator pair to its row of C and store, moving down one row of C at a time.</li>
+<li><strong>L60–L61</strong> <code>vzeroupper</code>, return.</li>
+</ul>
+<p>The driver:</p>
+<div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdlib.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;math.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;time.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="nf">kernel4x8</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">A</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">B</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">C</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="p">);</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="nf">now</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">timespec</span><span class="w"> </span><span class="n">t</span><span class="p">;</span><span class="w"> </span><span class="n">clock_gettime</span><span class="p">(</span><span class="n">CLOCK_MONOTONIC</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">t</span><span class="p">);</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">t</span><span class="p">.</span><span class="n">tv_sec</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">1e-9</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">t</span><span class="p">.</span><span class="n">tv_nsec</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">mm_naive</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">A</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">B</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">C</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">   </span><span class="cm">/* i, j, k */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">j</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">            </span><span class="kt">double</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">            </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">A</span><span class="p">[</span><span class="n">i</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">k</span><span class="p">]</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">B</span><span class="p">[</span><span class="n">k</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">j</span><span class="p">];</span>
+</span><span class="ln"><span class="w">            </span><span class="n">C</span><span class="p">[</span><span class="n">i</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">j</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">s</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="p">}</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">mm_ikj</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">A</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">B</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">C</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">     </span><span class="cm">/* i, k, j: vectorisable */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">C</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">            </span><span class="kt">double</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">A</span><span class="p">[</span><span class="n">i</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">k</span><span class="p">];</span>
+</span><span class="ln"><span class="w">            </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">j</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">C</span><span class="p">[</span><span class="n">i</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">j</span><span class="p">]</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">B</span><span class="p">[</span><span class="n">k</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">j</span><span class="p">];</span>
+</span><span class="ln"><span class="w">        </span><span class="p">}</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">mm_kernel</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">A</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">B</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">C</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">  </span><span class="cm">/* 4 x 8 tiles in asm */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">C</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="mi">4</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="mi">8</span><span class="p">)</span>
+</span><span class="ln"><span class="w">            </span><span class="n">kernel4x8</span><span class="p">(</span><span class="n">A</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="n">B</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">j</span><span class="p">,</span><span class="w"> </span><span class="n">C</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">j</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">);</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">512</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">A</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">aligned_alloc</span><span class="p">(</span><span class="mi">64</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">8</span><span class="p">),</span><span class="w"> </span><span class="o">*</span><span class="n">B</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">aligned_alloc</span><span class="p">(</span><span class="mi">64</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">8</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">C0</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">aligned_alloc</span><span class="p">(</span><span class="mi">64</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">8</span><span class="p">),</span><span class="w"> </span><span class="o">*</span><span class="n">C1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">aligned_alloc</span><span class="p">(</span><span class="mi">64</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">8</span><span class="p">),</span><span class="w"> </span><span class="o">*</span><span class="n">C2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">aligned_alloc</span><span class="p">(</span><span class="mi">64</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">8</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">srand</span><span class="p">(</span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">A</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">rand</span><span class="p">()</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="p">(</span><span class="kt">double</span><span class="p">)</span><span class="n">RAND_MAX</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mf">0.5</span><span class="p">;</span><span class="w"> </span><span class="n">B</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">rand</span><span class="p">()</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="p">(</span><span class="kt">double</span><span class="p">)</span><span class="n">RAND_MAX</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mf">0.5</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">flops</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">2.0</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">n</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">struct</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">name</span><span class="p">;</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="n">f</span><span class="p">)(</span><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="p">);</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">C</span><span class="p">;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="n">v</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="p">{</span><span class="s">"naive i-j-k (C)"</span><span class="p">,</span><span class="w"> </span><span class="n">mm_naive</span><span class="p">,</span><span class="w"> </span><span class="n">C0</span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="s">"i-k-j (C, vectorised)"</span><span class="p">,</span><span class="w"> </span><span class="n">mm_ikj</span><span class="p">,</span><span class="w"> </span><span class="n">C1</span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="s">"4x8 FMA kernel (asm)"</span><span class="p">,</span><span class="w"> </span><span class="n">mm_kernel</span><span class="p">,</span><span class="w"> </span><span class="n">C2</span><span class="p">}};</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">3</span><span class="p">;</span><span class="w"> </span><span class="n">t</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">double</span><span class="w"> </span><span class="n">best</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">1e9</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">3</span><span class="p">;</span><span class="w"> </span><span class="n">r</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">t0</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">now</span><span class="p">();</span><span class="w"> </span><span class="n">v</span><span class="p">[</span><span class="n">t</span><span class="p">].</span><span class="n">f</span><span class="p">(</span><span class="n">A</span><span class="p">,</span><span class="w"> </span><span class="n">B</span><span class="p">,</span><span class="w"> </span><span class="n">v</span><span class="p">[</span><span class="n">t</span><span class="p">].</span><span class="n">C</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">);</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">t1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">now</span><span class="p">();</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">t1</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">t0</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">best</span><span class="p">)</span><span class="w"> </span><span class="n">best</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">t1</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">t0</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"%-24s %7.1f ms  %6.2f GFLOP/s</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">v</span><span class="p">[</span><span class="n">t</span><span class="p">].</span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="mf">1e3</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">best</span><span class="p">,</span><span class="w"> </span><span class="n">flops</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">best</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mf">1e9</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">err</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">e</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">fabs</span><span class="p">(</span><span class="n">C2</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">C0</span><span class="p">[</span><span class="n">i</span><span class="p">]);</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">e</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">err</span><span class="p">)</span><span class="w"> </span><span class="n">err</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">e</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"max |difference| asm vs naive: %.2e</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">err</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;math.h&gt;
+#include &lt;time.h&gt;
+
+void kernel4x8(const double *A, const double *B, double *C, long n);
+
+static double now(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &amp;t); return t.tv_sec + 1e-9 * t.tv_nsec; }
+
+static void mm_naive(const double *A, const double *B, double *C, long n) {   /* i, j, k */
+    for (long i = 0; i &lt; n; i++)
+        for (long j = 0; j &lt; n; j++) {
+            double s = 0;
+            for (long k = 0; k &lt; n; k++) s += A[i * n + k] * B[k * n + j];
+            C[i * n + j] = s;
+        }
+}
+static void mm_ikj(const double *A, const double *B, double *C, long n) {     /* i, k, j: vectorisable */
+    for (long i = 0; i &lt; n * n; i++) C[i] = 0;
+    for (long i = 0; i &lt; n; i++)
+        for (long k = 0; k &lt; n; k++) {
+            double a = A[i * n + k];
+            for (long j = 0; j &lt; n; j++) C[i * n + j] += a * B[k * n + j];
+        }
+}
+static void mm_kernel(const double *A, const double *B, double *C, long n) {  /* 4 x 8 tiles in asm */
+    for (long i = 0; i &lt; n * n; i++) C[i] = 0;
+    for (long i = 0; i &lt; n; i += 4)
+        for (long j = 0; j &lt; n; j += 8)
+            kernel4x8(A + i * n, B + j, C + i * n + j, n);
+}
+
+int main(void) {
+    long n = 512;
+    double *A = aligned_alloc(64, n * n * 8), *B = aligned_alloc(64, n * n * 8);
+    double *C0 = aligned_alloc(64, n * n * 8), *C1 = aligned_alloc(64, n * n * 8), *C2 = aligned_alloc(64, n * n * 8);
+    srand(1);
+    for (long i = 0; i &lt; n * n; i++) { A[i] = rand() / (double)RAND_MAX - 0.5; B[i] = rand() / (double)RAND_MAX - 0.5; }
+    double flops = 2.0 * n * n * n;
+    struct { const char *name; void (*f)(const double *, const double *, double *, long); double *C; } v[] = {
+        {&quot;naive i-j-k (C)&quot;, mm_naive, C0}, {&quot;i-k-j (C, vectorised)&quot;, mm_ikj, C1}, {&quot;4x8 FMA kernel (asm)&quot;, mm_kernel, C2}};
+    for (int t = 0; t &lt; 3; t++) {
+        double best = 1e9;
+        for (int r = 0; r &lt; 3; r++) { double t0 = now(); v[t].f(A, B, v[t].C, n); double t1 = now(); if (t1 - t0 &lt; best) best = t1 - t0; }
+        printf(&quot;%-24s %7.1f ms  %6.2f GFLOP/s\n&quot;, v[t].name, 1e3 * best, flops / best / 1e9);
+    }
+    double err = 0;
+    for (long i = 0; i &lt; n * n; i++) { double e = fabs(C2[i] - C0[i]); if (e &gt; err) err = e; }
+    printf(&quot;max |difference| asm vs naive: %.2e\n&quot;, err);
+    return 0;
+}</textarea></div>
+<p>Output (<code>gcc -O2 -march=haswell -o mm mm.c kern.s -lm</code>, two runs on the test machine):</p>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">naive i-j-k (C)            335.5 ms    0.80 GFLOP/s
+</span><span class="ln">i-k-j (C, vectorised)       64.2 ms    4.18 GFLOP/s
+</span><span class="ln">4x8 FMA kernel (asm)        15.3 ms   17.58 GFLOP/s
+</span><span class="ln">max |difference| asm vs naive: 0.00e+00
+</span><span class="ln">naive i-j-k (C)            335.1 ms    0.80 GFLOP/s
+</span><span class="ln">i-k-j (C, vectorised)       64.7 ms    4.15 GFLOP/s
+</span><span class="ln">4x8 FMA kernel (asm)        15.4 ms   17.39 GFLOP/s
+</span><span class="ln">max |difference| asm vs naive: 0.00e+00
+</span></code></pre><textarea class="raw" hidden>naive i-j-k (C)            335.5 ms    0.80 GFLOP/s
+i-k-j (C, vectorised)       64.2 ms    4.18 GFLOP/s
+4x8 FMA kernel (asm)        15.3 ms   17.58 GFLOP/s
+max |difference| asm vs naive: 0.00e+00
+naive i-j-k (C)            335.1 ms    0.80 GFLOP/s
+i-k-j (C, vectorised)       64.7 ms    4.15 GFLOP/s
+4x8 FMA kernel (asm)        15.4 ms   17.39 GFLOP/s
+max |difference| asm vs naive: 0.00e+00</textarea></div>
+<p>The micro-kernel is 22× faster than the naive loop and 4× faster than the compiler-vectorised i-k-j order, at roughly 40 % of the core's theoretical peak (challenge 1 explains the gap). The results are <strong>bitwise identical</strong> to the naive version: both accumulate each C element over k in the same order with fused multiply-adds (gcc contracts <code>s += a*b</code> into FMA with <code>-march=haswell</code>). Any other accumulation order (e.g. splitting k between two accumulators) would produce last-bit differences.</p></div></details>
+  <div class="module-done"><button class="btn" id="mark-done" data-mod="30-numerical-kernels">Mark module as completed ✓</button></div>
+  <nav class="prevnext"><a class="prev" href="29-algorithms.html">← 29. Algorithms in Assembly</a><a class="next" href="../progress.html">See your progress →</a></nav>
+</article></main>
+</div>
+<div id="toast" class="toast" hidden></div>
+<script src="../assets/search-index.js?v=7beafae065" defer></script>
+<script src="../assets/memviz.js?v=7beafae065" defer></script>
+<script src="../assets/rvsim.js?v=7beafae065" defer></script>
+<script src="../assets/x86trace.js?v=7beafae065" defer></script>
+<script src="../assets/widgets.js?v=7beafae065" defer></script>
+<script src="../assets/app.js?v=7beafae065" defer></script>
+</body>
+</html>
