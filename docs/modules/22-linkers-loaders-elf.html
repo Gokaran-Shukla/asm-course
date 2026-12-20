@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Linkers, Loaders and ELF · Assembly Mastery</title>
+<meta name="description" content="Learn assembly language from the bits up: how the processor really works, x86-64 in depth, ARM64 and RISC-V, the calling conventions and system interfaces that connect assembly to C and the operating system, SIMD, performance, linking and debugging, and real programs written and run in your browser">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%232f5fb4'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>ASM</text></svg>">
+<script>try{var t=localStorage.getItem('asm-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
+<link rel="stylesheet" href="../assets/style.css?v=0a8acf8f47">
+<link rel="stylesheet" href="../assets/pygments.css?v=0a8acf8f47">
+
+</head>
+<body data-page="module" data-root="../">
+<div class="progress-bar" id="readbar"></div>
+<header class="topbar">
+  <button class="icon-btn" id="menu-btn" aria-label="Open navigation">☰</button>
+  <a class="brand" href="../index.html"><span class="logo">ASM</span> <span>Assembly Mastery</span></a>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Search the course…  ( / )" autocomplete="off" aria-label="Search">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <nav class="top-links">
+    <a href="../playground.html">Playground</a>
+    <a href="../arena.html">Practice Arena</a>
+    <a href="../progress.html">Progress</a>
+  </nav>
+  <button class="icon-btn" id="theme-btn" aria-label="Toggle dark mode">◐</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar"><div class="side-head">Course modules</div><ol class="modlist"><li class="side-part">Part I · Foundations</li><li class=""><a href="../modules/01-why-assembly.html" data-mod="01-why-assembly"><span class="mnum">1</span><span class="mtitle">Why Assembly? Your First Programs</span><span class="mprog" data-mod="01-why-assembly"></span></a></li><li class=""><a href="../modules/02-numbers.html" data-mod="02-numbers"><span class="mnum">2</span><span class="mtitle">Numbers in the Machine: Bits, Integers and Characters</span><span class="mprog" data-mod="02-numbers"></span></a></li><li class=""><a href="../modules/03-computer-organisation.html" data-mod="03-computer-organisation"><span class="mnum">3</span><span class="mtitle">How the Machine Runs Instructions</span><span class="mprog" data-mod="03-computer-organisation"></span></a></li><li class=""><a href="../modules/04-toolchain.html" data-mod="04-toolchain"><span class="mnum">4</span><span class="mtitle">The Toolchain: Assembler, Linker, ELF and Debugger</span><span class="mprog" data-mod="04-toolchain"></span></a></li><li class="side-part">Part II · x86-64 Core</li><li class=""><a href="../modules/05-registers-data-movement.html" data-mod="05-registers-data-movement"><span class="mnum">5</span><span class="mtitle">Registers and Data Movement</span><span class="mprog" data-mod="05-registers-data-movement"></span></a></li><li class=""><a href="../modules/06-addressing-modes.html" data-mod="06-addressing-modes"><span class="mnum">6</span><span class="mtitle">Memory and Addressing Modes</span><span class="mprog" data-mod="06-addressing-modes"></span></a></li><li class=""><a href="../modules/07-arithmetic-flags.html" data-mod="07-arithmetic-flags"><span class="mnum">7</span><span class="mtitle">Integer Arithmetic and the Flags</span><span class="mprog" data-mod="07-arithmetic-flags"></span></a></li><li class=""><a href="../modules/08-bitwise.html" data-mod="08-bitwise"><span class="mnum">8</span><span class="mtitle">Bitwise Operations, Shifts and Bit Manipulation</span><span class="mprog" data-mod="08-bitwise"></span></a></li><li class=""><a href="../modules/09-control-flow.html" data-mod="09-control-flow"><span class="mnum">9</span><span class="mtitle">Control Flow: Branches, Loops and Switches</span><span class="mprog" data-mod="09-control-flow"></span></a></li><li class=""><a href="../modules/10-stack-functions.html" data-mod="10-stack-functions"><span class="mnum">10</span><span class="mtitle">The Stack and Functions: the System V ABI</span><span class="mprog" data-mod="10-stack-functions"></span></a></li><li class=""><a href="../modules/11-interfacing-c.html" data-mod="11-interfacing-c"><span class="mnum">11</span><span class="mtitle">Assembly and C Together</span><span class="mprog" data-mod="11-interfacing-c"></span></a></li><li class=""><a href="../modules/12-strings.html" data-mod="12-strings"><span class="mnum">12</span><span class="mtitle">Strings and Memory Blocks</span><span class="mprog" data-mod="12-strings"></span></a></li><li class=""><a href="../modules/13-system-calls.html" data-mod="13-system-calls"><span class="mnum">13</span><span class="mtitle">System Calls and Programs Without libc</span><span class="mprog" data-mod="13-system-calls"></span></a></li><li class=""><a href="../modules/14-floating-point.html" data-mod="14-floating-point"><span class="mnum">14</span><span class="mtitle">Floating Point: SSE Scalar Arithmetic</span><span class="mprog" data-mod="14-floating-point"></span></a></li><li class=""><a href="../modules/15-simd-sse-avx.html" data-mod="15-simd-sse-avx"><span class="mnum">15</span><span class="mtitle">SIMD I: SSE and AVX</span><span class="mprog" data-mod="15-simd-sse-avx"></span></a></li><li class=""><a href="../modules/16-simd-avx2-avx512.html" data-mod="16-simd-avx2-avx512"><span class="mnum">16</span><span class="mtitle">SIMD II: AVX2 and AVX-512</span><span class="mprog" data-mod="16-simd-avx2-avx512"></span></a></li><li class="side-part">Part III · Tools and Techniques</li><li class=""><a href="../modules/17-macros-directives-syntax.html" data-mod="17-macros-directives-syntax"><span class="mnum">17</span><span class="mtitle">Macros, Directives, AT&amp;T Syntax and NASM</span><span class="mprog" data-mod="17-macros-directives-syntax"></span></a></li><li class=""><a href="../modules/18-reading-compiler-output.html" data-mod="18-reading-compiler-output"><span class="mnum">18</span><span class="mtitle">Reading Compiler Output</span><span class="mprog" data-mod="18-reading-compiler-output"></span></a></li><li class=""><a href="../modules/19-debugging-reverse-engineering.html" data-mod="19-debugging-reverse-engineering"><span class="mnum">19</span><span class="mtitle">Debugging and Reverse Engineering Your Own Programs</span><span class="mprog" data-mod="19-debugging-reverse-engineering"></span></a></li><li class=""><a href="../modules/20-performance.html" data-mod="20-performance"><span class="mnum">20</span><span class="mtitle">Performance: Pipelines, Latency and Measurement</span><span class="mprog" data-mod="20-performance"></span></a></li><li class=""><a href="../modules/21-atomics-concurrency.html" data-mod="21-atomics-concurrency"><span class="mnum">21</span><span class="mtitle">Atomics and Concurrency</span><span class="mprog" data-mod="21-atomics-concurrency"></span></a></li><li class="active"><a href="../modules/22-linkers-loaders-elf.html" data-mod="22-linkers-loaders-elf"><span class="mnum">22</span><span class="mtitle">Linkers, Loaders and ELF</span><span class="mprog" data-mod="22-linkers-loaders-elf"></span></a></li></ol><div class="side-foot"><a href="../index.html#plan">Study plan</a> · <a href="../cheatsheet.html">Cheat sheet</a></div></aside>
+  <main class="content" id="main">
+<article class="module" data-module="22-linkers-loaders-elf">
+  <div class="module-hero">
+    <div class="kicker">Module 22 <span class="pill focus">★★ Advanced</span><span class="pill">⏱ 10 h</span><span class="pill">5 quizzes</span><span class="pill">6 exercises</span></div>
+    <h1>Linkers, Loaders and ELF</h1>
+    <p class="lede">From object files to a running process. Object files - sections, symbols, relocations (R_X86_64_PC32, PLT32, GOTPCREL, 64) and what the assembler leaves for the linker; static linking - symbol resolution, strong, weak and common symbols, section merging, relocation; ELF executables - program headers, segments and permissions, the entry point; what execve and the dynamic loader do, the auxiliary vector, constructors in .init_array; position-independent code and ASLR; dynamic linking - the GOT, the PLT, lazy and immediate binding, RELRO, copy relocations, symbol interposition and visibility; thread-local storage through fs; linker-generated symbols such as __start_section and linker scripts. Project - a shared library written in assembly, with its relocations, PLT stubs and GOT entries examined before and after the first call.</p>
+    <div class="mod-score" data-mod="22-linkers-loaders-elf"></div>
+  </div>
+  <details class="toc" open><summary>In this module</summary><ol><li><a href="#22-1-object-files-and-relocations">22.1 Object files and relocations</a></li><li><a href="#22-2-static-linking">22.2 Static linking</a></li><li><a href="#22-3-elf-executables-and-loading">22.3 ELF executables and loading</a></li><li><a href="#22-4-position-independent-code-and-aslr">22.4 Position-independent code and ASLR</a></li><li><a href="#22-5-dynamic-linking-got-and-plt">22.5 Dynamic linking: GOT and PLT</a></li><li><a href="#22-6-thread-local-storage">22.6 Thread-local storage</a></li><li><a href="#22-7-linker-scripts">22.7 Linker scripts</a></li><li><a href="#22-8-arm64-and-risc-v">22.8 ARM64 and RISC-V</a></li><li><a href="#challenge-questions">Challenge questions</a></li><li><a href="#plan-your-project-a-shared-library-in-assembly">Plan your project: a shared library in assembly</a></li></ol></details>
+  <p>Every program in this course went through an assembler, a linker and a loader before its first instruction ran. This module opens those boxes. Knowing them explains error messages ("undefined reference", "relocation R_X86_64_32 against … can not be used when making a PIE object"), the <code>@PLT</code> and <code>@GOTPCREL</code> suffixes you've been writing, how shared libraries share code, and what a program's memory looks like when it starts.</p>
+<h2 id="22-1-object-files-and-relocations"><a class="anchor" href="#22-1-object-files-and-relocations">#</a>22.1 Object files and relocations</h2>
+<p><code>as</code> (or <code>gcc -c</code>) produces a <strong>relocatable object file</strong> (ELF type REL): sections with bytes, a symbol table, and <strong>relocations</strong>, notes that say "at offset X in section S, insert a value computed from symbol Y once addresses are known". The assembler can't know where code and data will end up, or where external symbols are, so every reference to a symbol in another section or file becomes a relocation:</p>
+<table>
+<thead>
+<tr>
+<th>Relocation (x86-64)</th>
+<th>Field</th>
+<th>Value inserted</th>
+<th>Produced by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>R_X86_64_PC32</code></td>
+<td>32-bit</td>
+<td>S + A − P (PC-relative)</td>
+<td><code>lea rax, [rip + data]</code>, <code>mov eax, [rip + x]</code></td>
+</tr>
+<tr>
+<td><code>R_X86_64_PLT32</code></td>
+<td>32-bit</td>
+<td>L + A − P (to the PLT entry, or the function itself)</td>
+<td><code>call f@PLT</code>, <code>call f</code></td>
+</tr>
+<tr>
+<td><code>R_X86_64_GOTPCREL(X)</code></td>
+<td>32-bit</td>
+<td>G + GOT + A − P (to the symbol's GOT slot)</td>
+<td><code>mov rax, [rip + x@GOTPCREL]</code></td>
+</tr>
+<tr>
+<td><code>R_X86_64_64</code></td>
+<td>64-bit</td>
+<td>S + A (absolute address)</td>
+<td><code>.quad symbol</code>, <code>movabs rax, offset symbol</code></td>
+</tr>
+<tr>
+<td><code>R_X86_64_32S</code></td>
+<td>32-bit signed</td>
+<td>S + A (absolute)</td>
+<td><code>mov eax, offset x</code> (not allowed in PIE)</td>
+</tr>
+</tbody>
+</table>
+<p>(S = the symbol's address, A = addend, P = the address being patched, L = PLT entry, G = GOT slot.) <code>objdump -dr file.o</code> shows each relocation next to the instruction it patches; <code>readelf -r</code> lists them.</p>
+<p>The <code>R_X86_64_32S</code> row explains a common error: absolute 32-bit addresses only work if the program is loaded in the low 2 GiB, which a position-independent executable is not, so the linker refuses them ("recompile with -fPIE"). Use RIP-relative addressing.</p>
+<div class="quiz" data-qid="22-linkers-loaders-elf-q1" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p><code>call printf@PLT</code> appears in an object file. What does the 4-byte displacement in the <code>call</code> instruction contain before linking?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="22-linkers-loaders-elf-q1"><span class="opt-text">printf's address in libc</span></label><label class="opt" data-correct="1"><input type="radio" name="22-linkers-loaders-elf-q1"><span class="opt-text">a placeholder (usually 0 plus the addend) with an <code>R_X86_64_PLT32</code> relocation telling the linker to fill in the distance to printf's PLT entry</span></label><label class="opt" data-correct="0"><input type="radio" name="22-linkers-loaders-elf-q1"><span class="opt-text">the address of the GOT</span></label><label class="opt" data-correct="0"><input type="radio" name="22-linkers-loaders-elf-q1"><span class="opt-text">nothing: the instruction is incomplete and has fewer bytes</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>The assembler emits the full instruction with a placeholder and a relocation. <code>objdump -dr</code> shows it as <code>e8 00 00 00 00</code> followed by the relocation record.</p></div></div>
+<h2 id="22-2-static-linking"><a class="anchor" href="#22-2-static-linking">#</a>22.2 Static linking</h2>
+<p>The linker (<code>ld</code>, usually invoked by <code>gcc</code>) combines object files:</p>
+<ol>
+<li><strong>Symbol resolution</strong>: every undefined symbol must be defined by exactly one object (or a library). Two strong definitions of the same symbol: "multiple definition". None: "undefined reference". A <strong>weak</strong> definition loses to a strong one. Archives (<code>.a</code>) are searched for members that define still-undefined symbols, in command-line order, which is why <code>-lm</code> must come after the files that use it.</li>
+<li><strong>Section merging</strong>: all <code>.text</code> sections become one output <code>.text</code>, all <code>.data</code> one <code>.data</code>, and so on (a linker script decides the order and placement).</li>
+<li><strong>Relocation</strong>: with final addresses known, each relocation is computed and patched into the bytes.</li>
+</ol>
+<p>The linker also creates symbols: <code>_start</code> comes from <code>crt1.o</code>, <code>__bss_start</code>, <code>_end</code>, and, for every section whose name is a valid C identifier, <strong><code>__start_name</code></strong> and <strong><code>__stop_name</code></strong> around its contents (Module 17's project used them to find all registered tests).</p>
+<div class="exercise" data-eid="22-linkers-loaders-elf-ex1" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Iterate over a custom section</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Several places in a program register values by emitting them into a section named <code>myvals</code>. Write <code>long sum_myvals(void)</code> in x86-64 that adds all of them, from <code>__start_myvals</code> to <code>__stop_myvals</code> (symbols the linker defines).</p></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .section myvals, &quot;aw&quot;
+    .quad 5
+    .section .text
+    .pushsection myvals, &quot;aw&quot;
+    .quad 7, 9
+    .popsection
+    .globl sum_myvals
+sum_myvals:
+    lea rsi, [rip + __start_myvals]
+    lea rdx, [rip + __stop_myvals]
+    xor eax, eax
+1:  cmp rsi, rdx
+    jae 2f
+    add rax, qword ptr [rsi]
+    add rsi, 4
+    jmp 1b
+2:  ret</textarea><textarea class="ex-tests" hidden>long sum_myvals(void);
+int main(void) {
+    CHECK_INT(sum_myvals(), 21);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The check your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(sum_myvals(), 21);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">long</span><span class="w"> </span><span class="nf">sum_myvals</span><span class="p">(</span><span class="kt">void</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">sum_myvals</span><span class="p">(),</span><span class="w"> </span><span class="mi">21</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>long sum_myvals(void);
+int main(void) {
+    CHECK_INT(sum_myvals(), 21);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.section</span><span class="w"> </span><span class="no">myvals</span><span class="p">,</span><span class="w"> </span><span class="s">"aw"</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.quad</span><span class="w"> </span><span class="mi">5</span><span class="w">                             </span><span class="c1"># one registration</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.section</span><span class="w"> </span><span class="no">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.pushsection</span><span class="w"> </span><span class="no">myvals</span><span class="p">,</span><span class="w"> </span><span class="s">"aw"</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.quad</span><span class="w"> </span><span class="mi">7</span><span class="p">,</span><span class="w"> </span><span class="mi">9</span><span class="w">                          </span><span class="c1"># two more, from another place in the file</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.popsection</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">sum_myvals</span>
+</span><span class="ln"><span class="nl">sum_myvals:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rsi</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">__start_myvals</span><span class="p">]</span><span class="w">     </span><span class="c1"># first byte of the merged section</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rdx</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">__stop_myvals</span><span class="p">]</span><span class="w">      </span><span class="c1"># one past its last byte</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">eax</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">cmp</span><span class="w"> </span><span class="no">rsi</span><span class="p">,</span><span class="w"> </span><span class="no">rdx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jae</span><span class="w"> </span><span class="mi">2</span><span class="no">f</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rsi</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">rsi</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="w">                          </span><span class="c1"># one .quad per entry</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jmp</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span>
+</span><span class="ln"><span>2:</span><span class="w">  </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .section myvals, &quot;aw&quot;
+    .quad 5                             # one registration
+    .section .text
+    .pushsection myvals, &quot;aw&quot;
+    .quad 7, 9                          # two more, from another place in the file
+    .popsection
+    .globl sum_myvals
+sum_myvals:
+    lea rsi, [rip + __start_myvals]     # first byte of the merged section
+    lea rdx, [rip + __stop_myvals]      # one past its last byte
+    xor eax, eax
+1:  cmp rsi, rdx
+    jae 2f
+    add rax, qword ptr [rsi]
+    add rsi, 8                          # one .quad per entry
+    jmp 1b
+2:  ret</textarea></div><ul>
+<li><strong>L2–L7</strong> Values are emitted into <code>myvals</code> from two places; the linker concatenates all <code>myvals</code> input sections (from every object file) into one output section.</li>
+<li><strong>L10–L11</strong> <code>__start_myvals</code> and <code>__stop_myvals</code> exist because the section name is a valid C identifier and the section is referenced; they need no declaration.</li>
+<li><strong>L16</strong> Each entry is 8 bytes. The starter advanced by 4, reading misaligned qwords made of halves of neighbouring entries (5 + 7·2³² + …).</li>
+<li>The pattern scales to registrations spread over many object files and libraries: the kernel's <code>__initcall</code> tables, test frameworks, plugin registries.</li>
+</ul></div></details></div>
+<h2 id="22-3-elf-executables-and-loading"><a class="anchor" href="#22-3-elf-executables-and-loading">#</a>22.3 ELF executables and loading</h2>
+<p>An executable (ELF type EXEC, or DYN for position-independent ones) adds <strong>program headers</strong> describing <strong>segments</strong>, which is what the loader uses (sections are for linkers and tools):</p>
+<table>
+<thead>
+<tr>
+<th>Segment (<code>readelf -l</code>)</th>
+<th>Contains</th>
+<th>Permissions</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>LOAD</code></td>
+<td>ELF header, <code>.rodata</code>, <code>.eh_frame</code> …</td>
+<td>R</td>
+</tr>
+<tr>
+<td><code>LOAD</code></td>
+<td><code>.text</code>, <code>.plt</code></td>
+<td>R E</td>
+</tr>
+<tr>
+<td><code>LOAD</code></td>
+<td><code>.data</code>, <code>.got</code>, <code>.bss</code> (memory size &gt; file size)</td>
+<td>RW</td>
+</tr>
+<tr>
+<td><code>DYNAMIC</code></td>
+<td>the <code>.dynamic</code> table for the dynamic loader</td>
+<td></td>
+</tr>
+<tr>
+<td><code>INTERP</code></td>
+<td>the path of the dynamic loader, <code>/lib64/ld-linux-x86-64.so.2</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>GNU_STACK</code></td>
+<td>stack permissions (RW, not executable, from <code>.note.GNU-stack</code>)</td>
+<td></td>
+</tr>
+<tr>
+<td><code>GNU_RELRO</code></td>
+<td>data to make read-only after relocation</td>
+<td></td>
+</tr>
+<tr>
+<td><code>TLS</code></td>
+<td>the template for thread-local storage</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p><code>execve</code> maps the <code>LOAD</code> segments with their permissions, sets up the stack (argc, argv, envp, then the <strong>auxiliary vector</strong>: page size, the program headers' address, <code>AT_RANDOM</code>, the entry point…) and, if there's an <code>INTERP</code>, starts the dynamic loader instead of the program. The loader maps the needed libraries, performs relocations, runs constructors (functions listed in <strong><code>.init_array</code></strong>, e.g. C++ global constructors and <code>__attribute__((constructor))</code>), and jumps to <code>_start</code>, which calls <code>__libc_start_main(main, …)</code>.</p>
+<div class="exercise" data-eid="22-linkers-loaders-elf-ex2" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">A constructor</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write a function <code>setup</code> in x86-64 that sets the global <code>init_flag</code> (defined in your file, initially 0) to 42, and register it so it runs automatically <strong>before</strong> <code>main</code>, by putting its address in the <code>.init_array</code> section.</p></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .data
+    .balign 8
+    .globl init_flag
+init_flag: .quad 0
+    .balign 8
+    .quad setup
+    .text
+setup:
+    mov qword ptr [rip + init_flag], 42
+    ret</textarea><textarea class="ex-tests" hidden>extern long init_flag;
+int main(void) {
+    CHECK_INT(init_flag, 42);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The check your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(init_flag, 42);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="k">extern</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">init_flag</span><span class="p">;</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">init_flag</span><span class="p">,</span><span class="w"> </span><span class="mi">42</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>extern long init_flag;
+int main(void) {
+    CHECK_INT(init_flag, 42);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.data</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.balign</span><span class="w"> </span><span class="mi">8</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">init_flag</span>
+</span><span class="ln"><span class="nl">init_flag:</span><span class="w"> </span><span class="na">.quad</span><span class="w"> </span><span class="mi">0</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.section</span><span class="w"> </span><span class="no">.init_array</span><span class="p">,</span><span class="w"> </span><span class="s">"aw"</span><span class="w">      </span><span class="c1"># array of function pointers run before main</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.balign</span><span class="w"> </span><span class="mi">8</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.quad</span><span class="w"> </span><span class="no">setup</span><span class="w">                     </span><span class="c1"># register setup</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="nl">setup:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">init_flag</span><span class="p">],</span><span class="w"> </span><span class="mi">42</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .data
+    .balign 8
+    .globl init_flag
+init_flag: .quad 0
+    .section .init_array, &quot;aw&quot;      # array of function pointers run before main
+    .balign 8
+    .quad setup                     # register setup
+    .text
+setup:
+    mov qword ptr [rip + init_flag], 42
+    ret</textarea></div><ul>
+<li><strong>L6–L8</strong> <code>.init_array</code> is an array of 8-byte function pointers; the loader (for libraries) or <code>__libc_start_main</code> (for the executable) calls each one before <code>main</code>. The starter put the pointer in <code>.data</code>, where it's just a number nobody calls, so <code>init_flag</code> stayed 0.</li>
+<li>The <code>.quad setup</code> is an absolute address, so in a position-independent executable the linker adds an <code>R_X86_64_RELATIVE</code> dynamic relocation that the loader applies before calling the constructors.</li>
+<li><code>.fini_array</code> works the same way for functions run after <code>main</code> returns (and on <code>exit</code>).</li>
+</ul></div></details></div>
+<h2 id="22-4-position-independent-code-and-aslr"><a class="anchor" href="#22-4-position-independent-code-and-aslr">#</a>22.4 Position-independent code and ASLR</h2>
+<p>Modern Linux distributions build executables as <strong>PIE</strong> (position-independent executables) so that the kernel can load them at a random address each run (<strong>ASLR</strong>), together with random stack, heap and library addresses. This makes attacks that need known addresses much harder (Module 24). Position independence means:</p>
+<ul>
+<li>code and data inside the module are addressed <strong>RIP-relative</strong> (<code>lea rax, [rip + x]</code>): the distance between them is fixed at link time even though the absolute addresses aren't;</li>
+<li>absolute addresses stored in data (pointer tables, <code>.init_array</code>) need <strong>dynamic relocations</strong> (<code>R_X86_64_RELATIVE</code>: "add the load base") applied by the loader;</li>
+<li>symbols in <strong>other</strong> modules (libraries) are reached through the <strong>GOT</strong>.</li>
+</ul>
+<p>Jump tables avoid relocations by storing <strong>offsets relative to the table</strong> instead of addresses, as gcc does (Module 18's project).</p>
+<div class="exercise" data-eid="22-linkers-loaders-elf-ex3" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">A position-independent jump table</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>long dispatch(long op, long x)</code> in x86-64 with a jump table of 32-bit <strong>relative</strong> offsets (each entry <code>.long label - table</code>): op 0 returns x + 1, op 1 returns 2x, op 2 returns −x; any other op (including negative) returns 0.</p></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .text
+    .globl dispatch
+dispatch:
+    cmp rdi, 2
+    ja 9f
+    lea rdx, [rip + tab]
+    movsxd rax, dword ptr [rdx + rdi*4]
+    jmp rax
+10: lea rax, [rsi + 1]
+    ret
+11: lea rax, [rsi + rsi]
+    ret
+12: mov rax, rsi
+    neg rax
+    ret
+9:  xor eax, eax
+    ret
+    .section .rodata
+    .balign 4
+tab: .long 10b - tab, 11b - tab, 12b - tab</textarea><textarea class="ex-tests" hidden>long dispatch(long op, long x);
+int main(void) {
+    CHECK_INT(dispatch(0, 10), 11);
+    CHECK_INT(dispatch(1, 10), 20);
+    CHECK_INT(dispatch(2, 10), -10);
+    CHECK_INT(dispatch(3, 10), 0);
+    CHECK_INT(dispatch(-1, 10), 0);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 5 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(dispatch(0, 10), 11);</code></li><li><code>CHECK_INT(dispatch(1, 10), 20);</code></li><li><code>CHECK_INT(dispatch(2, 10), -10);</code></li><li><code>CHECK_INT(dispatch(3, 10), 0);</code></li><li><code>CHECK_INT(dispatch(-1, 10), 0);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">long</span><span class="w"> </span><span class="nf">dispatch</span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">op</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">x</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">dispatch</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">),</span><span class="w"> </span><span class="mi">11</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">dispatch</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">),</span><span class="w"> </span><span class="mi">20</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">dispatch</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">),</span><span class="w"> </span><span class="mi">-10</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">dispatch</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">dispatch</span><span class="p">(</span><span class="mi">-1</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>long dispatch(long op, long x);
+int main(void) {
+    CHECK_INT(dispatch(0, 10), 11);
+    CHECK_INT(dispatch(1, 10), 20);
+    CHECK_INT(dispatch(2, 10), -10);
+    CHECK_INT(dispatch(3, 10), 0);
+    CHECK_INT(dispatch(-1, 10), 0);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">dispatch</span>
+</span><span class="ln"><span class="nl">dispatch:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ja</span><span class="w"> </span><span class="mi">9</span><span class="no">f</span><span class="w">                                 </span><span class="c1"># unsigned: also rejects negative op</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rdx</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">tab</span><span class="p">]</span><span class="w">                  </span><span class="c1"># table address (RIP-relative: position independent)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">movsxd</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">dword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdx</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">rdi</span><span class="p">*</span><span class="mi">4</span><span class="p">]</span><span class="w">   </span><span class="c1"># offset of the target from the table</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdx</span><span class="w">                          </span><span class="c1"># absolute target = table + offset</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jmp</span><span class="w"> </span><span class="no">rax</span>
+</span><span class="ln"><span>10:</span><span class="w"> </span><span class="nf">lea</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rsi</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">1</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span><span class="ln"><span>11:</span><span class="w"> </span><span class="nf">lea</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rsi</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">rsi</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span><span class="ln"><span>12:</span><span class="w"> </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rsi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">neg</span><span class="w"> </span><span class="no">rax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span><span class="ln"><span>9:</span><span class="w">  </span><span class="nf">xor</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">eax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.section</span><span class="w"> </span><span class="no">.rodata</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.balign</span><span class="w"> </span><span class="mi">4</span>
+</span><span class="ln"><span class="nl">tab:</span><span class="w"> </span><span class="na">.long</span><span class="w"> </span><span class="mi">10</span><span class="no">b</span><span class="w"> </span><span class="p">-</span><span class="w"> </span><span class="no">tab</span><span class="p">,</span><span class="w"> </span><span class="mi">11</span><span class="no">b</span><span class="w"> </span><span class="p">-</span><span class="w"> </span><span class="no">tab</span><span class="p">,</span><span class="w"> </span><span class="mi">12</span><span class="no">b</span><span class="w"> </span><span class="p">-</span><span class="w"> </span><span class="no">tab</span><span class="w">   </span><span class="c1"># differences: constants at link time, no relocations</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .text
+    .globl dispatch
+dispatch:
+    cmp rdi, 2
+    ja 9f                                 # unsigned: also rejects negative op
+    lea rdx, [rip + tab]                  # table address (RIP-relative: position independent)
+    movsxd rax, dword ptr [rdx + rdi*4]   # offset of the target from the table
+    add rax, rdx                          # absolute target = table + offset
+    jmp rax
+10: lea rax, [rsi + 1]
+    ret
+11: lea rax, [rsi + rsi]
+    ret
+12: mov rax, rsi
+    neg rax
+    ret
+9:  xor eax, eax
+    ret
+    .section .rodata
+    .balign 4
+tab: .long 10b - tab, 11b - tab, 12b - tab   # differences: constants at link time, no relocations</textarea></div><ul>
+<li><strong>L5–L6</strong> One unsigned comparison handles both out-of-range directions (Module 18).</li>
+<li><strong>L7–L8</strong> Form the table's address RIP-relative, then load the 32-bit entry and sign-extend it (targets may lie before the table).</li>
+<li><strong>L9</strong> Add the table's run-time address to turn the offset into an address. The starter jumped to the raw offset, a small number that isn't a mapped address: SIGSEGV.</li>
+<li><strong>L22</strong> <code>10b - tab</code> is a difference between a label in <code>.text</code> and one in <code>.rodata</code>; both are in the same module, so the linker computes it as a constant. Each entry is 4 bytes instead of 8, and the table needs no dynamic relocation, so it can stay in read-only memory.</li>
+</ul></div></details></div>
+<h2 id="22-5-dynamic-linking-got-and-plt"><a class="anchor" href="#22-5-dynamic-linking-got-and-plt">#</a>22.5 Dynamic linking: GOT and PLT</h2>
+<p>A shared library is loaded at an address unknown until run time, and so is every function it exports. Code is shared between processes and must not be patched, so the patching happens in <strong>data</strong> instead:</p>
+<ul>
+<li>The <strong>Global Offset Table</strong> (GOT) is an array of addresses in a writable data page. Code refers to an external variable <code>x</code> with <code>mov rax, [rip + x@GOTPCREL]</code> (load the address from the GOT slot, RIP-relative), then accesses <code>[rax]</code>. The loader fills the slot (<code>R_X86_64_GLOB_DAT</code> relocation).</li>
+<li>The <strong>Procedure Linkage Table</strong> (PLT) is a set of small stubs in the code, one per external function: <code>call printf@PLT</code> calls the stub, which jumps through printf's GOT slot (<code>jmp [rip + printf@GOT]</code>, <code>R_X86_64_JUMP_SLOT</code>).</li>
+<li><strong>Lazy binding</strong>: initially each function's GOT slot points back into the PLT, to code that pushes the function's index and calls the loader's resolver; the resolver looks up the symbol, writes its real address into the slot, and jumps there. Later calls go straight through. The project shows the slot changing in gdb.</li>
+<li><strong>Immediate binding</strong> (<code>-z now</code>, <code>LD_BIND_NOW=1</code>) resolves everything at start-up; with <strong>full RELRO</strong> (<code>-z relro -z now</code>, the default on many distributions) the GOT is then made read-only, so it can't be overwritten by a memory-corruption bug. <code>-fno-plt</code> makes the compiler call through the GOT directly (<code>call [rip + f@GOTPCREL]</code>).</li>
+</ul>
+<p><strong>Copy relocations</strong>: when the main executable (not compiled as PIC code for data) uses a library's variable directly, the linker reserves space for it in the executable's <code>.bss</code> and emits <code>R_X86_64_COPY</code>: the loader copies the initial value there, and the library's own GOT entry is redirected to the executable's copy. The project shows <code>greet_count</code> living in <code>main</code>'s <code>.bss</code>.</p>
+<p><strong>Interposition</strong>: by default, a global symbol in a shared library can be overridden by a definition in the executable or an earlier library (<code>LD_PRELOAD</code>), which is why calls between functions of the same library also go through the PLT. <code>-fvisibility=hidden</code> (or <code>.hidden sym</code>) makes symbols internal: direct calls, faster code, smaller symbol tables.</p>
+<div class="exercise" data-eid="22-linkers-loaders-elf-ex4" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Read an external variable through the GOT</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>The C side defines <code>long ext_var</code>. Write <code>long read_ext(void)</code> in x86-64 that returns its value by loading its address from the GOT (<code>ext_var@GOTPCREL</code>), as code in a shared library must.</p></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .text
+    .globl read_ext
+read_ext:
+    mov rax, qword ptr [rip + ext_var@GOTPCREL]
+    ret</textarea><textarea class="ex-tests" hidden>long ext_var = 1234;
+long read_ext(void);
+int main(void) {
+    CHECK_INT(read_ext(), 1234);
+    ext_var = -7;
+    CHECK_INT(read_ext(), -7);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 2 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(read_ext(), 1234);</code></li><li><code>CHECK_INT(read_ext(), -7);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">long</span><span class="w"> </span><span class="n">ext_var</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1234</span><span class="p">;</span>
+</span><span class="ln"><span class="kt">long</span><span class="w"> </span><span class="nf">read_ext</span><span class="p">(</span><span class="kt">void</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">read_ext</span><span class="p">(),</span><span class="w"> </span><span class="mi">1234</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">ext_var</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">-7</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">read_ext</span><span class="p">(),</span><span class="w"> </span><span class="mi">-7</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>long ext_var = 1234;
+long read_ext(void);
+int main(void) {
+    CHECK_INT(read_ext(), 1234);
+    ext_var = -7;
+    CHECK_INT(read_ext(), -7);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">read_ext</span>
+</span><span class="ln"><span class="nl">read_ext:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">ext_var@GOTPCREL</span><span class="p">]</span><span class="w">   </span><span class="c1"># rax = &amp;ext_var (from its GOT slot)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rax</span><span class="p">]</span><span class="w">                      </span><span class="c1"># rax = ext_var</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .text
+    .globl read_ext
+read_ext:
+    mov rax, qword ptr [rip + ext_var@GOTPCREL]   # rax = &amp;ext_var (from its GOT slot)
+    mov rax, qword ptr [rax]                      # rax = ext_var
+    ret</textarea></div><ul>
+<li><strong>L5</strong> The GOT slot holds the variable's <strong>address</strong>: this load gets <code>&amp;ext_var</code>. The starter stopped there and returned the address.</li>
+<li><strong>L6</strong> A second load gets the value.</li>
+<li>When the variable turns out to be defined in the same executable, the linker may <strong>relax</strong> the first instruction into <code>lea rax, [rip + ext_var]</code> (no GOT access at all); <code>objdump -d</code> of the final program shows it. The meaning is unchanged.</li>
+</ul></div></details></div>
+<div class="quiz" data-qid="22-linkers-loaders-elf-q2" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which statements about the PLT and GOT are true?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="22-linkers-loaders-elf-q2"><span class="opt-text">PLT stubs are code; GOT entries are data</span></label><label class="opt" data-correct="1"><input type="checkbox" name="22-linkers-loaders-elf-q2"><span class="opt-text">with lazy binding, a function's GOT slot initially points back into the PLT</span></label><label class="opt" data-correct="0"><input type="checkbox" name="22-linkers-loaders-elf-q2"><span class="opt-text">each call through the PLT invokes the dynamic loader</span></label><label class="opt" data-correct="1"><input type="checkbox" name="22-linkers-loaders-elf-q2"><span class="opt-text">full RELRO makes the GOT read-only after start-up</span></label><label class="opt" data-correct="0"><input type="checkbox" name="22-linkers-loaders-elf-q2"><span class="opt-text">the GOT is only used for functions, not variables</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Only the first call of each function invokes the resolver (with lazy binding). Variables in other modules are also reached through GOT entries.</p></div></div>
+<div class="quiz" data-qid="22-linkers-loaders-elf-q3" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Why do shared libraries use GOT entries instead of patching the code with the final addresses?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="22-linkers-loaders-elf-q3"><span class="opt-text">code pages can't be patched at all</span></label><label class="opt" data-correct="1"><input type="radio" name="22-linkers-loaders-elf-q3"><span class="opt-text">patching code would make each process's copy of the library's code different, so the pages couldn't be shared between processes (and code pages would have to be writable)</span></label><label class="opt" data-correct="0"><input type="radio" name="22-linkers-loaders-elf-q3"><span class="opt-text">the GOT is faster than direct calls</span></label><label class="opt" data-correct="0"><input type="radio" name="22-linkers-loaders-elf-q3"><span class="opt-text">to support threads</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Keeping all address-dependent values in a small data area means the code is identical in every process: it's mapped once in physical memory and stays read-only and executable.</p></div></div>
+<h2 id="22-6-thread-local-storage"><a class="anchor" href="#22-6-thread-local-storage">#</a>22.6 Thread-local storage</h2>
+<p><code>__thread long counter;</code> (C11 <code>_Thread_local</code>) gives each thread its own copy. On x86-64 Linux the <code>fs</code> segment base points to the current thread's control block; thread-local variables sit at fixed offsets from it:</p>
+<div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="no">fs</span><span class="p">:</span><span class="no">counter@tpoff</span><span class="w">      </span><span class="c1"># local-exec model (in the executable itself)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="no">fs</span><span class="p">:</span><span class="mi">0</span><span class="w">                  </span><span class="c1"># fs:0 holds the thread pointer itself</span>
+</span></code></pre><textarea class="raw" hidden>    mov rax, qword ptr fs:counter@tpoff      # local-exec model (in the executable itself)
+    mov rax, qword ptr fs:0                  # fs:0 holds the thread pointer itself</textarea></div>
+<p>Code in shared libraries uses the general-dynamic model, which calls <code>__tls_get_addr</code> (or the faster TLS descriptors) to find the variable. Each thread creation copies the <code>TLS</code> segment's template. ARM64 uses <code>tpidr_el0</code> (<code>mrs x0, tpidr_el0</code>), RISC-V the <code>tp</code> register.</p>
+<h2 id="22-7-linker-scripts"><a class="anchor" href="#22-7-linker-scripts">#</a>22.7 Linker scripts</h2>
+<p>The linker's default script (<code>ld --verbose</code>) places sections into segments; a custom script controls it completely, which is how kernels, bootloaders and firmware are laid out (Module 23):</p>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">ENTRY(_start)
+</span><span class="ln">SECTIONS {
+</span><span class="ln">    . = 0x100000;                 /* load address */
+</span><span class="ln">    .text   : { *(.text.boot) *(.text*) }
+</span><span class="ln">    .rodata : { *(.rodata*) }
+</span><span class="ln">    .data   : { *(.data*) }
+</span><span class="ln">    .bss    : { __bss_start = .; *(.bss*) *(COMMON); __bss_end = .; }
+</span><span class="ln">}
+</span></code></pre><textarea class="raw" hidden>ENTRY(_start)
+SECTIONS {
+    . = 0x100000;                 /* load address */
+    .text   : { *(.text.boot) *(.text*) }
+    .rodata : { *(.rodata*) }
+    .data   : { *(.data*) }
+    .bss    : { __bss_start = .; *(.bss*) *(COMMON); __bss_end = .; }
+}</textarea></div>
+<p><code>.</code> is the location counter, as in the assembler; symbols defined in the script (<code>__bss_start</code>) can be used by code, e.g. to clear <code>.bss</code> before C code runs.</p>
+<h2 id="22-8-arm64-and-risc-v"><a class="anchor" href="#22-8-arm64-and-risc-v">#</a>22.8 ARM64 and RISC-V</h2>
+<p>The same concepts with different relocations: ARM64 code reaches a GOT slot with <code>adrp x0, :got:sym</code> / <code>ldr x0, [x0, :got_lo12:sym]</code>, and local data with <code>adrp</code> / <code>add :lo12:</code>; RISC-V uses <code>auipc</code> with <code>%pcrel_hi</code> / <code>%pcrel_lo</code> (local) or <code>%got_pcrel_hi</code> (GOT), and <code>la</code> expands to the GOT form in position-independent code (Module 11).</p>
+<div class="exercise" data-eid="22-linkers-loaders-elf-ex5" data-lang="arm64"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">ARM64: an external variable through the GOT</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>The C side defines <code>long ext_var</code>. Write <code>long read_ext_arm(void)</code> in ARM64 that loads its address from the GOT and returns its value.</p></div><textarea class="ex-starter" hidden>    .text
+    .globl read_ext_arm
+read_ext_arm:
+    adrp x0, :got:ext_var
+    ldr x0, [x0, :got_lo12:ext_var]
+    ret</textarea><textarea class="ex-tests" hidden>long ext_var = 777;
+long read_ext_arm(void);
+int main(void) {
+    CHECK_INT(read_ext_arm(), 777);
+    ext_var = 1;
+    CHECK_INT(read_ext_arm(), 1);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by an AArch64 gcc and run on Compiler Explorer's ARM runner · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 2 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(read_ext_arm(), 777);</code></li><li><code>CHECK_INT(read_ext_arm(), 1);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">long</span><span class="w"> </span><span class="n">ext_var</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">777</span><span class="p">;</span>
+</span><span class="ln"><span class="kt">long</span><span class="w"> </span><span class="nf">read_ext_arm</span><span class="p">(</span><span class="kt">void</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">read_ext_arm</span><span class="p">(),</span><span class="w"> </span><span class="mi">777</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">ext_var</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">read_ext_arm</span><span class="p">(),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>long ext_var = 777;
+long read_ext_arm(void);
+int main(void) {
+    CHECK_INT(read_ext_arm(), 777);
+    ext_var = 1;
+    CHECK_INT(read_ext_arm(), 1);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="arm64" data-mode="norun"><div class="code-head"><span class="code-label">ARM64 (AArch64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">read_ext_arm</span>
+</span><span class="ln"><span class="nl">read_ext_arm:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">adrp</span><span class="w"> </span><span class="no">x0</span><span class="p">,</span><span class="w"> </span><span class="p">:</span><span class="no">got</span><span class="p">:</span><span class="no">ext_var</span><span class="w">              </span><span class="c1">// the 4 KiB page containing ext_var's GOT slot</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ldr</span><span class="w"> </span><span class="no">x0</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">x0</span><span class="p">,</span><span class="w"> </span><span class="p">:</span><span class="no">got_lo12</span><span class="p">:</span><span class="no">ext_var</span><span class="p">]</span><span class="w">    </span><span class="c1">// the slot: x0 = &amp;ext_var</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ldr</span><span class="w"> </span><span class="no">x0</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">x0</span><span class="p">]</span><span class="w">                       </span><span class="c1">// x0 = ext_var</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .text
+    .globl read_ext_arm
+read_ext_arm:
+    adrp x0, :got:ext_var              // the 4 KiB page containing ext_var&#x27;s GOT slot
+    ldr x0, [x0, :got_lo12:ext_var]    // the slot: x0 = &amp;ext_var
+    ldr x0, [x0]                       // x0 = ext_var
+    ret</textarea></div><ul>
+<li><strong>L4–L5</strong> <code>adrp</code> + <code>ldr</code> with the <code>:got:</code> / <code>:got_lo12:</code> operators load the GOT slot, which holds the variable's address. The starter returned that address.</li>
+<li><strong>L6</strong> The value itself.</li>
+</ul></div></details></div>
+<div class="exercise" data-eid="22-linkers-loaders-elf-ex6" data-lang="riscv"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">RISC-V: PC-relative addressing with %pcrel_hi and %pcrel_lo</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>get_entry(i)</code> in RISC-V returning the i-th doubleword of a table in <code>.rodata</code> (provided in the starter). Form the table's address with <code>auipc</code> + <code>%pcrel_hi</code> and <code>addi</code> + <code>%pcrel_lo</code> (whose operand is the label of the <code>auipc</code>), then index it.</p></div><textarea class="ex-starter" hidden>    .globl get_entry
+    .text
+get_entry:
+1:  auipc t0, %pcrel_hi(table)
+    addi t0, t0, %pcrel_lo(1b)
+    slli a0, a0, 2
+    add t0, t0, a0
+    ld a0, 0(t0)
+    ret
+    .section .rodata
+    .balign 8
+table: .dword 11, 22, 33, 44</textarea><textarea class="ex-tests" hidden>    .globl tests
+    .text
+tests:
+    addi sp, sp, -16
+    sd ra, 8(sp)
+    li a0, 0
+    call get_entry
+    CHECK_EQ a0, 11, &quot;table[0]&quot;
+    li a0, 2
+    call get_entry
+    CHECK_EQ a0, 33, &quot;table[2]&quot;
+    li a0, 3
+    call get_entry
+    CHECK_EQ a0, 44, &quot;table[3]&quot;
+    ld ra, 8(sp)
+    addi sp, sp, 16
+    ret</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · assembled and run in this page by the course's RISC-V simulator · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 3 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_EQ a0, 11, &quot;table[0]&quot;</code></li><li><code>CHECK_EQ a0, 33, &quot;table[2]&quot;</code></li><li><code>CHECK_EQ a0, 44, &quot;table[3]&quot;</code></li></ul><div class="code" data-lang="riscv" data-mode="norun"><div class="code-head"><span class="code-label">RISC-V (RV64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">tests</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="nl">tests:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">-16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sd</span><span class="w"> </span><span class="no">ra</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">get_entry</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">CHECK_EQ</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">11</span><span class="p">,</span><span class="w"> </span><span>"</span><span class="no">table</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span>"</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">get_entry</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">CHECK_EQ</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">33</span><span class="p">,</span><span class="w"> </span><span>"</span><span class="no">table</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span><span>"</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">get_entry</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">CHECK_EQ</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">44</span><span class="p">,</span><span class="w"> </span><span>"</span><span class="no">table</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span><span>"</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ld</span><span class="w"> </span><span class="no">ra</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .globl tests
+    .text
+tests:
+    addi sp, sp, -16
+    sd ra, 8(sp)
+    li a0, 0
+    call get_entry
+    CHECK_EQ a0, 11, &quot;table[0]&quot;
+    li a0, 2
+    call get_entry
+    CHECK_EQ a0, 33, &quot;table[2]&quot;
+    li a0, 3
+    call get_entry
+    CHECK_EQ a0, 44, &quot;table[3]&quot;
+    ld ra, 8(sp)
+    addi sp, sp, 16
+    ret</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="riscv" data-mode="norun"><div class="code-head"><span class="code-label">RISC-V (RV64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">get_entry</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="nl">get_entry:</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">auipc</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="nv">%pcrel_hi</span><span class="p">(</span><span class="no">table</span><span class="p">)</span><span class="w">     </span><span class="c1"># t0 = pc + upper part of (table - pc)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="nv">%pcrel_lo</span><span class="p">(</span><span class="mi">1</span><span class="no">b</span><span class="p">)</span><span class="w">     </span><span class="c1"># + lower 12 bits, computed relative to the auipc at 1:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">slli</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="w">                 </span><span class="c1"># i * 8 bytes</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ld</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">(</span><span class="no">t0</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.section</span><span class="w"> </span><span class="no">.rodata</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.balign</span><span class="w"> </span><span class="mi">8</span>
+</span><span class="ln"><span class="nl">table:</span><span class="w"> </span><span class="na">.dword</span><span class="w"> </span><span class="mi">11</span><span class="p">,</span><span class="w"> </span><span class="mi">22</span><span class="p">,</span><span class="w"> </span><span class="mi">33</span><span class="p">,</span><span class="w"> </span><span class="mi">44</span>
+</span></code></pre><textarea class="raw" hidden>    .globl get_entry
+    .text
+get_entry:
+1:  auipc t0, %pcrel_hi(table)     # t0 = pc + upper part of (table - pc)
+    addi t0, t0, %pcrel_lo(1b)     # + lower 12 bits, computed relative to the auipc at 1:
+    slli a0, a0, 3                 # i * 8 bytes
+    add t0, t0, a0
+    ld a0, 0(t0)
+    ret
+    .section .rodata
+    .balign 8
+table: .dword 11, 22, 33, 44</textarea></div><ul>
+<li><strong>L4–L5</strong> This is exactly what <code>la t0, table</code> expands to: the <code>%pcrel_lo</code> operand names the <code>auipc</code>'s label because the low part must be computed from the same pc as the high part.</li>
+<li><strong>L6</strong> Entries are 8 bytes. The starter scaled by 4, so <code>table[2]</code> read the second entry (22).</li>
+</ul></div></details></div>
+<div class="quiz" data-qid="22-linkers-loaders-elf-q4" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>In the project, <code>main</code> uses <code>greet_count</code> from <code>libgreet.so</code>, yet gdb shows the variable in <code>main</code>'s <code>.bss</code>. Why?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="22-linkers-loaders-elf-q4"><span class="opt-text">the library was linked statically</span></label><label class="opt" data-correct="1"><input type="radio" name="22-linkers-loaders-elf-q4"><span class="opt-text">a copy relocation: the executable (compiled without PIC data access) reserved space for the variable, the loader copied its initial value there, and the library's GOT entry points to that copy</span></label><label class="opt" data-correct="0"><input type="radio" name="22-linkers-loaders-elf-q4"><span class="opt-text">gdb shows the wrong section</span></label><label class="opt" data-correct="0"><input type="radio" name="22-linkers-loaders-elf-q4"><span class="opt-text">the variable is thread-local</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Code compiled for an executable addresses its data directly, not through the GOT, so the variable must be at a link-time-known position in the executable. Both modules then use the same copy.</p></div></div>
+<div class="quiz" data-qid="22-linkers-loaders-elf-q5" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Which <code>readelf</code> option lists the segments with their permissions?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="22-linkers-loaders-elf-q5"><span class="opt-text"><code>-S</code></span></label><label class="opt" data-correct="1"><input type="radio" name="22-linkers-loaders-elf-q5"><span class="opt-text"><code>-l</code></span></label><label class="opt" data-correct="0"><input type="radio" name="22-linkers-loaders-elf-q5"><span class="opt-text"><code>-s</code></span></label><label class="opt" data-correct="0"><input type="radio" name="22-linkers-loaders-elf-q5"><span class="opt-text"><code>-r</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>-l</code> (program headers) shows segments; <code>-S</code> sections, <code>-s</code> symbols, <code>-r</code> relocations, <code>-d</code> the dynamic section.</p></div></div>
+<h2 id="challenge-questions"><a class="anchor" href="#challenge-questions">#</a>Challenge questions</h2>
+<ol>
+<li><strong>Undefined reference.</strong> <code>gcc -lm main.c</code> fails with "undefined reference to <code>sqrt</code>", but <code>gcc main.c -lm</code> works. Why?</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>The linker processes inputs left to right and pulls members out of an archive (or, for shared libraries with <code>--as-needed</code>, keeps the library) only if they define symbols that are undefined <strong>at that point</strong>. When <code>-lm</code> comes first, nothing is undefined yet, so libm contributes nothing; <code>main.o</code>, processed afterwards, introduces the undefined <code>sqrt</code> but no later input defines it. Put libraries after the objects that use them (and, for archives that depend on each other, in dependency order or inside <code>--start-group … --end-group</code>).</p></div></details>
+<ol start="2">
+<li><strong>Calls inside a library.</strong> In a shared library, function <code>a</code> calls function <code>b</code> defined in the same library. Why does gcc by default emit <code>call b@PLT</code>, and how do you get a direct call?</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>ELF's default rule is symbol interposition: a global <code>b</code> may be overridden by a definition in the executable or in an <code>LD_PRELOAD</code> library, and calls must then reach the overriding version. Going through the PLT/GOT lets the loader direct the call to whichever <code>b</code> wins. To get a direct <code>call b</code>: make <code>b</code> non-interposable with <code>__attribute__((visibility("hidden")))</code> or <code>-fvisibility=hidden</code> (exporting only the API), declare it <code>static</code>, link with <code>-Bsymbolic</code> (bind references within the library to its own definitions), or compile with <code>-fno-semantic-interposition</code>.</p></div></details>
+<ol start="3">
+<li><strong>Where is main?</strong> A static non-PIE executable's <code>main</code> is at 0x401136 every run; a PIE's <code>main</code> changes every run, but its last three hex digits stay the same. Why those three?</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>ASLR randomises the load base in units of pages (4 KiB = 0x1000), so only the page-number bits change; the offset within the page, the last 12 bits (three hex digits), is fixed by the linker. The same holds for libraries and the stack's page alignment. This is also why tools show offsets like <code>0x1139</code> that become <code>0x555555555139</code> under gdb (which disables ASLR, using a fixed base).</p></div></details>
+<h2 id="plan-your-project-a-shared-library-in-assembly"><a class="anchor" href="#plan-your-project-a-shared-library-in-assembly">#</a>Plan your project: a shared library in assembly</h2>
+<p>Write a shared library in assembly that exports a function and a variable, use it from a C program, and examine every mechanism of this module in the result.</p>
+<p><strong>The library</strong> <code>libgreet.so</code> exports <code>greet(const char *name)</code>, which increments the exported counter <code>greet_count</code> and prints a greeting with the count, calling <code>printf</code> from libc.</p>
+<p><strong>Requirements</strong></p>
+<ul>
+<li>Accesses to the exported variable go through the GOT (<code>@GOTPCREL</code>), calls to libc through the PLT (<code>@PLT</code>); local data (the format string) RIP-relative.</li>
+<li><code>.type</code> and <code>.size</code> for both symbols, and a <code>.note.GNU-stack</code> section.</li>
+<li>Build with <code>gcc -shared -o libgreet.so greet.s</code> and link the program with <code>-L. -lgreet -Wl,-rpath,'$ORIGIN'</code> (so the loader finds the library next to the executable) and <code>-Wl,-z,lazy</code> (lazy binding, to observe it).</li>
+</ul>
+<p><strong>Inspection</strong></p>
+<ol>
+<li><code>readelf -d main</code>: the needed libraries and the run path.</li>
+<li><code>readelf -r libgreet.so</code> and <code>readelf -r main</code>: which relocations each module asks the loader to apply.</li>
+<li><code>objdump -d -j .plt -j .plt.sec main</code>: the PLT stubs.</li>
+<li>gdb: the GOT slot of <code>greet</code> before and after the first call; where <code>greet_count</code> lives.</li>
+</ol>
+<p><strong>Extensions</strong>: build with <code>-z now</code> and observe that the slot is filled before <code>main</code>; mark an internal helper <code>.hidden</code> and compare relocations; run with <code>LD_DEBUG=bindings,symbols</code>; write a second library that defines its own <code>greet</code> and preload it with <code>LD_PRELOAD</code> to observe interposition.</p>
+<details class="answer"><summary>Full solution with line-by-line explanation</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.section</span><span class="w"> </span><span class="no">.note.GNU-stack</span><span class="p">,</span><span class="s">""</span><span class="p">,</span><span class="na">@progbits</span>
+</span><span class="ln">
+</span><span class="ln"><span class="w">    </span><span class="na">.data</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">greet_count</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.type</span><span class="w"> </span><span class="no">greet_count</span><span class="p">,</span><span class="w"> </span><span class="na">@object</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.size</span><span class="w"> </span><span class="no">greet_count</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span>
+</span><span class="ln"><span class="nl">greet_count:</span><span class="w"> </span><span class="na">.quad</span><span class="w"> </span><span class="mi">0</span><span class="w">                   </span><span class="c1"># exported variable</span>
+</span><span class="ln">
+</span><span class="ln"><span class="w">    </span><span class="na">.section</span><span class="w"> </span><span class="no">.rodata</span>
+</span><span class="ln"><span class="nl">fmt:</span><span class="w"> </span><span class="na">.asciz</span><span class="w"> </span><span class="s">"hello, %s (call %ld)\n"</span>
+</span><span class="ln">
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">greet</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.type</span><span class="w"> </span><span class="no">greet</span><span class="p">,</span><span class="w"> </span><span class="na">@function</span>
+</span><span class="ln"><span class="nl">greet:</span><span class="w">                                 </span><span class="c1"># void greet(const char *name)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">push</span><span class="w"> </span><span class="no">rbx</span><span class="w">                           </span><span class="c1"># also aligns the stack for printf</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rsi</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span><span class="w">                       </span><span class="c1"># name -&gt; second printf argument</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rbx</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">greet_count@GOTPCREL</span><span class="p">]</span><span class="w">   </span><span class="c1"># &amp;greet_count, via the GOT</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rdx</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rbx</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">inc</span><span class="w"> </span><span class="no">rdx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rbx</span><span class="p">],</span><span class="w"> </span><span class="no">rdx</span><span class="w">           </span><span class="c1"># ++greet_count</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">fmt</span><span class="p">]</span><span class="w">               </span><span class="c1"># local data: plain RIP-relative</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">eax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">printf@PLT</span><span class="w">                    </span><span class="c1"># external function: through the PLT</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">pop</span><span class="w"> </span><span class="no">rbx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.size</span><span class="w"> </span><span class="no">greet</span><span class="p">,</span><span class="w"> </span><span class="p">.</span><span class="w"> </span><span class="p">-</span><span class="w"> </span><span class="no">greet</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .section .note.GNU-stack,&quot;&quot;,@progbits
+
+    .data
+    .globl greet_count
+    .type greet_count, @object
+    .size greet_count, 8
+greet_count: .quad 0                   # exported variable
+
+    .section .rodata
+fmt: .asciz &quot;hello, %s (call %ld)\n&quot;
+
+    .text
+    .globl greet
+    .type greet, @function
+greet:                                 # void greet(const char *name)
+    push rbx                           # also aligns the stack for printf
+    mov rsi, rdi                       # name -&gt; second printf argument
+    mov rbx, qword ptr [rip + greet_count@GOTPCREL]   # &amp;greet_count, via the GOT
+    mov rdx, qword ptr [rbx]
+    inc rdx
+    mov qword ptr [rbx], rdx           # ++greet_count
+    lea rdi, [rip + fmt]               # local data: plain RIP-relative
+    xor eax, eax
+    call printf@PLT                    # external function: through the PLT
+    pop rbx
+    ret
+    .size greet, . - greet</textarea></div>
+<ul>
+<li><strong>L2</strong> The non-executable stack note (without it the linker would mark the library as needing an executable stack).</li>
+<li><strong>L4–L8</strong> The exported variable, with type and size so that the executable's copy relocation (below) knows how many bytes to copy.</li>
+<li><strong>L10–L11</strong> The format string: local to the library, so it's addressed RIP-relative, no relocation needed at load time.</li>
+<li><strong>L13–L16</strong> The exported function, with its type.</li>
+<li><strong>L17</strong> One push: saves <code>rbx</code> (callee-saved, used below) and makes <code>rsp</code> 16-byte aligned for the call to <code>printf</code>.</li>
+<li><strong>L18</strong> The name becomes printf's second argument.</li>
+<li><strong>L19</strong> The variable's address comes from its GOT slot: the library doesn't know where the definition that wins will be (it may be interposed or copied, as happens here).</li>
+<li><strong>L20–L22</strong> Increment the counter through that address.</li>
+<li><strong>L23–L25</strong> The format string's address, <code>eax</code> = 0 (no vector arguments for the variadic call), and the call through printf's PLT stub.</li>
+<li><strong>L26–L28</strong> Restore and return; <code>.size</code> records the function's length.</li>
+</ul>
+<p>The C program:</p>
+<div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="nf">greet</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">name</span><span class="p">);</span>
+</span><span class="ln"><span class="k">extern</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">greet_count</span><span class="p">;</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">greet</span><span class="p">(</span><span class="s">"world"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">greet</span><span class="p">(</span><span class="s">"ELF"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"main sees greet_count = %ld</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">greet_count</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+void greet(const char *name);
+extern long greet_count;
+int main(void) {
+    greet(&quot;world&quot;);
+    greet(&quot;ELF&quot;);
+    printf(&quot;main sees greet_count = %ld\n&quot;, greet_count);
+    return 0;
+}</textarea></div>
+<p>Output:</p>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">hello, world (call 1)
+</span><span class="ln">hello, ELF (call 2)
+</span><span class="ln">main sees greet_count = 2
+</span></code></pre><textarea class="raw" hidden>hello, world (call 1)
+hello, ELF (call 2)
+main sees greet_count = 2</textarea></div>
+<p><code>readelf -d main</code> shows the dependencies and run path:</p>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln"> 0x0000000000000001 (NEEDED)             Shared library: [libgreet.so]
+</span><span class="ln"> 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+</span><span class="ln"> 0x000000000000001d (RUNPATH)            Library runpath: [$ORIGIN]
+</span><span class="ln"> 0x000000006ffffffb (FLAGS_1)            Flags: PIE
+</span></code></pre><textarea class="raw" hidden> 0x0000000000000001 (NEEDED)             Shared library: [libgreet.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x000000000000001d (RUNPATH)            Library runpath: [$ORIGIN]
+ 0x000000006ffffffb (FLAGS_1)            Flags: PIE</textarea></div>
+<p>The library's relocations (<code>readelf -r libgreet.so</code>, abbreviated): <code>R_X86_64_GLOB_DAT</code> fills the GOT slot for <code>greet_count</code>, and <code>R_X86_64_JUMP_SLOT</code> the slot for <code>printf</code>:</p>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">000000003fc8  000600000006 R_X86_64_GLOB_DAT 0000000000004010 greet_count + 0
+</span><span class="ln">000000004000  000200000007 R_X86_64_JUMP_SLO 0000000000000000 printf@GLIBC_2.2.5 + 0
+</span></code></pre><textarea class="raw" hidden>000000003fc8  000600000006 R_X86_64_GLOB_DAT 0000000000004010 greet_count + 0
+000000004000  000200000007 R_X86_64_JUMP_SLO 0000000000000000 printf@GLIBC_2.2.5 + 0</textarea></div>
+<p>The executable's (<code>readelf -r main</code>, abbreviated): a <strong>copy relocation</strong> for <code>greet_count</code> (the variable will live in <code>main</code> at 0x4020) and jump slots for <code>printf</code> and <code>greet</code>:</p>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">000000004020  000700000005 R_X86_64_COPY     0000000000004020 greet_count + 0
+</span><span class="ln">000000004000  000300000007 R_X86_64_JUMP_SLO 0000000000000000 printf@GLIBC_2.2.5 + 0
+</span><span class="ln">000000004008  000400000007 R_X86_64_JUMP_SLO 0000000000000000 greet + 0
+</span></code></pre><textarea class="raw" hidden>000000004020  000700000005 R_X86_64_COPY     0000000000004020 greet_count + 0
+000000004000  000300000007 R_X86_64_JUMP_SLO 0000000000000000 printf@GLIBC_2.2.5 + 0
+000000004008  000400000007 R_X86_64_JUMP_SLO 0000000000000000 greet + 0</textarea></div>
+<p>The PLT of <code>main</code> (<code>objdump -d -M intel --no-show-raw-insn -j .plt -j .plt.sec main</code>):</p>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">0000000000001020 &lt;.plt&gt;:
+</span><span class="ln">    1020:	push   QWORD PTR [rip+0x2fca]        # 3ff0 &lt;_GLOBAL_OFFSET_TABLE_+0x8&gt;
+</span><span class="ln">    1026:	jmp    QWORD PTR [rip+0x2fcc]        # 3ff8 &lt;_GLOBAL_OFFSET_TABLE_+0x10&gt;
+</span><span class="ln">    102c:	nop    DWORD PTR [rax+0x0]
+</span><span class="ln">    1030:	endbr64
+</span><span class="ln">    1034:	push   0x0
+</span><span class="ln">    1039:	jmp    1020 &lt;_init+0x20&gt;
+</span><span class="ln">    103e:	xchg   ax,ax
+</span><span class="ln">    1040:	endbr64
+</span><span class="ln">    1044:	push   0x1
+</span><span class="ln">    1049:	jmp    1020 &lt;_init+0x20&gt;
+</span><span class="ln">    104e:	xchg   ax,ax
+</span><span class="ln">
+</span><span class="ln">0000000000001070 &lt;greet@plt&gt;:
+</span><span class="ln">    1070:	endbr64
+</span><span class="ln">    1074:	jmp    QWORD PTR [rip+0x2f8e]        # 4008 &lt;greet@Base&gt;
+</span></code></pre><textarea class="raw" hidden>0000000000001020 &lt;.plt&gt;:
+    1020:	push   QWORD PTR [rip+0x2fca]        # 3ff0 &lt;_GLOBAL_OFFSET_TABLE_+0x8&gt;
+    1026:	jmp    QWORD PTR [rip+0x2fcc]        # 3ff8 &lt;_GLOBAL_OFFSET_TABLE_+0x10&gt;
+    102c:	nop    DWORD PTR [rax+0x0]
+    1030:	endbr64
+    1034:	push   0x0
+    1039:	jmp    1020 &lt;_init+0x20&gt;
+    103e:	xchg   ax,ax
+    1040:	endbr64
+    1044:	push   0x1
+    1049:	jmp    1020 &lt;_init+0x20&gt;
+    104e:	xchg   ax,ax
+
+0000000000001070 &lt;greet@plt&gt;:
+    1070:	endbr64
+    1074:	jmp    QWORD PTR [rip+0x2f8e]        # 4008 &lt;greet@Base&gt;</textarea></div>
+<p><code>greet@plt</code> jumps through the GOT slot at 0x4008. In gdb (base 0x555555554000), at the start of <code>main</code> that slot points to 0x…5040, the lazy-binding stub that pushes index 1 (greet's relocation) and jumps to the resolver code at 0x1020; after <code>main</code> has called <code>greet</code>, the resolver has replaced it with the real address in the library:</p>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">0x555555558008 &lt;greet@got.plt&gt;:	0x0000555555555040
+</span><span class="ln">...
+</span><span class="ln">0x555555558008 &lt;greet@got.plt&gt;:	0x00007ffff7fb7109
+</span><span class="ln">greet in section .text of /tmp/q22/libgreet.so
+</span><span class="ln">$1 = (&lt;data variable, no debug info&gt; *) 0x555555558020 &lt;greet_count&gt;
+</span><span class="ln">greet_count in section .bss of /tmp/q22/main
+</span></code></pre><textarea class="raw" hidden>0x555555558008 &lt;greet@got.plt&gt;:	0x0000555555555040
+...
+0x555555558008 &lt;greet@got.plt&gt;:	0x00007ffff7fb7109
+greet in section .text of /tmp/q22/libgreet.so
+$1 = (&lt;data variable, no debug info&gt; *) 0x555555558020 &lt;greet_count&gt;
+greet_count in section .bss of /tmp/q22/main</textarea></div>
+<p>The last two lines confirm the copy relocation: the one <code>greet_count</code> both modules use is in the executable's <code>.bss</code>, and the library reaches it through its GOT slot, which the loader pointed there.</p></div></details>
+  <div class="module-done"><button class="btn" id="mark-done" data-mod="22-linkers-loaders-elf">Mark module as completed ✓</button></div>
+  <nav class="prevnext"><a class="prev" href="21-atomics-concurrency.html">← 21. Atomics and Concurrency</a><a class="next" href="../progress.html">See your progress →</a></nav>
+</article></main>
+</div>
+<div id="toast" class="toast" hidden></div>
+<script src="../assets/search-index.js?v=0a8acf8f47" defer></script>
+<script src="../assets/memviz.js?v=0a8acf8f47" defer></script>
+<script src="../assets/rvsim.js?v=0a8acf8f47" defer></script>
+<script src="../assets/x86trace.js?v=0a8acf8f47" defer></script>
+<script src="../assets/widgets.js?v=0a8acf8f47" defer></script>
+<script src="../assets/app.js?v=0a8acf8f47" defer></script>
+</body>
+</html>
