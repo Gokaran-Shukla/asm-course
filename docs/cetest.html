@@ -33,7 +33,7 @@ main:
 .section .rodata
 msg: .asciz "hello arm %ld\\n"
 `;
-const unit = (f) => `__asm__(".include \\"${f}\\"\\n");\n`;
+const unit = (f) => `__asm__(".include \\"${f}\\"\\n.att_syntax prefix\\n.text\\n");\n`;
 async function ce(id, src, args, files, listing) {
   const body = { source: src, lang: "c", allowStoreCodeDebug: false, bypassCache: 2, files: files || [],
     options: { userArguments: args, executeParameters: { args: [], stdin: "" },
@@ -51,12 +51,10 @@ async function test(name, id, src, args, files, listing) {
   } catch (e) { log(`=== ${name}: EXCEPTION ${e}`); }
 }
 (async () => {
-  await test("x86 files+include", "cg141", unit("program.s"), "-Wa,--noexecstack", [{ filename: "program.s", contents: X86 }]);
-  await test("x86 -x assembler", "cg141", X86, "-x assembler -Wa,--noexecstack");
-  await test("x86 files error", "cg141", unit("program.s"), "-Wa,--noexecstack", [{ filename: "program.s", contents: BAD }]);
-  await test("arm64 files+include", "carm64g1410", unit("program.s"), "-Wa,--noexecstack", [{ filename: "program.s", contents: ARM }]);
-  await test("x86 binary listing", "cg141", unit("program.s"), "-c", [{ filename: "program.s", contents: X86 }], true);
-  await test("x86 nostdlib", "cg141", unit("program.s"), "-nostdlib -static", [{ filename: "program.s", contents: ".intel_syntax noprefix\n.globl _start\n_start:\n mov eax, 60\n mov edi, 7\n syscall\n" }]);
+  await test("bin A: unit, no -c", "cg141", unit("program.s"), "-Wa,--noexecstack", [{ filename: "program.s", contents: X86 }], true);
+  await test("bin B: unit, -c", "cg141", unit("program.s"), "-c -Wa,--noexecstack", [{ filename: "program.s", contents: X86 }], true);
+  await test("bin C: -x assembler", "cg141", X86, "-x assembler -Wa,--noexecstack", [], true);
+  await test("arm64 exercise-style", "carm64g1410", unit("program.s").replace("\\n.att_syntax prefix","") + "#include <stdio.h>\nlong f(long);\nint main(void){printf(\"%ld\\n\", f(5));return 0;}\n", "-O1 -Wa,--noexecstack", [{ filename: "program.s", contents: ".text\n.globl f\nf:\n add x0, x0, x0\n ret\n" }]);
   log("DONE");
 })();
 </script></body></html>

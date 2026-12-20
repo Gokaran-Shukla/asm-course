@@ -1,24 +1,20 @@
 #!/usr/bin/env python3
-"""Verify every example and exercise in the HPC Mastery course.
+"""Verify every example and exercise in the Assembly Mastery course.
 
-Every runnable block is compiled with gcc -fopenmp (warnings are errors unless the block is `warn`) and run.
-MPI programs (they include <mpi.h>) are run twice: with bmpi, the course's browser MPI (exactly what the
-website runs), and with the real Open MPI (mpicc + mpirun), so every MPI example is also valid MPI.
-When the output does not depend on timing, the two runs must print the same lines (in any order).
+Runnable blocks:
+  ```asm     x86-64 assembly (GNU as, Intel syntax). Built exactly as the website builds it: a one-line C unit
+             `__asm__(".include \"program.s\"")` compiled and linked by gcc, then run natively.
+  ```arm64   AArch64 assembly, built the same way with aarch64-linux-gnu-gcc (-static) and run under qemu-aarch64.
+  ```riscv   RISC-V assembly, run with the course's own simulator (node tools/rvrun.js, the same code as the page)
+             AND assembled with riscv64-linux-gnu-gcc and run under qemu-riscv64: both outputs must agree.
+  ```c       C (inline assembly, intrinsics), compiled with gcc -O2 -Wall.
+Modes: "" (assembles/compiles cleanly, exit 0), error (must fail to build), warn (must warn), exit (non-zero exit),
+       perf (exit 0, output not compared), norun.
 
-Code-fence modes:
-  ```c           compiles warning-free; runs with exit status 0
-  ```c error     must FAIL to compile
-  ```c warn      must compile with a warning; runs with exit 0
-  ```c exit      must exit with a non-zero status (an MPI error, an abort, a crash)
-  ```c deadlock  an MPI program that deadlocks: bmpi must report DEADLOCK (not run with Open MPI)
-  ```c perf      compiles warning-free; runs with exit 0; output is timing-dependent
-  ```c norun     display only
+Exercises: ```asm|arm64|riscv|c starter + solution, ```c tests (```riscv tests for RISC-V). The solution must pass
+every check, the starter must build and fail at least one check in each of two runs.
 
-Exercises: solution and starter must compile; the solution must pass every check (under bmpi and Open MPI
-for MPI exercises) and the starter must fail at least one check in each of two runs.
-
-usage: tools/check.py [glob] [--no-ompi]
+usage: tools/check.py [glob]
 """
 from __future__ import annotations
 import os, re, subprocess, sys, tempfile
@@ -27,56 +23,81 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 HARNESS = (ROOT / "assets" / "harness.h").read_text()
-BMPI_DIR = ROOT / "assets" / "bmpi"
-CFLAGS = ["-O2", "-std=gnu17", "-fopenmp", "-pthread", "-Wall"]
-USE_OMPI = "--no-ompi" not in sys.argv
-ENV = dict(os.environ, OMP_NUM_THREADS=os.environ.get("OMP_NUM_THREADS", "2"), OMPI_MCA_rmaps_base_oversubscribe="1")
-SAFE = re.compile(r"^(-O[0-3s]|-Ofast|-march=native|-mavx2|-mavx512f|-mfma|-ffast-math|-fno-tree-vectorize|"
-                  r"-fopt-info-vec(-missed|-all)?|-fsanitize=(thread|address|undefined)|-g|-D[A-Za-z_]\w*(=[\w.]+)?|-lm|"
-                  r"-funroll-loops|-fno-openmp|-Wextra|-lmvec)$")
-
-
-def is_mpi(src: str) -> bool:
-    return bool(re.search(r'^\s*#\s*include\s*[<"]mpi\.h[>"]', src, re.M))
-
-
-def nprocs(src: str) -> int:
-    m = re.search(r"^\s*//\s*mpirun\s+-np?\s+(\d+)", src, re.M)
-    return max(1, min(16, int(m.group(1)))) if m else 4
+RVHARNESS = ROOT / "assets" / "harness_rv.s"
+ENV = dict(os.environ)
+SAFE = re.compile(r"^(-O[0-3s]|-Ofast|-march=(native|x86-64-v[234]|haswell|skylake|znver[34]|armv8(\.\d)?-a(\+\w+)*)|-mavx2?|"
+                  r"-mavx512(f|bw|vl|dq)|-mfma|-mbmi2?|-mpopcnt|-mlzcnt|-msse4\.[12]|-ffast-math|-fno-tree-vectorize|-fno-pie|"
+                  r"-no-pie|-static|-nostdlib|-nostartfiles|-fno-omit-frame-pointer|-fomit-frame-pointer|-fno-stack-protector|"
+                  r"-fstack-protector-strong|-fcf-protection(=none|=full)?|-masm=(intel|att)|-g|-D[A-Za-z_]\w*(=[\w.]+)?|-lm|"
+                  r"-pthread|-funroll-loops|-Wextra|-fsanitize=(address|undefined))$")
+def UNIT(f: str, lang: str = "asm") -> str:
+    tail = "\\n.att_syntax prefix" if lang == "asm" else ""
+    return f'__asm__(".include \\"{f}\\"{tail}\\n.text\\n");\n'
+TOOLS = {"asm": (["gcc", "-Wa,--noexecstack"], []), "arm64": (["aarch64-linux-gnu-gcc", "-static", "-Wa,--noexecstack"], ["qemu-aarch64"]),
+         "c": (["gcc", "-O2", "-std=gnu17", "-Wall"], [])}
 
 
 def extra_flags(src: str) -> list[str]:
-    m = re.search(r"^\s*//\s*gcc-flags:\s*(.+)$", src, re.M)
+    m = re.search(r"^\s*(?:#|//|;)\s*gcc-flags:\s*(.+)$", src, re.M)
     return [f for f in (m.group(1).split() if m else []) if SAFE.match(f)]
 
 
-def compile_(src: str, d: str, name: str, ompi: bool = False) -> dict:
+def build(lang: str, d: str, name: str, main_src: str, files: dict, flags: list[str]) -> dict:
+    for fn, txt in files.items():
+        (Path(d) / fn).write_text(txt)
     c = Path(d) / f"{name}.c"
-    c.write_text(src)
+    c.write_text(main_src)
     exe = str(Path(d) / name)
-    fl = CFLAGS + extra_flags(src)
-    if ompi:
-        cmd = ["mpicc"] + fl + [str(c), "-o", exe, "-lm"]
-    else:
-        inc = ["-I", str(BMPI_DIR), f"-DBMPI_NP={nprocs(src)}"] if is_mpi(src) else []
-        cmd = ["gcc"] + fl + inc + [str(c), "-o", exe, "-lm"]
+    cc, _ = TOOLS[lang]
+    cmd = cc + flags + [c.name, "-o", exe, "-lm"]
     cp = subprocess.run(cmd, capture_output=True, text=True, cwd=d)
-    err = cp.stderr.replace(str(c), "program.c")
-    if ompi:   # Open MPI's own headers sometimes warn; keep only warnings about the program
-        err = "\n".join(l for l in err.splitlines() if "mpi.h" not in l)
-    return {"ok": cp.returncode == 0, "err": err, "warn": bool(re.search(r"warning:", err)), "exe": exe}
+    err = cp.stderr.replace(str(d) + "/", "")
+    return {"ok": cp.returncode == 0, "err": err, "warn": bool(re.search(r"[Ww]arning:", err)), "exe": exe}
 
 
-def run(exe: str, src: str, stdin: str = "", ompi: bool = False, timeout: int = 60) -> dict:
-    cmd = [exe]
-    if ompi:
-        cmd = ["mpirun", "--oversubscribe", "--allow-run-as-root", "-np", str(nprocs(src)), exe]
+def run(lang: str, exe: str, stdin: str = "", timeout: int = 30) -> dict:
+    cmd = TOOLS[lang][1] + [exe]
     try:
         cp = subprocess.run(cmd, input=stdin, capture_output=True, text=True, timeout=timeout, env=ENV)
         return {"code": cp.returncode, "out": cp.stdout, "err": cp.stderr}
-    except subprocess.TimeoutExpired as e:
-        return {"code": "timeout", "out": (e.stdout or b"").decode() if isinstance(e.stdout, bytes) else (e.stdout or ""),
-                "err": "timeout"}
+    except subprocess.TimeoutExpired:
+        return {"code": "timeout", "out": "", "err": "timeout"}
+
+
+def build_program(lang, d, name, code):
+    if lang == "c":
+        return build("c", d, name, code, {}, extra_flags(code))
+    return build(lang, d, name, UNIT("program.s", lang), {"program.s": code.rstrip("\n") + "\n"}, extra_flags(code))
+
+
+def rv_sim(code: str, stdin: str = "", tests: str | None = None) -> dict:
+    with tempfile.TemporaryDirectory() as d:
+        (Path(d) / "a.s").write_text(code)
+        args = ["node", str(ROOT / "tools" / "rvrun.js"), str(Path(d) / "a.s")]
+        if tests is not None:
+            (Path(d) / "t.s").write_text(tests); args.append(str(Path(d) / "t.s"))
+        try:
+            cp = subprocess.run(args, input=stdin, capture_output=True, text=True, timeout=60)
+        except subprocess.TimeoutExpired:
+            return {"code": "timeout", "out": "", "err": "timeout"}
+        return {"code": cp.returncode, "out": cp.stdout, "err": cp.stderr}
+
+
+def rv_qemu(sources: list[str], stdin: str = "") -> dict:
+    with tempfile.TemporaryDirectory() as d:
+        names = []
+        for k, s in enumerate(sources):
+            (Path(d) / f"s{k}.s").write_text(s); names.append(f"s{k}.s")
+        exe = str(Path(d) / "rv")
+        cp = subprocess.run(["riscv64-linux-gnu-gcc", "-nostdlib", "-static", "-march=rv64gc", "-Wa,--noexecstack"] + names + ["-o", exe],
+                            capture_output=True, text=True, cwd=d)
+        if cp.returncode:
+            return {"code": "build", "out": "", "err": cp.stderr}
+        try:
+            r = subprocess.run(["qemu-riscv64", exe], input=stdin, capture_output=True, text=True, timeout=30)
+        except subprocess.TimeoutExpired:
+            return {"code": "timeout", "out": "", "err": "timeout"}
+        return {"code": r.returncode, "out": r.stdout, "err": r.stderr}
 
 
 def blocks(text: str):
@@ -88,12 +109,12 @@ def blocks(text: str):
         if l.startswith(":::exercise"):
             j = i + 1; parts = {}
             while lines[j].strip() != ":::":
-                m = re.match(r"^```c\s+(starter|solution|tests)\s*$", lines[j])
+                m = re.match(r"^```(c|asm|arm64|riscv)\s+(starter|solution|tests)\s*$", lines[j])
                 if m:
                     k = j + 1; body = []
                     while not lines[k].startswith("```"):
                         body.append(lines[k]); k += 1
-                    parts[m.group(1)] = "\n".join(body); j = k + 1; continue
+                    parts[m.group(2)] = "\n".join(body); parts[m.group(2) + "_lang"] = m.group(1); j = k + 1; continue
                 j += 1
             exercises.append((l[11:].strip(), parts, i + 1))
             i = j + 1; continue
@@ -120,9 +141,9 @@ def check_refs(fname: str, text: str) -> list[str]:
     for m in re.finditer(r"^:::(answer|exercise)[^\n]*\n(.*?)^:::\s*$", text, re.S | re.M):
         body = m.group(2)
         if m.group(1) == "exercise":
-            cm = re.search(r"```c solution\n(.*?)\n```", body, re.S)
+            cm = re.search(r"```\w+ solution\n(.*?)\n```", body, re.S)
         else:
-            cm = re.search(r"```c(?: \w+)?\n(.*?)\n```", body, re.S)
+            cm = re.search(r"```(?:c|asm|arm64|riscv)(?: \w+)?\n(.*?)\n```", body, re.S)
         if not cm:
             continue
         tail = body[cm.end():]
@@ -137,50 +158,63 @@ def check_refs(fname: str, text: str) -> list[str]:
     return warns
 
 
-def assemble(user: str, tests: str) -> str:
-    return f"{HARNESS}\n#line 1 \"your_code.c\"\n{user}\n#line 1 \"tests.c\"\n{tests}\n"
-
-
-TIMING = re.compile(r"Wtime|omp_get_wtime|clock_gettime|rand\(|time\(|getpid|omp_get_thread_num|MPI_Get_processor_name|"
-                    r"MPI_ANY_SOURCE|Get_library_version|hostname", re.S)
-
-
 def check_block(args):
-    fname, mode, code, ln, stdin = args
-    where = f"{fname}:{ln}"
-    mpi = is_mpi(code)
-    with tempfile.TemporaryDirectory() as d:
-        c = compile_(code, d, "b")
+    fname, lang, mode, code, ln, stdin = args
+    where = f"{fname}:{ln} ({lang})"
+    if lang == "riscv":
+        r = rv_sim(code, stdin)
         if mode == "error":
-            return None if not c["ok"] else f"{where}: expected a compile error, but gcc compiled it"
+            return None if r["code"] == 2 else f"{where}: expected an assembly error in the simulator (exit {r['code']})\n{r['err'][-500:]}"
+        if r["code"] == 2:
+            return f"{where}: simulator assembly error\n{r['err'][-1500:]}"
+        q = rv_qemu([code], stdin)
+        if q["code"] == "build":
+            return f"{where}: the simulator accepts it but GNU as does not\n{q['err'][-1500:]}"
+        if mode == "exit":
+            return None if r["code"] not in (0, "timeout") and q["code"] == r["code"] else f"{where}: expected the same non-zero exit (sim {r['code']}, qemu {q['code']})"
+        if r["code"] != 0 or q["code"] != 0:
+            return f"{where}: run failed (sim exit {r['code']}, qemu exit {q['code']})\n{r['out'][-500:]}{r['err'][-800:]}\n{q['err'][-500:]}"
+        if mode == "" and r["out"] != q["out"]:
+            return f"{where}: the simulator and qemu print different output\n--- sim\n{r['out'][-700:]}\n--- qemu\n{q['out'][-700:]}"
+        return None
+    with tempfile.TemporaryDirectory() as d:
+        c = build_program(lang, d, "b", code)
+        if mode == "error":
+            return None if not c["ok"] else f"{where}: expected a build error"
         if not c["ok"]:
-            return f"{where}: gcc error\n{c['err'][:3000]}"
+            return f"{where}: build error\n{c['err'][:3000]}"
         if mode == "warn" and not c["warn"]:
-            return f"{where}: expected a gcc warning"
+            return f"{where}: expected a warning"
         if mode != "warn" and c["warn"]:
-            return f"{where}: unexpected gcc warning\n{c['err'][:2000]}"
-        r = run(c["exe"], code, stdin, timeout=40)
-        if mode == "deadlock":
-            return None if "DEADLOCK" in r["err"] else f"{where}: expected bmpi to report a deadlock\n{r['err'][-800:]}"
+            return f"{where}: unexpected warning\n{c['err'][:2000]}"
+        r = run(lang, c["exe"], stdin)
         if mode == "exit":
             return None if r["code"] not in (0, "timeout") else f"{where}: expected a non-zero exit, got {r['code']}"
         if r["code"] != 0:
             return f"{where}: run failed (exit {r['code']})\n{r['out'][-800:]}\n{r['err'][-1200:]}"
-        if mpi and USE_OMPI:
-            o = compile_(code, d, "o", ompi=True)
-            if not o["ok"]:
-                return f"{where}: compiles with bmpi but NOT with Open MPI's mpicc\n{o['err'][:2000]}"
-            r2 = run(o["exe"], code, stdin, ompi=True, timeout=90)
-            if r2["code"] != 0:
-                return f"{where}: fails under Open MPI (exit {r2['code']})\n{r2['out'][-600:]}\n{r2['err'][-1000:]}"
-            if mode == "" and not TIMING.search(code) and sorted(r["out"].splitlines()) != sorted(r2["out"].splitlines()):
-                return (f"{where}: bmpi and Open MPI print different output\n--- bmpi\n{r['out'][-700:]}\n"
-                        f"--- Open MPI\n{r2['out'][-700:]}")
     return None
 
 
 def passes(r: dict) -> bool:
-    return r["code"] == 0 and "@@CM:FAIL@@" not in r["out"] and "@@CM:END@@" in r["out"] and "DEADLOCK" not in r["err"]
+    return r["code"] == 0 and "@@CM:FAIL@@" not in r["out"] and "@@CM:END@@" in r["out"]
+
+
+def run_exercise(lang, d, name, user, tests):
+    if lang == "riscv":
+        r = rv_sim(user, "", tests)
+        if r["code"] == 2:
+            return {"ok": False, "err": r["err"]}, None
+        q = rv_qemu([user, tests, RVHARNESS.read_text()])
+        return {"ok": True, "err": ""}, (r, q)
+    if lang == "c":
+        src = f"{HARNESS}\n#line 1 \"your_code.c\"\n{user}\n#line 1 \"tests.c\"\n{tests}\n"
+        c = build("c", d, name, src, {}, extra_flags(user) + extra_flags(tests))
+    else:
+        src = f"{HARNESS}\n{UNIT(name + '.s', lang)}#line 1 \"tests.c\"\n{tests}\n"
+        c = build(lang, d, name, src, {name + ".s": user.rstrip("\n") + "\n"}, ["-O1", "-std=gnu17", "-Wall"] + extra_flags(user) + extra_flags(tests))
+    if not c["ok"]:
+        return c, None
+    return c, run(lang, c["exe"])
 
 
 def check_ex(args):
@@ -188,30 +222,29 @@ def check_ex(args):
     where = f"{fname}:{ln} exercise '{title}'"
     if not all(k in parts for k in ("starter", "solution", "tests")):
         return f"{where}: missing parts"
-    sol, sta = assemble(parts["solution"], parts["tests"]), assemble(parts["starter"], parts["tests"])
-    mpi = is_mpi(sol)
+    lang = parts["starter_lang"]
     with tempfile.TemporaryDirectory() as d:
-        c = compile_(sol, d, "sol")
+        c, r = run_exercise(lang, d, "sol", parts["solution"], parts["tests"])
         if not c["ok"]:
-            return f"{where}: solution does not compile\n{c['err'][:3000]}"
-        if c["warn"]:
-            return f"{where}: solution compiles with warnings\n{c['err'][:2000]}"
-        c2 = compile_(sta, d, "sta")
-        if not c2["ok"]:
-            return f"{where}: the STARTER must compile\n{c2['err'][:2000]}"
-        r = run(c["exe"], sol, timeout=40)
-        if not passes(r):
+            return f"{where}: solution does not build\n{c['err'][:3000]}"
+        if c.get("warn"):
+            return f"{where}: solution builds with warnings\n{c['err'][:2000]}"
+        if lang == "riscv":
+            sim, q = r
+            if not passes(sim):
+                return f"{where}: solution fails its tests in the simulator (exit {sim['code']})\n{sim['out'][-1500:]}\n{sim['err'][-800:]}"
+            if not passes(q):
+                return f"{where}: solution fails its tests under qemu (exit {q['code']})\n{q['out'][-1500:]}\n{q['err'][-800:]}"
+        elif not passes(r):
             return f"{where}: solution fails its tests (exit {r['code']})\n{r['out'][-1500:]}\n{r['err'][-800:]}"
-        if mpi and USE_OMPI:
-            o = compile_(sol, d, "osol", ompi=True)
-            if not o["ok"]:
-                return f"{where}: solution does not compile with Open MPI\n{o['err'][:2000]}"
-            r3 = run(o["exe"], sol, ompi=True, timeout=90)
-            if not passes(r3):
-                return f"{where}: solution fails under Open MPI\n{r3['out'][-1200:]}\n{r3['err'][-600:]}"
         for _ in range(2):
-            r2 = run(c2["exe"], sta, timeout=40)
-            if passes(r2):
+            c2, r2 = run_exercise(lang, d, "sta", parts["starter"], parts["tests"])
+            if not c2["ok"]:
+                return f"{where}: the STARTER must build\n{c2['err'][:2000]}"
+            if lang == "riscv":
+                if passes(r2[0]) or passes(r2[1]):
+                    return f"{where}: the STARTER passes all tests"
+            elif passes(r2):
                 return f"{where}: the STARTER passes all tests (it must fail at least one, every time)"
     return None
 
@@ -227,12 +260,12 @@ def main():
         text = f.read_text()
         bl, exs = blocks(text)
         for lang, mode, code, ln, stdin in bl:
-            if lang == "c" and mode != "norun":
-                bjobs.append((f.name, mode, code, ln, stdin))
+            if lang in ("c", "asm", "arm64", "riscv") and mode != "norun":
+                bjobs.append((f.name, lang, mode, code, ln, stdin))
         for title, parts, ln in exs:
             ejobs.append((f.name, title, parts, ln))
         warns += check_refs(f.name, text)
-    with ThreadPoolExecutor(max_workers=2) as ex:
+    with ThreadPoolExecutor(max_workers=3) as ex:
         bres = list(ex.map(check_block, bjobs))
         eres = list(ex.map(check_ex, ejobs))
     fails = [x for x in bres + eres if x]

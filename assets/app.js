@@ -97,7 +97,8 @@
   /* Assembly sources travel as a separate file that a one-line C translation unit includes:
    *   __asm__(".include \"program.s\"");
    * so the assembler's messages carry the real file name and line number (program.s:12: Error: ...). */
-  const asmUnit = (file) => `__asm__(".include \\"${file}\\"\\n");\n`;
+  const asmUnit = (file, lang) => `__asm__(".include \\"${file}\\"${lang === "asm" ? "\\n.att_syntax prefix" : ""}\\n.text\\n");\n`;
+  const asFile = (filename, text) => ({ filename, contents: text.replace(/\s*$/, "\n") });
   const tidyDiag = (d) => stripAnsi(d).replace(/^.*\/(program\.s|your_code\.s|tests\.c|example\.c)/gm, "$1")
                                        .replace(/<source>/g, "program.c");
 
@@ -139,7 +140,7 @@
       const flags = srcFlags(src).concat(lang === "c" ? ["-lm"] : []);
       const built = lang === "c"
         ? await this.build("c", src, [], flags, { stdin, timeoutMs })
-        : await this.build(lang, asmUnit("program.s"), [{ filename: "program.s", contents: src }], flags, { stdin, timeoutMs });
+        : await this.build(lang, asmUnit("program.s", lang), [asFile("program.s", src)], flags, { stdin, timeoutMs });
       return this.result(built);
     },
     /* an exercise: the learner's code (assembly or C) plus a C test file built on the harness */
@@ -150,9 +151,9 @@
         const src = `${harnessText}\n#line 1 "your_code.c"\n${code}\n#line 1 "tests.c"\n${tests}\n`;
         return this.result(await this.build("c", src, [], flags, {}));
       }
-      const src = `${harnessText}\n${asmUnit("your_code.s")}#line 1 "tests.c"\n${tests}\n`;
       const L = lang === "arm64" ? "arm64" : "asm";
-      return this.result(await this.build(L, src, [{ filename: "your_code.s", contents: code }],
+      const src = `${harnessText}\n${asmUnit("your_code.s", L)}#line 1 "tests.c"\n${tests}\n`;
+      return this.result(await this.build(L, src, [asFile("your_code.s", code)],
                                           ["-O1", "-std=gnu17", "-Wall"].concat(flags), {}));
     },
     /* compiler output (C) or the assembled machine code (assembly) */
@@ -161,7 +162,7 @@
       const flags = srcFlags(src);
       const built = lang === "c"
         ? await this.build("c", src, [], flags.concat(["-masm=intel"]), { listing: "asm", timeoutMs: 60000 })
-        : await this.build(lang, asmUnit("program.s"), [{ filename: "program.s", contents: src }], flags.concat(["-c"]), { listing: "binary", timeoutMs: 60000 });
+        : await this.build(lang, asmUnit("program.s", lang), [asFile("program.s", src)], flags.concat(["-c"]), { listing: "binary", timeoutMs: 60000 });
       const asm = lines(built.j.asm);
       if (!asm.trim()) return tidyDiag(lines((built.j.buildResult || built.j).stderr) || lines(built.j.stderr) || "(nothing produced)");
       return asm;

@@ -7,7 +7,7 @@ for f in sorted((ROOT / "content").glob(f"{sys.argv[1] if len(sys.argv) > 1 else
     text = f.read_text()
     for m in re.finditer(r"^:::(answer|exercise)[^\n]*\n(.*?)^:::\s*$", text, re.S | re.M):
         body = m.group(2)
-        cm = re.search(r"```c solution\n(.*?)\n```", body, re.S) if m.group(1) == "exercise" else re.search(r"```c(?: \w+)?\n(.*?)\n```", body, re.S)
+        cm = re.search(r"```\w+ solution\n(.*?)\n```", body, re.S) if m.group(1) == "exercise" else re.search(r"```(?:c|asm|arm64|riscv)(?: \w+)?\n(.*?)\n```", body, re.S)
         if not cm:
             continue
         code = cm.group(1).split("\n")
