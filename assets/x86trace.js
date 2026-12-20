@@ -396,7 +396,7 @@
     function reset() { M = new Machine(asm); hist = []; err = ""; render(); }
     function render() {
       const cur = M.done ? -1 : (asm.prog[M.pc] || {}).line;
-      q(".tr-code").innerHTML = visibleLines.map(({ l, i }) => `<div class="tr-line${i === cur ? " cur" : ""}"><span class="tr-ln">${i + 1}</span><span>${esc(l) || "&nbsp;"}</span></div>`).join("");
+      q(".tr-code").innerHTML = visibleLines.map(({ l, i }, k) => `<div class="tr-line${i === cur ? " cur" : ""}"><span class="tr-ln">${k + 1}</span><span>${esc(l) || "&nbsp;"}</span></div>`).join("");
       const curEl = q(".tr-line.cur"); if (curEl) { const box = q(".tr-code"); const top = curEl.offsetTop - box.offsetTop; if (top < box.scrollTop || top > box.scrollTop + box.clientHeight - 30) box.scrollTop = top - 60; }
       q(".tr-regs").innerHTML = `<table>${regs.map((r) => `<tr class="${M.changed.has(r) ? "chg" : ""}"><th>${r}</th><td class="hx">${hex(M.reg[r])}</td><td>${sx(M.reg[r], 64)}</td></tr>`).join("")}</table>`;
       q(".tr-flags").innerHTML = ["CF", "ZF", "SF", "OF", "PF"].map((k) => `<span class="flag ${M.f[k] ? "on" : ""}" title="${{ CF: "carry (unsigned overflow)", ZF: "zero", SF: "sign", OF: "signed overflow", PF: "parity of the low byte" }[k]}">${k}=${M.f[k] ? 1 : 0}</span>`).join("");
@@ -419,7 +419,7 @@
           return `<div class="tr-sub">${esc(lab)} @ 0x${start.toString(16)} (bytes, lowest address first)</div><div class="tr-bytes">${cells}</div>`;
         }).join("");
       }
-      const st = err ? `⚠ ${err}` : M.done ? `■ ${M.status} · ${M.steps} instructions` : `${M.steps} instructions executed · next: line ${(asm.prog[M.pc] || {}).line + 1}`;
+      const st = err ? `⚠ ${err}` : M.done ? `■ ${M.status} · ${M.steps} instructions` : `${M.steps} instructions executed · next: line ${visibleLines.findIndex((v) => v.i === (asm.prog[M.pc] || {}).line) + 1}`;
       q(".tr-status").textContent = st; q(".tr-status").className = "tr-status" + (err ? " bad" : M.done ? " good" : "");
       if (M.out) { q(".tr-out").hidden = false; q(".tr-out").innerHTML = `<div class="tr-sub">Output (write system calls)</div><pre>${esc(M.out)}</pre>`; } else q(".tr-out").hidden = true;
       q(".tr-back").disabled = !hist.length; q(".tr-step").disabled = M.done || !!err; q(".tr-run").disabled = M.done || !!err;

@@ -72,6 +72,7 @@ HINTS = {"c": "compiled with gcc and run on Compiler Explorer",
          "arm64": "your assembly is linked with the C tests by an AArch64 gcc and run on Compiler Explorer's ARM runner",
          "riscv": "assembled and run in this page by the course's RISC-V simulator"}
 esc = html.escape
+ALL_EXERCISES: list = []
 
 
 def parse_frontmatter(text: str) -> tuple[dict, str]:
@@ -482,7 +483,7 @@ class Renderer:
             lexer = get_lexer_by_name(lex)
         except Exception:
             lexer = TextLexer()
-        hl = highlight(code, lexer, HtmlFormatter(nowrap=True))
+        hl = highlight(code, lexer, HtmlFormatter(nowrap=True)).replace('<span class="err">', '<span>')
         lines = hl.rstrip("\n").split("\n")
         body = "".join(f'<span class="ln">{l}\n</span>' for l in lines)
         runnable = lang in RUNNABLE and mode in ("", "error", "warn", "exit", "perf")
@@ -548,6 +549,7 @@ class Renderer:
     def exercise(self, title: str, lines: list[str]) -> str:
         eid = f"{self.module_id}-ex{len(self.exercises) + 1}"
         self.exercises.append(eid)
+        ALL_EXERCISES.append(None)
         parts: dict[str, list[str]] = {}
         langs: dict[str, str] = {}
         prompt: list[str] = []
@@ -573,6 +575,8 @@ class Renderer:
         check_label = "The check your code must pass" if len(checks) == 1 else f"The {len(checks)} checks your code must pass"
         test_list = "".join(f"<li><code>{esc(t[:160])}</code></li>" for t in checks)
         xlang = langs.get("starter", "c")
+        ALL_EXERCISES[-1] = {"id": eid, "title": title, "lang": xlang, "solution": "\n".join(parts["solution"]),
+                             "starter": "\n".join(parts["starter"]), "tests": "\n".join(parts["tests"])}
         sol = self.code_block("\n".join(parts["solution"]), xlang, "norun")
         walk_html = self.sub_render(walk) if any(l.strip() for l in walk) else ""
         return (f'<div class="exercise" data-eid="{eid}" data-lang="{xlang}">'
@@ -970,6 +974,31 @@ Wrong answers go into your <b>review deck</b>.</p>
         (OUT / "cheatsheet.html").write_text(page("Cheat sheet", '<article class="module">' +
                                                   Renderer("cheatsheet").render(cs.read_text()) + "</article>",
                                                   nav, "", page_id="cheatsheet"))
+    st = """<!DOCTYPE html><html><head><meta charset="utf-8"><title>Self-test</title><meta name="robots" content="noindex">
+<script src="assets/rvsim.js?v=""" + ASSET_VER + """"></script><script src="assets/app.js?v=""" + ASSET_VER + """"></script></head>
+<body><h1>Exercise self-test</h1><p>Grades every exercise's solution (must pass) and starter (must fail) with the live runners. ?only=01 restricts to a module.</p>
+<pre id="out"></pre><script>
+const EX = """ + json.dumps([e for e in ALL_EXERCISES if e]).replace("</", "<\\/") + """;
+(async () => {
+  const out = document.getElementById("out"), log = (s) => { out.textContent += s + "\\n"; };
+  const only = new URLSearchParams(location.search).get("only");
+  const harness = await (await fetch("assets/harness.h")).text();
+  const ok = (r) => r.compiled && /@@CM:END@@(\\d+)\\/(\\d+)/.test(r.out) && !/@@CM:FAIL@@/.test(r.out) && RegExp.$1 === RegExp.$2;
+  let good = 0, bad = 0;
+  for (const e of EX) {
+    if (only && !e.id.startsWith(only)) continue;
+    try {
+      const s = await window.CMRun.grade(e.solution, e.tests, harness, e.lang);
+      const t = await window.CMRun.grade(e.starter, e.tests, harness, e.lang);
+      const sOk = ok(s), tOk = t.compiled && !ok(t);
+      if (sOk && tOk) { good++; log("PASS " + e.id + " (" + e.lang + ")"); }
+      else { bad++; log("FAIL " + e.id + " (" + e.lang + ") solution " + (sOk ? "ok" : "BAD: " + (s.diag || s.err || s.out).slice(0, 400)) + " | starter " + (tOk ? "ok" : "BAD")); }
+    } catch (err) { bad++; log("ERROR " + e.id + ": " + err.message); }
+  }
+  log("DONE " + good + " passed, " + bad + " failed");
+})();
+</script></body></html>"""
+    (OUT / "selftest.html").write_text(st)
     print(f"built {len(modules)} modules, {total_quiz} quizzes, {n_ex} exercises, {total_mem} memory diagrams, "
           f"{sum(1 for q in quizbank if q['type'] == 'multi')} multi-answer → {OUT}")
 
