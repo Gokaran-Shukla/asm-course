@@ -975,9 +975,9 @@ Wrong answers go into your <b>review deck</b>.</p>
                                                   Renderer("cheatsheet").render(cs.read_text()) + "</article>",
                                                   nav, "", page_id="cheatsheet"))
     st = """<!DOCTYPE html><html><head><meta charset="utf-8"><title>Self-test</title><meta name="robots" content="noindex">
-<script src="assets/rvsim.js?v=""" + ASSET_VER + """"></script><script src="assets/app.js?v=""" + ASSET_VER + """"></script></head>
-<body><h1>Exercise self-test</h1><p>Grades every exercise's solution (must pass) and starter (must fail) with the live runners. ?only=01 restricts to a module.</p>
-<pre id="out"></pre><script>
+</head>
+<body data-root="" data-page="selftest"><h1>Exercise self-test</h1><p>Grades every exercise's solution (must pass) and starter (must fail) with the live runners. ?only=01 restricts to a module.</p>
+<pre id="out"></pre><script src="assets/rvsim.js?v=""" + ASSET_VER + """"></script><script src="assets/app.js?v=""" + ASSET_VER + """"></script><script>
 const EX = """ + json.dumps([e for e in ALL_EXERCISES if e]).replace("</", "<\\/") + """;
 window.addEventListener("load", async () => {
   const out = document.getElementById("out"), log = (s) => { out.textContent += s + "\\n"; };
