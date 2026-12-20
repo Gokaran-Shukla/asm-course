@@ -329,7 +329,11 @@
           else { this.f.ZF = v === 0n; if (v === 0n) break; if (op === "bsr") { r = BigInt(v.toString(2).length - 1); } else { r = 0n; while (!((v >> r) & 1n)) r++; } }
           this.put(d, w, r); break;
         }
-        case "bt": arith((d, s, w) => { this.f.CF = !!((this.get(d, w) >> (this.get(s, 8) % BigInt(w))) & 1n); }); break;
+        case "bt": case "bts": case "btr": case "btc": arith((d, s, w) => {
+          const k = (s.k === "i" ? BigInt.asUintN(8, s.v) : this.get(s, w)) % BigInt(w), v = this.get(d, w), bit = 1n << k;
+          this.f.CF = !!(v & bit);
+          if (op === "bts") this.put(d, w, v | bit); else if (op === "btr") this.put(d, w, v & ~bit); else if (op === "btc") this.put(d, w, v ^ bit);
+        }); break;
         case "push": { const s = o(0, 64); this.push64(s.k === "i" ? BigInt.asUintN(64, s.v) : this.get(s, 64)); break; }
         case "pop": { const d = o(0, 64); this.put(d, 64, this.pop64()); break; }
         case "leave": this.reg.rsp = this.reg.rbp; this.write("rbp", this.pop64()); break;

@@ -1,0 +1,1135 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bitwise Operations, Shifts and Bit Manipulation · Assembly Mastery</title>
+<meta name="description" content="Learn assembly language from the bits up: how the processor really works, x86-64 in depth, ARM64 and RISC-V, the calling conventions and system interfaces that connect assembly to C and the operating system, SIMD, performance, linking and debugging, and real programs written and run in your browser">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%232f5fb4'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>ASM</text></svg>">
+<script>try{var t=localStorage.getItem('asm-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
+<link rel="stylesheet" href="../assets/style.css?v=4eeea283bf">
+<link rel="stylesheet" href="../assets/pygments.css?v=4eeea283bf">
+
+</head>
+<body data-page="module" data-root="../">
+<div class="progress-bar" id="readbar"></div>
+<header class="topbar">
+  <button class="icon-btn" id="menu-btn" aria-label="Open navigation">☰</button>
+  <a class="brand" href="../index.html"><span class="logo">ASM</span> <span>Assembly Mastery</span></a>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Search the course…  ( / )" autocomplete="off" aria-label="Search">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <nav class="top-links">
+    <a href="../playground.html">Playground</a>
+    <a href="../arena.html">Practice Arena</a>
+    <a href="../progress.html">Progress</a>
+  </nav>
+  <button class="icon-btn" id="theme-btn" aria-label="Toggle dark mode">◐</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar"><div class="side-head">Course modules</div><ol class="modlist"><li class="side-part">Part I · Foundations</li><li class=""><a href="../modules/01-why-assembly.html" data-mod="01-why-assembly"><span class="mnum">1</span><span class="mtitle">Why Assembly? Your First Programs</span><span class="mprog" data-mod="01-why-assembly"></span></a></li><li class=""><a href="../modules/02-numbers.html" data-mod="02-numbers"><span class="mnum">2</span><span class="mtitle">Numbers in the Machine: Bits, Integers and Characters</span><span class="mprog" data-mod="02-numbers"></span></a></li><li class=""><a href="../modules/03-computer-organisation.html" data-mod="03-computer-organisation"><span class="mnum">3</span><span class="mtitle">How the Machine Runs Instructions</span><span class="mprog" data-mod="03-computer-organisation"></span></a></li><li class=""><a href="../modules/04-toolchain.html" data-mod="04-toolchain"><span class="mnum">4</span><span class="mtitle">The Toolchain: Assembler, Linker, ELF and Debugger</span><span class="mprog" data-mod="04-toolchain"></span></a></li><li class="side-part">Part II · x86-64 Core</li><li class=""><a href="../modules/05-registers-data-movement.html" data-mod="05-registers-data-movement"><span class="mnum">5</span><span class="mtitle">Registers and Data Movement</span><span class="mprog" data-mod="05-registers-data-movement"></span></a></li><li class=""><a href="../modules/06-addressing-modes.html" data-mod="06-addressing-modes"><span class="mnum">6</span><span class="mtitle">Memory and Addressing Modes</span><span class="mprog" data-mod="06-addressing-modes"></span></a></li><li class=""><a href="../modules/07-arithmetic-flags.html" data-mod="07-arithmetic-flags"><span class="mnum">7</span><span class="mtitle">Integer Arithmetic and the Flags</span><span class="mprog" data-mod="07-arithmetic-flags"></span></a></li><li class="active"><a href="../modules/08-bitwise.html" data-mod="08-bitwise"><span class="mnum">8</span><span class="mtitle">Bitwise Operations, Shifts and Bit Manipulation</span><span class="mprog" data-mod="08-bitwise"></span></a></li></ol><div class="side-foot"><a href="../index.html#plan">Study plan</a> · <a href="../cheatsheet.html">Cheat sheet</a></div></aside>
+  <main class="content" id="main">
+<article class="module" data-module="08-bitwise">
+  <div class="module-hero">
+    <div class="kicker">Module 08 <span class="pill focus">★★★ Core</span><span class="pill">⏱ 10 h</span><span class="pill">11 quizzes</span><span class="pill">6 exercises</span></div>
+    <h1>Bitwise Operations, Shifts and Bit Manipulation</h1>
+    <p class="lede">Working with individual bits. AND, OR, XOR and NOT with masks (set, clear, toggle, test a bit; bt, bts, btr, btc); logical and arithmetic shifts, how the count is masked, shifting as multiplication and division (and why sar rounds toward minus infinity), double shifts (shld, shrd) and rotates (rol, ror, rcl, rcr); bit fields (extract and insert with shifts and masks, BMI2&#x27;s bextr, bzhi, pdep, pext, shlx); counting bits (popcnt, lzcnt, tzcnt, bsr, bsf) and the classic bit tricks; the ARM64 bitfield instructions (ubfx, sbfx, bfi, bic, clz, rbit) and RISC-V&#x27;s shifts and Zbb extension. Project - a Sieve of Eratosthenes on a bit array: count the primes below one million with bt/bts and popcnt.</p>
+    <div class="mod-score" data-mod="08-bitwise"></div>
+  </div>
+  <details class="toc" open><summary>In this module</summary><ol><li><a href="#8-1-and-or-xor-not-and-masks">8.1 AND, OR, XOR, NOT and masks</a></li><li><a href="#8-2-shifts">8.2 Shifts</a></li><li><a href="#8-3-bit-fields">8.3 Bit fields</a></li><li><a href="#8-4-counting-bits">8.4 Counting bits</a></li><li><a href="#8-5-bits-on-arm64">8.5 Bits on ARM64</a></li><li><a href="#8-6-bits-on-risc-v">8.6 Bits on RISC-V</a></li><li><a href="#challenge-questions">Challenge questions</a></li><li><a href="#plan-your-project-a-sieve-on-bits">Plan your project: a sieve on bits</a></li></ol></details>
+  <p>Bit manipulation is where assembly feels most natural: the instructions map directly onto the operations, and a few of them do in one cycle what takes a loop in a high-level language. Compression, cryptography, hashing, graphics, network protocols, chess engines and bitmap indexes all live on these instructions.</p>
+<h2 id="8-1-and-or-xor-not-and-masks"><a class="anchor" href="#8-1-and-or-xor-not-and-masks">#</a>8.1 AND, OR, XOR, NOT and masks</h2>
+<table>
+<thead>
+<tr>
+<th>Instruction</th>
+<th>Operation</th>
+<th>Typical use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>and dst, src</code></td>
+<td>dst = dst &amp; src</td>
+<td>clear bits (keep the bits that are 1 in the mask)</td>
+</tr>
+<tr>
+<td><code>or dst, src</code></td>
+<td>dst = dst | src</td>
+<td>set bits</td>
+</tr>
+<tr>
+<td><code>xor dst, src</code></td>
+<td>dst = dst ^ src</td>
+<td>toggle bits, compare for equality, zero a register</td>
+</tr>
+<tr>
+<td><code>not dst</code></td>
+<td>dst = ~dst</td>
+<td>invert all bits (no flags changed)</td>
+</tr>
+<tr>
+<td><code>test a, b</code></td>
+<td>a &amp; b, flags only</td>
+<td>test bits</td>
+</tr>
+<tr>
+<td><code>andn dst, a, b</code> (BMI1)</td>
+<td>dst = ~a &amp; b</td>
+<td>clear bits with an inverted mask, three operands</td>
+</tr>
+</tbody>
+</table>
+<p><code>and</code>, <code>or</code>, <code>xor</code> and <code>test</code> set ZF, SF and PF from the result and clear CF and OF. A <strong>mask</strong> is a constant with 1s in the bit positions you care about. With bit <code>n</code> (counting from 0 at the least significant end):</p>
+<table>
+<thead>
+<tr>
+<th>Goal</th>
+<th>Code (n in <code>cl</code>, value in <code>rax</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>mask with bit n</td>
+<td><code>mov edx, 1</code> / <code>shl rdx, cl</code></td>
+</tr>
+<tr>
+<td>set bit n</td>
+<td><code>or rax, rdx</code> — or <code>bts rax, rcx</code></td>
+</tr>
+<tr>
+<td>clear bit n</td>
+<td><code>not rdx</code> / <code>and rax, rdx</code> — or <code>btr rax, rcx</code></td>
+</tr>
+<tr>
+<td>toggle bit n</td>
+<td><code>xor rax, rdx</code> — or <code>btc rax, rcx</code></td>
+</tr>
+<tr>
+<td>test bit n</td>
+<td><code>test rax, rdx</code> (ZF = 0 if set) — or <code>bt rax, rcx</code> (CF = the bit)</td>
+</tr>
+</tbody>
+</table>
+<p>The <code>bt</code>/<code>bts</code>/<code>btr</code>/<code>btc</code> instructions ("bit test", "and set", "and reset", "and complement") copy the selected bit into CF and then modify it. With a register operand they are fast (one cycle). With a <strong>memory</strong> operand and a register bit offset, they can address <em>any</em> bit of a huge bit string (the offset isn't limited to 64), but that form is microcoded and slow (around 10 cycles): it's usually better to compute the word address yourself.</p>
+<div class="x86trace" data-title="Masks and the bit-test instructions"><textarea hidden>@ rax=0xF0 rcx=3
+    .intel_syntax noprefix
+    .globl main
+main:
+    mov edx, 1
+    shl rdx, cl          # mask with bit 3: 0b1000
+    or rax, rdx          # set bit 3: 0xF8
+    xor rax, 0x80        # toggle bit 7: 0x78
+    bt rax, rcx          # CF = bit 3 = 1
+    btr rax, rcx         # CF = 1, then clear bit 3: 0x70
+    bts rax, 0           # CF = 0 (bit 0 was clear), then set it: 0x71
+    test rax, 0x10       # bit 4 is set: ZF = 0
+    and rax, 0x0F        # keep only the low 4 bits: 0x01
+    ret</textarea><div class="muted">Loading the step-by-step tracer…</div></div>
+<div class="quiz" data-qid="08-bitwise-q1" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p><code>al</code> = <code>0b1011_0110</code>. Which instructions leave <code>al</code> = <code>0b1011_0100</code>?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="08-bitwise-q1"><span class="opt-text"><code>and al, 0xFD</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="08-bitwise-q1"><span class="opt-text"><code>btr eax, 1</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="08-bitwise-q1"><span class="opt-text"><code>or al, 0x02</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="08-bitwise-q1"><span class="opt-text"><code>xor al, 0x02</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="08-bitwise-q1"><span class="opt-text"><code>test al, 0x02</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>The goal is to clear bit 1, which is currently set. AND with a mask that has a 0 only at bit 1 (<code>1111_1101</code> = <code>0xFD</code>), <code>btr</code> (reset bit 1), or XOR (toggle: it was 1, so it becomes 0). <code>or</code> would set it, and <code>test</code> changes nothing but the flags.</p></div></div>
+<div class="quiz" data-qid="08-bitwise-q2" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Which instruction tests whether bit 5 of <code>eax</code> is set, without changing <code>eax</code>, and sets ZF = 1 if it is <em>clear</em>?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="08-bitwise-q2"><span class="opt-text"><code>and eax, 32</code></span></label><label class="opt" data-correct="1"><input type="radio" name="08-bitwise-q2"><span class="opt-text"><code>test eax, 32</code></span></label><label class="opt" data-correct="0"><input type="radio" name="08-bitwise-q2"><span class="opt-text"><code>bt eax, 5</code> (this one sets ZF)</span></label><label class="opt" data-correct="0"><input type="radio" name="08-bitwise-q2"><span class="opt-text"><code>cmp eax, 32</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>test</code> ANDs without storing, so ZF = 1 exactly when bit 5 is 0. <code>and</code> would destroy <code>eax</code>; <code>bt</code> reports the bit in CF, not ZF; <code>cmp</code> subtracts.</p></div></div>
+<div class="exercise" data-eid="08-bitwise-ex1" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Single-bit operations</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write four x86-64 functions on a 64-bit value <code>x</code> (in <code>rdi</code>) and a bit number <code>n</code> (0–63, in <code>rsi</code>):</p>
+<ul>
+<li><code>unsigned long set_bit(unsigned long x, unsigned n)</code>;</li>
+<li><code>unsigned long clear_bit(unsigned long x, unsigned n)</code>;</li>
+<li><code>unsigned long toggle_bit(unsigned long x, unsigned n)</code>;</li>
+<li><code>int test_bit(unsigned long x, unsigned n)</code> returning 0 or 1.</li>
+</ul></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .text
+    .globl set_bit, clear_bit, toggle_bit, test_bit
+set_bit:
+    mov rax, rdi
+    or rax, rsi
+    ret
+clear_bit:
+    mov rax, rdi
+    ret
+toggle_bit:
+    mov rax, rdi
+    ret
+test_bit:
+    xor eax, eax
+    ret</textarea><textarea class="ex-tests" hidden>unsigned long set_bit(unsigned long x, unsigned n);
+unsigned long clear_bit(unsigned long x, unsigned n);
+unsigned long toggle_bit(unsigned long x, unsigned n);
+int test_bit(unsigned long x, unsigned n);
+int main(void) {
+    CHECK_HEX(set_bit(0, 0), 1);
+    CHECK_HEX(set_bit(0, 63), 0x8000000000000000UL);
+    CHECK_HEX(set_bit(0x10, 4), 0x10);
+    CHECK_HEX(clear_bit(0xFF, 3), 0xF7);
+    CHECK_HEX(clear_bit(0xFF, 40), 0xFF);
+    CHECK_HEX(toggle_bit(0xF0, 4), 0xE0);
+    CHECK_HEX(toggle_bit(0xF0, 0), 0xF1);
+    CHECK_INT(test_bit(0x8000000000000000UL, 63), 1);
+    CHECK_INT(test_bit(0x7FFFFFFFFFFFFFFFUL, 63), 0);
+    CHECK_INT(test_bit(5, 2), 1);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 10 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_HEX(set_bit(0, 0), 1);</code></li><li><code>CHECK_HEX(set_bit(0, 63), 0x8000000000000000UL);</code></li><li><code>CHECK_HEX(set_bit(0x10, 4), 0x10);</code></li><li><code>CHECK_HEX(clear_bit(0xFF, 3), 0xF7);</code></li><li><code>CHECK_HEX(clear_bit(0xFF, 40), 0xFF);</code></li><li><code>CHECK_HEX(toggle_bit(0xF0, 4), 0xE0);</code></li><li><code>CHECK_HEX(toggle_bit(0xF0, 0), 0xF1);</code></li><li><code>CHECK_INT(test_bit(0x8000000000000000UL, 63), 1);</code></li><li><code>CHECK_INT(test_bit(0x7FFFFFFFFFFFFFFFUL, 63), 0);</code></li><li><code>CHECK_INT(test_bit(5, 2), 1);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="nf">set_bit</span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="n">n</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="nf">clear_bit</span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="n">n</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="nf">toggle_bit</span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="n">n</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">test_bit</span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="n">n</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_HEX</span><span class="p">(</span><span class="n">set_bit</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_HEX</span><span class="p">(</span><span class="n">set_bit</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">63</span><span class="p">),</span><span class="w"> </span><span class="mh">0x8000000000000000UL</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_HEX</span><span class="p">(</span><span class="n">set_bit</span><span class="p">(</span><span class="mh">0x10</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">),</span><span class="w"> </span><span class="mh">0x10</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_HEX</span><span class="p">(</span><span class="n">clear_bit</span><span class="p">(</span><span class="mh">0xFF</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">),</span><span class="w"> </span><span class="mh">0xF7</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_HEX</span><span class="p">(</span><span class="n">clear_bit</span><span class="p">(</span><span class="mh">0xFF</span><span class="p">,</span><span class="w"> </span><span class="mi">40</span><span class="p">),</span><span class="w"> </span><span class="mh">0xFF</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_HEX</span><span class="p">(</span><span class="n">toggle_bit</span><span class="p">(</span><span class="mh">0xF0</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">),</span><span class="w"> </span><span class="mh">0xE0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_HEX</span><span class="p">(</span><span class="n">toggle_bit</span><span class="p">(</span><span class="mh">0xF0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="mh">0xF1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">test_bit</span><span class="p">(</span><span class="mh">0x8000000000000000UL</span><span class="p">,</span><span class="w"> </span><span class="mi">63</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">test_bit</span><span class="p">(</span><span class="mh">0x7FFFFFFFFFFFFFFFUL</span><span class="p">,</span><span class="w"> </span><span class="mi">63</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">test_bit</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>unsigned long set_bit(unsigned long x, unsigned n);
+unsigned long clear_bit(unsigned long x, unsigned n);
+unsigned long toggle_bit(unsigned long x, unsigned n);
+int test_bit(unsigned long x, unsigned n);
+int main(void) {
+    CHECK_HEX(set_bit(0, 0), 1);
+    CHECK_HEX(set_bit(0, 63), 0x8000000000000000UL);
+    CHECK_HEX(set_bit(0x10, 4), 0x10);
+    CHECK_HEX(clear_bit(0xFF, 3), 0xF7);
+    CHECK_HEX(clear_bit(0xFF, 40), 0xFF);
+    CHECK_HEX(toggle_bit(0xF0, 4), 0xE0);
+    CHECK_HEX(toggle_bit(0xF0, 0), 0xF1);
+    CHECK_INT(test_bit(0x8000000000000000UL, 63), 1);
+    CHECK_INT(test_bit(0x7FFFFFFFFFFFFFFFUL, 63), 0);
+    CHECK_INT(test_bit(5, 2), 1);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">set_bit</span><span class="p">,</span><span class="w"> </span><span class="no">clear_bit</span><span class="p">,</span><span class="w"> </span><span class="no">toggle_bit</span><span class="p">,</span><span class="w"> </span><span class="no">test_bit</span>
+</span><span class="ln"><span class="nl">set_bit:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">bts</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rsi</span><span class="w">           </span><span class="c1"># set bit n (the count is taken modulo 64)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span><span class="ln"><span class="nl">clear_bit:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">btr</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rsi</span><span class="w">           </span><span class="c1"># reset (clear) bit n</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span><span class="ln"><span class="nl">toggle_bit:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">btc</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rsi</span><span class="w">           </span><span class="c1"># complement (toggle) bit n</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span><span class="ln"><span class="nl">test_bit:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">bt</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="no">rsi</span><span class="w">            </span><span class="c1"># CF = bit n of x</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">setc</span><span class="w"> </span><span class="no">al</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">movzx</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">al</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .text
+    .globl set_bit, clear_bit, toggle_bit, test_bit
+set_bit:
+    mov rax, rdi
+    bts rax, rsi           # set bit n (the count is taken modulo 64)
+    ret
+clear_bit:
+    mov rax, rdi
+    btr rax, rsi           # reset (clear) bit n
+    ret
+toggle_bit:
+    mov rax, rdi
+    btc rax, rsi           # complement (toggle) bit n
+    ret
+test_bit:
+    bt rdi, rsi            # CF = bit n of x
+    setc al
+    movzx eax, al
+    ret</textarea></div><ul>
+<li><strong>L6</strong> <code>bts rax, rsi</code> sets bit <code>rsi</code> of <code>rax</code>. The starter ORed in the <em>number</em> <code>n</code> rather than the bit <code>1 &lt;&lt; n</code>: <code>set_bit(0, 63)</code> returned 63.</li>
+<li><strong>L10</strong> <code>btr</code> clears the bit. The equivalent with plain logic: <code>mov ecx, esi; mov edx, 1; shl rdx, cl; not rdx; and rax, rdx</code>.</li>
+<li><strong>L14</strong> <code>btc</code> toggles it.</li>
+<li><strong>L17–L19</strong> <code>bt</code> copies the bit into CF without changing <code>rdi</code>; <code>setc</code> turns it into 0 or 1. Note that <code>n</code> arrives as a 32-bit <code>unsigned</code>: the upper half of <code>rsi</code> isn't guaranteed to be zero by the ABI, but <code>bt</code> with a 64-bit register operand only uses the count modulo 64, so stray upper bits don't matter here.</li>
+</ul></div></details></div>
+<h2 id="8-2-shifts"><a class="anchor" href="#8-2-shifts">#</a>8.2 Shifts</h2>
+<table>
+<thead>
+<tr>
+<th>Instruction</th>
+<th>Operation</th>
+<th>Vacated bits</th>
+<th>CF</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>shl dst, k</code> / <code>sal</code></td>
+<td>shift left</td>
+<td>zeros enter at the right</td>
+<td>last bit shifted out</td>
+</tr>
+<tr>
+<td><code>shr dst, k</code></td>
+<td>logical shift right</td>
+<td>zeros enter at the left</td>
+<td>last bit shifted out</td>
+</tr>
+<tr>
+<td><code>sar dst, k</code></td>
+<td>arithmetic shift right</td>
+<td>copies of the sign bit enter</td>
+<td>last bit shifted out</td>
+</tr>
+</tbody>
+</table>
+<p>The count <code>k</code> is an immediate or the register <code>cl</code> (only <code>cl</code>!), and it is <strong>masked to 6 bits</strong> for 64-bit operands (5 bits for 32-bit and smaller): <code>shl rax, 64</code> shifts by 0, not by 64. A count of 0 changes nothing, not even the flags. With BMI2, <code>shlx</code>, <code>shrx</code> and <code>sarx</code> take the count in any register, have three operands and don't touch the flags.</p>
+<p>Shifting is multiplication and division by powers of two:</p>
+<ul>
+<li><code>shl x, k</code> = x · 2ᵏ (modulo 2⁶⁴);</li>
+<li><code>shr x, k</code> = ⌊x / 2ᵏ⌋ for <strong>unsigned</strong> x;</li>
+<li><code>sar x, k</code> = ⌊x / 2ᵏ⌋ for <strong>signed</strong> x, rounding toward <strong>−∞</strong>: <code>sar</code> of −7 by 1 gives −4, whereas C's <code>-7 / 2</code> is −3. That's why compilers add a correction before <code>sar</code> when dividing a signed value by a power of two (Module 7).</li>
+</ul>
+<p><strong>Double-precision shifts</strong> <code>shld dst, src, k</code> and <code>shrd dst, src, k</code> shift <code>dst</code> and fill the vacated bits from <code>src</code>: <code>shrd rax, rdx, 4</code> shifts the 128-bit value <code>rdx:rax</code> right by 4 into <code>rax</code>. They make multi-word shifts easy.</p>
+<p><strong>Rotates</strong> <code>rol</code> and <code>ror</code> shift bits out of one end and back in at the other; <code>rcl</code> and <code>rcr</code> rotate through CF (a 65-bit rotation). Rotations appear in hash functions and ciphers (SHA-256, ChaCha20) and in byte swapping (<code>rol ax, 8</code> swaps the two bytes of <code>ax</code>).</p>
+<div class="quiz" data-qid="08-bitwise-q3" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p><code>rax</code> = −20. What do <code>shr rax, 2</code> and <code>sar rax, 2</code> leave?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="08-bitwise-q3"><span class="opt-text">−5 and −5</span></label><label class="opt" data-correct="1"><input type="radio" name="08-bitwise-q3"><span class="opt-text">a huge positive number (2⁶² − 5) and −5</span></label><label class="opt" data-correct="0"><input type="radio" name="08-bitwise-q3"><span class="opt-text">−5 and a huge positive number</span></label><label class="opt" data-correct="0"><input type="radio" name="08-bitwise-q3"><span class="opt-text">5 and −5</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>−20 is <code>0xFFFFFFFFFFFFFFEC</code>. <code>shr</code> shifts zeros in from the left: <code>0x3FFFFFFFFFFFFFFB</code> = 2⁶² − 5. <code>sar</code> copies the sign bit in, giving <code>0xFFFFFFFFFFFFFFFB</code> = −5 (here exact, since 4 divides 20).</p></div></div>
+<div class="quiz" data-qid="08-bitwise-q4" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which statements about x86-64 shifts are true?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="08-bitwise-q4"><span class="opt-text"><code>shl rax, cl</code> with <code>cl</code> = 65 shifts by 1</span></label><label class="opt" data-correct="0"><input type="checkbox" name="08-bitwise-q4"><span class="opt-text">The count can be in any register, as in <code>shl rax, rdx</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="08-bitwise-q4"><span class="opt-text"><code>sar</code> rounds toward minus infinity when the shifted-out bits aren't all zero</span></label><label class="opt" data-correct="1"><input type="checkbox" name="08-bitwise-q4"><span class="opt-text">After <code>shl rax, 1</code>, CF holds the old bit 63</span></label><label class="opt" data-correct="0"><input type="checkbox" name="08-bitwise-q4"><span class="opt-text"><code>shr eax, 1</code> leaves bits 32–63 of <code>rax</code> unchanged</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>The count is masked to 6 bits (65 &amp; 63 = 1). Only <code>cl</code> can hold a variable count (BMI2's <code>shlx</code> lifts the restriction). And as for every 32-bit operation, <code>shr eax, 1</code> zeroes the upper half of <code>rax</code>.</p></div></div>
+<div class="quiz" data-qid="08-bitwise-q5" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p><code>rdx:rax</code> holds a 128-bit value. Which instruction shifts it right by 8 bits, putting the new low 64 bits in <code>rax</code>?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="radio" name="08-bitwise-q5"><span class="opt-text"><code>shrd rax, rdx, 8</code> (followed by <code>shr rdx, 8</code> for the high half)</span></label><label class="opt" data-correct="0"><input type="radio" name="08-bitwise-q5"><span class="opt-text"><code>shr rax, 8</code></span></label><label class="opt" data-correct="0"><input type="radio" name="08-bitwise-q5"><span class="opt-text"><code>ror rax, 8</code></span></label><label class="opt" data-correct="0"><input type="radio" name="08-bitwise-q5"><span class="opt-text"><code>sar rdx, 8</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>shrd rax, rdx, 8</code> shifts <code>rax</code> right by 8 and fills its top 8 bits with the low 8 bits of <code>rdx</code>. A plain <code>shr rax, 8</code> would lose those bits; <code>ror</code> would rotate <code>rax</code>'s own low bits to the top.</p></div></div>
+<div class="quiz" data-qid="08-bitwise-q6" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>What does <code>rol ax, 8</code> do to <code>ax</code> = <code>0x1234</code>?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="08-bitwise-q6"><span class="opt-text"><code>0x3400</code></span></label><label class="opt" data-correct="1"><input type="radio" name="08-bitwise-q6"><span class="opt-text"><code>0x3412</code>: it swaps the two bytes</span></label><label class="opt" data-correct="0"><input type="radio" name="08-bitwise-q6"><span class="opt-text"><code>0x0012</code></span></label><label class="opt" data-correct="0"><input type="radio" name="08-bitwise-q6"><span class="opt-text"><code>0x2341</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Rotating a 16-bit value by 8 moves the high byte to the low position and vice versa: a byte swap for 16-bit values (there's no 16-bit <code>bswap</code>).</p></div></div>
+<h2 id="8-3-bit-fields"><a class="anchor" href="#8-3-bit-fields">#</a>8.3 Bit fields</h2>
+<p>A <strong>bit field</strong> is a group of adjacent bits holding a small value: the fields of a machine instruction (Module 3's RISC-V decoder), colour components in RGB565, flags in a status word, packed structures in network headers.</p>
+<ul>
+<li><strong>Extract</strong> <code>len</code> bits starting at bit <code>pos</code>: <code>(x &gt;&gt; pos) &amp; ((1 &lt;&lt; len) − 1)</code>.</li>
+<li><strong>Insert</strong> <code>v</code> into that field: <code>x = (x &amp; ~(mask &lt;&lt; pos)) | ((v &amp; mask) &lt;&lt; pos)</code>.</li>
+<li><strong>Sign-extend</strong> a field: shift it to the top (<code>shl x, 64 − pos − len</code>) then <code>sar x, 64 − len</code> (Module 3).</li>
+</ul>
+<p>BMI1 and BMI2 add instructions that do these in one step:</p>
+<table>
+<thead>
+<tr>
+<th>Instruction</th>
+<th>Operation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bextr dst, src, ctl</code> (BMI1)</td>
+<td>extract a field: start in bits 0–7 of <code>ctl</code>, length in bits 8–15</td>
+</tr>
+<tr>
+<td><code>bzhi dst, src, n</code> (BMI2)</td>
+<td>zero the bits from position <code>n</code> upward (keep the low <code>n</code> bits)</td>
+</tr>
+<tr>
+<td><code>pdep dst, src, mask</code> (BMI2)</td>
+<td>deposit the low bits of <code>src</code> at the positions of the 1s in <code>mask</code></td>
+</tr>
+<tr>
+<td><code>pext dst, src, mask</code> (BMI2)</td>
+<td>extract the bits of <code>src</code> at the positions of the 1s in <code>mask</code>, packed together</td>
+</tr>
+<tr>
+<td><code>shlx</code> / <code>shrx</code> / <code>sarx</code> (BMI2)</td>
+<td>shifts by a count in any register, without flags</td>
+</tr>
+<tr>
+<td><code>rorx dst, src, imm</code> (BMI2)</td>
+<td>rotate right without flags</td>
+</tr>
+</tbody>
+</table>
+<p><code>pext</code> and <code>pdep</code> are surprisingly powerful (interleaving bits for Morton codes, chess move generation, gathering scattered flags), but they are slow (microcoded) on AMD processors before Zen 3. When in doubt, write the shift-and-mask version first.</p>
+<div class="exercise" data-eid="08-bitwise-ex2" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Extract a bit field</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>unsigned long extract(unsigned long x, unsigned pos, unsigned len)</code> in x86-64: return the <code>len</code>-bit field of <code>x</code> starting at bit <code>pos</code>, for 1 ≤ <code>len</code> ≤ 63 and <code>pos + len</code> ≤ 64. Use shifts and a mask built with <code>shl</code> (the shift count must be in <code>cl</code>).</p></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .text
+    .globl extract
+extract:
+    mov rax, rdi
+    mov ecx, esi
+    shr rax, cl
+    ret</textarea><textarea class="ex-tests" hidden>unsigned long extract(unsigned long x, unsigned pos, unsigned len);
+int main(void) {
+    CHECK_HEX(extract(0xABCD, 4, 8), 0xBC);
+    CHECK_HEX(extract(0xABCD, 0, 4), 0xD);
+    CHECK_HEX(extract(0xFFFFFFFFFFFFFFFFUL, 60, 4), 0xF);
+    CHECK_HEX(extract(0x123456789ABCDEF0UL, 32, 32), 0x12345678);
+    CHECK_HEX(extract(0xFFFFFFFFFFFFFFFFUL, 1, 63), 0x7FFFFFFFFFFFFFFFUL);
+    CHECK_HEX(extract(0xffb58513, 20, 12), 0xffb);      /* the I-type immediate of Module 3 */
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 6 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_HEX(extract(0xABCD, 4, 8), 0xBC);</code></li><li><code>CHECK_HEX(extract(0xABCD, 0, 4), 0xD);</code></li><li><code>CHECK_HEX(extract(0xFFFFFFFFFFFFFFFFUL, 60, 4), 0xF);</code></li><li><code>CHECK_HEX(extract(0x123456789ABCDEF0UL, 32, 32), 0x12345678);</code></li><li><code>CHECK_HEX(extract(0xFFFFFFFFFFFFFFFFUL, 1, 63), 0x7FFFFFFFFFFFFFFFUL);</code></li><li><code>CHECK_HEX(extract(0xffb58513, 20, 12), 0xffb);      /* the I-type immediate of Module 3 */</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="nf">extract</span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="n">pos</span><span class="p">,</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="n">len</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_HEX</span><span class="p">(</span><span class="n">extract</span><span class="p">(</span><span class="mh">0xABCD</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">),</span><span class="w"> </span><span class="mh">0xBC</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_HEX</span><span class="p">(</span><span class="n">extract</span><span class="p">(</span><span class="mh">0xABCD</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">),</span><span class="w"> </span><span class="mh">0xD</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_HEX</span><span class="p">(</span><span class="n">extract</span><span class="p">(</span><span class="mh">0xFFFFFFFFFFFFFFFFUL</span><span class="p">,</span><span class="w"> </span><span class="mi">60</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">),</span><span class="w"> </span><span class="mh">0xF</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_HEX</span><span class="p">(</span><span class="n">extract</span><span class="p">(</span><span class="mh">0x123456789ABCDEF0UL</span><span class="p">,</span><span class="w"> </span><span class="mi">32</span><span class="p">,</span><span class="w"> </span><span class="mi">32</span><span class="p">),</span><span class="w"> </span><span class="mh">0x12345678</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_HEX</span><span class="p">(</span><span class="n">extract</span><span class="p">(</span><span class="mh">0xFFFFFFFFFFFFFFFFUL</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">63</span><span class="p">),</span><span class="w"> </span><span class="mh">0x7FFFFFFFFFFFFFFFUL</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_HEX</span><span class="p">(</span><span class="n">extract</span><span class="p">(</span><span class="mh">0xffb58513</span><span class="p">,</span><span class="w"> </span><span class="mi">20</span><span class="p">,</span><span class="w"> </span><span class="mi">12</span><span class="p">),</span><span class="w"> </span><span class="mh">0xffb</span><span class="p">);</span><span class="w">      </span><span class="cm">/* the I-type immediate of Module 3 */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>unsigned long extract(unsigned long x, unsigned pos, unsigned len);
+int main(void) {
+    CHECK_HEX(extract(0xABCD, 4, 8), 0xBC);
+    CHECK_HEX(extract(0xABCD, 0, 4), 0xD);
+    CHECK_HEX(extract(0xFFFFFFFFFFFFFFFFUL, 60, 4), 0xF);
+    CHECK_HEX(extract(0x123456789ABCDEF0UL, 32, 32), 0x12345678);
+    CHECK_HEX(extract(0xFFFFFFFFFFFFFFFFUL, 1, 63), 0x7FFFFFFFFFFFFFFFUL);
+    CHECK_HEX(extract(0xffb58513, 20, 12), 0xffb);      /* the I-type immediate of Module 3 */
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">extract</span>
+</span><span class="ln"><span class="nl">extract:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">ecx</span><span class="p">,</span><span class="w"> </span><span class="no">esi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">shr</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">cl</span><span class="w">            </span><span class="c1"># bring the field down to bit 0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">ecx</span><span class="p">,</span><span class="w"> </span><span class="no">edx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">edx</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">shl</span><span class="w"> </span><span class="no">rdx</span><span class="p">,</span><span class="w"> </span><span class="no">cl</span><span class="w">            </span><span class="c1"># 1 &lt;&lt; len</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">dec</span><span class="w"> </span><span class="no">rdx</span><span class="w">                </span><span class="c1"># mask = (1 &lt;&lt; len) - 1: len ones</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">and</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdx</span><span class="w">           </span><span class="c1"># keep only the field</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .text
+    .globl extract
+extract:
+    mov rax, rdi
+    mov ecx, esi
+    shr rax, cl            # bring the field down to bit 0
+    mov ecx, edx
+    mov edx, 1
+    shl rdx, cl            # 1 &lt;&lt; len
+    dec rdx                # mask = (1 &lt;&lt; len) - 1: len ones
+    and rax, rdx           # keep only the field
+    ret</textarea></div><ul>
+<li><strong>L5–L7</strong> The shift count must be in <code>cl</code>: copy <code>pos</code> into <code>ecx</code>, then shift right so the field starts at bit 0. The starter stopped here, so the bits <em>above</em> the field were still there (<code>extract(0xABCD, 4, 8)</code> returned <code>0xABC</code>).</li>
+<li><strong>L8–L11</strong> Build the mask: <code>1 &lt;&lt; len</code>, minus one, gives <code>len</code> ones. <code>len</code> arrives in <code>edx</code>, so it's moved to <code>ecx</code> before <code>rdx</code> is reused for the mask. (For <code>len</code> = 64 this method fails, because the shift count is masked to 0: <code>1 &lt;&lt; 64</code> would be 1, and the mask 0. That's why the exercise excludes it; <code>bzhi rax, rax, rdx</code> handles all lengths in one instruction.)</li>
+<li><strong>L12</strong> AND keeps only the field.</li>
+</ul></div></details></div>
+<div class="quiz" data-qid="08-bitwise-q7" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>With BMI2, <code>pext rax, rdi, rsi</code> and <code>rsi</code> = <code>0xF0</code>, <code>rdi</code> = <code>0xABCD</code>. Which statements are true?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="08-bitwise-q7"><span class="opt-text">The result is <code>0xC</code>: the bits of <code>rdi</code> at the mask's positions 4–7, packed into the low bits</span></label><label class="opt" data-correct="0"><input type="checkbox" name="08-bitwise-q7"><span class="opt-text">The result is <code>0xC0</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="08-bitwise-q7"><span class="opt-text"><code>pdep rax, rax, rsi</code> would put those 4 bits back at positions 4–7</span></label><label class="opt" data-correct="0"><input type="checkbox" name="08-bitwise-q7"><span class="opt-text"><code>pext</code> requires the mask's 1 bits to be contiguous</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>0xABCD</code> has <code>0xC</code> in bits 4–7; <code>pext</code> packs the selected bits into the low end. The mask can be any pattern of 1s: that's what makes <code>pext</code>/<code>pdep</code> more general than shift-and-mask.</p></div></div>
+<h2 id="8-4-counting-bits"><a class="anchor" href="#8-4-counting-bits">#</a>8.4 Counting bits</h2>
+<table>
+<thead>
+<tr>
+<th>Instruction</th>
+<th>Result</th>
+<th>For 0</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>popcnt dst, src</code></td>
+<td>number of 1 bits</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>lzcnt dst, src</code> (ABM/BMI)</td>
+<td>number of leading zeros (from bit 63 down)</td>
+<td>64 (and CF = 1)</td>
+</tr>
+<tr>
+<td><code>tzcnt dst, src</code> (BMI1)</td>
+<td>number of trailing zeros (from bit 0 up)</td>
+<td>64 (and CF = 1)</td>
+</tr>
+<tr>
+<td><code>bsr dst, src</code></td>
+<td>index of the highest set bit</td>
+<td><strong>undefined</strong> result, ZF = 1</td>
+</tr>
+<tr>
+<td><code>bsf dst, src</code></td>
+<td>index of the lowest set bit</td>
+<td><strong>undefined</strong> result, ZF = 1</td>
+</tr>
+</tbody>
+</table>
+<p><code>bsr</code>/<code>bsf</code> are the old (386) versions; <code>lzcnt</code>/<code>tzcnt</code> are the modern ones, defined for 0. Beware: on a processor without <code>lzcnt</code>, the <code>lzcnt</code> encoding is decoded as <code>bsr</code> (it's <code>bsr</code> with a <code>rep</code> prefix), which silently computes something else. All x86-64 processors from the last decade have both.</p>
+<p>Useful formulas: ⌊log₂ x⌋ = 63 − <code>lzcnt</code>(x) = <code>bsr</code>(x) for x &gt; 0; the number of bits needed to represent x is 64 − <code>lzcnt</code>(x); x is a power of two iff <code>popcnt</code>(x) = 1.</p>
+<p><strong>Classic tricks</strong> (each one instruction or two, and each the subject of a BMI1 instruction):</p>
+<table>
+<thead>
+<tr>
+<th>Expression</th>
+<th>Effect</th>
+<th>x = <code>0b0101_1000</code></th>
+<th>BMI1</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>x &amp; (x − 1)</code></td>
+<td>clear the lowest set bit</td>
+<td><code>0b0101_0000</code></td>
+<td><code>blsr</code></td>
+</tr>
+<tr>
+<td><code>x &amp; −x</code></td>
+<td>isolate the lowest set bit</td>
+<td><code>0b0000_1000</code></td>
+<td><code>blsi</code></td>
+</tr>
+<tr>
+<td><code>x ^ (x − 1)</code></td>
+<td>mask up to and including the lowest set bit</td>
+<td><code>0b0000_1111</code></td>
+<td><code>blsmsk</code></td>
+</tr>
+<tr>
+<td><code>~x &amp; (x + 1)</code></td>
+<td>isolate the lowest <em>clear</em> bit</td>
+<td><code>0b0000_0001</code></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<div class="quiz" data-qid="08-bitwise-q8" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>What does <code>lzcnt rax, rdi</code> return for <code>rdi</code> = 1000?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="08-bitwise-q8"><span class="opt-text">10</span></label><label class="opt" data-correct="1"><input type="radio" name="08-bitwise-q8"><span class="opt-text">54</span></label><label class="opt" data-correct="0"><input type="radio" name="08-bitwise-q8"><span class="opt-text">9</span></label><label class="opt" data-correct="0"><input type="radio" name="08-bitwise-q8"><span class="opt-text">3</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>1000 is between 2⁹ = 512 and 2¹⁰ = 1024, so its highest set bit is bit 9 and it needs 10 bits. Leading zeros = 64 − 10 = 54. (<code>bsr</code> would return 9.)</p></div></div>
+<div class="quiz" data-qid="08-bitwise-q9" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>For x = <code>0b0110_1000</code> (104), which results are correct?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="08-bitwise-q9"><span class="opt-text"><code>x &amp; (x − 1)</code> = <code>0b0110_0000</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="08-bitwise-q9"><span class="opt-text"><code>x &amp; −x</code> = <code>0b0000_1000</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="08-bitwise-q9"><span class="opt-text"><code>tzcnt</code> gives 3</span></label><label class="opt" data-correct="0"><input type="checkbox" name="08-bitwise-q9"><span class="opt-text"><code>popcnt</code> gives 4</span></label><label class="opt" data-correct="1"><input type="checkbox" name="08-bitwise-q9"><span class="opt-text"><code>lzcnt</code> (64-bit) gives 57</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>x has bits 3, 5 and 6 set: three ones. The lowest set bit is bit 3; the highest is bit 6, so 64 − 7 = 57 leading zeros.</p></div></div>
+<div class="exercise" data-eid="08-bitwise-ex3" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Population count without popcnt</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>long count_ones(unsigned long x)</code> in x86-64 <strong>without</strong> <code>popcnt</code>, using the SWAR ("SIMD within a register") method: count bits in pairs, then nibbles, then bytes, then add the byte counts with a multiplication:</p>
+<ol>
+<li><code>x = x − ((x &gt;&gt; 1) &amp; 0x5555555555555555)</code> (each 2-bit field now holds its own count);</li>
+<li><code>x = (x &amp; 0x3333333333333333) + ((x &gt;&gt; 2) &amp; 0x3333333333333333)</code> (4-bit counts);</li>
+<li><code>x = (x + (x &gt;&gt; 4)) &amp; 0x0F0F0F0F0F0F0F0F</code> (8-bit counts);</li>
+<li><code>(x * 0x0101010101010101) &gt;&gt; 56</code> (the sum of all bytes lands in the top byte).</li>
+</ol></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .text
+    .globl count_ones
+count_ones:
+    xor eax, eax
+1:  test rdi, rdi
+    jz 2f
+    inc rax
+    shr rdi, 2
+    jmp 1b
+2:  ret</textarea><textarea class="ex-tests" hidden>long count_ones(unsigned long x);
+int main(void) {
+    CHECK_INT(count_ones(0), 0);
+    CHECK_INT(count_ones(1), 1);
+    CHECK_INT(count_ones(0xFF), 8);
+    CHECK_INT(count_ones(0xFFFFFFFFFFFFFFFFUL), 64);
+    CHECK_INT(count_ones(0x123456789ABCDEF0UL), 32);
+    CHECK_INT(count_ones(0x8000000000000001UL), 2);
+    CHECK_INT(count_ones(0xAAAAAAAAAAAAAAAAUL), 32);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 7 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(count_ones(0), 0);</code></li><li><code>CHECK_INT(count_ones(1), 1);</code></li><li><code>CHECK_INT(count_ones(0xFF), 8);</code></li><li><code>CHECK_INT(count_ones(0xFFFFFFFFFFFFFFFFUL), 64);</code></li><li><code>CHECK_INT(count_ones(0x123456789ABCDEF0UL), 32);</code></li><li><code>CHECK_INT(count_ones(0x8000000000000001UL), 2);</code></li><li><code>CHECK_INT(count_ones(0xAAAAAAAAAAAAAAAAUL), 32);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">long</span><span class="w"> </span><span class="nf">count_ones</span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">x</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">count_ones</span><span class="p">(</span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">count_ones</span><span class="p">(</span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">count_ones</span><span class="p">(</span><span class="mh">0xFF</span><span class="p">),</span><span class="w"> </span><span class="mi">8</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">count_ones</span><span class="p">(</span><span class="mh">0xFFFFFFFFFFFFFFFFUL</span><span class="p">),</span><span class="w"> </span><span class="mi">64</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">count_ones</span><span class="p">(</span><span class="mh">0x123456789ABCDEF0UL</span><span class="p">),</span><span class="w"> </span><span class="mi">32</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">count_ones</span><span class="p">(</span><span class="mh">0x8000000000000001UL</span><span class="p">),</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">count_ones</span><span class="p">(</span><span class="mh">0xAAAAAAAAAAAAAAAAUL</span><span class="p">),</span><span class="w"> </span><span class="mi">32</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>long count_ones(unsigned long x);
+int main(void) {
+    CHECK_INT(count_ones(0), 0);
+    CHECK_INT(count_ones(1), 1);
+    CHECK_INT(count_ones(0xFF), 8);
+    CHECK_INT(count_ones(0xFFFFFFFFFFFFFFFFUL), 64);
+    CHECK_INT(count_ones(0x123456789ABCDEF0UL), 32);
+    CHECK_INT(count_ones(0x8000000000000001UL), 2);
+    CHECK_INT(count_ones(0xAAAAAAAAAAAAAAAAUL), 32);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">count_ones</span>
+</span><span class="ln"><span class="nl">count_ones:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">shr</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">movabs</span><span class="w"> </span><span class="no">rcx</span><span class="p">,</span><span class="w"> </span><span class="mi">0x5555555555555555</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">and</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rcx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sub</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="no">rax</span><span class="w">                      </span><span class="c1"># 2-bit counts</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">movabs</span><span class="w"> </span><span class="no">rcx</span><span class="p">,</span><span class="w"> </span><span class="mi">0x3333333333333333</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">and</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rcx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">shr</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">and</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="no">rcx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span><span class="w">                      </span><span class="c1"># 4-bit counts</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="no">rax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">shr</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">movabs</span><span class="w"> </span><span class="no">rcx</span><span class="p">,</span><span class="w"> </span><span class="mi">0x0F0F0F0F0F0F0F0F</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">and</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rcx</span><span class="w">                      </span><span class="c1"># 8-bit counts</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">movabs</span><span class="w"> </span><span class="no">rcx</span><span class="p">,</span><span class="w"> </span><span class="mi">0x0101010101010101</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">imul</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rcx</span><span class="w">                     </span><span class="c1"># top byte = sum of all bytes</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">shr</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="mi">56</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .text
+    .globl count_ones
+count_ones:
+    mov rax, rdi
+    shr rax, 1
+    movabs rcx, 0x5555555555555555
+    and rax, rcx
+    sub rdi, rax                      # 2-bit counts
+    movabs rcx, 0x3333333333333333
+    mov rax, rdi
+    and rax, rcx
+    shr rdi, 2
+    and rdi, rcx
+    add rax, rdi                      # 4-bit counts
+    mov rdi, rax
+    shr rdi, 4
+    add rax, rdi
+    movabs rcx, 0x0F0F0F0F0F0F0F0F
+    and rax, rcx                      # 8-bit counts
+    movabs rcx, 0x0101010101010101
+    imul rax, rcx                     # top byte = sum of all bytes
+    shr rax, 56
+    ret</textarea></div><ul>
+<li><strong>L5–L9</strong> Step 1. In each 2-bit pair <code>ab</code> (value 2a + b), subtracting <code>a</code> (the high bit shifted down and masked) leaves a + b, the number of ones in the pair. No borrow crosses pairs, because 2a + b − a ≥ 0.</li>
+<li><strong>L10–L15</strong> Step 2: add neighbouring 2-bit counts into 4-bit counts (each at most 4, which fits). The 64-bit constants need <code>movabs</code> (or a <code>mov</code> into a register): <code>and</code> can't take a 64-bit immediate.</li>
+<li><strong>L16–L20</strong> Step 3: add neighbouring nibbles. Each byte now holds the count of its own 8 bits (at most 8); masking after the addition is safe because 8 fits in a nibble.</li>
+<li><strong>L21–L23</strong> Step 4: multiplying by <code>0x0101…01</code> adds <code>x &lt;&lt; 0</code>, <code>x &lt;&lt; 8</code>, …, <code>x &lt;&lt; 56</code>: the top byte receives the sum of all eight byte counts (at most 64, which fits in a byte). Shift it down.</li>
+<li>The starter counted loop iterations while shifting by 2: that's the number of bit <em>pairs</em> up to the highest set bit, not the number of ones. A correct loop version (<code>x &amp;= x − 1</code> until 0) takes as many iterations as there are ones; SWAR takes 17 instructions regardless, and <code>popcnt</code> takes one.</li>
+</ul></div></details></div>
+<div class="exercise" data-eid="08-bitwise-ex4" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Next power of two</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>unsigned long next_pow2(unsigned long x)</code> in x86-64: the smallest power of two ≥ <code>x</code> (return 1 for <code>x</code> = 0 or 1; assume <code>x</code> ≤ 2⁶³). Use <code>bsr</code> on <code>x − 1</code> to find the position of its highest set bit, then shift 1 left by that position plus one.</p></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .text
+    .globl next_pow2
+next_pow2:
+    bsr rcx, rdi
+    mov eax, 1
+    shl rax, cl
+    ret</textarea><textarea class="ex-tests" hidden>unsigned long next_pow2(unsigned long x);
+int main(void) {
+    CHECK_UINT(next_pow2(0), 1);
+    CHECK_UINT(next_pow2(1), 1);
+    CHECK_UINT(next_pow2(2), 2);
+    CHECK_UINT(next_pow2(3), 4);
+    CHECK_UINT(next_pow2(1000), 1024);
+    CHECK_UINT(next_pow2(1024), 1024);
+    CHECK_UINT(next_pow2(1025), 2048);
+    CHECK_UINT(next_pow2(0x8000000000000000UL), 0x8000000000000000UL);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 8 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_UINT(next_pow2(0), 1);</code></li><li><code>CHECK_UINT(next_pow2(1), 1);</code></li><li><code>CHECK_UINT(next_pow2(2), 2);</code></li><li><code>CHECK_UINT(next_pow2(3), 4);</code></li><li><code>CHECK_UINT(next_pow2(1000), 1024);</code></li><li><code>CHECK_UINT(next_pow2(1024), 1024);</code></li><li><code>CHECK_UINT(next_pow2(1025), 2048);</code></li><li><code>CHECK_UINT(next_pow2(0x8000000000000000UL), 0x8000000000000000UL);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="nf">next_pow2</span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">x</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">next_pow2</span><span class="p">(</span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">next_pow2</span><span class="p">(</span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">next_pow2</span><span class="p">(</span><span class="mi">2</span><span class="p">),</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">next_pow2</span><span class="p">(</span><span class="mi">3</span><span class="p">),</span><span class="w"> </span><span class="mi">4</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">next_pow2</span><span class="p">(</span><span class="mi">1000</span><span class="p">),</span><span class="w"> </span><span class="mi">1024</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">next_pow2</span><span class="p">(</span><span class="mi">1024</span><span class="p">),</span><span class="w"> </span><span class="mi">1024</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">next_pow2</span><span class="p">(</span><span class="mi">1025</span><span class="p">),</span><span class="w"> </span><span class="mi">2048</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">next_pow2</span><span class="p">(</span><span class="mh">0x8000000000000000UL</span><span class="p">),</span><span class="w"> </span><span class="mh">0x8000000000000000UL</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>unsigned long next_pow2(unsigned long x);
+int main(void) {
+    CHECK_UINT(next_pow2(0), 1);
+    CHECK_UINT(next_pow2(1), 1);
+    CHECK_UINT(next_pow2(2), 2);
+    CHECK_UINT(next_pow2(3), 4);
+    CHECK_UINT(next_pow2(1000), 1024);
+    CHECK_UINT(next_pow2(1024), 1024);
+    CHECK_UINT(next_pow2(1025), 2048);
+    CHECK_UINT(next_pow2(0x8000000000000000UL), 0x8000000000000000UL);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">next_pow2</span>
+</span><span class="ln"><span class="nl">next_pow2:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jbe</span><span class="w"> </span><span class="mi">1</span><span class="no">f</span><span class="w">                 </span><span class="c1"># x = 0 or 1: the answer is 1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rcx</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="w"> </span><span class="p">-</span><span class="w"> </span><span class="mi">1</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">bsr</span><span class="w"> </span><span class="no">rcx</span><span class="p">,</span><span class="w"> </span><span class="no">rcx</span><span class="w">           </span><span class="c1"># index of the highest set bit of x - 1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">inc</span><span class="w"> </span><span class="no">ecx</span><span class="w">                </span><span class="c1"># one position higher</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">shl</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">cl</span><span class="w">            </span><span class="c1"># 1 &lt;&lt; (index + 1)</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .text
+    .globl next_pow2
+next_pow2:
+    mov eax, 1
+    cmp rdi, 1
+    jbe 1f                 # x = 0 or 1: the answer is 1
+    lea rcx, [rdi - 1]
+    bsr rcx, rcx           # index of the highest set bit of x - 1
+    inc ecx                # one position higher
+    shl rax, cl            # 1 &lt;&lt; (index + 1)
+1:  ret</textarea></div><ul>
+<li><strong>L5–L7</strong> 0 and 1 are special: <code>x − 1</code> would be −1 (all ones) or 0, and <code>bsr</code> of 0 is undefined. <code>jbe</code> is the unsigned "below or equal".</li>
+<li><strong>L8–L9</strong> Using <code>x − 1</code> makes exact powers of two map to themselves: for 1024, <code>x − 1</code> = 1023, whose highest bit is 9, giving 1 &lt;&lt; 10 = 1024. The starter used <code>bsr</code> on <code>x</code> itself and didn't add one, so it returned the power of two <em>below</em> (or equal to) <code>x</code>: 512 for 1000.</li>
+<li><strong>L10–L11</strong> <code>inc ecx</code> then <code>shl rax, cl</code>. With <code>lzcnt</code> the same is <code>64 − lzcnt(x − 1)</code> as the shift count; <code>bsr</code> works on every x86-64 processor.</li>
+</ul></div></details></div>
+<h2 id="8-5-bits-on-arm64"><a class="anchor" href="#8-5-bits-on-arm64">#</a>8.5 Bits on ARM64</h2>
+<table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>ARM64</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>and, or, xor</td>
+<td><code>and</code>, <code>orr</code>, <code>eor</code> (register, or a "bitmask immediate")</td>
+</tr>
+<tr>
+<td>with an inverted second operand</td>
+<td><code>bic</code> (and-not), <code>orn</code>, <code>eon</code></td>
+</tr>
+<tr>
+<td>test</td>
+<td><code>tst x0, x1</code> (= <code>ands xzr, x0, x1</code>)</td>
+</tr>
+<tr>
+<td>shifts</td>
+<td><code>lsl</code>, <code>lsr</code>, <code>asr</code>, <code>ror</code> (immediate or register count)</td>
+</tr>
+<tr>
+<td>shifted operands for free</td>
+<td><code>add x0, x1, x2, lsl 3</code>, <code>and x0, x1, x2, lsr 7</code>, <code>orr …, ror 16</code></td>
+</tr>
+<tr>
+<td>extract a field</td>
+<td><code>ubfx x0, x1, pos, len</code> (unsigned), <code>sbfx</code> (signed)</td>
+</tr>
+<tr>
+<td>insert a field</td>
+<td><code>bfi x0, x1, pos, len</code>; <code>bfxil</code> (insert at the bottom)</td>
+</tr>
+<tr>
+<td>count / reverse</td>
+<td><code>clz</code>, <code>cls</code> (leading sign bits), <code>rbit</code> (reverse bits), <code>rev</code> (bytes)</td>
+</tr>
+<tr>
+<td>population count</td>
+<td>via the vector unit: <code>fmov d0, x0</code> / <code>cnt v0.8b, v0.8b</code> / <code>addv b0, v0.8b</code></td>
+</tr>
+</tbody>
+</table>
+<p>The <strong>bitfield</strong> instructions make packing and unpacking cheap: one instruction per field, both directions.</p>
+<div class="exercise" data-eid="08-bitwise-ex5" data-lang="arm64"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">ARM64: pack an RGB565 pixel</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>RGB565 packs a colour into 16 bits: red in bits 11–15 (5 bits), green in bits 5–10 (6 bits), blue in bits 0–4 (5 bits). Write <code>unsigned rgb565(unsigned r, unsigned g, unsigned b)</code> in ARM64, where <code>r</code> and <code>b</code> are 0–31 and <code>g</code> is 0–63, using <code>bfi</code> (bitfield insert) to place each component.</p></div><textarea class="ex-starter" hidden>    .text
+    .globl rgb565
+rgb565:
+    orr w0, w0, w1
+    orr w0, w0, w2
+    ret</textarea><textarea class="ex-tests" hidden>unsigned rgb565(unsigned r, unsigned g, unsigned b);
+int main(void) {
+    CHECK_HEX(rgb565(31, 63, 31), 0xFFFF);
+    CHECK_HEX(rgb565(31, 0, 0), 0xF800);
+    CHECK_HEX(rgb565(0, 63, 0), 0x07E0);
+    CHECK_HEX(rgb565(0, 0, 31), 0x001F);
+    CHECK_HEX(rgb565(16, 32, 16), 0x8410);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by an AArch64 gcc and run on Compiler Explorer's ARM runner · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 5 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_HEX(rgb565(31, 63, 31), 0xFFFF);</code></li><li><code>CHECK_HEX(rgb565(31, 0, 0), 0xF800);</code></li><li><code>CHECK_HEX(rgb565(0, 63, 0), 0x07E0);</code></li><li><code>CHECK_HEX(rgb565(0, 0, 31), 0x001F);</code></li><li><code>CHECK_HEX(rgb565(16, 32, 16), 0x8410);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">unsigned</span><span class="w"> </span><span class="nf">rgb565</span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="n">r</span><span class="p">,</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="n">g</span><span class="p">,</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="n">b</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_HEX</span><span class="p">(</span><span class="n">rgb565</span><span class="p">(</span><span class="mi">31</span><span class="p">,</span><span class="w"> </span><span class="mi">63</span><span class="p">,</span><span class="w"> </span><span class="mi">31</span><span class="p">),</span><span class="w"> </span><span class="mh">0xFFFF</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_HEX</span><span class="p">(</span><span class="n">rgb565</span><span class="p">(</span><span class="mi">31</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="mh">0xF800</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_HEX</span><span class="p">(</span><span class="n">rgb565</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">63</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="mh">0x07E0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_HEX</span><span class="p">(</span><span class="n">rgb565</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">31</span><span class="p">),</span><span class="w"> </span><span class="mh">0x001F</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_HEX</span><span class="p">(</span><span class="n">rgb565</span><span class="p">(</span><span class="mi">16</span><span class="p">,</span><span class="w"> </span><span class="mi">32</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span><span class="p">),</span><span class="w"> </span><span class="mh">0x8410</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>unsigned rgb565(unsigned r, unsigned g, unsigned b);
+int main(void) {
+    CHECK_HEX(rgb565(31, 63, 31), 0xFFFF);
+    CHECK_HEX(rgb565(31, 0, 0), 0xF800);
+    CHECK_HEX(rgb565(0, 63, 0), 0x07E0);
+    CHECK_HEX(rgb565(0, 0, 31), 0x001F);
+    CHECK_HEX(rgb565(16, 32, 16), 0x8410);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="arm64" data-mode="norun"><div class="code-head"><span class="code-label">ARM64 (AArch64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">rgb565</span>
+</span><span class="ln"><span class="nl">rgb565:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">w3</span><span class="p">,</span><span class="w"> </span><span class="no">w2</span><span class="w">               </span><span class="c1">// blue in bits 0-4</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">bfi</span><span class="w"> </span><span class="no">w3</span><span class="p">,</span><span class="w"> </span><span class="no">w1</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="mi">6</span><span class="w">         </span><span class="c1">// insert green (6 bits) at bit 5</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">bfi</span><span class="w"> </span><span class="no">w3</span><span class="p">,</span><span class="w"> </span><span class="no">w0</span><span class="p">,</span><span class="w"> </span><span class="mi">11</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="w">        </span><span class="c1">// insert red (5 bits) at bit 11</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">w0</span><span class="p">,</span><span class="w"> </span><span class="no">w3</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .text
+    .globl rgb565
+rgb565:
+    mov w3, w2               // blue in bits 0-4
+    bfi w3, w1, 5, 6         // insert green (6 bits) at bit 5
+    bfi w3, w0, 11, 5        // insert red (5 bits) at bit 11
+    mov w0, w3
+    ret</textarea></div><ul>
+<li><strong>L4</strong> Start with blue, which already sits in bits 0–4.</li>
+<li><strong>L5</strong> <code>bfi w3, w1, 5, 6</code> takes the low 6 bits of <code>w1</code> and writes them into bits 5–10 of <code>w3</code>, leaving the other bits of <code>w3</code> unchanged. It's equivalent to <code>w3 = (w3 &amp; ~(0x3F &lt;&lt; 5)) | ((w1 &amp; 0x3F) &lt;&lt; 5)</code>, four operations in one.</li>
+<li><strong>L6</strong> Red's 5 bits go to 11–15. The starter ORed the components without shifting them, so they all overlapped in the low bits.</li>
+<li><strong>L7</strong> Return the result in <code>w0</code>. The reverse operation, unpacking, is <code>ubfx w1, w0, 5, 6</code> for green, and so on.</li>
+</ul></div></details></div>
+<div class="quiz" data-qid="08-bitwise-q10" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>What does <code>ubfx x0, x1, 8, 4</code> compute on ARM64?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="08-bitwise-q10"><span class="opt-text"><code>x0 = x1 &lt;&lt; 8 &amp; 0xF</code></span></label><label class="opt" data-correct="1"><input type="radio" name="08-bitwise-q10"><span class="opt-text"><code>x0 = (x1 &gt;&gt; 8) &amp; 0xF</code>: the 4-bit field starting at bit 8, zero-extended</span></label><label class="opt" data-correct="0"><input type="radio" name="08-bitwise-q10"><span class="opt-text"><code>x0 = x1 &amp; 0xF00</code></span></label><label class="opt" data-correct="0"><input type="radio" name="08-bitwise-q10"><span class="opt-text">It inserts 4 bits of <code>x1</code> at bit 8 of <code>x0</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>ubfx</code> (unsigned bitfield extract) shifts the field down and masks it; <code>sbfx</code> would sign-extend it instead; <code>bfi</code> is the insert.</p></div></div>
+<h2 id="8-6-bits-on-risc-v"><a class="anchor" href="#8-6-bits-on-risc-v">#</a>8.6 Bits on RISC-V</h2>
+<p>Base RISC-V has <code>and</code>, <code>or</code>, <code>xor</code> (and <code>andi</code>, <code>ori</code>, <code>xori</code> with 12-bit sign-extended immediates; <code>not</code> is <code>xori rd, rs, -1</code>), and shifts <code>sll</code>, <code>srl</code>, <code>sra</code> (register count, masked to 6 bits), <code>slli</code>, <code>srli</code>, <code>srai</code> (immediate), plus the 32-bit <code>sllw</code>, <code>srlw</code>, <code>sraw</code> variants. Everything else is built from those, unless the processor implements the bit-manipulation extensions:</p>
+<table>
+<thead>
+<tr>
+<th>Extension</th>
+<th>Instructions</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Zba</td>
+<td><code>sh1add</code>, <code>sh2add</code>, <code>sh3add</code>, <code>add.uw</code>, <code>slli.uw</code> (address arithmetic)</td>
+</tr>
+<tr>
+<td>Zbb</td>
+<td><code>andn</code>, <code>orn</code>, <code>xnor</code>, <code>clz</code>, <code>ctz</code>, <code>cpop</code> (popcount), <code>min</code>, <code>max</code>, <code>minu</code>, <code>maxu</code>, <code>sext.b</code>, <code>sext.h</code>, <code>zext.h</code>, <code>rol</code>, <code>ror</code>, <code>rori</code>, <code>rev8</code>, <code>orc.b</code></td>
+</tr>
+<tr>
+<td>Zbs</td>
+<td><code>bset</code>, <code>bclr</code>, <code>binv</code>, <code>bext</code> (single-bit operations, like x86's <code>bts</code>/<code>btr</code>/<code>btc</code>/<code>bt</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>The RVA22 and RVA23 application profiles (the baseline for Linux-capable RISC-V processors) include Zba, Zbb and Zbs.</p>
+<div class="exercise" data-eid="08-bitwise-ex6" data-lang="riscv"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">RISC-V: parity</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>parity(x)</code> in RISC-V (base instructions only): return 1 if the 64-bit value in <code>a0</code> has an odd number of 1 bits, else 0. Fold the value onto itself with XOR: <code>x ^= x &gt;&gt; 32</code>, then 16, 8, 4, 2, 1; bit 0 then holds the XOR of all 64 bits.</p></div><textarea class="ex-starter" hidden>    .globl parity
+    .text
+parity:
+    srli t0, a0, 1
+    xor a0, a0, t0
+    andi a0, a0, 1
+    ret</textarea><textarea class="ex-tests" hidden>    .globl tests
+    .text
+tests:
+    addi sp, sp, -16
+    sd ra, 8(sp)
+    li a0, 0
+    call parity
+    CHECK_EQ a0, 0, &quot;parity(0) == 0&quot;
+    li a0, 7
+    call parity
+    CHECK_EQ a0, 1, &quot;parity(7) == 1&quot;
+    li a0, 0x8000000000000001
+    call parity
+    CHECK_EQ a0, 0, &quot;parity(2 bits far apart) == 0&quot;
+    li a0, 0x8000000000000000
+    call parity
+    CHECK_EQ a0, 1, &quot;parity(top bit) == 1&quot;
+    li a0, -1
+    call parity
+    CHECK_EQ a0, 0, &quot;parity(64 ones) == 0&quot;
+    ld ra, 8(sp)
+    addi sp, sp, 16
+    ret</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · assembled and run in this page by the course's RISC-V simulator · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 5 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_EQ a0, 0, &quot;parity(0) == 0&quot;</code></li><li><code>CHECK_EQ a0, 1, &quot;parity(7) == 1&quot;</code></li><li><code>CHECK_EQ a0, 0, &quot;parity(2 bits far apart) == 0&quot;</code></li><li><code>CHECK_EQ a0, 1, &quot;parity(top bit) == 1&quot;</code></li><li><code>CHECK_EQ a0, 0, &quot;parity(64 ones) == 0&quot;</code></li></ul><div class="code" data-lang="riscv" data-mode="norun"><div class="code-head"><span class="code-label">RISC-V (RV64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">tests</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="nl">tests:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">-16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sd</span><span class="w"> </span><span class="no">ra</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">parity</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">CHECK_EQ</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span>"</span><span class="no">parity</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span>==</span><span class="w"> </span><span class="mi">0</span><span>"</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">7</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">parity</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">CHECK_EQ</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span>"</span><span class="no">parity</span><span class="p">(</span><span class="mi">7</span><span class="p">)</span><span class="w"> </span><span>==</span><span class="w"> </span><span class="mi">1</span><span>"</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">0x8000000000000001</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">parity</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">CHECK_EQ</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span>"</span><span class="no">parity</span><span class="p">(</span><span class="mi">2</span><span class="w"> </span><span class="no">bits</span><span class="w"> </span><span class="no">far</span><span class="w"> </span><span class="no">apart</span><span class="p">)</span><span class="w"> </span><span>==</span><span class="w"> </span><span class="mi">0</span><span>"</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">0x8000000000000000</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">parity</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">CHECK_EQ</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span>"</span><span class="no">parity</span><span class="p">(</span><span class="no">top</span><span class="w"> </span><span class="no">bit</span><span class="p">)</span><span class="w"> </span><span>==</span><span class="w"> </span><span class="mi">1</span><span>"</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">-1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">parity</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">CHECK_EQ</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span>"</span><span class="no">parity</span><span class="p">(</span><span class="mi">64</span><span class="w"> </span><span class="no">ones</span><span class="p">)</span><span class="w"> </span><span>==</span><span class="w"> </span><span class="mi">0</span><span>"</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ld</span><span class="w"> </span><span class="no">ra</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .globl tests
+    .text
+tests:
+    addi sp, sp, -16
+    sd ra, 8(sp)
+    li a0, 0
+    call parity
+    CHECK_EQ a0, 0, &quot;parity(0) == 0&quot;
+    li a0, 7
+    call parity
+    CHECK_EQ a0, 1, &quot;parity(7) == 1&quot;
+    li a0, 0x8000000000000001
+    call parity
+    CHECK_EQ a0, 0, &quot;parity(2 bits far apart) == 0&quot;
+    li a0, 0x8000000000000000
+    call parity
+    CHECK_EQ a0, 1, &quot;parity(top bit) == 1&quot;
+    li a0, -1
+    call parity
+    CHECK_EQ a0, 0, &quot;parity(64 ones) == 0&quot;
+    ld ra, 8(sp)
+    addi sp, sp, 16
+    ret</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="riscv" data-mode="norun"><div class="code-head"><span class="code-label">RISC-V (RV64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">parity</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="nl">parity:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">srli</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">32</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">t0</span><span class="w">         </span><span class="c1"># bits 0-31 now hold the XOR of the two halves</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">srli</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">t0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">srli</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">t0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">srli</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">t0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">srli</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">t0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">srli</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">t0</span><span class="w">         </span><span class="c1"># bit 0 = XOR of all 64 bits</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">andi</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .globl parity
+    .text
+parity:
+    srli t0, a0, 32
+    xor a0, a0, t0         # bits 0-31 now hold the XOR of the two halves
+    srli t0, a0, 16
+    xor a0, a0, t0
+    srli t0, a0, 8
+    xor a0, a0, t0
+    srli t0, a0, 4
+    xor a0, a0, t0
+    srli t0, a0, 2
+    xor a0, a0, t0
+    srli t0, a0, 1
+    xor a0, a0, t0         # bit 0 = XOR of all 64 bits
+    andi a0, a0, 1
+    ret</textarea></div><ul>
+<li><strong>L4–L5</strong> XOR the upper half onto the lower half. The parity of the whole value is now the parity of bits 0–31 (the upper bits still hold garbage, but they're never looked at again).</li>
+<li><strong>L6–L15</strong> Halve the width each time: 16, 8, 4, 2, 1. After six folds, bit 0 is the XOR of all 64 original bits. The starter folded only once, so it combined just bits 0 and 1.</li>
+<li><strong>L16</strong> Keep bit 0. With Zbb: <code>cpop a0, a0; andi a0, a0, 1</code>. On x86 the PF flag gives the parity of the <em>low byte</em> only, which is why x86 code also folds first (or uses <code>popcnt</code>).</li>
+</ul></div></details></div>
+<div class="quiz" data-qid="08-bitwise-q11" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which RISC-V instruction sequences compute <code>a0 = ~a0</code> (bitwise NOT)?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="08-bitwise-q11"><span class="opt-text"><code>xori a0, a0, -1</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="08-bitwise-q11"><span class="opt-text"><code>not a0, a0</code> (pseudo-instruction)</span></label><label class="opt" data-correct="0"><input type="checkbox" name="08-bitwise-q11"><span class="opt-text"><code>sub a0, zero, a0</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="08-bitwise-q11"><span class="opt-text"><code>xnor a0, a0, zero</code> (Zbb)</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>XOR with all ones inverts every bit; <code>not</code> is the assembler's name for <code>xori rd, rs, -1</code>. <code>sub a0, zero, a0</code> is negation (two's complement), which is NOT plus one. <code>xnor</code> with zero is NOT of (a0 XOR 0).</p></div></div>
+<h2 id="challenge-questions"><a class="anchor" href="#challenge-questions">#</a>Challenge questions</h2>
+<ol>
+<li><strong>Swap with XOR.</strong> Explain why <code>xor a, b; xor b, a; xor a, b</code> swaps two registers, why it fails when <code>a</code> and <code>b</code> are the same memory location, and why compilers never use it.</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>After <code>a ^= b</code>, <code>a</code> holds a₀⊕b₀. Then <code>b ^= a</code> gives b₀⊕a₀⊕b₀ = a₀. Then <code>a ^= b</code> gives a₀⊕b₀⊕a₀ = b₀. Swapped, without a third register.</p>
+<p>If both names refer to the same location (<code>swap(&amp;x, &amp;x)</code> in C), the first XOR computes x⊕x = 0, and everything stays 0: the value is destroyed. And it's slow: the three instructions form a strict dependency chain (3 cycles), whereas <code>xchg reg, reg</code> or three <code>mov</code>s through a spare register can be handled by the register renamer at zero latency. Registers are rarely so scarce that saving one matters. The trick survives as a puzzle and as the core of XOR-linked lists, not in real code.</p></div></details>
+<ol start="2">
+<li><strong>Branch-free minimum.</strong> Write <code>long min(long a, long b)</code> without branches or <code>cmov</code>, using <code>sub</code>, <code>sar</code> and logical operations. Then write the version you would actually use.</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>With <code>d = b − a</code> (assuming no overflow) and <code>m = d &gt;&gt; 63</code> (arithmetic: all ones if b &lt; a, else 0), <code>min = a + (d &amp; m)</code>: if b &lt; a we add d and get b, otherwise we add 0 and keep a.</p>
+<div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rsi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sub</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span><span class="w">           </span><span class="c1"># d = b - a</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rdx</span><span class="p">,</span><span class="w"> </span><span class="no">rax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sar</span><span class="w"> </span><span class="no">rdx</span><span class="p">,</span><span class="w"> </span><span class="mi">63</span><span class="w">            </span><span class="c1"># m = -1 if b &lt; a else 0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">and</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdx</span><span class="w">           </span><span class="c1"># d &amp; m</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span><span class="w">           </span><span class="c1"># a + (d &amp; m)</span>
+</span></code></pre><textarea class="raw" hidden>    mov rax, rsi
+    sub rax, rdi           # d = b - a
+    mov rdx, rax
+    sar rdx, 63            # m = -1 if b &lt; a else 0
+    and rax, rdx           # d &amp; m
+    add rax, rdi           # a + (d &amp; m)</textarea></div>
+<p>It breaks if <code>b − a</code> overflows (for example a = LONG_MIN, b = 1). The version to use is <code>cmp</code> + <code>cmov</code>, which is correct for all inputs, branch-free and shorter:</p>
+<div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">rsi</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmovl</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rsi</span><span class="w">         </span><span class="c1"># if b &lt; a: rax = b</span>
+</span></code></pre><textarea class="raw" hidden>    mov rax, rdi
+    cmp rsi, rdi
+    cmovl rax, rsi         # if b &lt; a: rax = b</textarea></div>
+<p>The arithmetic trick matters on machines without conditional moves, inside SIMD code (where comparisons produce all-ones masks: Module 15), and in constant-time cryptography, where you can't trust the compiler to keep a <code>cmov</code>.</p></div></details>
+<ol start="3">
+<li><strong>Morton codes with pdep.</strong> A Morton (Z-order) code interleaves the bits of two 32-bit coordinates x and y: bit i of x goes to bit 2i, bit i of y to bit 2i+1. Write it with BMI2 <code>pdep</code>, and explain why this layout is useful.</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p><code>pdep</code> deposits the low bits of its source at the positions of the 1 bits of the mask:</p>
+<div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="nl">morton:</span><span class="w">                              </span><span class="c1"># rdi = x, rsi = y (32-bit values)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">movabs</span><span class="w"> </span><span class="no">rcx</span><span class="p">,</span><span class="w"> </span><span class="mi">0x5555555555555555</span><span class="w">   </span><span class="c1"># even bit positions</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">pdep</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="no">rcx</span><span class="w">               </span><span class="c1"># x's bits to positions 0, 2, 4, ...</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">movabs</span><span class="w"> </span><span class="no">rcx</span><span class="p">,</span><span class="w"> </span><span class="mi">0xAAAAAAAAAAAAAAAA</span><span class="w">   </span><span class="c1"># odd bit positions</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">pdep</span><span class="w"> </span><span class="no">rdx</span><span class="p">,</span><span class="w"> </span><span class="no">rsi</span><span class="p">,</span><span class="w"> </span><span class="no">rcx</span><span class="w">               </span><span class="c1"># y's bits to positions 1, 3, 5, ...</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">or</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>morton:                              # rdi = x, rsi = y (32-bit values)
+    movabs rcx, 0x5555555555555555   # even bit positions
+    pdep rax, rdi, rcx               # x&#x27;s bits to positions 0, 2, 4, ...
+    movabs rcx, 0xAAAAAAAAAAAAAAAA   # odd bit positions
+    pdep rdx, rsi, rcx               # y&#x27;s bits to positions 1, 3, 5, ...
+    or rax, rdx
+    ret</textarea></div>
+<p><code>pext</code> with the same masks reverses it. Without BMI2 it takes about a dozen shift/mask steps per coordinate ("spreading" the bits with magic numbers). Z-order layout keeps points that are close in 2-D close in memory, so 2-D tiles map to contiguous ranges: it improves cache locality for images, matrices and textures (GPUs store textures this way), and quadtrees and spatial indexes (geohashes) use it to turn 2-D range queries into 1-D ones.</p></div></details>
+<h2 id="plan-your-project-a-sieve-on-bits"><a class="anchor" href="#plan-your-project-a-sieve-on-bits">#</a>Plan your project: a sieve on bits</h2>
+<p>Count the primes below N = 1 000 000 with the <strong>Sieve of Eratosthenes</strong>, storing one bit per number, and print the count and the first 20 primes. Expected: 78 498 primes; 2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71.</p>
+<p><strong>Design decisions</strong></p>
+<ul>
+<li><em>One bit per number.</em> N bits are N/64 = 15 625 64-bit words (122 KiB, which fits in L2). Bit <code>k</code> lives in word <code>k &gt;&gt; 6</code>, at position <code>k &amp; 63</code>.</li>
+<li><em>Marking composites.</em> For each prime p (p² ≤ N), clear the bits of p², p² + p, …. Use a bit array where 1 means "possibly prime": start with all ones, clear 0 and 1.</li>
+<li><em>bt/btr with memory operands?</em> <code>btr qword ptr [rdi], rax</code> accepts a bit offset of any size and finds the word itself, but it's microcoded and slow. Compute the word address (<code>shr</code> by 6, scaled index) and use <code>btr</code> on a register or memory word with a bit number below 64, and compare the speed.</li>
+<li><em>Counting.</em> After sieving, sum <code>popcnt</code> over all words (masking off the bits ≥ N in the last word).</li>
+<li><em>Printing the first primes</em>: scan the bits with <code>bt</code> (or with <code>tzcnt</code> and <code>blsr</code> to jump from one set bit to the next).</li>
+</ul>
+<p><strong>Milestones</strong>: (1) allocate and initialise the bit array in <code>.bss</code> (<code>rep stosq</code> or a loop); (2) the marking loops, tested for N = 100 (25 primes); (3) counting with <code>popcnt</code>; (4) printing the first 20 primes; (5) N = 1 000 000.</p>
+<p><strong>Extensions</strong>: store only odd numbers (halving memory and work); segment the sieve into 32 KiB blocks that fit in L1; compare the run time of the slow <code>btr [mem], reg</code> form with the word-address form.</p>
+<details class="answer"><summary>Full solution with line-by-line explanation</summary><div class="answer-body"><div class="code runnable" data-lang="asm" data-mode=""><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.equ</span><span class="w"> </span><span class="no">N</span><span class="p">,</span><span class="w"> </span><span class="mi">1000000</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.equ</span><span class="w"> </span><span class="no">WORDS</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="no">N</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">63</span><span class="p">)</span><span class="w"> </span><span>/</span><span class="w"> </span><span class="mi">64</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.section</span><span class="w"> </span><span class="no">.rodata</span>
+</span><span class="ln"><span class="nl">fmt_count:</span><span class="w"> </span><span class="na">.asciz</span><span class="w"> </span><span class="s">"primes below %d: %ld\n"</span>
+</span><span class="ln"><span class="nl">fmt_p:</span><span class="w">     </span><span class="na">.asciz</span><span class="w"> </span><span class="s">"%ld "</span>
+</span><span class="ln"><span class="nl">fmt_nl:</span><span class="w">    </span><span class="na">.asciz</span><span class="w"> </span><span class="s">"\n"</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.bss</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.balign</span><span class="w"> </span><span class="mi">64</span>
+</span><span class="ln"><span class="nl">bits:</span><span class="w"> </span><span class="na">.zero</span><span class="w"> </span><span class="no">WORDS</span><span class="w"> </span><span class="p">*</span><span class="w"> </span><span class="mi">8</span>
+</span><span class="ln">
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">main</span>
+</span><span class="ln"><span class="nl">main:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">push</span><span class="w"> </span><span class="no">rbx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">push</span><span class="w"> </span><span class="no">r12</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">push</span><span class="w"> </span><span class="no">r13</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rbx</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">bits</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">ecx</span><span class="p">,</span><span class="w"> </span><span class="no">WORDS</span><span class="w">                   </span><span class="c1"># set every bit to 1: "possibly prime"</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="no">rbx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="mi">-1</span>
+</span><span class="ln"><span class="w">    </span><span class="na">rep</span><span class="w"> </span><span class="nf">stosq</span><span class="w">                        </span><span class="c1"># store rax into rcx qwords at [rdi]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">and</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rbx</span><span class="p">],</span><span class="w"> </span><span class="mi">-4</span><span class="w">          </span><span class="c1"># 0 and 1 are not prime (clear bits 0 and 1)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">r12d</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="w">                      </span><span class="c1"># p = 2</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">r12</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">imul</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">r12</span><span class="w">                    </span><span class="c1"># p * p</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">N</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jae</span><span class="w"> </span><span class="mi">4</span><span class="no">f</span><span class="w">                           </span><span class="c1"># p*p &gt;= N: sieving is done</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rdx</span><span class="p">,</span><span class="w"> </span><span class="no">r12</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">shr</span><span class="w"> </span><span class="no">rdx</span><span class="p">,</span><span class="w"> </span><span class="mi">6</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rcx</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rbx</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">rdx</span><span class="p">*</span><span class="mi">8</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">bt</span><span class="w"> </span><span class="no">rcx</span><span class="p">,</span><span class="w"> </span><span class="no">r12</span><span class="w">                      </span><span class="c1"># is p still marked prime? (bit p &amp; 63 of its word)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jnc</span><span class="w"> </span><span class="mi">3</span><span class="no">f</span>
+</span><span class="ln"><span>2:</span><span class="w">  </span><span class="nf">mov</span><span class="w"> </span><span class="no">rdx</span><span class="p">,</span><span class="w"> </span><span class="no">rax</span><span class="w">                     </span><span class="c1"># clear bit k = p*p, p*p + p, ...</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">shr</span><span class="w"> </span><span class="no">rdx</span><span class="p">,</span><span class="w"> </span><span class="mi">6</span><span class="w">                       </span><span class="c1"># word index k / 64</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rcx</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rbx</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">rdx</span><span class="p">*</span><span class="mi">8</span><span class="p">]</span><span class="w"> </span><span class="c1"># load the word</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">btr</span><span class="w"> </span><span class="no">rcx</span><span class="p">,</span><span class="w"> </span><span class="no">rax</span><span class="w">                     </span><span class="c1"># register form: clears bit k mod 64</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rbx</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">rdx</span><span class="p">*</span><span class="mi">8</span><span class="p">],</span><span class="w"> </span><span class="no">rcx</span><span class="w"> </span><span class="c1"># store the word back</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">r12</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">N</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jb</span><span class="w"> </span><span class="mi">2</span><span class="no">b</span>
+</span><span class="ln"><span>3:</span><span class="w">  </span><span class="nf">inc</span><span class="w"> </span><span class="no">r12</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jmp</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span>
+</span><span class="ln"><span>4:</span><span class="w">  </span><span class="nf">xor</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">eax</span><span class="w">                     </span><span class="c1"># count: popcnt over all words</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">ecx</span><span class="p">,</span><span class="w"> </span><span class="no">ecx</span>
+</span><span class="ln"><span>5:</span><span class="w">  </span><span class="nf">popcnt</span><span class="w"> </span><span class="no">rdx</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rbx</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">rcx</span><span class="p">*</span><span class="mi">8</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">inc</span><span class="w"> </span><span class="no">ecx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">ecx</span><span class="p">,</span><span class="w"> </span><span class="no">WORDS</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jb</span><span class="w"> </span><span class="mi">5</span><span class="no">b</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rdx</span><span class="p">,</span><span class="w"> </span><span class="no">rax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">fmt_count</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">esi</span><span class="p">,</span><span class="w"> </span><span class="no">N</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">eax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">printf@PLT</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">r12d</span><span class="p">,</span><span class="w"> </span><span class="no">r12d</span><span class="w">                   </span><span class="c1"># print the first 20 primes</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">r13d</span><span class="p">,</span><span class="w"> </span><span class="no">r13d</span><span class="w">                   </span><span class="c1"># how many printed</span>
+</span><span class="ln"><span>6:</span><span class="w">  </span><span class="nf">mov</span><span class="w"> </span><span class="no">rdx</span><span class="p">,</span><span class="w"> </span><span class="no">r12</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">shr</span><span class="w"> </span><span class="no">rdx</span><span class="p">,</span><span class="w"> </span><span class="mi">6</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rcx</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rbx</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">rdx</span><span class="p">*</span><span class="mi">8</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">bt</span><span class="w"> </span><span class="no">rcx</span><span class="p">,</span><span class="w"> </span><span class="no">r12</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jnc</span><span class="w"> </span><span class="mi">7</span><span class="no">f</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">fmt_p</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rsi</span><span class="p">,</span><span class="w"> </span><span class="no">r12</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">eax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">printf@PLT</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">inc</span><span class="w"> </span><span class="no">r13d</span>
+</span><span class="ln"><span>7:</span><span class="w">  </span><span class="nf">inc</span><span class="w"> </span><span class="no">r12</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">r13d</span><span class="p">,</span><span class="w"> </span><span class="mi">20</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jb</span><span class="w"> </span><span class="mi">6</span><span class="no">b</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">fmt_nl</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">eax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">printf@PLT</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">eax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">pop</span><span class="w"> </span><span class="no">r13</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">pop</span><span class="w"> </span><span class="no">r12</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">pop</span><span class="w"> </span><span class="no">rbx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .equ N, 1000000
+    .equ WORDS, (N + 63) / 64
+    .section .rodata
+fmt_count: .asciz &quot;primes below %d: %ld\n&quot;
+fmt_p:     .asciz &quot;%ld &quot;
+fmt_nl:    .asciz &quot;\n&quot;
+    .bss
+    .balign 64
+bits: .zero WORDS * 8
+
+    .text
+    .globl main
+main:
+    push rbx
+    push r12
+    push r13
+    lea rbx, [rip + bits]
+    mov ecx, WORDS                   # set every bit to 1: &quot;possibly prime&quot;
+    mov rdi, rbx
+    mov rax, -1
+    rep stosq                        # store rax into rcx qwords at [rdi]
+    and qword ptr [rbx], -4          # 0 and 1 are not prime (clear bits 0 and 1)
+    mov r12d, 2                      # p = 2
+1:  mov rax, r12
+    imul rax, r12                    # p * p
+    cmp rax, N
+    jae 4f                           # p*p &gt;= N: sieving is done
+    mov rdx, r12
+    shr rdx, 6
+    mov rcx, qword ptr [rbx + rdx*8]
+    bt rcx, r12                      # is p still marked prime? (bit p &amp; 63 of its word)
+    jnc 3f
+2:  mov rdx, rax                     # clear bit k = p*p, p*p + p, ...
+    shr rdx, 6                       # word index k / 64
+    mov rcx, qword ptr [rbx + rdx*8] # load the word
+    btr rcx, rax                     # register form: clears bit k mod 64
+    mov qword ptr [rbx + rdx*8], rcx # store the word back
+    add rax, r12
+    cmp rax, N
+    jb 2b
+3:  inc r12
+    jmp 1b
+4:  xor eax, eax                     # count: popcnt over all words
+    xor ecx, ecx
+5:  popcnt rdx, qword ptr [rbx + rcx*8]
+    add rax, rdx
+    inc ecx
+    cmp ecx, WORDS
+    jb 5b
+    mov rdx, rax
+    lea rdi, [rip + fmt_count]
+    mov esi, N
+    xor eax, eax
+    call printf@PLT
+    xor r12d, r12d                   # print the first 20 primes
+    xor r13d, r13d                   # how many printed
+6:  mov rdx, r12
+    shr rdx, 6
+    mov rcx, qword ptr [rbx + rdx*8]
+    bt rcx, r12
+    jnc 7f
+    lea rdi, [rip + fmt_p]
+    mov rsi, r12
+    xor eax, eax
+    call printf@PLT
+    inc r13d
+7:  inc r12
+    cmp r13d, 20
+    jb 6b
+    lea rdi, [rip + fmt_nl]
+    xor eax, eax
+    call printf@PLT
+    xor eax, eax
+    pop r13
+    pop r12
+    pop rbx
+    ret</textarea></div>
+<ul>
+<li><strong>L2–L3</strong> <code>N</code> and the number of 64-bit words, as assembly-time constants. 1 000 000 is a multiple of 64, so the last word has no unused bits.</li>
+<li><strong>L9–L10</strong> The bit array in <code>.bss</code>, aligned to a cache line.</li>
+<li><strong>L15–L17</strong> Three callee-saved registers: the base address (<code>rbx</code>), the candidate <code>p</code> (<code>r12</code>) and later a counter (<code>r13</code>). With the return address that's 32 bytes, so the stack is aligned for <code>printf</code>.</li>
+<li><strong>L19–L22</strong> Fill the array with ones. <code>rep stosq</code> stores <code>rax</code> into <code>rcx</code> consecutive quadwords starting at <code>rdi</code> (Module 12 covers the string instructions); it's the fastest simple way to fill memory.</li>
+<li><strong>L23</strong> Clear bits 0 and 1 (<code>-4</code> = <code>…11111100</code>).</li>
+<li><strong>L25–L28</strong> Stop when p² ≥ N: every composite below N has a prime factor ≤ √N, so it has already been crossed out.</li>
+<li><strong>L29–L33</strong> Is <code>p</code> still marked? Load its word and test bit <code>p mod 64</code> with the register form of <code>bt</code> (which masks the bit number to 6 bits). Composites are skipped: their multiples are already crossed out by their prime factors.</li>
+<li><strong>L34–L41</strong> Cross out p², p² + p, …. For each <code>k</code>, load the word <code>k / 64</code>, clear bit <code>k mod 64</code> with <code>btr</code> on the register, and store the word back. Using <code>btr</code> with a <em>memory</em> operand and the <em>full</em> <code>k</code> (<code>btr qword ptr [rbx], rax</code>) also works, because with a memory operand and a register bit offset the processor addresses the whole bit string from <code>rbx</code> onward. But that form is microcoded and several times slower, and combining it with a computed word address (<code>[rbx + rdx*8]</code>) would apply the offset twice: a classic bug.</li>
+<li><strong>L42–L43</strong> Next candidate.</li>
+<li><strong>L44–L50</strong> Count the ones: one <code>popcnt</code> per word, straight from memory.</li>
+<li><strong>L51–L55</strong> Print the count.</li>
+<li><strong>L56–L70</strong> Print primes until 20 have been printed: test each bit in order.</li>
+<li><strong>L71–L78</strong> Newline, return 0, restore the registers.</li>
+</ul>
+<p>Output:</p>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">primes below 1000000: 78498
+</span><span class="ln">2 3 5 7 11 13 17 19 23 29 31 37 41 43 47 53 59 61 67 71
+</span></code></pre><textarea class="raw" hidden>primes below 1000000: 78498
+2 3 5 7 11 13 17 19 23 29 31 37 41 43 47 53 59 61 67 71</textarea></div>
+<p>The whole sieve touches a 122 KiB array (it fits in L2) and runs in a few milliseconds. The bit layout uses 8 times less memory than a byte per number, and counting with <code>popcnt</code> processes 64 numbers per instruction. Storing only odd numbers would halve both again.</p></div></details>
+  <div class="module-done"><button class="btn" id="mark-done" data-mod="08-bitwise">Mark module as completed ✓</button></div>
+  <nav class="prevnext"><a class="prev" href="07-arithmetic-flags.html">← 07. Integer Arithmetic and the Flags</a><a class="next" href="../progress.html">See your progress →</a></nav>
+</article></main>
+</div>
+<div id="toast" class="toast" hidden></div>
+<script src="../assets/search-index.js?v=4eeea283bf" defer></script>
+<script src="../assets/memviz.js?v=4eeea283bf" defer></script>
+<script src="../assets/rvsim.js?v=4eeea283bf" defer></script>
+<script src="../assets/x86trace.js?v=4eeea283bf" defer></script>
+<script src="../assets/widgets.js?v=4eeea283bf" defer></script>
+<script src="../assets/app.js?v=4eeea283bf" defer></script>
+</body>
+</html>
