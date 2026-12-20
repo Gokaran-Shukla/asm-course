@@ -54,6 +54,15 @@ Rules for trustworthy measurements:
 
 **`perf stat ./prog`** reads the hardware performance counters: cycles, instructions, **IPC** (instructions per cycle), branches and branch misses, cache references and misses (`-e L1-dcache-load-misses,LLC-load-misses`). **`perf record` + `perf annotate`** samples where cycles are spent, instruction by instruction. In virtual machines and containers the counters may be unavailable.
 
+:::quiz multi
+Which practices make a micro-benchmark more trustworthy?
+- [x] reporting the minimum or median of many repetitions
+- [x] running the code once before timing it
+- [ ] timing a single execution of a 10-instruction function with `rdtsc`
+- [x] printing or otherwise using the computed result
+> A single short execution is dominated by the timer's own overhead and by noise. Warm-up removes one-time costs; using the result prevents dead-code elimination.
+:::
+
 :::exercise Read the time-stamp counter
 Write `unsigned long tsc(void)` in x86-64 returning the full 64-bit time-stamp counter.
 ```asm starter
@@ -347,6 +356,24 @@ int main(void) {
 - **Denormals** (subnormal floats): arithmetic producing or consuming them can take 100+ cycles per operation on many cores; FTZ/DAZ (Module 14) avoids it when accuracy near zero doesn't matter.
 - **AVX–SSE transitions** without `vzeroupper` (Module 15), and on some processors frequency reduction under heavy 512-bit code (Module 16).
 - **Self-modifying code** and data written near executing code flush the pipeline.
+
+:::quiz single
+A loop computes `popcnt rax, [rdi + rcx*8]` and adds the result to a sum. On some Intel cores it runs 3× slower than expected. Which fix do compilers apply?
+- [ ] replace `popcnt` with a lookup table
+- [x] `xor eax, eax` before `popcnt` to break its false dependency on the old `rax`
+- [ ] align the loop to 64 bytes
+- [ ] use `lzcnt` instead
+> On those cores `popcnt` waits for its destination register's previous value. In the loop, `rax` was written by the previous iteration's `popcnt`, creating a 3-cycle chain. Zeroing `rax` first is recognised as dependency-breaking.
+:::
+
+:::quiz single
+Why do compilers load a byte with `movzx eax, byte ptr [rdi]` rather than `mov al, byte ptr [rdi]`?
+- [ ] `mov al` is not a valid instruction
+- [x] writing only `al` keeps a dependency on the rest of `rax`; `movzx` writes the whole register and starts a fresh value
+- [ ] `movzx` is shorter
+- [ ] `mov al` triggers an alignment check
+> Partial-register writes merge with the old value, so the instruction must wait for whoever last wrote `rax`. A full 32-bit write (which also clears the top 32 bits) has no such dependency.
+:::
 
 ## 20.8 Static analysis tools and tables
 
