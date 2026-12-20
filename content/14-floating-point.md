@@ -285,7 +285,7 @@ After `ucomisd xmm0, xmm1` with `xmm0` = NaN, which jump is taken?
 - [x] `jp`
 - [ ] `jne`
 - [ ] None
-> Unordered sets ZF, PF and CF. So `jp`, `je`, `jb` and `jbe` are taken; `ja`, `jae` (no: CF = 1), `jne` and `jnp` aren't. Always handle the parity case first when NaN is possible.
+> Unordered sets ZF, PF and CF. So `jp`, `je`, `jb` and `jbe` are taken; `ja`, `jae`, `jne` and `jnp` aren't. Always handle the parity case first when NaN is possible.
 :::
 
 ## 14.5 Precision, rounding errors and summation
