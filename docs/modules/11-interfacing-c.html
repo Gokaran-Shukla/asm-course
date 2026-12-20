@@ -1,0 +1,1093 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assembly and C Together · Assembly Mastery</title>
+<meta name="description" content="Learn assembly language from the bits up: how the processor really works, x86-64 in depth, ARM64 and RISC-V, the calling conventions and system interfaces that connect assembly to C and the operating system, SIMD, performance, linking and debugging, and real programs written and run in your browser">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%232f5fb4'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>ASM</text></svg>">
+<script>try{var t=localStorage.getItem('asm-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
+<link rel="stylesheet" href="../assets/style.css?v=5c155736c6">
+<link rel="stylesheet" href="../assets/pygments.css?v=5c155736c6">
+
+</head>
+<body data-page="module" data-root="../">
+<div class="progress-bar" id="readbar"></div>
+<header class="topbar">
+  <button class="icon-btn" id="menu-btn" aria-label="Open navigation">☰</button>
+  <a class="brand" href="../index.html"><span class="logo">ASM</span> <span>Assembly Mastery</span></a>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Search the course…  ( / )" autocomplete="off" aria-label="Search">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <nav class="top-links">
+    <a href="../playground.html">Playground</a>
+    <a href="../arena.html">Practice Arena</a>
+    <a href="../progress.html">Progress</a>
+  </nav>
+  <button class="icon-btn" id="theme-btn" aria-label="Toggle dark mode">◐</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar"><div class="side-head">Course modules</div><ol class="modlist"><li class="side-part">Part I · Foundations</li><li class=""><a href="../modules/01-why-assembly.html" data-mod="01-why-assembly"><span class="mnum">1</span><span class="mtitle">Why Assembly? Your First Programs</span><span class="mprog" data-mod="01-why-assembly"></span></a></li><li class=""><a href="../modules/02-numbers.html" data-mod="02-numbers"><span class="mnum">2</span><span class="mtitle">Numbers in the Machine: Bits, Integers and Characters</span><span class="mprog" data-mod="02-numbers"></span></a></li><li class=""><a href="../modules/03-computer-organisation.html" data-mod="03-computer-organisation"><span class="mnum">3</span><span class="mtitle">How the Machine Runs Instructions</span><span class="mprog" data-mod="03-computer-organisation"></span></a></li><li class=""><a href="../modules/04-toolchain.html" data-mod="04-toolchain"><span class="mnum">4</span><span class="mtitle">The Toolchain: Assembler, Linker, ELF and Debugger</span><span class="mprog" data-mod="04-toolchain"></span></a></li><li class="side-part">Part II · x86-64 Core</li><li class=""><a href="../modules/05-registers-data-movement.html" data-mod="05-registers-data-movement"><span class="mnum">5</span><span class="mtitle">Registers and Data Movement</span><span class="mprog" data-mod="05-registers-data-movement"></span></a></li><li class=""><a href="../modules/06-addressing-modes.html" data-mod="06-addressing-modes"><span class="mnum">6</span><span class="mtitle">Memory and Addressing Modes</span><span class="mprog" data-mod="06-addressing-modes"></span></a></li><li class=""><a href="../modules/07-arithmetic-flags.html" data-mod="07-arithmetic-flags"><span class="mnum">7</span><span class="mtitle">Integer Arithmetic and the Flags</span><span class="mprog" data-mod="07-arithmetic-flags"></span></a></li><li class=""><a href="../modules/08-bitwise.html" data-mod="08-bitwise"><span class="mnum">8</span><span class="mtitle">Bitwise Operations, Shifts and Bit Manipulation</span><span class="mprog" data-mod="08-bitwise"></span></a></li><li class=""><a href="../modules/09-control-flow.html" data-mod="09-control-flow"><span class="mnum">9</span><span class="mtitle">Control Flow: Branches, Loops and Switches</span><span class="mprog" data-mod="09-control-flow"></span></a></li><li class=""><a href="../modules/10-stack-functions.html" data-mod="10-stack-functions"><span class="mnum">10</span><span class="mtitle">The Stack and Functions: the System V ABI</span><span class="mprog" data-mod="10-stack-functions"></span></a></li><li class="active"><a href="../modules/11-interfacing-c.html" data-mod="11-interfacing-c"><span class="mnum">11</span><span class="mtitle">Assembly and C Together</span><span class="mprog" data-mod="11-interfacing-c"></span></a></li></ol><div class="side-foot"><a href="../index.html#plan">Study plan</a> · <a href="../cheatsheet.html">Cheat sheet</a></div></aside>
+  <main class="content" id="main">
+<article class="module" data-module="11-interfacing-c">
+  <div class="module-hero">
+    <div class="kicker">Module 11 <span class="pill focus">★★★ Core</span><span class="pill">⏱ 10 h</span><span class="pill">10 quizzes</span><span class="pill">6 exercises</span></div>
+    <h1>Assembly and C Together</h1>
+    <p class="lede">Mixing assembly with C in both directions, which is how assembly is used in practice. Calling C library functions from assembly (printf, malloc, strlen, qsort, snprintf), variadic calls and al; writing assembly functions that C calls (prototypes, how C types map to registers, globals shared both ways, extern &quot;C&quot;); callbacks in both directions; GNU extended inline assembly in detail (templates, outputs, inputs, constraints, clobbers, early clobbers, volatile, the memory clobber, Intel syntax with -masm=intel) and its pitfalls; top-level asm blocks; when to prefer intrinsics. Project - a growable vector library written in assembly (new, push with realloc, get, sum, free) and used from a C program.</p>
+    <div class="mod-score" data-mod="11-interfacing-c"></div>
+  </div>
+  <details class="toc" open><summary>In this module</summary><ol><li><a href="#11-1-calling-c-from-assembly">11.1 Calling C from assembly</a></li><li><a href="#11-2-being-called-from-c">11.2 Being called from C</a></li><li><a href="#11-3-inline-assembly-in-c">11.3 Inline assembly in C</a></li><li><a href="#11-4-top-level-asm-and-mixing-files">11.4 Top-level asm and mixing files</a></li><li><a href="#11-5-callbacks-on-arm64-and-risc-v">11.5 Callbacks on ARM64 and RISC-V</a></li><li><a href="#challenge-questions">Challenge questions</a></li><li><a href="#plan-your-project-a-vector-library-in-assembly">Plan your project: a vector library in assembly</a></li></ol></details>
+  <p>Almost nobody writes whole programs in assembly. Real assembly lives inside C, C++ or Rust programs: a hot function written by hand, a few instructions the compiler can't express, start-up code. That requires following the calling convention exactly in both directions, and knowing how to embed assembly inside C. This module covers both.</p>
+<h2 id="11-1-calling-c-from-assembly"><a class="anchor" href="#11-1-calling-c-from-assembly">#</a>11.1 Calling C from assembly</h2>
+<p>Any C function, including the whole C library, can be called from assembly by following the ABI of Module 10:</p>
+<ol>
+<li>Put the arguments in <code>rdi</code>, <code>rsi</code>, <code>rdx</code>, <code>rcx</code>, <code>r8</code>, <code>r9</code> (and the stack), floating-point ones in <code>xmm0</code>–<code>xmm7</code>.</li>
+<li>For a <strong>variadic</strong> function (<code>printf</code>, <code>snprintf</code>, <code>open</code>…), set <code>al</code> to the number of vector registers used (0 if none).</li>
+<li>Make sure <code>rsp</code> is 16-byte aligned at the <code>call</code>.</li>
+<li>Use <code>call name@PLT</code> (or just <code>call name</code>) so that the linker routes the call to the shared library.</li>
+<li>Assume every caller-saved register is destroyed afterwards; the result is in <code>rax</code> (or <code>xmm0</code>).</li>
+</ol>
+<p>C types map onto registers by size: <code>char</code>, <code>short</code>, <code>int</code>, <code>long</code> and pointers use the low 8, 16, 32 or 64 bits of the integer registers; <code>float</code> and <code>double</code> use <code>xmm</code> registers; <code>_Bool</code> is a byte holding 0 or 1. A <code>size_t</code> or pointer is 64 bits. An <code>int</code> return value is in <code>eax</code> (the upper half of <code>rax</code> is unspecified), so widen it with <code>movsxd</code> or <code>cdqe</code> before using it as a 64-bit number.</p>
+<div class="quiz" data-qid="11-interfacing-c-q1" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>An assembly function calls <code>int strcmp(const char *, const char *)</code> and wants to test whether the result is negative. Which test is correct?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="11-interfacing-c-q1"><span class="opt-text"><code>test rax, rax</code> / <code>js less</code></span></label><label class="opt" data-correct="1"><input type="radio" name="11-interfacing-c-q1"><span class="opt-text"><code>test eax, eax</code> / <code>js less</code></span></label><label class="opt" data-correct="0"><input type="radio" name="11-interfacing-c-q1"><span class="opt-text"><code>cmp rax, 0</code> / <code>jb less</code></span></label><label class="opt" data-correct="0"><input type="radio" name="11-interfacing-c-q1"><span class="opt-text"><code>test al, al</code> / <code>js less</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>An <code>int</code> result is defined only in <code>eax</code>; the upper half of <code>rax</code> is unspecified. Testing the full <code>rax</code> could see a garbage sign bit. <code>jb</code> is an unsigned condition, and <code>al</code> holds only the low byte.</p></div></div>
+<div class="quiz" data-qid="11-interfacing-c-q2" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which steps are required before <code>call printf@PLT</code> from assembly with one <code>double</code> argument and a format string?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="11-interfacing-c-q2"><span class="opt-text">The format string's address in <code>rdi</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="11-interfacing-c-q2"><span class="opt-text">The <code>double</code> in <code>xmm0</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="11-interfacing-c-q2"><span class="opt-text"><code>mov eax, 1</code> (one vector register carries an argument)</span></label><label class="opt" data-correct="1"><input type="checkbox" name="11-interfacing-c-q2"><span class="opt-text"><code>rsp</code> 16-byte aligned at the <code>call</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="11-interfacing-c-q2"><span class="opt-text">The <code>double</code> in <code>rsi</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Floating-point arguments go in <code>xmm</code> registers, numbered separately from the integer ones. For a variadic function, <code>al</code> tells the callee how many vector registers to save.</p></div></div>
+<div class="exercise" data-eid="11-interfacing-c-ex1" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Format with snprintf</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>int format_pair(char *buf, long a, long b)</code> in x86-64: call <code>snprintf(buf, 64, "(%ld, %ld)", a, b)</code> and return its result. Remember: five arguments, a variadic call (set <code>al</code>), and an aligned stack.</p></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .section .rodata
+fmt: .asciz &quot;(%ld, %ld)&quot;
+    .text
+    .globl format_pair
+format_pair:
+    sub rsp, 8
+    mov rcx, rdx
+    mov r8, rsi
+    lea rdx, [rip + fmt]
+    mov esi, 64
+    xor eax, eax
+    call snprintf@PLT
+    add rsp, 8
+    ret</textarea><textarea class="ex-tests" hidden>#include &lt;string.h&gt;
+int format_pair(char *buf, long a, long b);
+int main(void) {
+    char buf[64];
+    CHECK_INT(format_pair(buf, 3, -4), 7);
+    CHECK_STR(buf, &quot;(3, -4)&quot;);
+    CHECK_INT(format_pair(buf, 1234567890123L, 0), 18);
+    CHECK_STR(buf, &quot;(1234567890123, 0)&quot;);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 4 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(format_pair(buf, 3, -4), 7);</code></li><li><code>CHECK_STR(buf, &quot;(3, -4)&quot;);</code></li><li><code>CHECK_INT(format_pair(buf, 1234567890123L, 0), 18);</code></li><li><code>CHECK_STR(buf, &quot;(1234567890123, 0)&quot;);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;string.h&gt;</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">format_pair</span><span class="p">(</span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">b</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">buf</span><span class="p">[</span><span class="mi">64</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">format_pair</span><span class="p">(</span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">-4</span><span class="p">),</span><span class="w"> </span><span class="mi">7</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_STR</span><span class="p">(</span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="s">"(3, -4)"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">format_pair</span><span class="p">(</span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="mf">1234567890123L</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="mi">18</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_STR</span><span class="p">(</span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="s">"(1234567890123, 0)"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;string.h&gt;
+int format_pair(char *buf, long a, long b);
+int main(void) {
+    char buf[64];
+    CHECK_INT(format_pair(buf, 3, -4), 7);
+    CHECK_STR(buf, &quot;(3, -4)&quot;);
+    CHECK_INT(format_pair(buf, 1234567890123L, 0), 18);
+    CHECK_STR(buf, &quot;(1234567890123, 0)&quot;);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.section</span><span class="w"> </span><span class="no">.rodata</span>
+</span><span class="ln"><span class="nl">fmt:</span><span class="w"> </span><span class="na">.asciz</span><span class="w"> </span><span class="s">"(%ld, %ld)"</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">format_pair</span>
+</span><span class="ln"><span class="nl">format_pair:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sub</span><span class="w"> </span><span class="no">rsp</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="w">                 </span><span class="c1"># align the stack for the call</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rcx</span><span class="p">,</span><span class="w"> </span><span class="no">rsi</span><span class="w">               </span><span class="c1"># 4th argument: a</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">r8</span><span class="p">,</span><span class="w"> </span><span class="no">rdx</span><span class="w">                </span><span class="c1"># 5th argument: b</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rdx</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">fmt</span><span class="p">]</span><span class="w">       </span><span class="c1"># 3rd argument: the format</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">esi</span><span class="p">,</span><span class="w"> </span><span class="mi">64</span><span class="w">                </span><span class="c1"># 2nd argument: the buffer size (rdi = buf is already the 1st)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">eax</span><span class="w">               </span><span class="c1"># variadic call: no vector registers used</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">snprintf@PLT</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">rsp</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span><span class="w">                        </span><span class="c1"># snprintf's int result is already in eax</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .section .rodata
+fmt: .asciz &quot;(%ld, %ld)&quot;
+    .text
+    .globl format_pair
+format_pair:
+    sub rsp, 8                 # align the stack for the call
+    mov rcx, rsi               # 4th argument: a
+    mov r8, rdx                # 5th argument: b
+    lea rdx, [rip + fmt]       # 3rd argument: the format
+    mov esi, 64                # 2nd argument: the buffer size (rdi = buf is already the 1st)
+    xor eax, eax               # variadic call: no vector registers used
+    call snprintf@PLT
+    add rsp, 8
+    ret                        # snprintf&#x27;s int result is already in eax</textarea></div><ul>
+<li><strong>L7</strong> At entry <code>rsp ≡ 8 (mod 16)</code>: one 8-byte adjustment aligns it for the call.</li>
+<li><strong>L8–L11</strong> The arguments are shuffled into place in an order that doesn't overwrite anything still needed: <code>a</code> (in <code>rsi</code>) and <code>b</code> (in <code>rdx</code>) are copied to <code>rcx</code> and <code>r8</code> before <code>rsi</code> and <code>rdx</code> receive their new values. <code>buf</code> is already in <code>rdi</code>. The starter copied them crosswise (<code>rcx</code> = b, <code>r8</code> = a), so it printed "(-4, 3)": the register order <em>is</em> the argument order.</li>
+<li><strong>L12</strong> <code>al</code> = 0: the variadic-call convention. Leaving <code>al</code> with whatever <code>rax</code> happened to hold, or calling with a misaligned stack, often works by luck with integer-only arguments, which is exactly why such bugs survive. With a garbage <code>al</code>, glibc saves the vector registers with aligned stores, and on a misaligned stack those stores fault.</li>
+<li><strong>L14–L15</strong> Undo the adjustment; the <code>int</code> result is already in <code>eax</code>.</li>
+</ul></div></details></div>
+<h2 id="11-2-being-called-from-c"><a class="anchor" href="#11-2-being-called-from-c">#</a>11.2 Being called from C</h2>
+<p>To make an assembly function callable from C: export it with <code>.globl</code>, follow the ABI (arguments, return value, callee-saved registers, stack alignment if it calls anything), and give C a prototype that matches what the assembly actually does:</p>
+<div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cm">/* sum.h */</span>
+</span><span class="ln"><span class="kt">long</span><span class="w"> </span><span class="nf">sum_array</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="o">*</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="p">);</span><span class="w">       </span><span class="cm">/* implemented in sum.s */</span>
+</span><span class="ln"><span class="k">extern</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">call_count</span><span class="p">;</span><span class="w">                       </span><span class="cm">/* a global defined in sum.s */</span>
+</span></code></pre><textarea class="raw" hidden>/* sum.h */
+long sum_array(const long *a, long n);       /* implemented in sum.s */
+extern long call_count;                       /* a global defined in sum.s */</textarea></div>
+<p>The prototype is a promise the compiler can't check: if it says <code>int</code> but the assembly returns a 64-bit value, the caller will truncate it; if it says <code>long</code> but the assembly only sets <code>eax</code>, the caller sees garbage in the upper half. From C++, wrap the declarations in <code>extern "C" { … }</code>, otherwise C++ name mangling looks for a symbol like <code>_Z9sum_arrayPKll</code>.</p>
+<p>Globals work in both directions: data defined in assembly with <code>.globl</code> is visible to C through <code>extern</code>, and C globals are reachable from assembly as <code>[rip + name]</code> (for globals in a shared library, through the GOT: <code>mov rax, qword ptr [rip + name@GOTPCREL]</code>, Module 22).</p>
+<div class="exercise" data-eid="11-interfacing-c-ex2" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Sorting with qsort and an assembly comparator</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write two x86-64 functions:</p>
+<ul>
+<li><code>int cmp_long(const void *a, const void *b)</code>: compare the <code>long</code>s that <code>a</code> and <code>b</code> point to; return −1, 0 or 1 (it will be called by <code>qsort</code>);</li>
+<li><code>void sort_longs(long *arr, long n)</code>: call <code>qsort(arr, n, 8, cmp_long)</code>.</li>
+</ul>
+<p>The comparator must not use subtraction (<code>*a − *b</code> overflows for large values): compare, then build −1/0/1 with <code>setg</code> and <code>setl</code>.</p></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .text
+    .globl cmp_long, sort_longs
+cmp_long:
+    mov rax, qword ptr [rdi]
+    sub rax, qword ptr [rsi]
+    ret
+sort_longs:
+    lea rcx, [rip + cmp_long]
+    mov edx, 8
+    call qsort@PLT
+    ret</textarea><textarea class="ex-tests" hidden>long arr[8] = {5, -3, 9223372036854775807L, 0, -9223372036854775807L - 1, 42, -3, 7};
+int cmp_long(const void *a, const void *b);
+void sort_longs(long *arr, long n);
+int main(void) {
+    long x = 1, y = 2, big = 9223372036854775807L, small = -9223372036854775807L - 1;
+    CHECK_INT(cmp_long(&amp;x, &amp;y), -1);
+    CHECK_INT(cmp_long(&amp;y, &amp;x), 1);
+    CHECK_INT(cmp_long(&amp;x, &amp;x), 0);
+    CHECK_INT(cmp_long(&amp;big, &amp;small), 1);
+    sort_longs(arr, 8);
+    CHECK_INT(arr[0], -9223372036854775807L - 1);
+    CHECK_INT(arr[1], -3);
+    CHECK_INT(arr[2], -3);
+    CHECK_INT(arr[3], 0);
+    CHECK_INT(arr[7], 9223372036854775807L);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 9 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(cmp_long(&amp;x, &amp;y), -1);</code></li><li><code>CHECK_INT(cmp_long(&amp;y, &amp;x), 1);</code></li><li><code>CHECK_INT(cmp_long(&amp;x, &amp;x), 0);</code></li><li><code>CHECK_INT(cmp_long(&amp;big, &amp;small), 1);</code></li><li><code>CHECK_INT(arr[0], -9223372036854775807L - 1);</code></li><li><code>CHECK_INT(arr[1], -3);</code></li><li><code>CHECK_INT(arr[2], -3);</code></li><li><code>CHECK_INT(arr[3], 0);</code></li><li><code>CHECK_INT(arr[7], 9223372036854775807L);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">long</span><span class="w"> </span><span class="n">arr</span><span class="p">[</span><span class="mi">8</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="mi">-3</span><span class="p">,</span><span class="w"> </span><span class="mf">9223372036854775807L</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">-9223372036854775807L</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">42</span><span class="p">,</span><span class="w"> </span><span class="mi">-3</span><span class="p">,</span><span class="w"> </span><span class="mi">7</span><span class="p">};</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">cmp_long</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">b</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="nf">sort_longs</span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="o">*</span><span class="n">arr</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">y</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="n">big</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">9223372036854775807L</span><span class="p">,</span><span class="w"> </span><span class="n">small</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">-9223372036854775807L</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">cmp_long</span><span class="p">(</span><span class="o">&amp;</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">y</span><span class="p">),</span><span class="w"> </span><span class="mi">-1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">cmp_long</span><span class="p">(</span><span class="o">&amp;</span><span class="n">y</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">x</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">cmp_long</span><span class="p">(</span><span class="o">&amp;</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">x</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">cmp_long</span><span class="p">(</span><span class="o">&amp;</span><span class="n">big</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">small</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">sort_longs</span><span class="p">(</span><span class="n">arr</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">arr</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="mi">-9223372036854775807L</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">arr</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span><span class="w"> </span><span class="mi">-3</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">arr</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span><span class="w"> </span><span class="mi">-3</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">arr</span><span class="p">[</span><span class="mi">3</span><span class="p">],</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">arr</span><span class="p">[</span><span class="mi">7</span><span class="p">],</span><span class="w"> </span><span class="mf">9223372036854775807L</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>long arr[8] = {5, -3, 9223372036854775807L, 0, -9223372036854775807L - 1, 42, -3, 7};
+int cmp_long(const void *a, const void *b);
+void sort_longs(long *arr, long n);
+int main(void) {
+    long x = 1, y = 2, big = 9223372036854775807L, small = -9223372036854775807L - 1;
+    CHECK_INT(cmp_long(&amp;x, &amp;y), -1);
+    CHECK_INT(cmp_long(&amp;y, &amp;x), 1);
+    CHECK_INT(cmp_long(&amp;x, &amp;x), 0);
+    CHECK_INT(cmp_long(&amp;big, &amp;small), 1);
+    sort_longs(arr, 8);
+    CHECK_INT(arr[0], -9223372036854775807L - 1);
+    CHECK_INT(arr[1], -3);
+    CHECK_INT(arr[2], -3);
+    CHECK_INT(arr[3], 0);
+    CHECK_INT(arr[7], 9223372036854775807L);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">cmp_long</span><span class="p">,</span><span class="w"> </span><span class="no">sort_longs</span>
+</span><span class="ln"><span class="nl">cmp_long:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rsi</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">setg</span><span class="w"> </span><span class="no">al</span><span class="w">                    </span><span class="c1"># 1 if *a &gt; *b</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">setl</span><span class="w"> </span><span class="no">cl</span><span class="w">                    </span><span class="c1"># 1 if *a &lt; *b</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sub</span><span class="w"> </span><span class="no">al</span><span class="p">,</span><span class="w"> </span><span class="no">cl</span><span class="w">                 </span><span class="c1"># 1, 0 or -1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">movsx</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">al</span><span class="w">              </span><span class="c1"># sign-extend to an int</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span><span class="ln"><span class="nl">sort_longs:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sub</span><span class="w"> </span><span class="no">rsp</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="w">                 </span><span class="c1"># align the stack for qsort</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rcx</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">cmp_long</span><span class="p">]</span><span class="w">  </span><span class="c1"># 4th argument: the comparator's address</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">edx</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="w">                 </span><span class="c1"># 3rd: element size; rdi = arr, rsi = n already in place</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">qsort@PLT</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">rsp</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .text
+    .globl cmp_long, sort_longs
+cmp_long:
+    mov rax, qword ptr [rdi]
+    cmp rax, qword ptr [rsi]
+    setg al                    # 1 if *a &gt; *b
+    setl cl                    # 1 if *a &lt; *b
+    sub al, cl                 # 1, 0 or -1
+    movsx eax, al              # sign-extend to an int
+    ret
+sort_longs:
+    sub rsp, 8                 # align the stack for qsort
+    lea rcx, [rip + cmp_long]  # 4th argument: the comparator&#x27;s address
+    mov edx, 8                 # 3rd: element size; rdi = arr, rsi = n already in place
+    call qsort@PLT
+    add rsp, 8
+    ret</textarea></div><ul>
+<li><strong>L5–L6</strong> Compare the two values. The starter returned the difference truncated to an <code>int</code>: for LONG_MAX and LONG_MIN the subtraction overflows and the sign comes out wrong, so the test <code>cmp_long(&amp;big, &amp;small)</code> failed and the sort misplaced the extremes. (Even without overflow, returning a 64-bit difference as an <code>int</code> keeps only the low 32 bits.)</li>
+<li><strong>L7–L10</strong> <code>setg</code>/<code>setl</code> turn the comparison into two 0/1 bytes; their difference is 1, 0 or −1; <code>movsx</code> makes it a proper 32-bit <code>int</code>.</li>
+<li><strong>L12</strong> <code>sort_longs</code> calls a C function, so it aligns the stack: the starter didn't, which <code>qsort</code> may or may not tolerate.</li>
+<li><strong>L13–L14</strong> Pass the comparator's address (<code>lea</code> with RIP-relative addressing gives a position-independent function pointer) and the element size. <code>arr</code> and <code>n</code> arrived in <code>rdi</code> and <code>rsi</code>, which are exactly <code>qsort</code>'s first two parameters.</li>
+<li><code>qsort</code> calls <code>cmp_long</code> back many times: assembly calling C calling assembly. Each side only has to respect the convention.</li>
+</ul></div></details></div>
+<div class="exercise" data-eid="11-interfacing-c-ex3" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Calling the C library: strlen, malloc and memcpy</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>char *dup_upper(const char *s)</code> in x86-64: allocate <code>strlen(s) + 1</code> bytes with <code>malloc</code>, copy the string converting ASCII lower-case letters to upper case, and return the new string (the tests <code>free</code> it). Values needed across calls must live in callee-saved registers.</p></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .text
+    .globl dup_upper
+dup_upper:
+    push rbx
+    mov rbx, rdi
+    call strlen@PLT
+    lea rdi, [rax + 1]
+    call malloc@PLT
+    xor ecx, ecx
+1:  movzx edx, byte ptr [rbx + rcx]
+    mov byte ptr [rax + rcx], dl
+    inc rcx
+    test dl, dl
+    jnz 1b
+    pop rbx
+    ret</textarea><textarea class="ex-tests" hidden>#include &lt;stdlib.h&gt;
+char *dup_upper(const char *s);
+int main(void) {
+    char *p = dup_upper(&quot;Hello, World! abc-xyz&quot;);
+    CHECK_STR(p, &quot;HELLO, WORLD! ABC-XYZ&quot;);
+    free(p);
+    p = dup_upper(&quot;&quot;);
+    CHECK_STR(p, &quot;&quot;);
+    free(p);
+    p = dup_upper(&quot;{az}`AZ@&quot;);
+    CHECK_STR(p, &quot;{AZ}`AZ@&quot;);
+    free(p);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 3 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_STR(p, &quot;HELLO, WORLD! ABC-XYZ&quot;);</code></li><li><code>CHECK_STR(p, &quot;&quot;);</code></li><li><code>CHECK_STR(p, &quot;{AZ}`AZ@&quot;);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdlib.h&gt;</span>
+</span><span class="ln"><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="nf">dup_upper</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">s</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">dup_upper</span><span class="p">(</span><span class="s">"Hello, World! abc-xyz"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_STR</span><span class="p">(</span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="s">"HELLO, WORLD! ABC-XYZ"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">free</span><span class="p">(</span><span class="n">p</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">dup_upper</span><span class="p">(</span><span class="s">""</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_STR</span><span class="p">(</span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="s">""</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">free</span><span class="p">(</span><span class="n">p</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">dup_upper</span><span class="p">(</span><span class="s">"{az}`AZ@"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_STR</span><span class="p">(</span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="s">"{AZ}`AZ@"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">free</span><span class="p">(</span><span class="n">p</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdlib.h&gt;
+char *dup_upper(const char *s);
+int main(void) {
+    char *p = dup_upper(&quot;Hello, World! abc-xyz&quot;);
+    CHECK_STR(p, &quot;HELLO, WORLD! ABC-XYZ&quot;);
+    free(p);
+    p = dup_upper(&quot;&quot;);
+    CHECK_STR(p, &quot;&quot;);
+    free(p);
+    p = dup_upper(&quot;{az}`AZ@&quot;);
+    CHECK_STR(p, &quot;{AZ}`AZ@&quot;);
+    free(p);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">dup_upper</span>
+</span><span class="ln"><span class="nl">dup_upper:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">push</span><span class="w"> </span><span class="no">rbx</span><span class="w">                          </span><span class="c1"># rbx = s (survives the calls)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rbx</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">strlen@PLT</span><span class="w">                   </span><span class="c1"># rax = length (one push: the stack is aligned)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rax</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">1</span><span class="p">]</span><span class="w">                </span><span class="c1"># room for the terminator</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">malloc@PLT</span><span class="w">                   </span><span class="c1"># rax = new buffer (NULL check omitted for brevity)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">ecx</span><span class="p">,</span><span class="w"> </span><span class="no">ecx</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">movzx</span><span class="w"> </span><span class="no">edx</span><span class="p">,</span><span class="w"> </span><span class="no">byte</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rbx</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">rcx</span><span class="p">]</span><span class="w">   </span><span class="c1"># c = s[i]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">esi</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rdx</span><span class="w"> </span><span class="p">-</span><span class="w"> </span><span>'</span><span class="no">a</span><span>'</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">esi</span><span class="p">,</span><span class="w"> </span><span>'</span><span class="no">z</span><span>'</span><span class="w"> </span><span class="p">-</span><span class="w"> </span><span>'</span><span class="no">a</span><span>'</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ja</span><span class="w"> </span><span class="mi">2</span><span class="no">f</span><span class="w">                             </span><span class="c1"># not a lower-case letter: copy as is</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sub</span><span class="w"> </span><span class="no">edx</span><span class="p">,</span><span class="w"> </span><span class="mi">32</span><span class="w">                       </span><span class="c1"># to upper case</span>
+</span><span class="ln"><span>2:</span><span class="w">  </span><span class="nf">mov</span><span class="w"> </span><span class="no">byte</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rax</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">rcx</span><span class="p">],</span><span class="w"> </span><span class="no">dl</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">inc</span><span class="w"> </span><span class="no">rcx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">test</span><span class="w"> </span><span class="no">dl</span><span class="p">,</span><span class="w"> </span><span class="no">dl</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jnz</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span><span class="w">                            </span><span class="c1"># stop after copying the 0 terminator</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">pop</span><span class="w"> </span><span class="no">rbx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .text
+    .globl dup_upper
+dup_upper:
+    push rbx                          # rbx = s (survives the calls)
+    mov rbx, rdi
+    call strlen@PLT                   # rax = length (one push: the stack is aligned)
+    lea rdi, [rax + 1]                # room for the terminator
+    call malloc@PLT                   # rax = new buffer (NULL check omitted for brevity)
+    xor ecx, ecx
+1:  movzx edx, byte ptr [rbx + rcx]   # c = s[i]
+    lea esi, [rdx - &#x27;a&#x27;]
+    cmp esi, &#x27;z&#x27; - &#x27;a&#x27;
+    ja 2f                             # not a lower-case letter: copy as is
+    sub edx, 32                       # to upper case
+2:  mov byte ptr [rax + rcx], dl
+    inc rcx
+    test dl, dl
+    jnz 1b                            # stop after copying the 0 terminator
+    pop rbx
+    ret</textarea></div><ul>
+<li><strong>L5–L6</strong> <code>s</code> must survive both calls, so it goes in <code>rbx</code>, which is saved first. The single push also aligns the stack for the calls.</li>
+<li><strong>L7–L9</strong> <code>strlen(s)</code> and <code>malloc(len + 1)</code>. The new pointer comes back in <code>rax</code>, and the loop doesn't call anything, so <code>rax</code> and <code>rcx</code> are safe there.</li>
+<li><strong>L11–L15</strong> The unsigned range check of Module 2: <code>c − 'a'</code> ≤ 25 means lower case. The starter copied the string unchanged.</li>
+<li><strong>L16–L19</strong> Store and advance; the <code>test</code> after the store means the terminating 0 is copied before the loop ends.</li>
+<li><strong>L20–L21</strong> Restore <code>rbx</code>, return the buffer in <code>rax</code>. A production version would check for <code>NULL</code> after <code>malloc</code> (and return <code>NULL</code>).</li>
+</ul></div></details></div>
+<div class="quiz" data-qid="11-interfacing-c-q3" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>C++ code declares <code>long sum_array(const long *, long);</code> and links with an assembly file that defines <code>sum_array</code>. The link fails with "undefined reference to <code>sum_array(long const*, long)</code>". Why?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="11-interfacing-c-q3"><span class="opt-text">The assembly must be compiled with g++</span></label><label class="opt" data-correct="1"><input type="radio" name="11-interfacing-c-q3"><span class="opt-text">C++ mangles the name (to something like <code>_Z9sum_arrayPKll</code>); the declaration needs <code>extern "C"</code> so that it refers to the plain symbol</span></label><label class="opt" data-correct="0"><input type="radio" name="11-interfacing-c-q3"><span class="opt-text">Assembly functions can't be called from C++</span></label><label class="opt" data-correct="0"><input type="radio" name="11-interfacing-c-q3"><span class="opt-text">The symbol needs a leading underscore</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>C++ encodes parameter types into symbol names to support overloading. <code>extern "C"</code> turns that off for the declarations it encloses, matching the plain name the assembly defines.</p></div></div>
+<div class="quiz" data-qid="11-interfacing-c-q4" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>An assembly file defines <code>.globl counter</code> / <code>counter: .quad 0</code> in <code>.data</code>. How does C access it?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="11-interfacing-c-q4"><span class="opt-text"><code>#include "counter.s"</code></span></label><label class="opt" data-correct="1"><input type="radio" name="11-interfacing-c-q4"><span class="opt-text"><code>extern long counter;</code> and then use <code>counter</code> normally</span></label><label class="opt" data-correct="0"><input type="radio" name="11-interfacing-c-q4"><span class="opt-text"><code>long counter;</code> (a second definition)</span></label><label class="opt" data-correct="0"><input type="radio" name="11-interfacing-c-q4"><span class="opt-text">Only through a function call</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>extern</code> declares without defining; the linker resolves the reference to the assembly's global symbol. A second definition would produce a "multiple definition" error (or silently merge as a "common" symbol with old compilers).</p></div></div>
+<h2 id="11-3-inline-assembly-in-c"><a class="anchor" href="#11-3-inline-assembly-in-c">#</a>11.3 Inline assembly in C</h2>
+<p>GCC and Clang let you put assembly <em>inside</em> a C function with <strong>extended asm</strong>:</p>
+<div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C with inline assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="n">__asm__</span><span class="w"> </span><span class="p">[</span><span class="k">volatile</span><span class="p">]</span><span class="w"> </span><span class="p">(</span><span class="w"> </span><span class="s">"template"</span>
+</span><span class="ln"><span class="w">                     </span><span class="o">:</span><span class="w"> </span><span class="n">outputs</span><span class="w">           </span><span class="cm">/* "=r"(var), "+r"(var), "=m"(var) ... */</span>
+</span><span class="ln"><span class="w">                     </span><span class="o">:</span><span class="w"> </span><span class="n">inputs</span><span class="w">            </span><span class="cm">/* "r"(expr), "i"(constant), "m"(lvalue) ... */</span>
+</span><span class="ln"><span class="w">                     </span><span class="o">:</span><span class="w"> </span><span class="n">clobbers</span><span class="w"> </span><span class="p">);</span><span class="w">       </span><span class="cm">/* "cc", "memory", "rax", ... */</span>
+</span></code></pre><textarea class="raw" hidden>__asm__ [volatile] ( &quot;template&quot;
+                     : outputs           /* &quot;=r&quot;(var), &quot;+r&quot;(var), &quot;=m&quot;(var) ... */
+                     : inputs            /* &quot;r&quot;(expr), &quot;i&quot;(constant), &quot;m&quot;(lvalue) ... */
+                     : clobbers );       /* &quot;cc&quot;, &quot;memory&quot;, &quot;rax&quot;, ... */</textarea></div>
+<p>The compiler doesn't understand the template: it substitutes the operands (<code>%0</code>, <code>%1</code>, … in order: outputs first, then inputs) and pastes the text into its own assembly output. Everything it needs to know must be declared in the constraints:</p>
+<table>
+<thead>
+<tr>
+<th>Constraint</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>r</code></td>
+<td>any general-purpose register</td>
+</tr>
+<tr>
+<td><code>a</code>, <code>b</code>, <code>c</code>, <code>d</code>, <code>S</code>, <code>D</code></td>
+<td>the specific register <code>rax</code>, <code>rbx</code>, <code>rcx</code>, <code>rdx</code>, <code>rsi</code>, <code>rdi</code></td>
+</tr>
+<tr>
+<td><code>m</code></td>
+<td>a memory operand</td>
+</tr>
+<tr>
+<td><code>rm</code></td>
+<td>register or memory, compiler's choice</td>
+</tr>
+<tr>
+<td><code>i</code> / <code>n</code></td>
+<td>an immediate constant</td>
+</tr>
+<tr>
+<td><code>q</code></td>
+<td>a register with an 8-bit low part (<code>a</code>, <code>b</code>, <code>c</code>, <code>d</code> in 32-bit code; any in 64-bit)</td>
+</tr>
+<tr>
+<td><code>x</code></td>
+<td>an SSE register</td>
+</tr>
+<tr>
+<td><code>=</code></td>
+<td>output (write-only)</td>
+</tr>
+<tr>
+<td><code>+</code></td>
+<td>input and output (read-write)</td>
+</tr>
+<tr>
+<td><code>&amp;</code></td>
+<td>early clobber: written before all inputs are read, so it can't share a register with an input</td>
+</tr>
+<tr>
+<td><code>0</code>, <code>1</code>, …</td>
+<td>"same location as operand N"</td>
+</tr>
+</tbody>
+</table>
+<p>Clobbers: <code>"cc"</code> (the flags change; always assumed on x86, but harmless to state), <code>"memory"</code> (the asm reads or writes memory not listed as operands, so the compiler must not cache memory values in registers across it), and any register the template uses without declaring it as an operand.</p>
+<p><code>volatile</code> (<code>__asm__ volatile</code>) tells the compiler the asm has side effects: it must not delete it even if the outputs are unused, nor move it out of loops or merge identical copies. Use it for <code>rdtsc</code>, I/O, barriers; outputs-only computations don't need it.</p>
+<p>By default the template is in <strong>AT&amp;T syntax</strong> (<code>%%rax</code> for registers, operands reversed). Compile with <code>-masm=intel</code> (or put <code>.intel_syntax noprefix</code> … <code>.att_syntax prefix</code> inside the template) to write Intel syntax; the operand substitutions follow the chosen syntax. This course uses <code>// gcc-flags: -masm=intel</code> in C blocks.</p>
+<div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C with inline assembly</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="c1">// gcc-flags: -masm=intel</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kr">inline</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="nf">bswap64</span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">__asm__</span><span class="p">(</span><span class="s">"bswap %0"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s">"+r"</span><span class="p">(</span><span class="n">x</span><span class="p">));</span><span class="w">                 </span><span class="cm">/* x is read and written in one register */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">x</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kr">inline</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="nf">rdtsc</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="n">lo</span><span class="p">,</span><span class="w"> </span><span class="n">hi</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">__asm__</span><span class="w"> </span><span class="k">volatile</span><span class="p">(</span><span class="s">"rdtsc"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s">"=a"</span><span class="p">(</span><span class="n">lo</span><span class="p">),</span><span class="w"> </span><span class="s">"=d"</span><span class="p">(</span><span class="n">hi</span><span class="p">));</span><span class="w"> </span><span class="cm">/* results in eax and edx */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="p">((</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="p">)</span><span class="n">hi</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="mi">32</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">lo</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kr">inline</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="nf">add_overflows</span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="o">*</span><span class="n">sum</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="n">ovf</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">__asm__</span><span class="p">(</span><span class="s">"add %0, %2</span><span class="se">\n\t</span><span class="s">seto %1"</span>
+</span><span class="ln"><span class="w">            </span><span class="o">:</span><span class="w"> </span><span class="s">"=r"</span><span class="p">(</span><span class="o">*</span><span class="n">sum</span><span class="p">),</span><span class="w"> </span><span class="s">"=q"</span><span class="p">(</span><span class="n">ovf</span><span class="p">)</span><span class="w">                 </span><span class="cm">/* outputs: %0, %1 */</span>
+</span><span class="ln"><span class="w">            </span><span class="o">:</span><span class="w"> </span><span class="s">"r"</span><span class="p">(</span><span class="n">b</span><span class="p">),</span><span class="w"> </span><span class="s">"0"</span><span class="p">(</span><span class="n">a</span><span class="p">)</span><span class="w">                        </span><span class="cm">/* inputs: %2 = b, and a in the same place as %0 */</span>
+</span><span class="ln"><span class="w">            </span><span class="o">:</span><span class="w"> </span><span class="s">"cc"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">ovf</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">s</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"%#lx</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">bswap64</span><span class="p">(</span><span class="mh">0x1122334455667788UL</span><span class="p">));</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">o</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">add_overflows</span><span class="p">(</span><span class="mh">0x7fffffffffffffffL</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">s</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"overflow %d, sum %ld</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">o</span><span class="p">,</span><span class="w"> </span><span class="n">s</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">t0</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">rdtsc</span><span class="p">(),</span><span class="w"> </span><span class="n">t1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">rdtsc</span><span class="p">();</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"rdtsc advanced: %s</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">t1</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">t0</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s">"yes"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s">"no"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>// gcc-flags: -masm=intel
+#include &lt;stdio.h&gt;
+
+static inline unsigned long bswap64(unsigned long x) {
+    __asm__(&quot;bswap %0&quot; : &quot;+r&quot;(x));                 /* x is read and written in one register */
+    return x;
+}
+
+static inline unsigned long long rdtsc(void) {
+    unsigned lo, hi;
+    __asm__ volatile(&quot;rdtsc&quot; : &quot;=a&quot;(lo), &quot;=d&quot;(hi)); /* results in eax and edx */
+    return ((unsigned long long)hi &lt;&lt; 32) | lo;
+}
+
+static inline int add_overflows(long a, long b, long *sum) {
+    unsigned char ovf;
+    __asm__(&quot;add %0, %2\n\tseto %1&quot;
+            : &quot;=r&quot;(*sum), &quot;=q&quot;(ovf)                 /* outputs: %0, %1 */
+            : &quot;r&quot;(b), &quot;0&quot;(a)                        /* inputs: %2 = b, and a in the same place as %0 */
+            : &quot;cc&quot;);
+    return ovf;
+}
+
+int main(void) {
+    long s;
+    printf(&quot;%#lx\n&quot;, bswap64(0x1122334455667788UL));
+    int o = add_overflows(0x7fffffffffffffffL, 1, &amp;s);
+    printf(&quot;overflow %d, sum %ld\n&quot;, o, s);
+    unsigned long long t0 = rdtsc(), t1 = rdtsc();
+    printf(&quot;rdtsc advanced: %s\n&quot;, t1 &gt; t0 ? &quot;yes&quot; : &quot;no&quot;);
+    return 0;
+}</textarea></div>
+<p>The common mistakes, all silent:</p>
+<ul>
+<li><strong>Forgetting a clobber.</strong> If the template uses <code>rcx</code> without listing it, the compiler may have kept a live value there: corrupted silently.</li>
+<li><strong><code>=</code> instead of <code>+</code>.</strong> With <code>=r</code>, the compiler assumes the old value is dead and may hand the asm a register holding something else.</li>
+<li><strong>Missing early clobber.</strong> If an output is written before the last input is read, mark it <code>=&amp;r</code>, or the compiler may put both in the same register.</li>
+<li><strong>Forgetting <code>"memory"</code></strong> when the asm reads or writes memory through a pointer it was given in a register: the compiler may keep stale copies in registers.</li>
+<li><strong>Missing <code>volatile</code></strong> on an asm with side effects but unused outputs: the compiler deletes it.</li>
+</ul>
+<p>Because of these traps, prefer <strong>compiler intrinsics</strong> (<code>__builtin_bswap64</code>, <code>__builtin_popcountl</code>, <code>&lt;immintrin.h&gt;</code>'s <code>_mm_add_ps</code>, <code>__rdtsc()</code>) when they exist: the compiler understands them, schedules them and allocates their registers. Reserve inline asm for instructions with no intrinsic, and write whole functions in <code>.s</code> files when the routine is substantial.</p>
+<div class="quiz" data-qid="11-interfacing-c-q5" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>What's wrong with <code>__asm__("mov rcx, %1\n\tshl %0, cl" : "=r"(x) : "r"(n));</code> (with <code>-masm=intel</code>)?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="11-interfacing-c-q5"><span class="opt-text">Nothing</span></label><label class="opt" data-correct="1"><input type="radio" name="11-interfacing-c-q5"><span class="opt-text"><code>x</code> should be <code>"+r"</code> (its old value is shifted, so it's an input too), and <code>rcx</code> must be listed as a clobber (or <code>n</code> given the constraint <code>"c"</code>)</span></label><label class="opt" data-correct="0"><input type="radio" name="11-interfacing-c-q5"><span class="opt-text"><code>shl</code> can't shift by <code>cl</code></span></label><label class="opt" data-correct="0"><input type="radio" name="11-interfacing-c-q5"><span class="opt-text">Inline asm can't use <code>rcx</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>With <code>"=r"</code>, the compiler doesn't put the old <code>x</code> in <code>%0</code>, so the shift operates on garbage. And the template overwrites <code>rcx</code> without telling the compiler, which may have a live value there. The idiomatic form is <code>__asm__("shl %0, cl" : "+r"(x) : "c"(n));</code>.</p></div></div>
+<div class="quiz" data-qid="11-interfacing-c-q6" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>When is <code>volatile</code> needed on an inline <code>asm</code>?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="11-interfacing-c-q6"><span class="opt-text">For <code>rdtsc</code>, whose result changes every time although its inputs don't</span></label><label class="opt" data-correct="1"><input type="checkbox" name="11-interfacing-c-q6"><span class="opt-text">For an asm with side effects whose outputs are never used (a fence, an I/O port write)</span></label><label class="opt" data-correct="0"><input type="checkbox" name="11-interfacing-c-q6"><span class="opt-text">For every asm that uses a register</span></label><label class="opt" data-correct="0"><input type="checkbox" name="11-interfacing-c-q6"><span class="opt-text">For <code>bswap</code> on a value that is used afterwards</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Without <code>volatile</code>, GCC treats the asm as a pure function of its inputs: it may delete it when the outputs are unused, hoist it out of loops, or merge two identical calls into one. That's fine for <code>bswap</code>, wrong for <code>rdtsc</code> or a memory barrier.</p></div></div>
+<div class="quiz" data-qid="11-interfacing-c-q7" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Why should you usually prefer <code>__builtin_popcountl(x)</code> (with <code>-mpopcnt</code>) over <code>__asm__("popcnt %0, %1" : "=r"(r) : "r"(x))</code>?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="11-interfacing-c-q7"><span class="opt-text">The builtin is more accurate</span></label><label class="opt" data-correct="1"><input type="radio" name="11-interfacing-c-q7"><span class="opt-text">The compiler understands the builtin: it can constant-fold it, schedule it, choose registers freely, and fall back to a software version on targets without <code>popcnt</code></span></label><label class="opt" data-correct="0"><input type="radio" name="11-interfacing-c-q7"><span class="opt-text">Inline asm can't use <code>popcnt</code></span></label><label class="opt" data-correct="0"><input type="radio" name="11-interfacing-c-q7"><span class="opt-text">The builtin avoids the function call overhead of inline asm</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Inline asm is opaque: the compiler can't optimise across it, and it hard-wires one instruction for one architecture. Builtins and intrinsics compile to the same instruction while staying visible to the optimiser.</p></div></div>
+<div class="quiz" data-qid="11-interfacing-c-q8" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which constraints and clobbers are needed for <code>__asm__("cpuid" : … )</code>, given that <code>cpuid</code> reads <code>eax</code> (and <code>ecx</code>) and writes <code>eax</code>, <code>ebx</code>, <code>ecx</code> and <code>edx</code>?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="11-interfacing-c-q8"><span class="opt-text">Outputs <code>"=a"(a), "=b"(b), "=c"(c), "=d"(d)</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="11-interfacing-c-q8"><span class="opt-text">Inputs <code>"a"(leaf), "c"(subleaf)</code> (or <code>"0"</code>/<code>"2"</code> to tie them to the outputs)</span></label><label class="opt" data-correct="0"><input type="checkbox" name="11-interfacing-c-q8"><span class="opt-text">No outputs: <code>cpuid</code> only reads registers</span></label><label class="opt" data-correct="1"><input type="checkbox" name="11-interfacing-c-q8"><span class="opt-text"><code>volatile</code> if the result could vary between calls (it usually doesn't for a given leaf, but some leaves do)</span></label><label class="opt" data-correct="0"><input type="checkbox" name="11-interfacing-c-q8"><span class="opt-text">A <code>"memory"</code> clobber, because <code>cpuid</code> writes to memory</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Every register the instruction touches must be described: as an output, an input, or a clobber. <code>cpuid</code> doesn't access memory. This is exactly what <code>&lt;cpuid.h&gt;</code>'s <code>__cpuid</code> macro does.</p></div></div>
+<div class="exercise" data-eid="11-interfacing-c-ex4" data-lang="c"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Inline assembly: bswap and popcnt</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>This exercise is in <strong>C</strong>. Using GNU inline assembly (Intel syntax, enabled by the <code>gcc-flags</code> line), write:</p>
+<ul>
+<li><code>unsigned long my_bswap(unsigned long x)</code> with the <code>bswap</code> instruction;</li>
+<li><code>long my_popcount(unsigned long x)</code> with the <code>popcnt</code> instruction (destination first in Intel syntax).</li>
+</ul>
+<p>Get the constraints right: <code>bswap</code> reads and writes its operand; <code>popcnt</code> writes its destination and reads its source.</p></div><textarea class="ex-starter" hidden>// gcc-flags: -masm=intel -mpopcnt
+unsigned long my_bswap(unsigned long x) {
+    __asm__(&quot;bswap %0&quot; : &quot;=r&quot;(x));
+    return x;
+}
+long my_popcount(unsigned long x) {
+    long r = 0;
+    __asm__(&quot;popcnt %1, %0&quot; : &quot;=r&quot;(r) : &quot;r&quot;(x));
+    return r;
+}</textarea><textarea class="ex-tests" hidden>int main(void) {
+    CHECK_HEX(my_bswap(0x1122334455667788UL), 0x8877665544332211UL);
+    CHECK_HEX(my_bswap(0xFF), 0xFF00000000000000UL);
+    CHECK_INT(my_popcount(0), 0);
+    CHECK_INT(my_popcount(0xFF00FF), 16);
+    CHECK_INT(my_popcount(0xFFFFFFFFFFFFFFFFUL), 64);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with gcc and run on Compiler Explorer · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 5 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_HEX(my_bswap(0x1122334455667788UL), 0x8877665544332211UL);</code></li><li><code>CHECK_HEX(my_bswap(0xFF), 0xFF00000000000000UL);</code></li><li><code>CHECK_INT(my_popcount(0), 0);</code></li><li><code>CHECK_INT(my_popcount(0xFF00FF), 16);</code></li><li><code>CHECK_INT(my_popcount(0xFFFFFFFFFFFFFFFFUL), 64);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_HEX</span><span class="p">(</span><span class="n">my_bswap</span><span class="p">(</span><span class="mh">0x1122334455667788UL</span><span class="p">),</span><span class="w"> </span><span class="mh">0x8877665544332211UL</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_HEX</span><span class="p">(</span><span class="n">my_bswap</span><span class="p">(</span><span class="mh">0xFF</span><span class="p">),</span><span class="w"> </span><span class="mh">0xFF00000000000000UL</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">my_popcount</span><span class="p">(</span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">my_popcount</span><span class="p">(</span><span class="mh">0xFF00FF</span><span class="p">),</span><span class="w"> </span><span class="mi">16</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">my_popcount</span><span class="p">(</span><span class="mh">0xFFFFFFFFFFFFFFFFUL</span><span class="p">),</span><span class="w"> </span><span class="mi">64</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int main(void) {
+    CHECK_HEX(my_bswap(0x1122334455667788UL), 0x8877665544332211UL);
+    CHECK_HEX(my_bswap(0xFF), 0xFF00000000000000UL);
+    CHECK_INT(my_popcount(0), 0);
+    CHECK_INT(my_popcount(0xFF00FF), 16);
+    CHECK_INT(my_popcount(0xFFFFFFFFFFFFFFFFUL), 64);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C with inline assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="c1">// gcc-flags: -masm=intel -mpopcnt</span>
+</span><span class="ln"><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="nf">my_bswap</span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">__asm__</span><span class="p">(</span><span class="s">"bswap %0"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s">"+r"</span><span class="p">(</span><span class="n">x</span><span class="p">));</span><span class="w">                 </span><span class="cm">/* "+": x is both read and written */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">x</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln"><span class="kt">long</span><span class="w"> </span><span class="nf">my_popcount</span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">r</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">__asm__</span><span class="p">(</span><span class="s">"popcnt %0, %1"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s">"=r"</span><span class="p">(</span><span class="n">r</span><span class="p">)</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s">"rm"</span><span class="p">(</span><span class="n">x</span><span class="p">));</span><span class="w">  </span><span class="cm">/* Intel order: destination, source */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">r</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>// gcc-flags: -masm=intel -mpopcnt
+unsigned long my_bswap(unsigned long x) {
+    __asm__(&quot;bswap %0&quot; : &quot;+r&quot;(x));                 /* &quot;+&quot;: x is both read and written */
+    return x;
+}
+long my_popcount(unsigned long x) {
+    long r;
+    __asm__(&quot;popcnt %0, %1&quot; : &quot;=r&quot;(r) : &quot;rm&quot;(x));  /* Intel order: destination, source */
+    return r;
+}</textarea></div><ul>
+<li><strong>L1</strong> <code>-masm=intel</code> makes GCC emit (and substitute operands in) Intel syntax; <code>-mpopcnt</code> tells it the target supports <code>popcnt</code> (not strictly needed for inline asm, which GCC doesn't check, but documents the requirement).</li>
+<li><strong>L3</strong> <code>"+r"(x)</code>: x goes into a register, <code>bswap</code> reverses it in place, and the result is written back to <code>x</code>. The starter's <code>"=r"</code> told GCC that the old value was irrelevant, so the register given to <code>bswap</code> didn't hold <code>x</code> at all.</li>
+<li><strong>L8</strong> <code>popcnt %0, %1</code>: in Intel syntax the destination comes first. The starter wrote AT&amp;T order (<code>%1, %0</code>), which assembles to <code>popcnt x, r</code>: it overwrote the input register with the count of the uninitialised <code>r</code>. <code>"rm"</code> lets GCC pass <code>x</code> in a register or straight from memory.</li>
+<li>In real code <code>__builtin_bswap64(x)</code> and <code>__builtin_popcountl(x)</code> produce the same instructions, and GCC can optimise around them.</li>
+</ul></div></details></div>
+<h2 id="11-4-top-level-asm-and-mixing-files"><a class="anchor" href="#11-4-top-level-asm-and-mixing-files">#</a>11.4 Top-level asm and mixing files</h2>
+<p>Besides inline asm inside functions, GCC accepts <strong>top-level</strong> <code>__asm__("…")</code> blocks outside any function: their text is pasted into the assembly file as is. That's a convenient way to put a whole assembly function into a C file (as Module 3's project did), but there are no operands or constraints: it's raw assembly that must follow the ABI on its own, and it must restore the assembler's syntax mode if it changes it (<code>.intel_syntax noprefix</code> … <code>.att_syntax prefix</code>, because GCC's own output is AT&amp;T unless <code>-masm=intel</code>).</p>
+<p>For anything substantial, keep assembly in its own <code>.s</code> (or <code>.S</code>, preprocessed) file and link it: <code>gcc main.c vec.s -o prog</code>. The <code>.S</code> form lets you share constants with C through <code>#include</code> and <code>#define</code>.</p>
+<div class="quiz" data-qid="11-interfacing-c-q9" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>What happens if a top-level <code>__asm__</code> block switches to <code>.intel_syntax noprefix</code> and doesn't switch back, in a file compiled without <code>-masm=intel</code>?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="11-interfacing-c-q9"><span class="opt-text">Nothing: GCC resets the syntax automatically</span></label><label class="opt" data-correct="1"><input type="radio" name="11-interfacing-c-q9"><span class="opt-text">GCC's own AT&amp;T-syntax output that follows is assembled as Intel syntax, producing errors (or, worse, wrong code)</span></label><label class="opt" data-correct="0"><input type="radio" name="11-interfacing-c-q9"><span class="opt-text">The block is ignored</span></label><label class="opt" data-correct="0"><input type="radio" name="11-interfacing-c-q9"><span class="opt-text">Only the next function is affected</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>GCC pastes the block's text into its output without interpreting it. The assembler's syntax mode stays switched until something switches it back, so every block that changes the mode must restore it.</p></div></div>
+<h2 id="11-5-callbacks-on-arm64-and-risc-v"><a class="anchor" href="#11-5-callbacks-on-arm64-and-risc-v">#</a>11.5 Callbacks on ARM64 and RISC-V</h2>
+<p>The same rules apply on the other architectures: arguments in <code>x0</code>–<code>x7</code> / <code>a0</code>–<code>a7</code>, a call through a register with <code>blr x</code> / <code>jalr reg</code>, and values that must survive a call in callee-saved registers.</p>
+<div class="exercise" data-eid="11-interfacing-c-ex5" data-lang="arm64"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">ARM64: map and sum with a callback</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>long map_sum(const long *a, long n, long (*f)(long))</code> in ARM64: return <code>f(a[0]) + … + f(a[n−1])</code>. Call the function pointer with <code>blr</code>. Keep everything that must survive the calls (the pointer, the count, <code>f</code>, the running sum) in callee-saved registers <code>x19</code>–<code>x22</code>, and save them (and <code>x29</code>, <code>x30</code>) in the prologue.</p></div><textarea class="ex-starter" hidden>    .text
+    .globl map_sum
+map_sum:
+    stp x29, x30, [sp, -48]!
+    mov x29, sp
+    stp x19, x20, [sp, 16]
+    stp x21, x22, [sp, 32]
+    mov x19, x0
+    mov x20, x1
+    mov x21, x2
+    mov x22, 0
+    cmp x20, 0
+    b.le 2f
+1:  ldr x0, [x19], 8
+    add x22, x22, x0
+    blr x21
+    subs x20, x20, 1
+    b.ne 1b
+2:  mov x0, x22
+    ldp x21, x22, [sp, 32]
+    ldp x19, x20, [sp, 16]
+    ldp x29, x30, [sp], 48
+    ret</textarea><textarea class="ex-tests" hidden>static long sq(long x) { return x * x; }
+static long neg(long x) { return -x; }
+long map_sum(const long *a, long n, long (*f)(long));
+int main(void) {
+    long a[5] = {1, 2, 3, 4, 5};
+    CHECK_INT(map_sum(a, 5, sq), 55);
+    CHECK_INT(map_sum(a, 3, neg), -6);
+    CHECK_INT(map_sum(a, 0, sq), 0);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by an AArch64 gcc and run on Compiler Explorer's ARM runner · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 3 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(map_sum(a, 5, sq), 55);</code></li><li><code>CHECK_INT(map_sum(a, 3, neg), -6);</code></li><li><code>CHECK_INT(map_sum(a, 0, sq), 0);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="nf">sq</span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">x</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="nf">neg</span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="o">-</span><span class="n">x</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="kt">long</span><span class="w"> </span><span class="nf">map_sum</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="o">*</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="n">f</span><span class="p">)(</span><span class="kt">long</span><span class="p">));</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="mi">5</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">map_sum</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="n">sq</span><span class="p">),</span><span class="w"> </span><span class="mi">55</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">map_sum</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="n">neg</span><span class="p">),</span><span class="w"> </span><span class="mi">-6</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">map_sum</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">sq</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>static long sq(long x) { return x * x; }
+static long neg(long x) { return -x; }
+long map_sum(const long *a, long n, long (*f)(long));
+int main(void) {
+    long a[5] = {1, 2, 3, 4, 5};
+    CHECK_INT(map_sum(a, 5, sq), 55);
+    CHECK_INT(map_sum(a, 3, neg), -6);
+    CHECK_INT(map_sum(a, 0, sq), 0);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="arm64" data-mode="norun"><div class="code-head"><span class="code-label">ARM64 (AArch64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">map_sum</span>
+</span><span class="ln"><span class="nl">map_sum:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">stp</span><span class="w"> </span><span class="no">x29</span><span class="p">,</span><span class="w"> </span><span class="no">x30</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">-48</span><span class="p">]!</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">x29</span><span class="p">,</span><span class="w"> </span><span class="no">sp</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">stp</span><span class="w"> </span><span class="no">x19</span><span class="p">,</span><span class="w"> </span><span class="no">x20</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">stp</span><span class="w"> </span><span class="no">x21</span><span class="p">,</span><span class="w"> </span><span class="no">x22</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">32</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">x19</span><span class="p">,</span><span class="w"> </span><span class="no">x0</span><span class="w">                </span><span class="c1">// pointer to the current element</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">x20</span><span class="p">,</span><span class="w"> </span><span class="no">x1</span><span class="w">                </span><span class="c1">// elements left</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">x21</span><span class="p">,</span><span class="w"> </span><span class="no">x2</span><span class="w">                </span><span class="c1">// f</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">x22</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="w">                 </span><span class="c1">// sum</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">x20</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">b.le</span><span class="w"> </span><span class="mi">2</span><span class="no">f</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">ldr</span><span class="w"> </span><span class="no">x0</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">x19</span><span class="p">],</span><span class="w"> </span><span class="mi">8</span><span class="w">           </span><span class="c1">// argument: *a, then a++</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">blr</span><span class="w"> </span><span class="no">x21</span><span class="w">                    </span><span class="c1">// x0 = f(*a)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">x22</span><span class="p">,</span><span class="w"> </span><span class="no">x22</span><span class="p">,</span><span class="w"> </span><span class="no">x0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">subs</span><span class="w"> </span><span class="no">x20</span><span class="p">,</span><span class="w"> </span><span class="no">x20</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">b.ne</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span>
+</span><span class="ln"><span>2:</span><span class="w">  </span><span class="nf">mov</span><span class="w"> </span><span class="no">x0</span><span class="p">,</span><span class="w"> </span><span class="no">x22</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ldp</span><span class="w"> </span><span class="no">x21</span><span class="p">,</span><span class="w"> </span><span class="no">x22</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">32</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ldp</span><span class="w"> </span><span class="no">x19</span><span class="p">,</span><span class="w"> </span><span class="no">x20</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ldp</span><span class="w"> </span><span class="no">x29</span><span class="p">,</span><span class="w"> </span><span class="no">x30</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">sp</span><span class="p">],</span><span class="w"> </span><span class="mi">48</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .text
+    .globl map_sum
+map_sum:
+    stp x29, x30, [sp, -48]!
+    mov x29, sp
+    stp x19, x20, [sp, 16]
+    stp x21, x22, [sp, 32]
+    mov x19, x0                // pointer to the current element
+    mov x20, x1                // elements left
+    mov x21, x2                // f
+    mov x22, 0                 // sum
+    cmp x20, 0
+    b.le 2f
+1:  ldr x0, [x19], 8           // argument: *a, then a++
+    blr x21                    // x0 = f(*a)
+    add x22, x22, x0
+    subs x20, x20, 1
+    b.ne 1b
+2:  mov x0, x22
+    ldp x21, x22, [sp, 32]
+    ldp x19, x20, [sp, 16]
+    ldp x29, x30, [sp], 48
+    ret</textarea></div><ul>
+<li><strong>L4–L7</strong> A 48-byte frame (a multiple of 16) holds <code>x29</code>/<code>x30</code> and the four callee-saved registers. Without saving <code>x30</code>, the <code>blr</code> would overwrite the return address and the final <code>ret</code> would jump back into the loop.</li>
+<li><strong>L8–L11</strong> Everything the loop needs across calls moves into <code>x19</code>–<code>x22</code>; caller-saved registers such as <code>x1</code>–<code>x3</code> could be destroyed by <code>f</code>.</li>
+<li><strong>L12–L13</strong> Nothing to do for <code>n ≤ 0</code>.</li>
+<li><strong>L14–L18</strong> Load <code>a[i]</code> straight into the argument register <code>x0</code> (post-indexed, advancing the pointer), call <code>f</code>, then accumulate its <em>result</em>, which comes back in <code>x0</code>. The starter added <code>x0</code> before the call, i.e. the element itself: it returned 15 instead of 55 for <code>sq</code>.</li>
+<li><strong>L19–L23</strong> Return the sum and restore the saved registers in reverse.</li>
+</ul></div></details></div>
+<div class="exercise" data-eid="11-interfacing-c-ex6" data-lang="riscv"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">RISC-V: map and sum with a callback</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write the same <code>map_sum(a, n, f)</code> in RISC-V: return the sum of <code>f(a[i])</code>. Call through the register with <code>jalr ra, 0(s2)</code> (or the pseudo-instruction <code>jalr s2</code>). The tests pass a function <code>square</code> written in RISC-V.</p></div><textarea class="ex-starter" hidden>    .globl map_sum
+    .text
+map_sum:
+    addi sp, sp, -16
+    sd ra, 8(sp)
+    mv t5, a0
+    mv t6, a1
+    li t3, 0
+    blez t6, 2f
+1:  ld a0, 0(t5)
+    jalr a2
+    add t3, t3, a0
+    addi t5, t5, 8
+    addi t6, t6, -1
+    bnez t6, 1b
+2:  mv a0, t3
+    ld ra, 8(sp)
+    addi sp, sp, 16
+    ret</textarea><textarea class="ex-tests" hidden>    .globl tests
+    .text
+square:                    # the callback: a0 = a0 * a0 (it also trashes t registers on purpose)
+    mul a0, a0, a0
+    li t3, -1
+    li t4, -1
+    ret
+tests:
+    addi sp, sp, -16
+    sd ra, 8(sp)
+    la a0, data
+    li a1, 4
+    la a2, square
+    call map_sum
+    CHECK_EQ a0, 30, &quot;map_sum(1..4, square) == 30&quot;
+    la a0, data
+    li a1, 0
+    la a2, square
+    call map_sum
+    CHECK_EQ a0, 0, &quot;map_sum with n = 0&quot;
+    ld ra, 8(sp)
+    addi sp, sp, 16
+    ret
+    .data
+    .balign 8
+data: .dword 1, 2, 3, 4</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · assembled and run in this page by the course's RISC-V simulator · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 2 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_EQ a0, 30, &quot;map_sum(1..4, square) == 30&quot;</code></li><li><code>CHECK_EQ a0, 0, &quot;map_sum with n = 0&quot;</code></li></ul><div class="code" data-lang="riscv" data-mode="norun"><div class="code-head"><span class="code-label">RISC-V (RV64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">tests</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="nl">square:</span><span class="w">                    </span><span class="c1"># the callback: a0 = a0 * a0 (it also trashes t registers on purpose)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mul</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">t3</span><span class="p">,</span><span class="w"> </span><span class="mi">-1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">t4</span><span class="p">,</span><span class="w"> </span><span class="mi">-1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span><span class="ln"><span class="nl">tests:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">-16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sd</span><span class="w"> </span><span class="no">ra</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">la</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">data</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a1</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">la</span><span class="w"> </span><span class="no">a2</span><span class="p">,</span><span class="w"> </span><span class="no">square</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">map_sum</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">CHECK_EQ</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">30</span><span class="p">,</span><span class="w"> </span><span>"</span><span class="no">map_sum</span><span class="p">(</span><span class="mi">1</span><span class="no">..4</span><span class="p">,</span><span class="w"> </span><span class="no">square</span><span class="p">)</span><span class="w"> </span><span>==</span><span class="w"> </span><span class="mi">30</span><span>"</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">la</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">data</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">la</span><span class="w"> </span><span class="no">a2</span><span class="p">,</span><span class="w"> </span><span class="no">square</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">map_sum</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">CHECK_EQ</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span>"</span><span class="no">map_sum</span><span class="w"> </span><span class="no">with</span><span class="w"> </span><span class="no">n</span><span class="w"> </span><span>=</span><span class="w"> </span><span class="mi">0</span><span>"</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ld</span><span class="w"> </span><span class="no">ra</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.data</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.balign</span><span class="w"> </span><span class="mi">8</span>
+</span><span class="ln"><span class="nl">data:</span><span class="w"> </span><span class="na">.dword</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span>
+</span></code></pre><textarea class="raw" hidden>    .globl tests
+    .text
+square:                    # the callback: a0 = a0 * a0 (it also trashes t registers on purpose)
+    mul a0, a0, a0
+    li t3, -1
+    li t4, -1
+    ret
+tests:
+    addi sp, sp, -16
+    sd ra, 8(sp)
+    la a0, data
+    li a1, 4
+    la a2, square
+    call map_sum
+    CHECK_EQ a0, 30, &quot;map_sum(1..4, square) == 30&quot;
+    la a0, data
+    li a1, 0
+    la a2, square
+    call map_sum
+    CHECK_EQ a0, 0, &quot;map_sum with n = 0&quot;
+    ld ra, 8(sp)
+    addi sp, sp, 16
+    ret
+    .data
+    .balign 8
+data: .dword 1, 2, 3, 4</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="riscv" data-mode="norun"><div class="code-head"><span class="code-label">RISC-V (RV64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">map_sum</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="nl">map_sum:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">-48</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sd</span><span class="w"> </span><span class="no">ra</span><span class="p">,</span><span class="w"> </span><span class="mi">40</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sd</span><span class="w"> </span><span class="no">s0</span><span class="p">,</span><span class="w"> </span><span class="mi">32</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sd</span><span class="w"> </span><span class="no">s1</span><span class="p">,</span><span class="w"> </span><span class="mi">24</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sd</span><span class="w"> </span><span class="no">s2</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sd</span><span class="w"> </span><span class="no">s3</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mv</span><span class="w"> </span><span class="no">s0</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="w">              </span><span class="c1"># pointer</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mv</span><span class="w"> </span><span class="no">s1</span><span class="p">,</span><span class="w"> </span><span class="no">a1</span><span class="w">              </span><span class="c1"># elements left</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mv</span><span class="w"> </span><span class="no">s2</span><span class="p">,</span><span class="w"> </span><span class="no">a2</span><span class="w">              </span><span class="c1"># f</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">s3</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="w">               </span><span class="c1"># sum</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">blez</span><span class="w"> </span><span class="no">s1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="no">f</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">ld</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">(</span><span class="no">s0</span><span class="p">)</span><span class="w">           </span><span class="c1"># argument: *a</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jalr</span><span class="w"> </span><span class="no">s2</span><span class="w">                </span><span class="c1"># a0 = f(*a); ra = return address</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">s3</span><span class="p">,</span><span class="w"> </span><span class="no">s3</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">s0</span><span class="p">,</span><span class="w"> </span><span class="no">s0</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">s1</span><span class="p">,</span><span class="w"> </span><span class="no">s1</span><span class="p">,</span><span class="w"> </span><span class="mi">-1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">bnez</span><span class="w"> </span><span class="no">s1</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span>
+</span><span class="ln"><span>2:</span><span class="w">  </span><span class="nf">mv</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">s3</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ld</span><span class="w"> </span><span class="no">ra</span><span class="p">,</span><span class="w"> </span><span class="mi">40</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ld</span><span class="w"> </span><span class="no">s0</span><span class="p">,</span><span class="w"> </span><span class="mi">32</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ld</span><span class="w"> </span><span class="no">s1</span><span class="p">,</span><span class="w"> </span><span class="mi">24</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ld</span><span class="w"> </span><span class="no">s2</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ld</span><span class="w"> </span><span class="no">s3</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">48</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .globl map_sum
+    .text
+map_sum:
+    addi sp, sp, -48
+    sd ra, 40(sp)
+    sd s0, 32(sp)
+    sd s1, 24(sp)
+    sd s2, 16(sp)
+    sd s3, 8(sp)
+    mv s0, a0              # pointer
+    mv s1, a1              # elements left
+    mv s2, a2              # f
+    li s3, 0               # sum
+    blez s1, 2f
+1:  ld a0, 0(s0)           # argument: *a
+    jalr s2                # a0 = f(*a); ra = return address
+    add s3, s3, a0
+    addi s0, s0, 8
+    addi s1, s1, -1
+    bnez s1, 1b
+2:  mv a0, s3
+    ld ra, 40(sp)
+    ld s0, 32(sp)
+    ld s1, 24(sp)
+    ld s2, 16(sp)
+    ld s3, 8(sp)
+    addi sp, sp, 48
+    ret</textarea></div><ul>
+<li><strong>L4–L9</strong> A 48-byte frame saves <code>ra</code> (the <code>jalr</code> overwrites it) and four callee-saved registers.</li>
+<li><strong>L10–L13</strong> The loop state lives in <code>s0</code>–<code>s3</code>. The starter saved <code>ra</code> but kept the sum in <code>t3</code> and <code>f</code> in <code>a2</code>, all caller-saved: the test's <code>square</code> deliberately overwrites <code>t3</code> (so the sum was ruined), and nothing guarantees <code>a2</code> survives either.</li>
+<li><strong>L14</strong> <code>blez</code> handles <code>n ≤ 0</code>.</li>
+<li><strong>L15–L20</strong> Load the element into <code>a0</code>, call <code>f</code> through <code>s2</code> (<code>jalr s2</code> means <code>jalr ra, 0(s2)</code>), accumulate, advance.</li>
+<li><strong>L21–L28</strong> Return the sum, restore, release the frame.</li>
+</ul></div></details></div>
+<div class="quiz" data-qid="11-interfacing-c-q10" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>A RISC-V function calls a callback with <code>jalr s2</code> in a loop. Which register must it have saved in its prologue for the final <code>ret</code> to work?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="11-interfacing-c-q10"><span class="opt-text"><code>s2</code></span></label><label class="opt" data-correct="1"><input type="radio" name="11-interfacing-c-q10"><span class="opt-text"><code>ra</code></span></label><label class="opt" data-correct="0"><input type="radio" name="11-interfacing-c-q10"><span class="opt-text"><code>a0</code></span></label><label class="opt" data-correct="0"><input type="radio" name="11-interfacing-c-q10"><span class="opt-text"><code>sp</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>jalr s2</code> (= <code>jalr ra, 0(s2)</code>) writes the return address into <code>ra</code>, destroying the function's own return address. It must save <code>ra</code> on entry and restore it before <code>ret</code> (it must also save <code>s2</code> if it uses it, since <code>s2</code> is callee-saved, but that's for its caller's sake, not for the <code>ret</code>).</p></div></div>
+<h2 id="challenge-questions"><a class="anchor" href="#challenge-questions">#</a>Challenge questions</h2>
+<ol>
+<li><strong>A wrong prototype.</strong> C declares <code>int checksum(const char *buf, long n);</code> but the assembly returns a 64-bit sum in <code>rax</code> (for example 5 000 000 000). What does the caller see, and what if the declaration says <code>long</code> but the assembly only writes <code>eax</code> with <code>mov eax, …</code> (and the sum is negative)?</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>With <code>int</code> declared, the caller uses only <code>eax</code>: 5 000 000 000 = 0x12A05F200, so it sees 0x2A05F200 = 705 032 704. If it then assigns the result to a <code>long</code>, it sign-extends <code>eax</code> (<code>cdqe</code>/<code>movsxd</code>), still 705 032 704. The compiler can't detect the mismatch: the prototype is all it knows.</p>
+<p>With <code>long</code> declared and <code>mov eax, -5</code> in the assembly, the 32-bit write zero-extends: <code>rax</code> = 0x00000000FFFFFFFB = 4 294 967 291, and the caller uses all of <code>rax</code>. The fix is to make the assembly produce exactly what the prototype promises: <code>movsxd rax, eax</code> (or <code>cdqe</code>) before returning a negative <code>int</code> as a <code>long</code>, or declare <code>int</code> and return <code>eax</code>. Keeping a header with the prototypes next to the <code>.s</code> file, and testing from C, is the defence.</p></div></details>
+<ol start="2">
+<li><strong>The memory clobber.</strong> Why does <code>__asm__ volatile("" ::: "memory");</code> (an empty template!) matter, and what does it not do?</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>It's a <strong>compiler barrier</strong>: the <code>"memory"</code> clobber tells GCC that the (empty) asm may read or write any memory, so GCC must write back values it was keeping in registers before it, and reload memory values after it, and it can't move memory accesses across it. It's used to stop the compiler from reordering or caching memory accesses: in hand-written synchronisation, around code that is timed, or to make sure a store to a buffer that's about to be wiped (a key) isn't optimised away.</p>
+<p>What it does <strong>not</strong> do is emit any instruction: the <em>processor</em> can still reorder memory operations as its memory model allows. For ordering between threads you need a real fence (<code>mfence</code>, <code>lock</code>-prefixed instructions, ARM64 <code>dmb</code>, RISC-V <code>fence</code>) or C11 atomics, which combine both barriers (Module 21).</p></div></details>
+<ol start="3">
+<li><strong>Who aligns the stack for a callback?</strong> <code>qsort</code> calls your assembly comparator. Must the comparator align the stack? Under what condition?</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p><code>qsort</code> is ABI-conforming C code, so when it calls the comparator, <code>rsp</code> was 16-byte aligned before its <code>call</code>, and at the comparator's entry <code>rsp ≡ 8 (mod 16)</code>, as for any function. A <strong>leaf</strong> comparator (like <code>cmp_long</code>) never calls anything and needs no alignment work. If the comparator itself calls a function (<code>strcmp</code> to compare strings, say), it must realign before that call (one push or an 8-byte <code>sub rsp</code>), like any non-leaf function. The rule doesn't depend on who calls you: every function may assume the ABI's state at entry and must establish it at each call it makes.</p></div></details>
+<h2 id="plan-your-project-a-vector-library-in-assembly"><a class="anchor" href="#plan-your-project-a-vector-library-in-assembly">#</a>Plan your project: a vector library in assembly</h2>
+<p>Write a growable array of <code>long</code> in x86-64 assembly, used from C:</p>
+<div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="k">struct</span><span class="w"> </span><span class="nc">vec</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="o">*</span><span class="n">data</span><span class="p">;</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">len</span><span class="p">;</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">cap</span><span class="p">;</span><span class="w"> </span><span class="p">};</span>
+</span><span class="ln"><span class="k">struct</span><span class="w"> </span><span class="nc">vec</span><span class="w"> </span><span class="o">*</span><span class="n">vec_new</span><span class="p">(</span><span class="kt">void</span><span class="p">);</span><span class="w">                    </span><span class="cm">/* empty vector, capacity 4 */</span>
+</span><span class="ln"><span class="kt">int</span><span class="w">  </span><span class="nf">vec_push</span><span class="p">(</span><span class="k">struct</span><span class="w"> </span><span class="nc">vec</span><span class="w"> </span><span class="o">*</span><span class="n">v</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">x</span><span class="p">);</span><span class="w">         </span><span class="cm">/* append; double the capacity when full; 0 on success, -1 if realloc fails */</span>
+</span><span class="ln"><span class="kt">long</span><span class="w"> </span><span class="nf">vec_get</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">vec</span><span class="w"> </span><span class="o">*</span><span class="n">v</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">i</span><span class="p">);</span><span class="w">    </span><span class="cm">/* element i (no bounds check) */</span>
+</span><span class="ln"><span class="kt">long</span><span class="w"> </span><span class="nf">vec_sum</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">vec</span><span class="w"> </span><span class="o">*</span><span class="n">v</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="nf">vec_free</span><span class="p">(</span><span class="k">struct</span><span class="w"> </span><span class="nc">vec</span><span class="w"> </span><span class="o">*</span><span class="n">v</span><span class="p">);</span>
+</span></code></pre><textarea class="raw" hidden>struct vec { long *data; long len; long cap; };
+struct vec *vec_new(void);                    /* empty vector, capacity 4 */
+int  vec_push(struct vec *v, long x);         /* append; double the capacity when full; 0 on success, -1 if realloc fails */
+long vec_get(const struct vec *v, long i);    /* element i (no bounds check) */
+long vec_sum(const struct vec *v);
+void vec_free(struct vec *v);</textarea></div>
+<p><strong>Design decisions</strong></p>
+<ul>
+<li><em>Layout</em>: the structure is 24 bytes; offsets 0 (<code>data</code>), 8 (<code>len</code>), 16 (<code>cap</code>). Define them with <code>.equ</code> so the assembly reads like C.</li>
+<li><em>Allocation</em>: <code>vec_new</code> calls <code>malloc(24)</code> for the header and <code>malloc(4 * 8)</code> for the data; <code>vec_push</code> calls <code>realloc(data, 2 * cap * 8)</code> when <code>len == cap</code>, and only updates <code>data</code> and <code>cap</code> if <code>realloc</code> succeeds (on failure the old block is still valid).</li>
+<li><em>Callee-saved registers</em> hold <code>v</code> and <code>x</code> across the <code>realloc</code> call.</li>
+<li><em>Testing from C</em>: push 1 … 1000, check the length, a few elements and the sum (500 500), and that the capacity grew to 1024.</li>
+<li><em>Mixing</em>: for this page, the assembly goes in a top-level <code>__asm__</code> block of the C file; on your machine, put it in <code>vec.s</code> and link with <code>gcc main.c vec.s</code>.</li>
+</ul>
+<p><strong>Milestones</strong>: (1) <code>vec_new</code> and <code>vec_free</code>; (2) <code>vec_push</code> without growth; (3) growth with <code>realloc</code>; (4) <code>vec_get</code> and <code>vec_sum</code>; (5) the C test program.</p>
+<p><strong>Extensions</strong>: <code>vec_pop</code>; a bounds-checked <code>vec_get</code> returning an error code; <code>vec_sort</code> calling <code>qsort</code> with Module 11's <code>cmp_long</code>; run the test under Valgrind to check for leaks.</p>
+<details class="answer"><summary>Full solution with line-by-line explanation</summary><div class="answer-body"><div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C with inline assembly</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdlib.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">struct</span><span class="w"> </span><span class="nc">vec</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="o">*</span><span class="n">data</span><span class="p">;</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">len</span><span class="p">;</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">cap</span><span class="p">;</span><span class="w"> </span><span class="p">};</span>
+</span><span class="ln"><span class="k">struct</span><span class="w"> </span><span class="nc">vec</span><span class="w"> </span><span class="o">*</span><span class="n">vec_new</span><span class="p">(</span><span class="kt">void</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">vec_push</span><span class="p">(</span><span class="k">struct</span><span class="w"> </span><span class="nc">vec</span><span class="w"> </span><span class="o">*</span><span class="n">v</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">x</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">long</span><span class="w"> </span><span class="nf">vec_get</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">vec</span><span class="w"> </span><span class="o">*</span><span class="n">v</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">i</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">long</span><span class="w"> </span><span class="nf">vec_sum</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">vec</span><span class="w"> </span><span class="o">*</span><span class="n">v</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="nf">vec_free</span><span class="p">(</span><span class="k">struct</span><span class="w"> </span><span class="nc">vec</span><span class="w"> </span><span class="o">*</span><span class="n">v</span><span class="p">);</span>
+</span><span class="ln">
+</span><span class="ln"><span class="n">__asm__</span><span class="p">(</span>
+</span><span class="ln"><span class="s">".intel_syntax noprefix</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    .equ V_DATA, 0</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    .equ V_LEN, 8</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    .equ V_CAP, 16</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    .text</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    .globl vec_new, vec_push, vec_get, vec_sum, vec_free</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"vec_new:</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    push rbx</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    mov edi, 24</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    call malloc@PLT</span><span class="se">\n</span><span class="s">"</span><span class="w">                 </span><span class="cm">/* the header */</span>
+</span><span class="ln"><span class="s">"    test rax, rax</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    jz 1f</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    mov rbx, rax</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    mov edi, 32</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    call malloc@PLT</span><span class="se">\n</span><span class="s">"</span><span class="w">                 </span><span class="cm">/* room for 4 elements */</span>
+</span><span class="ln"><span class="s">"    mov qword ptr [rbx + V_DATA], rax</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    mov qword ptr [rbx + V_LEN], 0</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    mov qword ptr [rbx + V_CAP], 4</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    mov rax, rbx</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"1:  pop rbx</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    ret</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"vec_push:</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    push rbx</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    push r12</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    sub rsp, 8</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    mov rbx, rdi</span><span class="se">\n</span><span class="s">"</span><span class="w">                    </span><span class="cm">/* v */</span>
+</span><span class="ln"><span class="s">"    mov r12, rsi</span><span class="se">\n</span><span class="s">"</span><span class="w">                    </span><span class="cm">/* x */</span>
+</span><span class="ln"><span class="s">"    mov rax, qword ptr [rbx + V_LEN]</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    cmp rax, qword ptr [rbx + V_CAP]</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    jb 2f</span><span class="se">\n</span><span class="s">"</span><span class="w">                           </span><span class="cm">/* room left: no growth */</span>
+</span><span class="ln"><span class="s">"    mov rdi, qword ptr [rbx + V_DATA]</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    mov rsi, qword ptr [rbx + V_CAP]</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    shl rsi, 4</span><span class="se">\n</span><span class="s">"</span><span class="w">                      </span><span class="cm">/* new size in bytes = 2 * cap * 8 */</span>
+</span><span class="ln"><span class="s">"    call realloc@PLT</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    test rax, rax</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    jz 3f</span><span class="se">\n</span><span class="s">"</span><span class="w">                           </span><span class="cm">/* failure: the old block is untouched */</span>
+</span><span class="ln"><span class="s">"    mov qword ptr [rbx + V_DATA], rax</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    shl qword ptr [rbx + V_CAP], 1</span><span class="se">\n</span><span class="s">"</span><span class="w">  </span><span class="cm">/* cap *= 2 */</span>
+</span><span class="ln"><span class="s">"2:  mov rax, qword ptr [rbx + V_LEN]</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    mov rcx, qword ptr [rbx + V_DATA]</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    mov qword ptr [rcx + rax*8], r12</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    inc rax</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    mov qword ptr [rbx + V_LEN], rax</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    xor eax, eax</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    jmp 4f</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"3:  mov eax, -1</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"4:  add rsp, 8</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    pop r12</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    pop rbx</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    ret</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"vec_get:</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    mov rax, qword ptr [rdi + V_DATA]</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    mov rax, qword ptr [rax + rsi*8]</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    ret</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"vec_sum:</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    mov rcx, qword ptr [rdi + V_DATA]</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    mov rdx, qword ptr [rdi + V_LEN]</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    xor eax, eax</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    test rdx, rdx</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    jz 6f</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"5:  add rax, qword ptr [rcx]</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    add rcx, 8</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    dec rdx</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    jnz 5b</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"6:  ret</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"vec_free:</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    push rbx</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    mov rbx, rdi</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    mov rdi, qword ptr [rbx + V_DATA]</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    call free@PLT</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    mov rdi, rbx</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    call free@PLT</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    pop rbx</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    ret</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">".att_syntax prefix</span><span class="se">\n</span><span class="s">"</span><span class="p">);</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">struct</span><span class="w"> </span><span class="nc">vec</span><span class="w"> </span><span class="o">*</span><span class="n">v</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">vec_new</span><span class="p">();</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="mi">1000</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">vec_push</span><span class="p">(</span><span class="n">v</span><span class="p">,</span><span class="w"> </span><span class="n">i</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">puts</span><span class="p">(</span><span class="s">"out of memory"</span><span class="p">);</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"len %ld, cap %ld</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">v</span><span class="o">-&gt;</span><span class="n">len</span><span class="p">,</span><span class="w"> </span><span class="n">v</span><span class="o">-&gt;</span><span class="n">cap</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"v[0] = %ld, v[499] = %ld, v[999] = %ld</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">vec_get</span><span class="p">(</span><span class="n">v</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="n">vec_get</span><span class="p">(</span><span class="n">v</span><span class="p">,</span><span class="w"> </span><span class="mi">499</span><span class="p">),</span><span class="w"> </span><span class="n">vec_get</span><span class="p">(</span><span class="n">v</span><span class="p">,</span><span class="w"> </span><span class="mi">999</span><span class="p">));</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"sum = %ld</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">vec_sum</span><span class="p">(</span><span class="n">v</span><span class="p">));</span>
+</span><span class="ln"><span class="w">    </span><span class="n">vec_free</span><span class="p">(</span><span class="n">v</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+
+struct vec { long *data; long len; long cap; };
+struct vec *vec_new(void);
+int vec_push(struct vec *v, long x);
+long vec_get(const struct vec *v, long i);
+long vec_sum(const struct vec *v);
+void vec_free(struct vec *v);
+
+__asm__(
+&quot;.intel_syntax noprefix\n&quot;
+&quot;    .equ V_DATA, 0\n&quot;
+&quot;    .equ V_LEN, 8\n&quot;
+&quot;    .equ V_CAP, 16\n&quot;
+&quot;    .text\n&quot;
+&quot;    .globl vec_new, vec_push, vec_get, vec_sum, vec_free\n&quot;
+&quot;vec_new:\n&quot;
+&quot;    push rbx\n&quot;
+&quot;    mov edi, 24\n&quot;
+&quot;    call malloc@PLT\n&quot;                 /* the header */
+&quot;    test rax, rax\n&quot;
+&quot;    jz 1f\n&quot;
+&quot;    mov rbx, rax\n&quot;
+&quot;    mov edi, 32\n&quot;
+&quot;    call malloc@PLT\n&quot;                 /* room for 4 elements */
+&quot;    mov qword ptr [rbx + V_DATA], rax\n&quot;
+&quot;    mov qword ptr [rbx + V_LEN], 0\n&quot;
+&quot;    mov qword ptr [rbx + V_CAP], 4\n&quot;
+&quot;    mov rax, rbx\n&quot;
+&quot;1:  pop rbx\n&quot;
+&quot;    ret\n&quot;
+&quot;vec_push:\n&quot;
+&quot;    push rbx\n&quot;
+&quot;    push r12\n&quot;
+&quot;    sub rsp, 8\n&quot;
+&quot;    mov rbx, rdi\n&quot;                    /* v */
+&quot;    mov r12, rsi\n&quot;                    /* x */
+&quot;    mov rax, qword ptr [rbx + V_LEN]\n&quot;
+&quot;    cmp rax, qword ptr [rbx + V_CAP]\n&quot;
+&quot;    jb 2f\n&quot;                           /* room left: no growth */
+&quot;    mov rdi, qword ptr [rbx + V_DATA]\n&quot;
+&quot;    mov rsi, qword ptr [rbx + V_CAP]\n&quot;
+&quot;    shl rsi, 4\n&quot;                      /* new size in bytes = 2 * cap * 8 */
+&quot;    call realloc@PLT\n&quot;
+&quot;    test rax, rax\n&quot;
+&quot;    jz 3f\n&quot;                           /* failure: the old block is untouched */
+&quot;    mov qword ptr [rbx + V_DATA], rax\n&quot;
+&quot;    shl qword ptr [rbx + V_CAP], 1\n&quot;  /* cap *= 2 */
+&quot;2:  mov rax, qword ptr [rbx + V_LEN]\n&quot;
+&quot;    mov rcx, qword ptr [rbx + V_DATA]\n&quot;
+&quot;    mov qword ptr [rcx + rax*8], r12\n&quot;
+&quot;    inc rax\n&quot;
+&quot;    mov qword ptr [rbx + V_LEN], rax\n&quot;
+&quot;    xor eax, eax\n&quot;
+&quot;    jmp 4f\n&quot;
+&quot;3:  mov eax, -1\n&quot;
+&quot;4:  add rsp, 8\n&quot;
+&quot;    pop r12\n&quot;
+&quot;    pop rbx\n&quot;
+&quot;    ret\n&quot;
+&quot;vec_get:\n&quot;
+&quot;    mov rax, qword ptr [rdi + V_DATA]\n&quot;
+&quot;    mov rax, qword ptr [rax + rsi*8]\n&quot;
+&quot;    ret\n&quot;
+&quot;vec_sum:\n&quot;
+&quot;    mov rcx, qword ptr [rdi + V_DATA]\n&quot;
+&quot;    mov rdx, qword ptr [rdi + V_LEN]\n&quot;
+&quot;    xor eax, eax\n&quot;
+&quot;    test rdx, rdx\n&quot;
+&quot;    jz 6f\n&quot;
+&quot;5:  add rax, qword ptr [rcx]\n&quot;
+&quot;    add rcx, 8\n&quot;
+&quot;    dec rdx\n&quot;
+&quot;    jnz 5b\n&quot;
+&quot;6:  ret\n&quot;
+&quot;vec_free:\n&quot;
+&quot;    push rbx\n&quot;
+&quot;    mov rbx, rdi\n&quot;
+&quot;    mov rdi, qword ptr [rbx + V_DATA]\n&quot;
+&quot;    call free@PLT\n&quot;
+&quot;    mov rdi, rbx\n&quot;
+&quot;    call free@PLT\n&quot;
+&quot;    pop rbx\n&quot;
+&quot;    ret\n&quot;
+&quot;.att_syntax prefix\n&quot;);
+
+int main(void) {
+    struct vec *v = vec_new();
+    for (long i = 1; i &lt;= 1000; i++)
+        if (vec_push(v, i) != 0) { puts(&quot;out of memory&quot;); return 1; }
+    printf(&quot;len %ld, cap %ld\n&quot;, v-&gt;len, v-&gt;cap);
+    printf(&quot;v[0] = %ld, v[499] = %ld, v[999] = %ld\n&quot;, vec_get(v, 0), vec_get(v, 499), vec_get(v, 999));
+    printf(&quot;sum = %ld\n&quot;, vec_sum(v));
+    vec_free(v);
+    return 0;
+}</textarea></div>
+<ul>
+<li><strong>L4–L9</strong> The C side: the structure (24 bytes, matching the assembly offsets) and the prototypes. They are the contract the assembly must honour.</li>
+<li><strong>L11–L17</strong> A top-level asm block in Intel syntax; the offsets as <code>.equ</code> constants; one <code>.globl</code> line exports all five functions.</li>
+<li><strong>L18–L32</strong> <code>vec_new</code>: one push aligns the stack for both <code>malloc</code> calls and saves <code>rbx</code>, which holds the header across the second call. If the first <code>malloc</code> fails, <code>rax</code> = 0 is returned as <code>NULL</code>. (A complete version would also check the second allocation.)</li>
+<li><strong>L33–L38</strong> <code>vec_push</code> saves two callee-saved registers and aligns the stack (2 pushes + 8 = 24 bytes, plus the return address = 32), then keeps <code>v</code> and <code>x</code> in them: both are needed after <code>realloc</code>.</li>
+<li><strong>L39–L41</strong> If <code>len &lt; cap</code> (unsigned), there's room: skip the growth.</li>
+<li><strong>L42–L49</strong> Grow: <code>realloc(data, cap * 16)</code> doubles the byte size (<code>cap * 8 * 2</code> = <code>cap &lt;&lt; 4</code>). Only on success are <code>data</code> and <code>cap</code> updated; <code>shl qword ptr [rbx + V_CAP], 1</code> doubles <code>cap</code> in memory. On failure, return −1 and leave the vector unchanged: the old block is still valid and owned by <code>v</code>.</li>
+<li><strong>L50–L55</strong> Store <code>x</code> at <code>data[len]</code>, increment <code>len</code>, return 0.</li>
+<li><strong>L56–L61</strong> The common epilogue.</li>
+<li><strong>L62–L65</strong> <code>vec_get</code>: two dependent loads, no bounds check (like C's <code>[]</code>).</li>
+<li><strong>L66–L76</strong> <code>vec_sum</code> walks the array with a pointer.</li>
+<li><strong>L77–L85</strong> <code>vec_free</code> frees the data, then the header. <code>rbx</code> keeps the header pointer across the first <code>free</code>; the push also aligns the stack.</li>
+<li><strong>L86</strong> Restore AT&amp;T syntax for the rest of the file GCC generates.</li>
+<li><strong>L88–L97</strong> The C test program uses the library like any C library.</li>
+</ul>
+<p>Output:</p>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">len 1000, cap 1024
+</span><span class="ln">v[0] = 1, v[499] = 500, v[999] = 1000
+</span><span class="ln">sum = 500500
+</span></code></pre><textarea class="raw" hidden>len 1000, cap 1024
+v[0] = 1, v[499] = 500, v[999] = 1000
+sum = 500500</textarea></div>
+<p>The capacity went 4 → 8 → … → 1024 in 8 doublings, so 1000 pushes caused only 8 <code>realloc</code> calls: amortised constant time per push, the same strategy as C++'s <code>std::vector</code> and Python's lists.</p></div></details>
+  <div class="module-done"><button class="btn" id="mark-done" data-mod="11-interfacing-c">Mark module as completed ✓</button></div>
+  <nav class="prevnext"><a class="prev" href="10-stack-functions.html">← 10. The Stack and Functions: the System V ABI</a><a class="next" href="../progress.html">See your progress →</a></nav>
+</article></main>
+</div>
+<div id="toast" class="toast" hidden></div>
+<script src="../assets/search-index.js?v=5c155736c6" defer></script>
+<script src="../assets/memviz.js?v=5c155736c6" defer></script>
+<script src="../assets/rvsim.js?v=5c155736c6" defer></script>
+<script src="../assets/x86trace.js?v=5c155736c6" defer></script>
+<script src="../assets/widgets.js?v=5c155736c6" defer></script>
+<script src="../assets/app.js?v=5c155736c6" defer></script>
+</body>
+</html>
