@@ -218,6 +218,16 @@ A loop reads a `long a[1000000]` array sequentially. Roughly what fraction of it
 > A 64-byte line holds 8 `long`s, so the first access to each line misses and the next 7 hit. (With 1-byte `char`s it would be 1 in 64.) The prefetcher hides most of the remaining misses by fetching lines ahead of the loop.
 :::
 
+:::quiz multi
+Which access patterns have good spatial locality?
+- [x] Reading an array of structures element by element, in order
+- [ ] Following the `next` pointers of a linked list whose nodes were allocated at random times
+- [x] Reading the bytes of a string from first to last
+- [ ] Reading `a[i][0]` for every row `i` of a large row-major 2-D array
+- [x] Reading the local variables of the current function on the stack
+> Consecutive addresses share cache lines. Linked-list nodes scattered in memory, and column-wise access to a row-major array (each element in a different line), touch a new line at every step. The current stack frame is small and heavily reused: it is almost always in L1.
+:::
+
 :::exercise Sum an array
 Write `long sum_array(const long *a, long n)` in x86-64 assembly: return `a[0] + … + a[n−1]` (0 if `n ≤ 0`). `a` is in `rdi`, `n` in `rsi`. Element `i` is at address `a + 8*i`, which x86 can write directly as `[rdi + rcx*8]`.
 ```asm starter
@@ -343,6 +353,15 @@ Which statements about modern cores are correct?
 > Out-of-order cores commit results in program order, so a single thread never notices (other threads can observe reordered *memory* accesses; Module 21 covers memory ordering). Renaming adds physical registers that the programmer never sees; the architectural registers stay 16 on x86-64.
 :::
 
+:::quiz single
+A loop computes `sum += a[i]` with one accumulator. Each `add` has a latency of 1 cycle, and the core can execute 4 additions per cycle. What limits the loop if the data is in L1?
+- [x] The dependency chain through `sum`: each addition must wait for the previous one, so at most one useful addition per cycle
+- [ ] The number of registers
+- [ ] Branch mispredictions on every iteration
+- [ ] Nothing: it runs 4 additions per cycle
+> Every addition needs the previous value of `sum`. With two or four separate partial sums (added together at the end), independent additions can run in parallel, which is exactly what compilers and SIMD code do (Modules 15 and 20). The loop branch is almost always taken, so it is predicted well.
+:::
+
 ## 3.6 Virtual memory and privilege
 
 The addresses your program uses are **virtual addresses**. The processor's **memory management unit (MMU)** translates each one into a physical address using **page tables** set up by the operating system. Memory is managed in **pages**, normally 4 KiB (also 2 MiB and 1 GiB "huge pages"). Each page has permissions: readable, writable, executable, and accessible from user mode or only from the kernel. A **TLB** (translation lookaside buffer) caches recent translations.
@@ -358,6 +377,16 @@ A program executes `mov qword ptr [rax], 1` with `rax = 0`. What happens?
 - [x] The MMU finds no mapping for page 0, raises a page fault, and the OS sends SIGSEGV
 - [ ] The processor switches to kernel mode and completes the write there
 > Linux never maps the lowest pages of a process precisely so that null-pointer accesses fault. The fault is delivered as a signal; unless the program handles it, it dies with "Segmentation fault".
+:::
+
+:::quiz multi
+Which events can make a user program receive SIGSEGV?
+- [x] Loading from address 0
+- [x] Writing to a string defined in `.rodata`
+- [x] Executing a `ret` when the top of the stack holds a value that isn't a code address
+- [ ] Executing `syscall`
+- [x] Reading 8 bytes just past the end of the last mapped page of the heap
+> All the others access memory without the permission to do so (no mapping, no write permission, no execute permission at the jump target). `syscall` is the legitimate way into the kernel.
 :::
 
 ## 3.7 How instructions are encoded
@@ -377,6 +406,15 @@ J-type:  [      imm[20|10:1|11|19:12]        |    rd    | opcode ]   jal
 For example `addi a0, a1, -5` is `0xffb58513`: opcode `0010011` (`0x13`, the OP-IMM group), rd = 10 (`a0`), funct3 = 0 (`addi`), rs1 = 11 (`a1`), and imm = `0xffb`, which is −5 in 12-bit two's complement. Because `rd`, `rs1` and `rs2` are always in the same bit positions, the hardware can read the registers before it has even worked out which instruction it is. The immediate's sign bit is always bit 31 for the same reason. Try the **Machine code** button on any RISC-V example to see these words.
 
 x86 encoding is far more complex (prefixes, opcode bytes, ModRM, SIB, displacement, immediate; Module 18), and ARM64 sits in between: fixed 32-bit words with many formats.
+
+:::quiz single
+The RISC-V I-type immediate is 12 bits, sign-extended. What range of constants can `addi` add in one instruction?
+- [ ] 0 to 4095
+- [x] −2048 to 2047
+- [ ] −4096 to 4095
+- [ ] Any 32-bit constant
+> 12 bits in two's complement give −2¹¹ to 2¹¹ − 1. Larger constants are built with `lui` (upper 20 bits) plus `addi` (lower 12), which the assembler does for you with the `li` pseudo-instruction. ARM64 and x86-64 have their own limits (x86 allows 32-bit immediates in most instructions, 64-bit only in `mov`).
+:::
 
 :::exercise RISC-V: decode an instruction word
 Write three RISC-V functions that take a 32-bit instruction word in `a0`:

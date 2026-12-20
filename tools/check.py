@@ -217,6 +217,14 @@ def run_exercise(lang, d, name, user, tests):
     return c, run(lang, c["exe"])
 
 
+def check_trace(args):
+    fname, ln, code = args
+    with tempfile.TemporaryDirectory() as d:
+        (Path(d) / "t.s").write_text(code)
+        cp = subprocess.run(["node", str(ROOT / "tools" / "tracerun.js"), str(Path(d) / "t.s")], capture_output=True, text=True, timeout=60)
+    return None if cp.returncode == 0 else f"{fname}:{ln} trace: {cp.stderr.strip()[:500]}"
+
+
 def check_ex(args):
     fname, title, parts, ln = args
     where = f"{fname}:{ln} exercise '{title}'"
@@ -253,7 +261,7 @@ def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     pat = args[0] if args else "*"
     files = sorted((ROOT / "content").glob(f"{pat}.md"))
-    bjobs, ejobs, warns = [], [], []
+    bjobs, ejobs, tjobs, warns = [], [], [], []
     for f in files:
         if f.name.startswith("_"):
             continue
@@ -265,16 +273,19 @@ def main():
         for title, parts, ln in exs:
             ejobs.append((f.name, title, parts, ln))
         warns += check_refs(f.name, text)
+        for m in re.finditer(r"^:::trace[^\n]*\n(.*?)^:::\s*$", text, re.S | re.M):
+            tjobs.append((f.name, text[:m.start()].count("\n") + 1, m.group(1)))
     with ThreadPoolExecutor(max_workers=3) as ex:
         bres = list(ex.map(check_block, bjobs))
         eres = list(ex.map(check_ex, ejobs))
-    fails = [x for x in bres + eres if x]
+        tres = list(ex.map(check_trace, tjobs))
+    fails = [x for x in bres + eres + tres if x]
     for x in fails:
         print("✗", x, "\n")
     for w in warns:
         print("⚠", w)
     print(f"{sum(1 for x in eres if not x)}/{len(ejobs)} exercises validated")
-    print(f"{sum(1 for x in bres if not x)}/{len(bjobs)} code blocks OK, {len(warns)} line-ref warnings")
+    print(f"{sum(1 for x in bres if not x)}/{len(bjobs)} code blocks OK, {sum(1 for x in tres if not x)}/{len(tjobs)} traces OK, {len(warns)} line-ref warnings")
     sys.exit(1 if fails else 0)
 
 
