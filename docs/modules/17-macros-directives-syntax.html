@@ -1,0 +1,1164 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Macros, Directives, AT&amp;T Syntax and NASM · Assembly Mastery</title>
+<meta name="description" content="Learn assembly language from the bits up: how the processor really works, x86-64 in depth, ARM64 and RISC-V, the calling conventions and system interfaces that connect assembly to C and the operating system, SIMD, performance, linking and debugging, and real programs written and run in your browser">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%232f5fb4'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>ASM</text></svg>">
+<script>try{var t=localStorage.getItem('asm-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
+<link rel="stylesheet" href="../assets/style.css?v=6f1ac3bf6c">
+<link rel="stylesheet" href="../assets/pygments.css?v=6f1ac3bf6c">
+
+</head>
+<body data-page="module" data-root="../">
+<div class="progress-bar" id="readbar"></div>
+<header class="topbar">
+  <button class="icon-btn" id="menu-btn" aria-label="Open navigation">☰</button>
+  <a class="brand" href="../index.html"><span class="logo">ASM</span> <span>Assembly Mastery</span></a>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Search the course…  ( / )" autocomplete="off" aria-label="Search">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <nav class="top-links">
+    <a href="../playground.html">Playground</a>
+    <a href="../arena.html">Practice Arena</a>
+    <a href="../progress.html">Progress</a>
+  </nav>
+  <button class="icon-btn" id="theme-btn" aria-label="Toggle dark mode">◐</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar"><div class="side-head">Course modules</div><ol class="modlist"><li class="side-part">Part I · Foundations</li><li class=""><a href="../modules/01-why-assembly.html" data-mod="01-why-assembly"><span class="mnum">1</span><span class="mtitle">Why Assembly? Your First Programs</span><span class="mprog" data-mod="01-why-assembly"></span></a></li><li class=""><a href="../modules/02-numbers.html" data-mod="02-numbers"><span class="mnum">2</span><span class="mtitle">Numbers in the Machine: Bits, Integers and Characters</span><span class="mprog" data-mod="02-numbers"></span></a></li><li class=""><a href="../modules/03-computer-organisation.html" data-mod="03-computer-organisation"><span class="mnum">3</span><span class="mtitle">How the Machine Runs Instructions</span><span class="mprog" data-mod="03-computer-organisation"></span></a></li><li class=""><a href="../modules/04-toolchain.html" data-mod="04-toolchain"><span class="mnum">4</span><span class="mtitle">The Toolchain: Assembler, Linker, ELF and Debugger</span><span class="mprog" data-mod="04-toolchain"></span></a></li><li class="side-part">Part II · x86-64 Core</li><li class=""><a href="../modules/05-registers-data-movement.html" data-mod="05-registers-data-movement"><span class="mnum">5</span><span class="mtitle">Registers and Data Movement</span><span class="mprog" data-mod="05-registers-data-movement"></span></a></li><li class=""><a href="../modules/06-addressing-modes.html" data-mod="06-addressing-modes"><span class="mnum">6</span><span class="mtitle">Memory and Addressing Modes</span><span class="mprog" data-mod="06-addressing-modes"></span></a></li><li class=""><a href="../modules/07-arithmetic-flags.html" data-mod="07-arithmetic-flags"><span class="mnum">7</span><span class="mtitle">Integer Arithmetic and the Flags</span><span class="mprog" data-mod="07-arithmetic-flags"></span></a></li><li class=""><a href="../modules/08-bitwise.html" data-mod="08-bitwise"><span class="mnum">8</span><span class="mtitle">Bitwise Operations, Shifts and Bit Manipulation</span><span class="mprog" data-mod="08-bitwise"></span></a></li><li class=""><a href="../modules/09-control-flow.html" data-mod="09-control-flow"><span class="mnum">9</span><span class="mtitle">Control Flow: Branches, Loops and Switches</span><span class="mprog" data-mod="09-control-flow"></span></a></li><li class=""><a href="../modules/10-stack-functions.html" data-mod="10-stack-functions"><span class="mnum">10</span><span class="mtitle">The Stack and Functions: the System V ABI</span><span class="mprog" data-mod="10-stack-functions"></span></a></li><li class=""><a href="../modules/11-interfacing-c.html" data-mod="11-interfacing-c"><span class="mnum">11</span><span class="mtitle">Assembly and C Together</span><span class="mprog" data-mod="11-interfacing-c"></span></a></li><li class=""><a href="../modules/12-strings.html" data-mod="12-strings"><span class="mnum">12</span><span class="mtitle">Strings and Memory Blocks</span><span class="mprog" data-mod="12-strings"></span></a></li><li class=""><a href="../modules/13-system-calls.html" data-mod="13-system-calls"><span class="mnum">13</span><span class="mtitle">System Calls and Programs Without libc</span><span class="mprog" data-mod="13-system-calls"></span></a></li><li class=""><a href="../modules/14-floating-point.html" data-mod="14-floating-point"><span class="mnum">14</span><span class="mtitle">Floating Point: SSE Scalar Arithmetic</span><span class="mprog" data-mod="14-floating-point"></span></a></li><li class=""><a href="../modules/15-simd-sse-avx.html" data-mod="15-simd-sse-avx"><span class="mnum">15</span><span class="mtitle">SIMD I: SSE and AVX</span><span class="mprog" data-mod="15-simd-sse-avx"></span></a></li><li class=""><a href="../modules/16-simd-avx2-avx512.html" data-mod="16-simd-avx2-avx512"><span class="mnum">16</span><span class="mtitle">SIMD II: AVX2 and AVX-512</span><span class="mprog" data-mod="16-simd-avx2-avx512"></span></a></li><li class="side-part">Part III · Tools and Techniques</li><li class="active"><a href="../modules/17-macros-directives-syntax.html" data-mod="17-macros-directives-syntax"><span class="mnum">17</span><span class="mtitle">Macros, Directives, AT&amp;T Syntax and NASM</span><span class="mprog" data-mod="17-macros-directives-syntax"></span></a></li></ol><div class="side-foot"><a href="../index.html#plan">Study plan</a> · <a href="../cheatsheet.html">Cheat sheet</a></div></aside>
+  <main class="content" id="main">
+<article class="module" data-module="17-macros-directives-syntax">
+  <div class="module-hero">
+    <div class="kicker">Module 17 <span class="pill focus">★★ Advanced</span><span class="pill">⏱ 9 h</span><span class="pill">11 quizzes</span><span class="pill">6 exercises</span></div>
+    <h1>Macros, Directives, AT&amp;T Syntax and NASM</h1>
+    <p class="lede">The assembler as a programming language. GNU as directives - sections and section flags, data directives, alignment, symbols and their binding and type, the location counter and computed lengths, constants with .equ and .set, assembly-time expressions and conditionals; repetition with .rept, .irp and .irpc; macros with parameters, defaults, varargs and unique labels; .include and .incbin; push/pop of sections; CFI directives for unwinding; the C preprocessor in .S files. AT&amp;T syntax in full, so you can read compiler output and other people&#x27;s code. NASM - its syntax, macros and output formats, with a side-by-side translation table. Project - a self-registering unit-test framework built from macros and a custom section.</p>
+    <div class="mod-score" data-mod="17-macros-directives-syntax"></div>
+  </div>
+  <details class="toc" open><summary>In this module</summary><ol><li><a href="#17-1-sections-and-data-directives">17.1 Sections and data directives</a></li><li><a href="#17-2-the-location-counter-constants-and-expressions">17.2 The location counter, constants and expressions</a></li><li><a href="#17-3-repetition-rept-irp-irpc">17.3 Repetition: .rept, .irp, .irpc</a></li><li><a href="#17-4-macros">17.4 Macros</a></li><li><a href="#17-5-organising-larger-programs">17.5 Organising larger programs</a></li><li><a href="#17-6-atampt-syntax">17.6 AT&amp;amp;T syntax</a></li><li><a href="#17-7-nasm">17.7 NASM</a></li><li><a href="#17-8-macros-on-arm64-and-risc-v">17.8 Macros on ARM64 and RISC-V</a></li><li><a href="#challenge-questions">Challenge questions</a></li><li><a href="#plan-your-project-a-self-registering-unit-test-framework">Plan your project: a self-registering unit-test framework</a></li></ol></details>
+  <p>Up to now the assembler has been a translator from mnemonics to bytes. It is also a small programming language that runs <em>at assembly time</em>: it evaluates expressions, repeats and conditionally includes text, expands macros, and lays out sections the linker will combine. This module covers that language for GNU as, teaches AT&amp;T syntax fully (the default syntax of GNU tools, of compiler output and of most Linux kernel and glibc code), and introduces NASM, the other assembler you'll meet often.</p>
+<h2 id="17-1-sections-and-data-directives"><a class="anchor" href="#17-1-sections-and-data-directives">#</a>17.1 Sections and data directives</h2>
+<p>A section is a named stream of bytes with attributes; the linker concatenates sections with the same name from all object files and the loader maps them with permissions.</p>
+<table>
+<thead>
+<tr>
+<th>Directive</th>
+<th>Section</th>
+<th>Permissions</th>
+<th>Typical contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.text</code></td>
+<td><code>.text</code></td>
+<td>read + execute</td>
+<td>code</td>
+</tr>
+<tr>
+<td><code>.data</code></td>
+<td><code>.data</code></td>
+<td>read + write</td>
+<td>initialised variables</td>
+</tr>
+<tr>
+<td><code>.section .rodata</code></td>
+<td><code>.rodata</code></td>
+<td>read</td>
+<td>constants, strings, jump tables</td>
+</tr>
+<tr>
+<td><code>.bss</code></td>
+<td><code>.bss</code></td>
+<td>read + write, no file space</td>
+<td>zero-initialised variables</td>
+</tr>
+<tr>
+<td><code>.section name, "flags", @type</code></td>
+<td>any name</td>
+<td>from flags: <code>a</code> allocatable, <code>w</code> writable, <code>x</code> executable, <code>M</code> mergeable, <code>S</code> strings</td>
+<td>custom sections (Module 22)</td>
+</tr>
+</tbody>
+</table>
+<p>Data directives emit bytes into the current section:</p>
+<table>
+<thead>
+<tr>
+<th>Directive</th>
+<th>Emits</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.byte 1, 2, 'A'</code></td>
+<td>1 byte each</td>
+</tr>
+<tr>
+<td><code>.word</code> / <code>.short</code> (2), <code>.long</code> / <code>.int</code> (4), <code>.quad</code> (8)</td>
+<td>integers, little-endian</td>
+</tr>
+<tr>
+<td><code>.float 1.5</code>, <code>.double 2.5</code></td>
+<td>IEEE 754 values</td>
+</tr>
+<tr>
+<td><code>.ascii "ab"</code></td>
+<td>the characters, no terminator</td>
+</tr>
+<tr>
+<td><code>.asciz "ab"</code> / <code>.string "ab"</code></td>
+<td>the characters plus a zero byte</td>
+</tr>
+<tr>
+<td><code>.zero 64</code> / <code>.skip 64, 0xFF</code></td>
+<td>64 bytes of 0 (or of the fill value)</td>
+</tr>
+<tr>
+<td><code>.balign 16</code> / <code>.p2align 4</code></td>
+<td>pad to a 16-byte boundary (code sections pad with <code>nop</code>s)</td>
+</tr>
+<tr>
+<td><code>.incbin "file.bin"</code></td>
+<td>the raw contents of a file</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Symbols</strong> have a binding and a type: <code>.globl f</code> (visible to the linker), <code>.local</code>, <code>.weak f</code> (may be overridden by a strong definition; an undefined weak symbol resolves to 0), <code>.type f, @function</code> and <code>.size f, . - f</code> (used by debuggers, profilers and <code>objdump</code>), <code>.hidden f</code> (global within the shared library, not exported).</p>
+<div class="quiz" data-qid="17-macros-directives-syntax-q1" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>A program declares <code>big: .zero 1048576</code> in <code>.bss</code>. How much does this add to the size of the executable file?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="radio" name="17-macros-directives-syntax-q1"><span class="opt-text">almost nothing: <code>.bss</code> records only its size, and the loader provides zero-filled pages</span></label><label class="opt" data-correct="0"><input type="radio" name="17-macros-directives-syntax-q1"><span class="opt-text">1 MiB</span></label><label class="opt" data-correct="0"><input type="radio" name="17-macros-directives-syntax-q1"><span class="opt-text">1 MiB, but compressed</span></label><label class="opt" data-correct="0"><input type="radio" name="17-macros-directives-syntax-q1"><span class="opt-text">it depends on the optimisation level</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>.bss</code> has type NOBITS: the file stores its size, not its contents. The same array in <code>.data</code> (or <code>.rodata</code>) would add 1 MiB to the file.</p></div></div>
+<div class="quiz" data-qid="17-macros-directives-syntax-q2" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which statements about <code>.weak</code> symbols are true?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="17-macros-directives-syntax-q2"><span class="opt-text">a strong definition elsewhere takes precedence over a weak one, without a "multiple definition" error</span></label><label class="opt" data-correct="1"><input type="checkbox" name="17-macros-directives-syntax-q2"><span class="opt-text">an undefined weak symbol resolves to address 0 instead of causing a link error</span></label><label class="opt" data-correct="0"><input type="checkbox" name="17-macros-directives-syntax-q2"><span class="opt-text">a weak symbol is never visible outside its object file</span></label><label class="opt" data-correct="0"><input type="checkbox" name="17-macros-directives-syntax-q2"><span class="opt-text"><code>.weak</code> makes a function run in a separate thread</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Weak symbols provide overridable defaults (glibc uses them so applications can replace <code>malloc</code> hooks) and optional features (<code>if (&amp;optional_fn) optional_fn();</code>).</p></div></div>
+<h2 id="17-2-the-location-counter-constants-and-expressions"><a class="anchor" href="#17-2-the-location-counter-constants-and-expressions">#</a>17.2 The location counter, constants and expressions</h2>
+<p><code>.</code> is the <strong>location counter</strong>: the current offset in the current section. Assembly-time arithmetic on it computes sizes:</p>
+<div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="nl">msg:</span><span class="w">    </span><span class="na">.ascii</span><span class="w"> </span><span class="s">"Hello\n"</span>
+</span><span class="ln"><span class="w">        </span><span class="na">.equ</span><span class="w"> </span><span class="no">msglen</span><span class="p">,</span><span class="w"> </span><span class="p">.</span><span class="w"> </span><span class="p">-</span><span class="w"> </span><span class="no">msg</span><span class="w">      </span><span class="c1"># 6: computed by the assembler, no instruction executed</span>
+</span></code></pre><textarea class="raw" hidden>msg:    .ascii &quot;Hello\n&quot;
+        .equ msglen, . - msg      # 6: computed by the assembler, no instruction executed</textarea></div>
+<p><code>.equ name, expr</code> (or <code>name = expr</code>) defines a constant; <code>.set</code> does the same but may be redefined, which makes it a variable of the assembly-time language. Expressions support <code>+ - * / % &lt;&lt; &gt;&gt; &amp; | ^ ~ !</code>, comparisons and parentheses on integers. Two rules:</p>
+<ul>
+<li>the difference of two labels <strong>in the same section</strong> is a constant; anything else involving a label (e.g. <code>msg + 4</code>) is a <em>relocatable</em> value, resolved by the linker;</li>
+<li>expressions are evaluated with 64-bit integer arithmetic at assembly time; they have nothing to do with the run-time flags or registers.</li>
+</ul>
+<p><strong>Conditional assembly</strong>: <code>.if expr</code> / <code>.elseif</code> / <code>.else</code> / <code>.endif</code>, <code>.ifdef sym</code>, <code>.ifndef</code>, <code>.ifc str1, str2</code> (compare strings, useful inside macros), <code>.err</code> and <code>.error "msg"</code> to stop assembly with a message.</p>
+<div class="quiz" data-qid="17-macros-directives-syntax-q3" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>What value does <code>len</code> get?</p>
+<div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="nl">s:</span><span class="w">   </span><span class="na">.asciz</span><span class="w"> </span><span class="s">"abc"</span>
+</span><span class="ln"><span class="w">     </span><span class="na">.byte</span><span class="w"> </span><span class="mi">10</span>
+</span><span class="ln"><span class="w">     </span><span class="na">.equ</span><span class="w"> </span><span class="no">len</span><span class="p">,</span><span class="w"> </span><span class="p">.</span><span class="w"> </span><span class="p">-</span><span class="w"> </span><span class="no">s</span>
+</span></code></pre><textarea class="raw" hidden>s:   .asciz &quot;abc&quot;
+     .byte 10
+     .equ len, . - s</textarea></div></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="17-macros-directives-syntax-q3"><span class="opt-text">3</span></label><label class="opt" data-correct="0"><input type="radio" name="17-macros-directives-syntax-q3"><span class="opt-text">4</span></label><label class="opt" data-correct="1"><input type="radio" name="17-macros-directives-syntax-q3"><span class="opt-text">5</span></label><label class="opt" data-correct="0"><input type="radio" name="17-macros-directives-syntax-q3"><span class="opt-text">it's a relocation, not a constant</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>.asciz</code> emits 4 bytes ("abc" plus the terminator) and <code>.byte</code> one more: the location counter is 5 bytes past <code>s</code>. Both labels are in the same section, so the difference is a constant.</p></div></div>
+<div class="exercise" data-eid="17-macros-directives-syntax-ex1" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">A computed length</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>long greeting(const char **p)</code> in x86-64: store the address of the string <code>Hello, world!</code> in <code>*p</code> and return its length (13, without any terminator), computed by the assembler from the location counter, not counted at run time.</p></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .section .rodata
+msg:    .asciz &quot;Hello, world!&quot;
+        .equ msglen, . - msg
+    .text
+    .globl greeting
+greeting:
+    lea rax, [rip + msg]
+    mov qword ptr [rdi], rax
+    mov eax, msglen
+    ret</textarea><textarea class="ex-tests" hidden>#include &lt;string.h&gt;
+long greeting(const char **p);
+int main(void) {
+    const char *s = 0;
+    long n = greeting(&amp;s);
+    CHECK_INT(n, 13);
+    CHECK_STR(s, &quot;Hello, world!&quot;);
+    CHECK_INT((long)strlen(s), n);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 3 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(n, 13);</code></li><li><code>CHECK_STR(s, &quot;Hello, world!&quot;);</code></li><li><code>CHECK_INT((long)strlen(s), n);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;string.h&gt;</span>
+</span><span class="ln"><span class="kt">long</span><span class="w"> </span><span class="nf">greeting</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">**</span><span class="n">p</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">greeting</span><span class="p">(</span><span class="o">&amp;</span><span class="n">s</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="mi">13</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_STR</span><span class="p">(</span><span class="n">s</span><span class="p">,</span><span class="w"> </span><span class="s">"Hello, world!"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">((</span><span class="kt">long</span><span class="p">)</span><span class="n">strlen</span><span class="p">(</span><span class="n">s</span><span class="p">),</span><span class="w"> </span><span class="n">n</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;string.h&gt;
+long greeting(const char **p);
+int main(void) {
+    const char *s = 0;
+    long n = greeting(&amp;s);
+    CHECK_INT(n, 13);
+    CHECK_STR(s, &quot;Hello, world!&quot;);
+    CHECK_INT((long)strlen(s), n);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.section</span><span class="w"> </span><span class="no">.rodata</span>
+</span><span class="ln"><span class="nl">msg:</span><span class="w">    </span><span class="na">.ascii</span><span class="w"> </span><span class="s">"Hello, world!"</span>
+</span><span class="ln"><span class="w">        </span><span class="na">.equ</span><span class="w"> </span><span class="no">msglen</span><span class="p">,</span><span class="w"> </span><span class="p">.</span><span class="w"> </span><span class="p">-</span><span class="w"> </span><span class="no">msg</span><span class="w">          </span><span class="c1"># 13: the location counter minus the start</span>
+</span><span class="ln"><span class="w">        </span><span class="na">.byte</span><span class="w"> </span><span class="mi">0</span><span class="w">                       </span><span class="c1"># a terminator after the measured part, for C callers</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">greeting</span>
+</span><span class="ln"><span class="nl">greeting:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">msg</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="p">],</span><span class="w"> </span><span class="no">rax</span><span class="w">          </span><span class="c1"># *p = msg</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">msglen</span><span class="w">                   </span><span class="c1"># an immediate: the assembler computed it</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .section .rodata
+msg:    .ascii &quot;Hello, world!&quot;
+        .equ msglen, . - msg          # 13: the location counter minus the start
+        .byte 0                       # a terminator after the measured part, for C callers
+    .text
+    .globl greeting
+greeting:
+    lea rax, [rip + msg]
+    mov qword ptr [rdi], rax          # *p = msg
+    mov eax, msglen                   # an immediate: the assembler computed it
+    ret</textarea></div><ul>
+<li><strong>L3–L4</strong> <code>.ascii</code> emits the 13 characters without a terminator, so <code>. − msg</code> right after it is exactly 13. The starter used <code>.asciz</code> before measuring: the length included the zero byte (14).</li>
+<li><strong>L5</strong> The terminator is emitted <em>after</em> the measurement, so the string is still a valid C string.</li>
+<li><strong>L11</strong> <code>msglen</code> is a constant at assembly time: <code>mov eax, 13</code> in the machine code. Press <strong>Machine code</strong> to see the immediate.</li>
+</ul></div></details></div>
+<h2 id="17-3-repetition-rept-irp-irpc"><a class="anchor" href="#17-3-repetition-rept-irp-irpc">#</a>17.3 Repetition: .rept, .irp, .irpc</h2>
+<table>
+<thead>
+<tr>
+<th>Directive</th>
+<th>Expands to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.rept 4</code> … <code>.endr</code></td>
+<td>the body 4 times</td>
+</tr>
+<tr>
+<td><code>.irp r, rbx, r12, r13</code> … <code>.endr</code></td>
+<td>the body once per value, with <code>\r</code> replaced</td>
+</tr>
+<tr>
+<td><code>.irpc c, 0123</code> … <code>.endr</code></td>
+<td>the body once per character</td>
+</tr>
+</tbody>
+</table>
+<p>Combined with <code>.set</code>, <code>.rept</code> generates tables at assembly time:</p>
+<div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">        </span><span class="na">.set</span><span class="w"> </span><span class="no">i</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span>
+</span><span class="ln"><span class="nl">squares:</span>
+</span><span class="ln"><span class="w">        </span><span class="na">.rept</span><span class="w"> </span><span class="mi">16</span>
+</span><span class="ln"><span class="w">        </span><span class="na">.long</span><span class="w"> </span><span class="no">i</span><span class="w"> </span><span class="p">*</span><span class="w"> </span><span class="no">i</span>
+</span><span class="ln"><span class="w">        </span><span class="na">.set</span><span class="w"> </span><span class="no">i</span><span class="p">,</span><span class="w"> </span><span class="no">i</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">        </span><span class="na">.endr</span>
+</span></code></pre><textarea class="raw" hidden>        .set i, 0
+squares:
+        .rept 16
+        .long i * i
+        .set i, i + 1
+        .endr</textarea></div>
+<div class="exercise" data-eid="17-macros-directives-syntax-ex2" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">A generated lookup table</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>int nibble_pop(int x)</code> in x86-64: the number of 1 bits in the low 4 bits of <code>x</code>, by looking it up in a 16-entry byte table. Generate the table with <code>.rept</code> and <code>.set</code> and an assembly-time expression; don't write the 16 values by hand.</p></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .section .rodata
+    .set i, 0
+tab:
+    .rept 16
+    .byte (i &amp; 1) + ((i &gt;&gt; 1) &amp; 1) + ((i &gt;&gt; 2) &amp; 1) + ((i &gt;&gt; 3) &amp; 1)
+    .endr
+    .text
+    .globl nibble_pop
+nibble_pop:
+    and edi, 15
+    lea rax, [rip + tab]
+    movzx eax, byte ptr [rax + rdi]
+    ret</textarea><textarea class="ex-tests" hidden>int nibble_pop(int x);
+int main(void) {
+    CHECK_INT(nibble_pop(0), 0);
+    CHECK_INT(nibble_pop(1), 1);
+    CHECK_INT(nibble_pop(6), 2);
+    CHECK_INT(nibble_pop(7), 3);
+    CHECK_INT(nibble_pop(15), 4);
+    CHECK_INT(nibble_pop(0x1F8), 1);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 6 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(nibble_pop(0), 0);</code></li><li><code>CHECK_INT(nibble_pop(1), 1);</code></li><li><code>CHECK_INT(nibble_pop(6), 2);</code></li><li><code>CHECK_INT(nibble_pop(7), 3);</code></li><li><code>CHECK_INT(nibble_pop(15), 4);</code></li><li><code>CHECK_INT(nibble_pop(0x1F8), 1);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">nibble_pop</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">nibble_pop</span><span class="p">(</span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">nibble_pop</span><span class="p">(</span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">nibble_pop</span><span class="p">(</span><span class="mi">6</span><span class="p">),</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">nibble_pop</span><span class="p">(</span><span class="mi">7</span><span class="p">),</span><span class="w"> </span><span class="mi">3</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">nibble_pop</span><span class="p">(</span><span class="mi">15</span><span class="p">),</span><span class="w"> </span><span class="mi">4</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">nibble_pop</span><span class="p">(</span><span class="mh">0x1F8</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int nibble_pop(int x);
+int main(void) {
+    CHECK_INT(nibble_pop(0), 0);
+    CHECK_INT(nibble_pop(1), 1);
+    CHECK_INT(nibble_pop(6), 2);
+    CHECK_INT(nibble_pop(7), 3);
+    CHECK_INT(nibble_pop(15), 4);
+    CHECK_INT(nibble_pop(0x1F8), 1);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.section</span><span class="w"> </span><span class="no">.rodata</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.set</span><span class="w"> </span><span class="no">i</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="w">                                 </span><span class="c1"># assembly-time variable</span>
+</span><span class="ln"><span class="nl">tab:</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.rept</span><span class="w"> </span><span class="mi">16</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.byte</span><span class="w"> </span><span class="p">(</span><span class="no">i</span><span class="w"> </span><span>&amp;</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="p">((</span><span class="no">i</span><span class="w"> </span><span>&gt;&gt;</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span>&amp;</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="p">((</span><span class="no">i</span><span class="w"> </span><span>&gt;&gt;</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span><span class="w"> </span><span>&amp;</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="p">((</span><span class="no">i</span><span class="w"> </span><span>&gt;&gt;</span><span class="w"> </span><span class="mi">3</span><span class="p">)</span><span class="w"> </span><span>&amp;</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.set</span><span class="w"> </span><span class="no">i</span><span class="p">,</span><span class="w"> </span><span class="no">i</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">1</span><span class="w">                             </span><span class="c1"># next entry</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.endr</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">nibble_pop</span>
+</span><span class="ln"><span class="nl">nibble_pop:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">and</span><span class="w"> </span><span class="no">edi</span><span class="p">,</span><span class="w"> </span><span class="mi">15</span><span class="w">                               </span><span class="c1"># low nibble; also zero-extends into rdi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">tab</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">movzx</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">byte</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rax</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">rdi</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .section .rodata
+    .set i, 0                                 # assembly-time variable
+tab:
+    .rept 16
+    .byte (i &amp; 1) + ((i &gt;&gt; 1) &amp; 1) + ((i &gt;&gt; 2) &amp; 1) + ((i &gt;&gt; 3) &amp; 1)
+    .set i, i + 1                             # next entry
+    .endr
+    .text
+    .globl nibble_pop
+nibble_pop:
+    and edi, 15                               # low nibble; also zero-extends into rdi
+    lea rax, [rip + tab]
+    movzx eax, byte ptr [rax + rdi]
+    ret</textarea></div><ul>
+<li><strong>L3</strong> <code>.set i, 0</code> creates an assembly-time variable.</li>
+<li><strong>L5–L8</strong> The body is repeated 16 times; each copy emits the popcount of the current <code>i</code> (computed by the assembler) and increments <code>i</code>. The starter didn't increment it: all 16 bytes were popcount(0) = 0.</li>
+<li><strong>L12</strong> <code>and edi, 15</code> keeps the low nibble and, as a 32-bit operation, clears the upper half of <code>rdi</code>, so it can be used as an index.</li>
+<li>Check the generated bytes with <strong>Machine code</strong> or <code>objdump -s -j .rodata</code>: <code>00 01 01 02 01 02 02 03 01 02 02 03 02 03 03 04</code>.</li>
+</ul></div></details></div>
+<div class="quiz" data-qid="17-macros-directives-syntax-q4" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>How many bytes does this emit?</p>
+<div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.irp</span><span class="w"> </span><span class="no">r</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.rept</span><span class="w"> </span><span>\</span><span class="no">r</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.byte</span><span class="w"> </span><span>\</span><span class="no">r</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.endr</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.endr</span>
+</span></code></pre><textarea class="raw" hidden>    .irp r, 1, 2, 3
+    .rept \r
+    .byte \r
+    .endr
+    .endr</textarea></div></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="17-macros-directives-syntax-q4"><span class="opt-text">3</span></label><label class="opt" data-correct="1"><input type="radio" name="17-macros-directives-syntax-q4"><span class="opt-text">6</span></label><label class="opt" data-correct="0"><input type="radio" name="17-macros-directives-syntax-q4"><span class="opt-text">9</span></label><label class="opt" data-correct="0"><input type="radio" name="17-macros-directives-syntax-q4"><span class="opt-text">27</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>For r = 1, 2, 3 the inner <code>.rept</code> emits r bytes: 1 + 2 + 3 = 6 bytes (01 02 02 03 03 03).</p></div></div>
+<h2 id="17-4-macros"><a class="anchor" href="#17-4-macros">#</a>17.4 Macros</h2>
+<div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.macro</span><span class="w"> </span><span class="no">SAVE</span><span class="w"> </span><span class="no">regs</span><span class="p">:</span><span class="no">vararg</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.irp</span><span class="w"> </span><span class="no">r</span><span class="p">,</span><span class="w"> </span><span>\</span><span class="no">regs</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">push</span><span class="w"> </span><span>\</span><span class="no">r</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.endr</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.endm</span>
+</span><span class="ln">
+</span><span class="ln"><span class="w">    </span><span class="na">.macro</span><span class="w"> </span><span class="no">ADDI</span><span class="w"> </span><span class="no">dst</span><span class="p">,</span><span class="w"> </span><span class="no">src</span><span class="p">,</span><span class="w"> </span><span class="no">imm</span><span>=</span><span class="mi">1</span><span class="w">      </span><span class="c1"># imm defaults to 1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span>\</span><span class="no">dst</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span>\</span><span class="no">src</span><span class="w"> </span><span>+</span><span class="w"> </span><span>\</span><span class="no">imm</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.endm</span>
+</span></code></pre><textarea class="raw" hidden>    .macro SAVE regs:vararg
+    .irp r, \regs
+    push \r
+    .endr
+    .endm
+
+    .macro ADDI dst, src, imm=1      # imm defaults to 1
+    lea \dst, [\src + \imm]
+    .endm</textarea></div>
+<ul>
+<li>Parameters are referenced as <code>\name</code>; <code>name=default</code> gives a default; <code>name:req</code> makes it required; <code>name:vararg</code> collects the rest of the arguments.</li>
+<li><code>\@</code> expands to a counter that's different in every expansion: labels like <code>.Lskip\@</code> stay unique when the macro is used several times. Numeric local labels (<code>1:</code> with <code>1f</code>) also work inside macros.</li>
+<li><code>\()</code> separates a parameter name from following text: <code>\name\()_end</code>.</li>
+<li>Macro names are <strong>case-insensitive</strong> and are checked before instruction names: a macro named <code>TEST</code> replaces the <code>test</code> instruction everywhere after its definition. Prefer distinctive names.</li>
+<li><code>.exitm</code> leaves a macro early; <code>.purgem name</code> deletes it.</li>
+</ul>
+<p>Macros are textual: arguments are substituted as text and the result is assembled. That makes them powerful and easy to misuse, exactly like C preprocessor macros. The classic bug is a macro that uses a scratch register its caller passes as an argument; the project shows one.</p>
+<div class="exercise" data-eid="17-macros-directives-syntax-ex3" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">The maximum of three with a macro</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>long max3(long a, long b, long c)</code> in x86-64 using a macro <code>MAX dst, src</code> that sets <code>dst = max(dst, src)</code> (signed) with <code>cmp</code> and a conditional move. Call the macro twice.</p></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .macro MAX dst, src
+    cmp \dst, \src
+    cmovg \dst, \src
+    .endm
+    .text
+    .globl max3
+max3:
+    mov rax, rdi
+    MAX rax, rsi
+    MAX rax, rdx
+    ret</textarea><textarea class="ex-tests" hidden>long max3(long a, long b, long c);
+int main(void) {
+    CHECK_INT(max3(1, 2, 3), 3);
+    CHECK_INT(max3(3, 2, 1), 3);
+    CHECK_INT(max3(-5, -2, -9), -2);
+    CHECK_INT(max3(7, 7, 7), 7);
+    CHECK_INT(max3(-1, 0x7FFFFFFFFFFFFFFF, 5), 0x7FFFFFFFFFFFFFFF);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 5 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(max3(1, 2, 3), 3);</code></li><li><code>CHECK_INT(max3(3, 2, 1), 3);</code></li><li><code>CHECK_INT(max3(-5, -2, -9), -2);</code></li><li><code>CHECK_INT(max3(7, 7, 7), 7);</code></li><li><code>CHECK_INT(max3(-1, 0x7FFFFFFFFFFFFFFF, 5), 0x7FFFFFFFFFFFFFFF);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">long</span><span class="w"> </span><span class="nf">max3</span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">c</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">max3</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">),</span><span class="w"> </span><span class="mi">3</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">max3</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="mi">3</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">max3</span><span class="p">(</span><span class="mi">-5</span><span class="p">,</span><span class="w"> </span><span class="mi">-2</span><span class="p">,</span><span class="w"> </span><span class="mi">-9</span><span class="p">),</span><span class="w"> </span><span class="mi">-2</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">max3</span><span class="p">(</span><span class="mi">7</span><span class="p">,</span><span class="w"> </span><span class="mi">7</span><span class="p">,</span><span class="w"> </span><span class="mi">7</span><span class="p">),</span><span class="w"> </span><span class="mi">7</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">max3</span><span class="p">(</span><span class="mi">-1</span><span class="p">,</span><span class="w"> </span><span class="mh">0x7FFFFFFFFFFFFFFF</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">),</span><span class="w"> </span><span class="mh">0x7FFFFFFFFFFFFFFF</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>long max3(long a, long b, long c);
+int main(void) {
+    CHECK_INT(max3(1, 2, 3), 3);
+    CHECK_INT(max3(3, 2, 1), 3);
+    CHECK_INT(max3(-5, -2, -9), -2);
+    CHECK_INT(max3(7, 7, 7), 7);
+    CHECK_INT(max3(-1, 0x7FFFFFFFFFFFFFFF, 5), 0x7FFFFFFFFFFFFFFF);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.macro</span><span class="w"> </span><span class="no">MAX</span><span class="w"> </span><span class="no">dst</span><span class="p">,</span><span class="w"> </span><span class="no">src</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span>\</span><span class="no">dst</span><span class="p">,</span><span class="w"> </span><span>\</span><span class="no">src</span><span class="w">                </span><span class="c1"># flags from dst - src</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmovl</span><span class="w"> </span><span>\</span><span class="no">dst</span><span class="p">,</span><span class="w"> </span><span>\</span><span class="no">src</span><span class="w">              </span><span class="c1"># dst &lt; src (signed): take src</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.endm</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">max3</span>
+</span><span class="ln"><span class="nl">max3:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">MAX</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rsi</span><span class="w">                  </span><span class="c1"># rax = max(a, b)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">MAX</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdx</span><span class="w">                  </span><span class="c1"># rax = max(max(a, b), c)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .macro MAX dst, src
+    cmp \dst, \src                # flags from dst - src
+    cmovl \dst, \src              # dst &lt; src (signed): take src
+    .endm
+    .text
+    .globl max3
+max3:
+    mov rax, rdi
+    MAX rax, rsi                  # rax = max(a, b)
+    MAX rax, rdx                  # rax = max(max(a, b), c)
+    ret</textarea></div><ul>
+<li><strong>L2–L5</strong> The macro body: <code>cmp dst, src</code> then <code>cmovl dst, src</code> moves <code>src</code> when dst &lt; src. The starter used <code>cmovg</code> and computed the minimum instead.</li>
+<li><strong>L10–L11</strong> Each use expands to two instructions; the machine code contains 4 instructions and no call.</li>
+<li>A macro has no cost at run time, but it also isn't a function: it can't be called through a pointer, and every use duplicates the code.</li>
+</ul></div></details></div>
+<div class="quiz" data-qid="17-macros-directives-syntax-q5" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>A macro is defined as <code>.macro INC2 r</code> / <code>inc \r</code> / <code>inc \r</code> / <code>.endm</code>. What does <code>INC2 qword ptr [rdi]</code> produce?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="radio" name="17-macros-directives-syntax-q5"><span class="opt-text">two <code>inc qword ptr [rdi]</code> instructions</span></label><label class="opt" data-correct="0"><input type="radio" name="17-macros-directives-syntax-q5"><span class="opt-text">an error: macro arguments must be registers</span></label><label class="opt" data-correct="0"><input type="radio" name="17-macros-directives-syntax-q5"><span class="opt-text">one <code>add qword ptr [rdi], 2</code></span></label><label class="opt" data-correct="0"><input type="radio" name="17-macros-directives-syntax-q5"><span class="opt-text"><code>inc</code> of the address in <code>rdi</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Arguments are substituted as text, so any operand text works, including a memory operand with spaces (as long as it contains no unbracketed comma). The macro doesn't optimise anything.</p></div></div>
+<h2 id="17-5-organising-larger-programs"><a class="anchor" href="#17-5-organising-larger-programs">#</a>17.5 Organising larger programs</h2>
+<ul>
+<li><code>.include "file.s"</code> inserts another file (search path with <code>-I</code>); <code>.incbin</code> embeds binary data.</li>
+<li><code>.pushsection name</code> / <code>.popsection</code> switch temporarily to another section and come back, which lets a macro emit code in <code>.text</code> and a table entry in another section at the same time (the project uses it).</li>
+<li><strong>CFI directives</strong> (<code>.cfi_startproc</code>, <code>.cfi_def_cfa_offset 16</code>, <code>.cfi_offset rbx, -24</code>, <code>.cfi_endproc</code>) describe how to find the return address and saved registers at each instruction. The assembler turns them into <code>.eh_frame</code>, which debuggers, profilers and C++ exceptions use to unwind the stack. Compiler output is full of them; hand-written functions that push registers should have them if they will be debugged or unwound through.</li>
+<li><strong><code>.S</code> files</strong> (capital S) go through the C preprocessor first, so <code>#include</code>, <code>#define</code> and <code>#ifdef</code> work. Large assembly code bases (the Linux kernel, glibc, OpenSSL) use <code>.S</code> files with C-preprocessor macros for constants shared with C headers.</li>
+</ul>
+<div class="quiz" data-qid="17-macros-directives-syntax-q6" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which statements about GNU as macros are true?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="17-macros-directives-syntax-q6"><span class="opt-text"><code>\@</code> gives a different number in each expansion</span></label><label class="opt" data-correct="1"><input type="checkbox" name="17-macros-directives-syntax-q6"><span class="opt-text">a macro named <code>push</code> would replace the <code>push</code> instruction after its definition</span></label><label class="opt" data-correct="0"><input type="checkbox" name="17-macros-directives-syntax-q6"><span class="opt-text">macro arguments are evaluated as expressions before substitution</span></label><label class="opt" data-correct="1"><input type="checkbox" name="17-macros-directives-syntax-q6"><span class="opt-text">the same macro can emit lines into two different sections using <code>.pushsection</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="17-macros-directives-syntax-q6"><span class="opt-text">macros cost a call and return at run time</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Arguments are substituted as text (like the C preprocessor); evaluation, if any, happens afterwards when the expanded lines are assembled. Macros cost nothing at run time.</p></div></div>
+<h2 id="17-6-atampt-syntax"><a class="anchor" href="#17-6-atampt-syntax">#</a>17.6 AT&amp;T syntax</h2>
+<p>GNU tools default to AT&amp;T syntax (<code>gcc -S</code>, <code>objdump -d</code>, gdb), so reading it is essential even if you write Intel syntax. The differences:</p>
+<table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>Intel</th>
+<th>AT&amp;T</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>operand order</td>
+<td><code>mov dst, src</code></td>
+<td><code>mov src, dst</code></td>
+</tr>
+<tr>
+<td>registers</td>
+<td><code>rax</code></td>
+<td><code>%rax</code></td>
+</tr>
+<tr>
+<td>immediates</td>
+<td><code>5</code></td>
+<td><code>$5</code></td>
+</tr>
+<tr>
+<td>size</td>
+<td>from operands or <code>qword ptr</code></td>
+<td>instruction suffix <code>b w l q</code>: <code>movq</code>, <code>addl</code>, <code>movb</code></td>
+</tr>
+<tr>
+<td>memory</td>
+<td><code>[base + index*scale + disp]</code></td>
+<td><code>disp(base, index, scale)</code></td>
+</tr>
+<tr>
+<td>RIP-relative</td>
+<td><code>[rip + x]</code></td>
+<td><code>x(%rip)</code></td>
+</tr>
+<tr>
+<td>symbol address</td>
+<td><code>lea rax, [rip + x]</code> / <code>offset x</code></td>
+<td><code>leaq x(%rip), %rax</code> / <code>$x</code></td>
+</tr>
+<tr>
+<td>indirect jump/call</td>
+<td><code>jmp rax</code>, <code>call qword ptr [rax]</code></td>
+<td><code>jmp *%rax</code>, <code>call *(%rax)</code></td>
+</tr>
+<tr>
+<td>sign/zero extension</td>
+<td><code>movsx rax, byte ptr [x]</code>, <code>movzx</code></td>
+<td><code>movsbq x, %rax</code>, <code>movzbl</code>, <code>movslq</code> (also <code>movsx</code>/<code>movzx</code> with suffixes)</td>
+</tr>
+<tr>
+<td>conversions</td>
+<td><code>cdqe</code>, <code>cqo</code></td>
+<td><code>cltq</code>, <code>cqto</code></td>
+</tr>
+<tr>
+<td>64-bit immediate move</td>
+<td><code>mov rax, imm64</code></td>
+<td><code>movabsq $imm64, %rax</code></td>
+</tr>
+</tbody>
+</table>
+<p>Examples:</p>
+<div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="c1"># Intel                                  # AT&amp;T</span>
+</span><span class="ln"><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">rcx</span><span class="p">*</span><span class="mi">8</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">16</span><span class="p">]</span><span class="w">    </span><span class="no">movq</span><span class="w"> </span><span class="mi">16</span><span class="p">(</span><span class="nv">%rdi</span><span class="p">,</span><span class="nv">%rcx</span><span class="p">,</span><span class="mi">8</span><span class="p">),</span><span class="w"> </span><span class="nv">%rax</span>
+</span><span class="ln"><span class="nf">add</span><span class="w"> </span><span class="no">dword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">count</span><span class="p">],</span><span class="w"> </span><span class="mi">1</span><span class="w">           </span><span class="no">addl</span><span class="w"> </span><span class="no">$1</span><span class="p">,</span><span class="w"> </span><span class="no">count</span><span class="p">(</span><span class="nv">%rip</span><span class="p">)</span>
+</span><span class="ln"><span class="nf">sub</span><span class="w"> </span><span class="no">rsp</span><span class="p">,</span><span class="w"> </span><span class="mi">24</span><span class="w">                              </span><span class="no">subq</span><span class="w"> </span><span class="no">$24</span><span class="p">,</span><span class="w"> </span><span class="nv">%rsp</span>
+</span><span class="ln"><span class="nf">cmp</span><span class="w"> </span><span class="no">byte</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rsi</span><span class="p">],</span><span class="w"> </span><span class="mi">0</span><span class="w">                    </span><span class="no">cmpb</span><span class="w"> </span><span class="no">$0</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nv">%rsi</span><span class="p">)</span>
+</span><span class="ln"><span class="nf">movzx</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">byte</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rsi</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">1</span><span class="p">]</span><span class="w">            </span><span class="no">movzbl</span><span class="w"> </span><span class="mi">1</span><span class="p">(</span><span class="nv">%rsi</span><span class="p">),</span><span class="w"> </span><span class="nv">%eax</span>
+</span></code></pre><textarea class="raw" hidden># Intel                                  # AT&amp;T
+mov rax, qword ptr [rdi + rcx*8 + 16]    movq 16(%rdi,%rcx,8), %rax
+add dword ptr [rip + count], 1           addl $1, count(%rip)
+sub rsp, 24                              subq $24, %rsp
+cmp byte ptr [rsi], 0                    cmpb $0, (%rsi)
+movzx eax, byte ptr [rsi + 1]            movzbl 1(%rsi), %eax</textarea></div>
+<p>Watch out for operand order with non-commutative instructions: AT&amp;T <code>sub %rax, %rcx</code> means <code>rcx = rcx − rax</code>, and <code>cmp %rax, %rcx</code> sets flags from <code>rcx − rax</code>, so <code>jl</code> after it jumps when <code>rcx &lt; rax</code>. This is the most common source of bugs when translating between the two.</p>
+<div class="quiz" data-qid="17-macros-directives-syntax-q7" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>What does the AT&amp;T instruction <code>leaq -8(%rbp,%rax,4), %rdx</code> compute?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="17-macros-directives-syntax-q7"><span class="opt-text">rax = rbp + rdx·4 − 8</span></label><label class="opt" data-correct="1"><input type="radio" name="17-macros-directives-syntax-q7"><span class="opt-text">rdx = rbp + rax·4 − 8</span></label><label class="opt" data-correct="0"><input type="radio" name="17-macros-directives-syntax-q7"><span class="opt-text">rdx = memory at rbp + rax·4 − 8</span></label><label class="opt" data-correct="0"><input type="radio" name="17-macros-directives-syntax-q7"><span class="opt-text">rbp = rdx·4 − 8</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>AT&amp;T memory operands are <code>disp(base, index, scale)</code>, and the destination comes last. <code>lea</code> computes the address without accessing memory.</p></div></div>
+<div class="quiz" data-qid="17-macros-directives-syntax-q8" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>After <code>cmpq %rsi, %rdi</code> (AT&amp;T), which jump is taken when <code>rdi &lt; rsi</code> (signed)?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="radio" name="17-macros-directives-syntax-q8"><span class="opt-text"><code>jl</code></span></label><label class="opt" data-correct="0"><input type="radio" name="17-macros-directives-syntax-q8"><span class="opt-text"><code>jg</code></span></label><label class="opt" data-correct="0"><input type="radio" name="17-macros-directives-syntax-q8"><span class="opt-text"><code>jb</code></span></label><label class="opt" data-correct="0"><input type="radio" name="17-macros-directives-syntax-q8"><span class="opt-text"><code>jge</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>AT&amp;T <code>cmp src, dst</code> computes dst − src = rdi − rsi, the same as Intel <code>cmp rdi, rsi</code>. <code>jl</code> tests the signed "less than" of that subtraction.</p></div></div>
+<div class="exercise" data-eid="17-macros-directives-syntax-ex4" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Write AT&amp;T syntax</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>long dot3(const long *a, const long *b)</code> (a[0]·b[0] + a[1]·b[1] + a[2]·b[2]) in <strong>AT&amp;T syntax</strong> (no <code>.intel_syntax</code> directive). The arrays must not be modified.</p></div><textarea class="ex-starter" hidden>    .text
+    .globl dot3
+dot3:
+    movq (%rdi), %rax
+    imulq (%rsi), %rax
+    movq 8(%rdi), %rcx
+    imulq 8(%rsi), %rcx
+    addq %rcx, %rax
+    movq %rcx, 16(%rdi)
+    imulq 16(%rsi), %rcx
+    addq %rcx, %rax
+    ret</textarea><textarea class="ex-tests" hidden>long dot3(const long *a, const long *b);
+int main(void) {
+    long a[3] = {1, 2, 3}, b[3] = {4, 5, 6};
+    CHECK_INT(dot3(a, b), 32);
+    CHECK_INT(a[2], 3);
+    long c[3] = {-1, 0, 10}, d[3] = {7, 100, -2};
+    CHECK_INT(dot3(c, d), -27);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 3 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(dot3(a, b), 32);</code></li><li><code>CHECK_INT(a[2], 3);</code></li><li><code>CHECK_INT(dot3(c, d), -27);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">long</span><span class="w"> </span><span class="nf">dot3</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="o">*</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="o">*</span><span class="n">b</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">},</span><span class="w"> </span><span class="n">b</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="mi">6</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">dot3</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">),</span><span class="w"> </span><span class="mi">32</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">a</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span><span class="w"> </span><span class="mi">3</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">c</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">-1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">},</span><span class="w"> </span><span class="n">d</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">7</span><span class="p">,</span><span class="w"> </span><span class="mi">100</span><span class="p">,</span><span class="w"> </span><span class="mi">-2</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">dot3</span><span class="p">(</span><span class="n">c</span><span class="p">,</span><span class="w"> </span><span class="n">d</span><span class="p">),</span><span class="w"> </span><span class="mi">-27</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>long dot3(const long *a, const long *b);
+int main(void) {
+    long a[3] = {1, 2, 3}, b[3] = {4, 5, 6};
+    CHECK_INT(dot3(a, b), 32);
+    CHECK_INT(a[2], 3);
+    long c[3] = {-1, 0, 10}, d[3] = {7, 100, -2};
+    CHECK_INT(dot3(c, d), -27);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">dot3</span>
+</span><span class="ln"><span class="nl">dot3:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">movq</span><span class="w"> </span><span class="p">(</span><span class="nv">%rdi</span><span class="p">),</span><span class="w"> </span><span class="nv">%rax</span><span class="w">          </span><span class="c1"># rax = a[0]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">imulq</span><span class="w"> </span><span class="p">(</span><span class="nv">%rsi</span><span class="p">),</span><span class="w"> </span><span class="nv">%rax</span><span class="w">         </span><span class="c1"># rax *= b[0]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">movq</span><span class="w"> </span><span class="mi">8</span><span class="p">(</span><span class="nv">%rdi</span><span class="p">),</span><span class="w"> </span><span class="nv">%rcx</span><span class="w">         </span><span class="c1"># rcx = a[1]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">imulq</span><span class="w"> </span><span class="mi">8</span><span class="p">(</span><span class="nv">%rsi</span><span class="p">),</span><span class="w"> </span><span class="nv">%rcx</span><span class="w">        </span><span class="c1"># rcx *= b[1]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addq</span><span class="w"> </span><span class="nv">%rcx</span><span class="p">,</span><span class="w"> </span><span class="nv">%rax</span><span class="w">            </span><span class="c1"># rax += rcx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">movq</span><span class="w"> </span><span class="mi">16</span><span class="p">(</span><span class="nv">%rdi</span><span class="p">),</span><span class="w"> </span><span class="nv">%rcx</span><span class="w">        </span><span class="c1"># rcx = a[2]: source first, destination last</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">imulq</span><span class="w"> </span><span class="mi">16</span><span class="p">(</span><span class="nv">%rsi</span><span class="p">),</span><span class="w"> </span><span class="nv">%rcx</span><span class="w">       </span><span class="c1"># rcx *= b[2]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addq</span><span class="w"> </span><span class="nv">%rcx</span><span class="p">,</span><span class="w"> </span><span class="nv">%rax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .text
+    .globl dot3
+dot3:
+    movq (%rdi), %rax          # rax = a[0]
+    imulq (%rsi), %rax         # rax *= b[0]
+    movq 8(%rdi), %rcx         # rcx = a[1]
+    imulq 8(%rsi), %rcx        # rcx *= b[1]
+    addq %rcx, %rax            # rax += rcx
+    movq 16(%rdi), %rcx        # rcx = a[2]: source first, destination last
+    imulq 16(%rsi), %rcx       # rcx *= b[2]
+    addq %rcx, %rax
+    ret</textarea></div><ul>
+<li><strong>L4–L5</strong> <code>movq (%rdi), %rax</code>: load from the address in <code>rdi</code> into <code>rax</code>; <code>imulq (%rsi), %rax</code> multiplies <code>rax</code> by the memory operand.</li>
+<li><strong>L9</strong> The starter wrote <code>movq %rcx, 16(%rdi)</code> with Intel operand order in mind ("rcx ← a[2]"). In AT&amp;T that's a <strong>store</strong>: it overwrote <code>a[2]</code> with a[1]·b[1] and then used the wrong value. The correct load is <code>movq 16(%rdi), %rcx</code>.</li>
+<li>The test checks that <code>a[2]</code> is unchanged, which catches the accidental store.</li>
+<li>Press <strong>Machine code</strong> to see that both syntaxes produce identical bytes: syntax is only notation.</li>
+</ul></div></details></div>
+<h2 id="17-7-nasm"><a class="anchor" href="#17-7-nasm">#</a>17.7 NASM</h2>
+<p>NASM (and its fork YASM) is the other widely used x86 assembler, common in Windows code, operating-system tutorials and multimedia libraries (FFmpeg, x264). It uses Intel operand order with its own directives:</p>
+<table>
+<thead>
+<tr>
+<th>Concept</th>
+<th>GNU as (Intel syntax)</th>
+<th>NASM</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sections</td>
+<td><code>.text</code>, <code>.section .rodata</code></td>
+<td><code>section .text</code>, <code>section .rodata</code></td>
+</tr>
+<tr>
+<td>export</td>
+<td><code>.globl f</code></td>
+<td><code>global f</code></td>
+</tr>
+<tr>
+<td>import</td>
+<td>(implicit)</td>
+<td><code>extern printf</code></td>
+</tr>
+<tr>
+<td>data</td>
+<td><code>.byte</code>, <code>.word</code>, <code>.long</code>, <code>.quad</code>, <code>.ascii</code></td>
+<td><code>db</code>, <code>dw</code>, <code>dd</code>, <code>dq</code>, <code>db "text"</code></td>
+</tr>
+<tr>
+<td>reserve</td>
+<td><code>.zero 64</code> in <code>.bss</code></td>
+<td><code>resb 64</code>, <code>resq 8</code></td>
+</tr>
+<tr>
+<td>constants</td>
+<td><code>.equ N, 10</code></td>
+<td><code>N equ 10</code></td>
+</tr>
+<tr>
+<td>size</td>
+<td><code>qword ptr [rax]</code></td>
+<td><code>qword [rax]</code></td>
+</tr>
+<tr>
+<td>RIP-relative</td>
+<td><code>[rip + x]</code></td>
+<td><code>[rel x]</code>, or <code>default rel</code> once</td>
+</tr>
+<tr>
+<td>repetition</td>
+<td><code>.rept 4</code> … <code>.endr</code></td>
+<td><code>times 4 db 0</code>, <code>%rep 4</code> … <code>%endrep</code></td>
+</tr>
+<tr>
+<td>macros</td>
+<td><code>.macro M a, b</code> … <code>\a</code> … <code>.endm</code></td>
+<td><code>%macro M 2</code> … <code>%1</code> … <code>%endmacro</code></td>
+</tr>
+<tr>
+<td>local labels</td>
+<td><code>.Lx</code>, <code>1:</code> / <code>1f</code></td>
+<td><code>.x</code> (local to the previous non-local label), <code>%%x</code> inside macros</td>
+</tr>
+<tr>
+<td>comments</td>
+<td><code>#</code></td>
+<td><code>;</code></td>
+</tr>
+</tbody>
+</table>
+<p>The program of Module 1 in NASM:</p>
+<div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="c1">; nasm -f elf64 hello.asm &amp;&amp; ld hello.o -o hello</span>
+</span><span class="ln"><span class="w">        </span><span class="nf">default</span><span class="w"> </span><span class="no">rel</span>
+</span><span class="ln"><span class="w">        </span><span class="nf">section</span><span class="w"> </span><span class="no">.rodata</span>
+</span><span class="ln"><span class="nl">msg:</span><span class="w">    </span><span class="nf">db</span><span class="w"> </span><span>"</span><span class="no">Hello</span><span class="w"> </span><span class="no">from</span><span class="w"> </span><span class="no">NASM</span><span>"</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span>
+</span><span class="ln"><span class="nf">len</span><span class="w">     </span><span class="no">equ</span><span class="w"> </span><span class="no">$</span><span class="w"> </span><span class="p">-</span><span class="w"> </span><span class="no">msg</span><span class="w">            </span><span class="c1">; $ is NASM's location counter</span>
+</span><span class="ln"><span class="w">        </span><span class="nf">section</span><span class="w"> </span><span class="no">.text</span>
+</span><span class="ln"><span class="w">        </span><span class="nf">global</span><span class="w"> </span><span class="no">_start</span>
+</span><span class="ln"><span class="nl">_start:</span><span class="w"> </span><span class="nf">mov</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="w">             </span><span class="c1">; write</span>
+</span><span class="ln"><span class="w">        </span><span class="nf">mov</span><span class="w"> </span><span class="no">edi</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">        </span><span class="nf">lea</span><span class="w"> </span><span class="no">rsi</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">msg</span><span class="p">]</span><span class="w">         </span><span class="c1">; RIP-relative because of 'default rel'</span>
+</span><span class="ln"><span class="w">        </span><span class="nf">mov</span><span class="w"> </span><span class="no">edx</span><span class="p">,</span><span class="w"> </span><span class="no">len</span>
+</span><span class="ln"><span class="w">        </span><span class="nf">syscall</span>
+</span><span class="ln"><span class="w">        </span><span class="nf">mov</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">60</span><span class="w">            </span><span class="c1">; exit</span>
+</span><span class="ln"><span class="w">        </span><span class="nf">xor</span><span class="w"> </span><span class="no">edi</span><span class="p">,</span><span class="w"> </span><span class="no">edi</span>
+</span><span class="ln"><span class="w">        </span><span class="nf">syscall</span>
+</span></code></pre><textarea class="raw" hidden>; nasm -f elf64 hello.asm &amp;&amp; ld hello.o -o hello
+        default rel
+        section .rodata
+msg:    db &quot;Hello from NASM&quot;, 10
+len     equ $ - msg            ; $ is NASM&#x27;s location counter
+        section .text
+        global _start
+_start: mov eax, 1             ; write
+        mov edi, 1
+        lea rsi, [msg]         ; RIP-relative because of &#x27;default rel&#x27;
+        mov edx, len
+        syscall
+        mov eax, 60            ; exit
+        xor edi, edi
+        syscall</textarea></div>
+<p>NASM produces object files for many formats (<code>-f elf64</code>, <code>-f win64</code>, <code>-f macho64</code>, <code>-f bin</code> for raw boot sectors), but it only assembles x86. For ARM64 and RISC-V, GNU as (and LLVM's integrated assembler, which accepts the same syntax) is the standard.</p>
+<div class="quiz" data-qid="17-macros-directives-syntax-q9" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which NASM lines are correct equivalents of GNU as <code>.quad 5</code> and <code>mov rax, qword ptr [rip + x]</code>?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="17-macros-directives-syntax-q9"><span class="opt-text"><code>dq 5</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="17-macros-directives-syntax-q9"><span class="opt-text"><code>.dq 5</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="17-macros-directives-syntax-q9"><span class="opt-text"><code>mov rax, [rel x]</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="17-macros-directives-syntax-q9"><span class="opt-text"><code>mov rax, qword ptr [rel x]</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="17-macros-directives-syntax-q9"><span class="opt-text"><code>mov rax, qword [rel x]</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>NASM data directives have no dot, the size keyword has no <code>ptr</code>, and <code>[rel x]</code> requests RIP-relative addressing. The size is optional when a register operand already implies it.</p></div></div>
+<h2 id="17-8-macros-on-arm64-and-risc-v"><a class="anchor" href="#17-8-macros-on-arm64-and-risc-v">#</a>17.8 Macros on ARM64 and RISC-V</h2>
+<p>GNU as works the same way for every architecture: the directives and macros of this module are identical, only the instructions inside change (and the comment character: <code>//</code> on ARM64, <code>#</code> on RISC-V and x86).</p>
+<div class="exercise" data-eid="17-macros-directives-syntax-ex5" data-lang="arm64"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">ARM64: a table built with .irp</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>int days_in_month(int m)</code> in ARM64 for m = 1 … 12 (a non-leap year), using a byte table emitted with <code>.irp</code> over the 12 values.</p></div><textarea class="ex-starter" hidden>    .section .rodata
+days:
+    .irp d, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31
+    .byte \d
+    .endr
+    .text
+    .globl days_in_month
+days_in_month:
+    adrp x1, days
+    add x1, x1, :lo12:days
+    ldrb w0, [x1, w0, sxtw]
+    ret</textarea><textarea class="ex-tests" hidden>int days_in_month(int m);
+int main(void) {
+    CHECK_INT(days_in_month(1), 31);
+    CHECK_INT(days_in_month(2), 28);
+    CHECK_INT(days_in_month(4), 30);
+    CHECK_INT(days_in_month(12), 31);
+    CHECK_INT(days_in_month(9), 30);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by an AArch64 gcc and run on Compiler Explorer's ARM runner · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 5 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(days_in_month(1), 31);</code></li><li><code>CHECK_INT(days_in_month(2), 28);</code></li><li><code>CHECK_INT(days_in_month(4), 30);</code></li><li><code>CHECK_INT(days_in_month(12), 31);</code></li><li><code>CHECK_INT(days_in_month(9), 30);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">days_in_month</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">m</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">days_in_month</span><span class="p">(</span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="mi">31</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">days_in_month</span><span class="p">(</span><span class="mi">2</span><span class="p">),</span><span class="w"> </span><span class="mi">28</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">days_in_month</span><span class="p">(</span><span class="mi">4</span><span class="p">),</span><span class="w"> </span><span class="mi">30</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">days_in_month</span><span class="p">(</span><span class="mi">12</span><span class="p">),</span><span class="w"> </span><span class="mi">31</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">days_in_month</span><span class="p">(</span><span class="mi">9</span><span class="p">),</span><span class="w"> </span><span class="mi">30</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int days_in_month(int m);
+int main(void) {
+    CHECK_INT(days_in_month(1), 31);
+    CHECK_INT(days_in_month(2), 28);
+    CHECK_INT(days_in_month(4), 30);
+    CHECK_INT(days_in_month(12), 31);
+    CHECK_INT(days_in_month(9), 30);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="arm64" data-mode="norun"><div class="code-head"><span class="code-label">ARM64 (AArch64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.section</span><span class="w"> </span><span class="no">.rodata</span>
+</span><span class="ln"><span class="nl">days:</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.irp</span><span class="w"> </span><span class="no">d</span><span class="p">,</span><span class="w"> </span><span class="mi">31</span><span class="p">,</span><span class="w"> </span><span class="mi">28</span><span class="p">,</span><span class="w"> </span><span class="mi">31</span><span class="p">,</span><span class="w"> </span><span class="mi">30</span><span class="p">,</span><span class="w"> </span><span class="mi">31</span><span class="p">,</span><span class="w"> </span><span class="mi">30</span><span class="p">,</span><span class="w"> </span><span class="mi">31</span><span class="p">,</span><span class="w"> </span><span class="mi">31</span><span class="p">,</span><span class="w"> </span><span class="mi">30</span><span class="p">,</span><span class="w"> </span><span class="mi">31</span><span class="p">,</span><span class="w"> </span><span class="mi">30</span><span class="p">,</span><span class="w"> </span><span class="mi">31</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.byte</span><span class="w"> </span><span>\</span><span class="no">d</span><span class="w">                   </span><span class="c1">// one byte per month</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.endr</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">days_in_month</span>
+</span><span class="ln"><span class="nl">days_in_month:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">adrp</span><span class="w"> </span><span class="no">x1</span><span class="p">,</span><span class="w"> </span><span class="no">days</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">x1</span><span class="p">,</span><span class="w"> </span><span class="no">x1</span><span class="p">,</span><span class="w"> </span><span class="p">:</span><span class="no">lo12</span><span class="p">:</span><span class="no">days</span><span class="w">     </span><span class="c1">// x1 = address of the table</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sub</span><span class="w"> </span><span class="no">w0</span><span class="p">,</span><span class="w"> </span><span class="no">w0</span><span class="p">,</span><span class="w"> </span><span class="mi">#1</span><span class="w">             </span><span class="c1">// months 1..12 -&gt; index 0..11</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ldrb</span><span class="w"> </span><span class="no">w0</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">x1</span><span class="p">,</span><span class="w"> </span><span class="no">w0</span><span class="p">,</span><span class="w"> </span><span class="no">sxtw</span><span class="p">]</span><span class="w">    </span><span class="c1">// load the byte at x1 + index</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .section .rodata
+days:
+    .irp d, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31
+    .byte \d                   // one byte per month
+    .endr
+    .text
+    .globl days_in_month
+days_in_month:
+    adrp x1, days
+    add x1, x1, :lo12:days     // x1 = address of the table
+    sub w0, w0, #1             // months 1..12 -&gt; index 0..11
+    ldrb w0, [x1, w0, sxtw]    // load the byte at x1 + index
+    ret</textarea></div><ul>
+<li><strong>L3–L5</strong> <code>.irp</code> expands <code>.byte \d</code> once per value: the same 12 bytes as writing them by hand, but the pattern generalises (e.g. <code>.irp</code> over register names to save them).</li>
+<li><strong>L9–L10</strong> <code>adrp</code> + <code>:lo12:</code> forms the table's address (Module 11).</li>
+<li><strong>L11</strong> Months start at 1, the table at index 0. The starter indexed with <code>m</code> directly, so February returned March's 31 and December read one byte past the table.</li>
+<li><strong>L12</strong> <code>ldrb</code> with a sign-extended 32-bit index register (<code>sxtw</code>) loads one byte.</li>
+</ul></div></details></div>
+<div class="exercise" data-eid="17-macros-directives-syntax-ex6" data-lang="riscv"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">RISC-V: unique labels with \@</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>sum_abs3(a, b, c)</code> in RISC-V returning |a| + |b| + |c|, using a macro <code>ABS reg</code> that replaces <code>reg</code> with its absolute value with a branch. The macro is used three times, so its label must be unique per expansion: use <code>\@</code>.</p></div><textarea class="ex-starter" hidden>    .macro ABS reg
+    bltz \reg, .Lpos\@
+    neg \reg, \reg
+.Lpos\@:
+    .endm
+    .globl sum_abs3
+    .text
+sum_abs3:
+    ABS a0
+    ABS a1
+    ABS a2
+    add a0, a0, a1
+    add a0, a0, a2
+    ret</textarea><textarea class="ex-tests" hidden>    .globl tests
+    .text
+tests:
+    addi sp, sp, -16
+    sd ra, 8(sp)
+    li a0, 3
+    li a1, -4
+    li a2, 5
+    call sum_abs3
+    CHECK_EQ a0, 12, &quot;|3| + |-4| + |5|&quot;
+    li a0, -10
+    li a1, -20
+    li a2, 0
+    call sum_abs3
+    CHECK_EQ a0, 30, &quot;|-10| + |-20| + |0|&quot;
+    ld ra, 8(sp)
+    addi sp, sp, 16
+    ret</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · assembled and run in this page by the course's RISC-V simulator · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 2 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_EQ a0, 12, &quot;|3| + |-4| + |5|&quot;</code></li><li><code>CHECK_EQ a0, 30, &quot;|-10| + |-20| + |0|&quot;</code></li></ul><div class="code" data-lang="riscv" data-mode="norun"><div class="code-head"><span class="code-label">RISC-V (RV64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">tests</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="nl">tests:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">-16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sd</span><span class="w"> </span><span class="no">ra</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a1</span><span class="p">,</span><span class="w"> </span><span class="mi">-4</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a2</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">sum_abs3</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">CHECK_EQ</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">12</span><span class="p">,</span><span class="w"> </span><span>"|</span><span class="mi">3</span><span>|</span><span class="w"> </span><span>+</span><span class="w"> </span><span>|</span><span class="mi">-4</span><span>|</span><span class="w"> </span><span>+</span><span class="w"> </span><span>|</span><span class="mi">5</span><span>|"</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">-10</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a1</span><span class="p">,</span><span class="w"> </span><span class="mi">-20</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a2</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">sum_abs3</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">CHECK_EQ</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">30</span><span class="p">,</span><span class="w"> </span><span>"|</span><span class="mi">-10</span><span>|</span><span class="w"> </span><span>+</span><span class="w"> </span><span>|</span><span class="mi">-20</span><span>|</span><span class="w"> </span><span>+</span><span class="w"> </span><span>|</span><span class="mi">0</span><span>|"</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ld</span><span class="w"> </span><span class="no">ra</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .globl tests
+    .text
+tests:
+    addi sp, sp, -16
+    sd ra, 8(sp)
+    li a0, 3
+    li a1, -4
+    li a2, 5
+    call sum_abs3
+    CHECK_EQ a0, 12, &quot;|3| + |-4| + |5|&quot;
+    li a0, -10
+    li a1, -20
+    li a2, 0
+    call sum_abs3
+    CHECK_EQ a0, 30, &quot;|-10| + |-20| + |0|&quot;
+    ld ra, 8(sp)
+    addi sp, sp, 16
+    ret</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="riscv" data-mode="norun"><div class="code-head"><span class="code-label">RISC-V (RV64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.macro</span><span class="w"> </span><span class="no">ABS</span><span class="w"> </span><span class="no">reg</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">bgez</span><span class="w"> </span><span>\</span><span class="no">reg</span><span class="p">,</span><span class="w"> </span><span class="no">.Lpos</span><span>\@</span><span class="w">         </span><span class="c1"># already &gt;= 0: skip</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">neg</span><span class="w"> </span><span>\</span><span class="no">reg</span><span class="p">,</span><span class="w"> </span><span>\</span><span class="no">reg</span><span class="w">             </span><span class="c1"># reg = -reg</span>
+</span><span class="ln"><span class="na">.Lpos</span><span>\@</span><span class="p">:</span><span class="w">                       </span><span class="c1"># \@ makes the label unique in each expansion</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.endm</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">sum_abs3</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="nl">sum_abs3:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ABS</span><span class="w"> </span><span class="no">a0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ABS</span><span class="w"> </span><span class="no">a1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ABS</span><span class="w"> </span><span class="no">a2</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a2</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .macro ABS reg
+    bgez \reg, .Lpos\@         # already &gt;= 0: skip
+    neg \reg, \reg             # reg = -reg
+.Lpos\@:                       # \@ makes the label unique in each expansion
+    .endm
+    .globl sum_abs3
+    .text
+sum_abs3:
+    ABS a0
+    ABS a1
+    ABS a2
+    add a0, a0, a1
+    add a0, a0, a2
+    ret</textarea></div><ul>
+<li><strong>L2</strong> <code>bgez</code> skips the negation for values that are already non-negative. The starter's <code>bltz</code> did the opposite: it negated the positive values and kept the negative ones (−3 + −4 + −5 = −12 instead of 12).</li>
+<li><strong>L4</strong> Without <code>\@</code>, the three expansions would define <code>.Lpos</code> three times and the assembler would stop with "symbol already defined". With it, they become <code>.Lpos0</code>, <code>.Lpos1</code>, <code>.Lpos2</code> (the numbers depend on how many macros were expanded before).</li>
+<li><strong>L9–L11</strong> Three expansions of three-line text; <code>neg</code> is itself a pseudo-instruction for <code>sub reg, zero, reg</code>.</li>
+</ul></div></details></div>
+<div class="quiz" data-qid="17-macros-directives-syntax-q10" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>A <code>.S</code> file contains <code>#define N 16</code> and <code>.rept N</code>. What processes <code>N</code>?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="radio" name="17-macros-directives-syntax-q10"><span class="opt-text">the C preprocessor, before the assembler sees the file</span></label><label class="opt" data-correct="0"><input type="radio" name="17-macros-directives-syntax-q10"><span class="opt-text">the assembler's <code>.equ</code> mechanism</span></label><label class="opt" data-correct="0"><input type="radio" name="17-macros-directives-syntax-q10"><span class="opt-text">the linker</span></label><label class="opt" data-correct="0"><input type="radio" name="17-macros-directives-syntax-q10"><span class="opt-text">nothing: <code>.S</code> files don't support <code>#define</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>gcc -c file.S</code> runs <code>cpp</code> first, which replaces <code>N</code> by <code>16</code>; the assembler then sees <code>.rept 16</code>. A lowercase <code>.s</code> file is passed to the assembler directly.</p></div></div>
+<div class="quiz" data-qid="17-macros-directives-syntax-q11" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Which GNU as directive should follow a hand-written function <code>f</code> so that <code>objdump</code> and profilers know its size?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="17-macros-directives-syntax-q11"><span class="opt-text"><code>.align f</code></span></label><label class="opt" data-correct="1"><input type="radio" name="17-macros-directives-syntax-q11"><span class="opt-text"><code>.size f, . - f</code></span></label><label class="opt" data-correct="0"><input type="radio" name="17-macros-directives-syntax-q11"><span class="opt-text"><code>.equ f_end, .</code></span></label><label class="opt" data-correct="0"><input type="radio" name="17-macros-directives-syntax-q11"><span class="opt-text"><code>.globl f</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>.size</code> records the symbol's size in the symbol table (with <code>.type f, @function</code> for the type). Without it, tools see a zero-size symbol and can't attribute samples or disassemble the function precisely.</p></div></div>
+<h2 id="challenge-questions"><a class="anchor" href="#challenge-questions">#</a>Challenge questions</h2>
+<ol>
+<li><strong>Macro or function?</strong> You need the same 12-instruction sequence (a bounds check and a table lookup) in 40 places in a hot loop body and 200 places in cold error-handling code. What do you use where, and why?</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>In the <strong>hot loop</strong>, a macro: no call/return overhead, the code can be scheduled together with the surrounding instructions, and 12 instructions × a few uses don't threaten the instruction cache. In the <strong>cold code</strong>, a function: 200 copies of 12 instructions (~50 bytes each) is about 10 KB of code that will rarely run but still occupies cache lines and pages, and the call overhead doesn't matter in error handling. A common hybrid is a macro that emits only the fast path inline and calls an out-of-line function (<code>.pushsection .text.unlikely</code> in the macro) for the slow path, which is what kernels do with their assertion and tracing macros.</p></div></details>
+<ol start="2">
+<li><strong>Translate.</strong> Translate this AT&amp;T line to Intel syntax and say what it does: <code>movslq -4(%rbp,%rdx,4), %rax</code>.</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p><code>movsxd rax, dword ptr [rbp + rdx*4 - 4]</code>: load the 32-bit int at <code>rbp + 4·rdx − 4</code> and sign-extend it to 64 bits in <code>rax</code>. The suffix <code>slq</code> reads "sign-extend long to quad". This is what a compiler emits for <code>long x = arr[i - 1];</code> with an <code>int</code> array at <code>rbp</code> and <code>i</code> in <code>rdx</code>.</p></div></details>
+<ol start="3">
+<li><strong>Assembly-time vs run time.</strong> Why can't you write <code>.rept n</code> where <code>n</code> is a register value, and what do you do when you want "repeat n times" with n known only at run time?</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p><code>.rept</code> runs while the assembler is processing the file; registers exist only when the program runs, long after. The count must be an expression the assembler can evaluate (constants, <code>.equ</code>/<code>.set</code> symbols, label differences in the same section). For a run-time count, write a loop. If you want unrolling, combine both: a loop whose body is <code>.rept 4</code> copies (processing 4 elements per iteration) plus code for the remainder, or a computed jump into the middle of a <code>.rept</code>-generated sequence ("Duff's device" in assembly).</p></div></details>
+<h2 id="plan-your-project-a-self-registering-unit-test-framework"><a class="anchor" href="#plan-your-project-a-self-registering-unit-test-framework">#</a>Plan your project: a self-registering unit-test framework</h2>
+<p>Build a minimal test framework in which writing a test is just:</p>
+<div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="nf">TESTCASE</span><span class="w"> </span><span class="no">add</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">EXPECT_EQ</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    TESTCASE add
+    mov rax, 2
+    add rax, 3
+    EXPECT_EQ rax, 5
+    ret</textarea></div>
+<p>and a <code>main</code> in the same file discovers and runs every test, printing a line per test and a summary, and exits with status 1 if any test failed.</p>
+<p><strong>Design decisions</strong></p>
+<ul>
+<li><em>Registration without a list.</em> The <code>TESTCASE</code> macro starts the test's code in <code>.text</code> and, using <code>.pushsection</code>, appends a record (function address, name address) to a custom section called <code>tests</code>. The linker concatenates these records from everywhere and defines the symbols <code>__start_tests</code> and <code>__stop_tests</code> around them automatically (it does this for any section whose name is a valid C identifier). The runner loops from start to stop. This is how the Linux kernel registers init functions and how frameworks such as Criterion find tests.</li>
+<li><em>Names.</em> Store each test name as a string in a mergeable string section, with a unique local label from <code>\@</code>.</li>
+<li><em>Assertions.</em> <code>EXPECT_EQ reg, value</code> compares and increments a global failure counter without changing any register (so a test can check several values). It needs a scratch register for 64-bit immediates; choose it carefully (see the line-by-line notes).</li>
+<li><em>Pass/fail per test</em>: the runner records the failure count before calling a test and compares afterwards.</li>
+<li><em>Section permissions</em>: the records contain absolute addresses, which a position-independent executable must relocate when it loads; make the section writable (<code>"aw"</code>), as compilers do for such tables (<code>.data.rel.ro</code>).</li>
+</ul>
+<p><strong>Milestones</strong>: (1) one test function called directly from <code>main</code>; (2) the <code>tests</code> section and the loop over it; (3) names; (4) <code>EXPECT_EQ</code> with the failure counter; (5) a deliberately failing test and the exit status.</p>
+<p><strong>Extensions</strong>: <code>EXPECT_NE</code>, <code>EXPECT_MEM</code>; recording the source line with <code>.line</code> or a <code>__LINE__</code> passed in a <code>.S</code> file; running each test in a child process (<code>fork</code>) so a crash in one test doesn't stop the others; timing each test with <code>rdtsc</code>.</p>
+<details class="answer"><summary>Full solution with line-by-line explanation</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.section</span><span class="w"> </span><span class="no">.note.GNU-stack</span><span class="p">,</span><span class="s">""</span><span class="p">,</span><span class="na">@progbits</span>
+</span><span class="ln">
+</span><span class="ln"><span class="c1"># TESTCASE name: start a test function and register it in the "tests" section</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.macro</span><span class="w"> </span><span class="no">TESTCASE</span><span class="w"> </span><span class="no">name</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.pushsection</span><span class="w"> </span><span class="no">.rodata.str</span><span class="p">,</span><span class="w"> </span><span class="s">"aMS"</span><span class="p">,</span><span class="w"> </span><span class="na">@progbits</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="na">.Lname_</span><span>\@</span><span class="p">:</span><span class="w"> </span><span class="no">.asciz</span><span class="w"> </span><span class="s">"\name"</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.popsection</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.pushsection</span><span class="w"> </span><span class="no">tests</span><span class="p">,</span><span class="w"> </span><span class="s">"aw"</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.balign</span><span class="w"> </span><span class="mi">8</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.quad</span><span class="w"> </span><span class="no">test_</span><span>\</span><span class="no">name</span><span class="p">,</span><span class="w"> </span><span class="no">.Lname_</span><span>\@</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.popsection</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="nf">test_</span><span>\</span><span class="no">name</span><span class="p">:</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.endm</span>
+</span><span class="ln">
+</span><span class="ln"><span class="c1"># EXPECT_EQ reg, value: count a failure unless reg == value</span>
+</span><span class="ln"><span class="c1"># (keeps all registers; reg must not be r11, the macro's scratch register)</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.macro</span><span class="w"> </span><span class="no">EXPECT_EQ</span><span class="w"> </span><span class="no">reg</span><span class="p">,</span><span class="w"> </span><span class="no">value</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">push</span><span class="w"> </span><span class="no">r11</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">r11</span><span class="p">,</span><span class="w"> </span><span>\</span><span class="no">value</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span>\</span><span class="no">reg</span><span class="p">,</span><span class="w"> </span><span class="no">r11</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">pop</span><span class="w"> </span><span class="no">r11</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">je</span><span class="w"> </span><span class="no">.Lok_</span><span>\@</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">inc</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">failures</span><span class="p">]</span>
+</span><span class="ln"><span class="na">.Lok_</span><span>\@</span><span class="p">:</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.endm</span>
+</span><span class="ln">
+</span><span class="ln"><span class="w">    </span><span class="na">.bss</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.balign</span><span class="w"> </span><span class="mi">8</span>
+</span><span class="ln"><span class="nl">failures:</span><span class="w"> </span><span class="na">.zero</span><span class="w"> </span><span class="mi">8</span>
+</span><span class="ln">
+</span><span class="ln"><span class="w">    </span><span class="na">.section</span><span class="w"> </span><span class="no">.rodata</span>
+</span><span class="ln"><span class="nl">fmt:</span><span class="w">  </span><span class="na">.asciz</span><span class="w"> </span><span class="s">"%-12s %s\n"</span>
+</span><span class="ln"><span class="nl">pass:</span><span class="w"> </span><span class="na">.asciz</span><span class="w"> </span><span class="s">"ok"</span>
+</span><span class="ln"><span class="nl">fail:</span><span class="w"> </span><span class="na">.asciz</span><span class="w"> </span><span class="s">"FAILED"</span>
+</span><span class="ln"><span class="nl">sum:</span><span class="w">  </span><span class="na">.asciz</span><span class="w"> </span><span class="s">"%ld tests, %ld failed\n"</span>
+</span><span class="ln">
+</span><span class="ln"><span class="c1"># ---------------- tests ----------------</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">TESTCASE</span><span class="w"> </span><span class="no">add</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">EXPECT_EQ</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span><span class="ln">
+</span><span class="ln"><span class="w">    </span><span class="nf">TESTCASE</span><span class="w"> </span><span class="no">shifts</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">shl</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">EXPECT_EQ</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="mi">1024</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sar</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">EXPECT_EQ</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="mi">128</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span><span class="ln">
+</span><span class="ln"><span class="w">    </span><span class="nf">TESTCASE</span><span class="w"> </span><span class="no">signed_div</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="mi">-7</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cqo</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rcx</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">idiv</span><span class="w"> </span><span class="no">rcx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">EXPECT_EQ</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="mi">-3</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">EXPECT_EQ</span><span class="w"> </span><span class="no">rdx</span><span class="p">,</span><span class="w"> </span><span class="mi">-1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span><span class="ln">
+</span><span class="ln"><span class="w">    </span><span class="nf">TESTCASE</span><span class="w"> </span><span class="no">broken</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="mi">6</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">imul</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="mi">7</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">EXPECT_EQ</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="mi">43</span><span class="w">          </span><span class="c1"># wrong on purpose: shows a failure</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span><span class="ln">
+</span><span class="ln"><span class="c1"># ---------------- runner ----------------</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">main</span>
+</span><span class="ln"><span class="nl">main:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">push</span><span class="w"> </span><span class="no">rbx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">push</span><span class="w"> </span><span class="no">r12</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">push</span><span class="w"> </span><span class="no">r13</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">push</span><span class="w"> </span><span class="no">r14</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sub</span><span class="w"> </span><span class="no">rsp</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="w">                         </span><span class="c1"># 4 pushes + 8: rsp is 16-byte aligned for calls</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rbx</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">__start_tests</span><span class="p">]</span><span class="w">     </span><span class="c1"># first (function, name) pair</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">r12d</span><span class="p">,</span><span class="w"> </span><span class="no">r12d</span><span class="w">                     </span><span class="c1"># tests run</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">r13d</span><span class="p">,</span><span class="w"> </span><span class="no">r13d</span><span class="w">                     </span><span class="c1"># tests failed</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">lea</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">__stop_tests</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">rbx</span><span class="p">,</span><span class="w"> </span><span class="no">rax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jae</span><span class="w"> </span><span class="mi">3</span><span class="no">f</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">r14</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">failures</span><span class="p">]</span><span class="w">   </span><span class="c1"># failures before this test</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rbx</span><span class="p">]</span><span class="w">               </span><span class="c1"># run the test</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rdx</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">pass</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">r14</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">failures</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">je</span><span class="w"> </span><span class="mi">2</span><span class="no">f</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rdx</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">fail</span><span class="p">]</span><span class="w">              </span><span class="c1"># the count went up: this test failed</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">inc</span><span class="w"> </span><span class="no">r13</span>
+</span><span class="ln"><span>2:</span><span class="w">  </span><span class="nf">lea</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">fmt</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rsi</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rbx</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">8</span><span class="p">]</span><span class="w">       </span><span class="c1"># the test's name</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">eax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">printf@PLT</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">inc</span><span class="w"> </span><span class="no">r12</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">rbx</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span><span class="w">                        </span><span class="c1"># next (function, name) pair</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jmp</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span>
+</span><span class="ln"><span>3:</span><span class="w">  </span><span class="nf">lea</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">sum</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rsi</span><span class="p">,</span><span class="w"> </span><span class="no">r12</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rdx</span><span class="p">,</span><span class="w"> </span><span class="no">r13</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">eax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">printf@PLT</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">eax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">test</span><span class="w"> </span><span class="no">r13</span><span class="p">,</span><span class="w"> </span><span class="no">r13</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">setnz</span><span class="w"> </span><span class="no">al</span><span class="w">                           </span><span class="c1"># exit status 1 if any test failed</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">rsp</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">pop</span><span class="w"> </span><span class="no">r14</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">pop</span><span class="w"> </span><span class="no">r13</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">pop</span><span class="w"> </span><span class="no">r12</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">pop</span><span class="w"> </span><span class="no">rbx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .section .note.GNU-stack,&quot;&quot;,@progbits
+
+# TESTCASE name: start a test function and register it in the &quot;tests&quot; section
+    .macro TESTCASE name
+    .pushsection .rodata.str, &quot;aMS&quot;, @progbits, 1
+.Lname_\@: .asciz &quot;\name&quot;
+    .popsection
+    .pushsection tests, &quot;aw&quot;
+    .balign 8
+    .quad test_\name, .Lname_\@
+    .popsection
+    .text
+test_\name:
+    .endm
+
+# EXPECT_EQ reg, value: count a failure unless reg == value
+# (keeps all registers; reg must not be r11, the macro&#x27;s scratch register)
+    .macro EXPECT_EQ reg, value
+    push r11
+    mov r11, \value
+    cmp \reg, r11
+    pop r11
+    je .Lok_\@
+    inc qword ptr [rip + failures]
+.Lok_\@:
+    .endm
+
+    .bss
+    .balign 8
+failures: .zero 8
+
+    .section .rodata
+fmt:  .asciz &quot;%-12s %s\n&quot;
+pass: .asciz &quot;ok&quot;
+fail: .asciz &quot;FAILED&quot;
+sum:  .asciz &quot;%ld tests, %ld failed\n&quot;
+
+# ---------------- tests ----------------
+    TESTCASE add
+    mov rax, 2
+    add rax, 3
+    EXPECT_EQ rax, 5
+    ret
+
+    TESTCASE shifts
+    mov rax, 1
+    shl rax, 10
+    EXPECT_EQ rax, 1024
+    sar rax, 3
+    EXPECT_EQ rax, 128
+    ret
+
+    TESTCASE signed_div
+    mov rax, -7
+    cqo
+    mov rcx, 2
+    idiv rcx
+    EXPECT_EQ rax, -3
+    EXPECT_EQ rdx, -1
+    ret
+
+    TESTCASE broken
+    mov rax, 6
+    imul rax, rax, 7
+    EXPECT_EQ rax, 43          # wrong on purpose: shows a failure
+    ret
+
+# ---------------- runner ----------------
+    .text
+    .globl main
+main:
+    push rbx
+    push r12
+    push r13
+    push r14
+    sub rsp, 8                         # 4 pushes + 8: rsp is 16-byte aligned for calls
+    lea rbx, [rip + __start_tests]     # first (function, name) pair
+    xor r12d, r12d                     # tests run
+    xor r13d, r13d                     # tests failed
+1:  lea rax, [rip + __stop_tests]
+    cmp rbx, rax
+    jae 3f
+    mov r14, qword ptr [rip + failures]   # failures before this test
+    call qword ptr [rbx]               # run the test
+    lea rdx, [rip + pass]
+    cmp r14, qword ptr [rip + failures]
+    je 2f
+    lea rdx, [rip + fail]              # the count went up: this test failed
+    inc r13
+2:  lea rdi, [rip + fmt]
+    mov rsi, qword ptr [rbx + 8]       # the test&#x27;s name
+    xor eax, eax
+    call printf@PLT
+    inc r12
+    add rbx, 16                        # next (function, name) pair
+    jmp 1b
+3:  lea rdi, [rip + sum]
+    mov rsi, r12
+    mov rdx, r13
+    xor eax, eax
+    call printf@PLT
+    xor eax, eax
+    test r13, r13
+    setnz al                           # exit status 1 if any test failed
+    add rsp, 8
+    pop r14
+    pop r13
+    pop r12
+    pop rbx
+    ret</textarea></div>
+<ul>
+<li><strong>L2</strong> A non-executable stack note, since this file is the whole program.</li>
+<li><strong>L5–L15</strong> The <code>TESTCASE</code> macro. It switches temporarily to a mergeable string section (<code>"aMS"</code>, entry size 1) to emit the name with a label made unique by <code>\@</code>, then to the <code>tests</code> section to emit a 16-byte record (the test function's address and the name's address), then back to <code>.text</code> to define the label <code>test_&lt;name&gt;</code> where the test's code follows. The name <code>TESTCASE</code> (rather than <code>TEST</code>) matters: macro names are case-insensitive and take precedence over instructions, so a macro called <code>TEST</code> would capture the <code>test r13, r13</code> instruction later in the file, and the assembler would report "too many positional arguments" there.</li>
+<li><strong>L9</strong> <code>"aw"</code>: allocated and writable. The records hold absolute addresses that the dynamic loader must patch in a PIE; with a read-only section the linker warns about text relocations.</li>
+<li><strong>L19–L27</strong> <code>EXPECT_EQ</code> loads the expected value into a scratch register (needed because <code>cmp</code> can't take a 64-bit immediate), compares, restores the scratch register (<code>pop</code> doesn't change flags), and increments the global counter on a mismatch. The scratch register is <code>r11</code>, not <code>rax</code>: with <code>rax</code> as scratch, <code>EXPECT_EQ rax, 43</code> would overwrite <code>rax</code> with 43 before comparing, compare 43 with itself and <em>always pass</em>. This is the classic macro-hygiene bug, and the reason for the comment on L18.</li>
+<li><strong>L29–L31</strong> The failure counter, zero-initialised.</li>
+<li><strong>L33–L37</strong> Format strings for each result line and the summary.</li>
+<li><strong>L40–L67</strong> Four tests. Each starts with <code>TESTCASE</code>, runs ordinary code and assertions, and returns. <code>broken</code> checks a wrong value on purpose.</li>
+<li><strong>L73–L77</strong> <code>main</code> saves four callee-saved registers and subtracts 8 more so <code>rsp</code> is 16-byte aligned at every <code>call</code>.</li>
+<li><strong>L78–L80</strong> <code>rbx</code> walks the records from <code>__start_tests</code>; <code>r12</code> and <code>r13</code> count tests and failures. The linker defines <code>__start_tests</code> and <code>__stop_tests</code> because the section name is a C identifier.</li>
+<li><strong>L81–L83</strong> Stop at <code>__stop_tests</code>.</li>
+<li><strong>L84–L90</strong> Remember the failure count, call the test through the function pointer in the record, and choose "ok" or "FAILED" depending on whether the count changed.</li>
+<li><strong>L91–L94</strong> Print the name (the record's second field) and the result.</li>
+<li><strong>L95–L97</strong> Next record.</li>
+<li><strong>L98–L105</strong> Print the summary and set the exit status: <code>setnz al</code> gives 1 if any test failed.</li>
+<li><strong>L106–L111</strong> Restore the stack and registers.</li>
+</ul>
+<p>Output (<code>gcc -o tests tests.s &amp;&amp; ./tests; echo $?</code>):</p>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">add          ok
+</span><span class="ln">shifts       ok
+</span><span class="ln">signed_div   ok
+</span><span class="ln">broken       FAILED
+</span><span class="ln">4 tests, 1 failed
+</span><span class="ln">1
+</span></code></pre><textarea class="raw" hidden>add          ok
+shifts       ok
+signed_div   ok
+broken       FAILED
+4 tests, 1 failed
+1</textarea></div>
+<p><code>objdump -s -j tests tests</code> shows the four 16-byte records the macros emitted, in source order, between <code>__start_tests</code> and <code>__stop_tests</code>.</p></div></details>
+  <div class="module-done"><button class="btn" id="mark-done" data-mod="17-macros-directives-syntax">Mark module as completed ✓</button></div>
+  <nav class="prevnext"><a class="prev" href="16-simd-avx2-avx512.html">← 16. SIMD II: AVX2 and AVX-512</a><a class="next" href="../progress.html">See your progress →</a></nav>
+</article></main>
+</div>
+<div id="toast" class="toast" hidden></div>
+<script src="../assets/search-index.js?v=6f1ac3bf6c" defer></script>
+<script src="../assets/memviz.js?v=6f1ac3bf6c" defer></script>
+<script src="../assets/rvsim.js?v=6f1ac3bf6c" defer></script>
+<script src="../assets/x86trace.js?v=6f1ac3bf6c" defer></script>
+<script src="../assets/widgets.js?v=6f1ac3bf6c" defer></script>
+<script src="../assets/app.js?v=6f1ac3bf6c" defer></script>
+</body>
+</html>
