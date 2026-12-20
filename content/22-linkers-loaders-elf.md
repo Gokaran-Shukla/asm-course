@@ -43,6 +43,15 @@ The linker (`ld`, usually invoked by `gcc`) combines object files:
 
 The linker also creates symbols: `_start` comes from `crt1.o`, `__bss_start`, `_end`, and, for every section whose name is a valid C identifier, **`__start_name`** and **`__stop_name`** around its contents (Module 17's project used them to find all registered tests).
 
+:::quiz single
+Two object files both define a global function `helper` (strong definitions). What happens at link time?
+- [ ] the first one on the command line wins
+- [x] "multiple definition of `helper`" error
+- [ ] the linker keeps both and picks one at run time
+- [ ] the second one wins
+> Two strong definitions conflict. A weak definition plus a strong one is allowed (the strong one wins); `static` functions are local to their file and never conflict.
+:::
+
 :::exercise Iterate over a custom section
 Several places in a program register values by emitting them into a section named `myvals`. Write `long sum_myvals(void)` in x86-64 that adds all of them, from `__start_myvals` to `__stop_myvals` (symbols the linker defines).
 ```asm starter
@@ -154,6 +163,15 @@ int main(void) {
 - **L6–L8** `.init_array` is an array of 8-byte function pointers; the loader (for libraries) or `__libc_start_main` (for the executable) calls each one before `main`. The starter put the pointer in `.data`, where it's just a number nobody calls, so `init_flag` stayed 0.
 - The `.quad setup` is an absolute address, so in a position-independent executable the linker adds an `R_X86_64_RELATIVE` dynamic relocation that the loader applies before calling the constructors.
 - `.fini_array` works the same way for functions run after `main` returns (and on `exit`).
+:::
+
+:::quiz multi
+Which happen before `main` runs in a dynamically linked program?
+- [x] the dynamic loader maps the needed shared libraries
+- [x] functions listed in `.init_array` are called
+- [x] relocations such as `R_X86_64_RELATIVE` and `GLOB_DAT` are applied
+- [ ] all PLT entries are resolved, even with lazy binding
+> With lazy binding, jump slots are resolved at each function's first call. Everything else in the list happens during start-up.
 :::
 
 ## 22.4 Position-independent code and ASLR
@@ -296,6 +314,24 @@ Why do shared libraries use GOT entries instead of patching the code with the fi
 - [ ] the GOT is faster than direct calls
 - [ ] to support threads
 > Keeping all address-dependent values in a small data area means the code is identical in every process: it's mapped once in physical memory and stays read-only and executable.
+:::
+
+:::quiz single
+What does `-fvisibility=hidden` change for a shared library?
+- [ ] it hides the library from `ldd`
+- [x] symbols are not exported unless marked visible, so internal calls can be direct and the dynamic symbol table is smaller
+- [ ] it encrypts the code
+- [ ] it disables ASLR for the library
+> Hidden symbols can't be interposed, so the compiler and linker can bind references to them directly instead of through the PLT/GOT. The public API is marked with `__attribute__((visibility("default")))`.
+:::
+
+:::quiz single
+Why does a function compiled into an executable with `-fno-pie -no-pie` use `mov eax, offset x` (an `R_X86_64_32S` relocation) without problems, while the same code fails to link into a PIE?
+- [x] a non-PIE executable is loaded at a fixed address below 2 GiB, so a 32-bit absolute address is enough; a PIE can be loaded anywhere in the 64-bit space
+- [ ] PIE executables don't support the `mov` instruction
+- [ ] 32-bit relocations are slower
+- [ ] the linker has a bug
+> Absolute 32-bit addresses assume the small code model with a low, fixed load address. Position-independent code uses RIP-relative addressing instead.
 :::
 
 ## 22.6 Thread-local storage
