@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privilege, Interrupts, Paging and Booting · Assembly Mastery</title>
+<meta name="description" content="Learn assembly language from the bits up: how the processor really works, x86-64 in depth, ARM64 and RISC-V, the calling conventions and system interfaces that connect assembly to C and the operating system, SIMD, performance, linking and debugging, and real programs written and run in your browser">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%232f5fb4'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>ASM</text></svg>">
+<script>try{var t=localStorage.getItem('asm-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
+<link rel="stylesheet" href="../assets/style.css?v=1976c9694f">
+<link rel="stylesheet" href="../assets/pygments.css?v=1976c9694f">
+
+</head>
+<body data-page="module" data-root="../">
+<div class="progress-bar" id="readbar"></div>
+<header class="topbar">
+  <button class="icon-btn" id="menu-btn" aria-label="Open navigation">☰</button>
+  <a class="brand" href="../index.html"><span class="logo">ASM</span> <span>Assembly Mastery</span></a>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Search the course…  ( / )" autocomplete="off" aria-label="Search">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <nav class="top-links">
+    <a href="../playground.html">Playground</a>
+    <a href="../arena.html">Practice Arena</a>
+    <a href="../progress.html">Progress</a>
+  </nav>
+  <button class="icon-btn" id="theme-btn" aria-label="Toggle dark mode">◐</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar"><div class="side-head">Course modules</div><ol class="modlist"><li class="side-part">Part I · Foundations</li><li class=""><a href="../modules/01-why-assembly.html" data-mod="01-why-assembly"><span class="mnum">1</span><span class="mtitle">Why Assembly? Your First Programs</span><span class="mprog" data-mod="01-why-assembly"></span></a></li><li class=""><a href="../modules/02-numbers.html" data-mod="02-numbers"><span class="mnum">2</span><span class="mtitle">Numbers in the Machine: Bits, Integers and Characters</span><span class="mprog" data-mod="02-numbers"></span></a></li><li class=""><a href="../modules/03-computer-organisation.html" data-mod="03-computer-organisation"><span class="mnum">3</span><span class="mtitle">How the Machine Runs Instructions</span><span class="mprog" data-mod="03-computer-organisation"></span></a></li><li class=""><a href="../modules/04-toolchain.html" data-mod="04-toolchain"><span class="mnum">4</span><span class="mtitle">The Toolchain: Assembler, Linker, ELF and Debugger</span><span class="mprog" data-mod="04-toolchain"></span></a></li><li class="side-part">Part II · x86-64 Core</li><li class=""><a href="../modules/05-registers-data-movement.html" data-mod="05-registers-data-movement"><span class="mnum">5</span><span class="mtitle">Registers and Data Movement</span><span class="mprog" data-mod="05-registers-data-movement"></span></a></li><li class=""><a href="../modules/06-addressing-modes.html" data-mod="06-addressing-modes"><span class="mnum">6</span><span class="mtitle">Memory and Addressing Modes</span><span class="mprog" data-mod="06-addressing-modes"></span></a></li><li class=""><a href="../modules/07-arithmetic-flags.html" data-mod="07-arithmetic-flags"><span class="mnum">7</span><span class="mtitle">Integer Arithmetic and the Flags</span><span class="mprog" data-mod="07-arithmetic-flags"></span></a></li><li class=""><a href="../modules/08-bitwise.html" data-mod="08-bitwise"><span class="mnum">8</span><span class="mtitle">Bitwise Operations, Shifts and Bit Manipulation</span><span class="mprog" data-mod="08-bitwise"></span></a></li><li class=""><a href="../modules/09-control-flow.html" data-mod="09-control-flow"><span class="mnum">9</span><span class="mtitle">Control Flow: Branches, Loops and Switches</span><span class="mprog" data-mod="09-control-flow"></span></a></li><li class=""><a href="../modules/10-stack-functions.html" data-mod="10-stack-functions"><span class="mnum">10</span><span class="mtitle">The Stack and Functions: the System V ABI</span><span class="mprog" data-mod="10-stack-functions"></span></a></li><li class=""><a href="../modules/11-interfacing-c.html" data-mod="11-interfacing-c"><span class="mnum">11</span><span class="mtitle">Assembly and C Together</span><span class="mprog" data-mod="11-interfacing-c"></span></a></li><li class=""><a href="../modules/12-strings.html" data-mod="12-strings"><span class="mnum">12</span><span class="mtitle">Strings and Memory Blocks</span><span class="mprog" data-mod="12-strings"></span></a></li><li class=""><a href="../modules/13-system-calls.html" data-mod="13-system-calls"><span class="mnum">13</span><span class="mtitle">System Calls and Programs Without libc</span><span class="mprog" data-mod="13-system-calls"></span></a></li><li class=""><a href="../modules/14-floating-point.html" data-mod="14-floating-point"><span class="mnum">14</span><span class="mtitle">Floating Point: SSE Scalar Arithmetic</span><span class="mprog" data-mod="14-floating-point"></span></a></li><li class=""><a href="../modules/15-simd-sse-avx.html" data-mod="15-simd-sse-avx"><span class="mnum">15</span><span class="mtitle">SIMD I: SSE and AVX</span><span class="mprog" data-mod="15-simd-sse-avx"></span></a></li><li class=""><a href="../modules/16-simd-avx2-avx512.html" data-mod="16-simd-avx2-avx512"><span class="mnum">16</span><span class="mtitle">SIMD II: AVX2 and AVX-512</span><span class="mprog" data-mod="16-simd-avx2-avx512"></span></a></li><li class="side-part">Part III · Tools and Techniques</li><li class=""><a href="../modules/17-macros-directives-syntax.html" data-mod="17-macros-directives-syntax"><span class="mnum">17</span><span class="mtitle">Macros, Directives, AT&amp;T Syntax and NASM</span><span class="mprog" data-mod="17-macros-directives-syntax"></span></a></li><li class=""><a href="../modules/18-reading-compiler-output.html" data-mod="18-reading-compiler-output"><span class="mnum">18</span><span class="mtitle">Reading Compiler Output</span><span class="mprog" data-mod="18-reading-compiler-output"></span></a></li><li class=""><a href="../modules/19-debugging-reverse-engineering.html" data-mod="19-debugging-reverse-engineering"><span class="mnum">19</span><span class="mtitle">Debugging and Reverse Engineering Your Own Programs</span><span class="mprog" data-mod="19-debugging-reverse-engineering"></span></a></li><li class=""><a href="../modules/20-performance.html" data-mod="20-performance"><span class="mnum">20</span><span class="mtitle">Performance: Pipelines, Latency and Measurement</span><span class="mprog" data-mod="20-performance"></span></a></li><li class=""><a href="../modules/21-atomics-concurrency.html" data-mod="21-atomics-concurrency"><span class="mnum">21</span><span class="mtitle">Atomics and Concurrency</span><span class="mprog" data-mod="21-atomics-concurrency"></span></a></li><li class=""><a href="../modules/22-linkers-loaders-elf.html" data-mod="22-linkers-loaders-elf"><span class="mnum">22</span><span class="mtitle">Linkers, Loaders and ELF</span><span class="mprog" data-mod="22-linkers-loaders-elf"></span></a></li><li class="side-part">Part IV · Systems</li><li class="active"><a href="../modules/23-privilege-interrupts-paging.html" data-mod="23-privilege-interrupts-paging"><span class="mnum">23</span><span class="mtitle">Privilege, Interrupts, Paging and Booting</span><span class="mprog" data-mod="23-privilege-interrupts-paging"></span></a></li></ol><div class="side-foot"><a href="../index.html#plan">Study plan</a> · <a href="../cheatsheet.html">Cheat sheet</a></div></aside>
+  <main class="content" id="main">
+<article class="module" data-module="23-privilege-interrupts-paging">
+  <div class="module-hero">
+    <div class="kicker">Module 23 <span class="pill focus">★★ Advanced</span><span class="pill">⏱ 10 h</span><span class="pill">9 quizzes</span><span class="pill">6 exercises</span></div>
+    <h1>Privilege, Interrupts, Paging and Booting</h1>
+    <p class="lede">What lies under the operating system. Privilege levels - x86 rings and the current privilege level, ARM64 exception levels, RISC-V U/S/M modes - and which instructions are privileged; how a system call crosses into the kernel (syscall, MSRs, swapgs, sysret); exceptions and interrupts - vectors, the IDT and gate descriptors, error codes, the interrupt stack frame and iretq, the APIC timer; virtual memory - 4-level page tables, page-table entries and their bits, CR3 and the TLB, page faults with CR2 and the error code, huge pages; segmentation&#x27;s remains - GDT, fs and gs; booting from firmware to long mode - real mode at 0x7C00, protected mode, PAE paging and EFER.LME; the same ideas on ARM64 and RISC-V. Project - a 512-byte boot sector that switches from real mode to 32-bit protected mode, run in QEMU.</p>
+    <div class="mod-score" data-mod="23-privilege-interrupts-paging"></div>
+  </div>
+  <details class="toc" open><summary>In this module</summary><ol><li><a href="#23-1-privilege-levels">23.1 Privilege levels</a></li><li><a href="#23-2-exceptions-and-interrupts">23.2 Exceptions and interrupts</a></li><li><a href="#23-3-virtual-memory-and-paging">23.3 Virtual memory and paging</a></li><li><a href="#23-4-segmentations-remains">23.4 Segmentation&#x27;s remains</a></li><li><a href="#23-5-from-power-on-to-long-mode">23.5 From power-on to long mode</a></li><li><a href="#23-6-arm64-and-risc-v">23.6 ARM64 and RISC-V</a></li><li><a href="#challenge-questions">Challenge questions</a></li><li><a href="#plan-your-project-a-boot-sector-that-enters-protected-mode">Plan your project: a boot sector that enters protected mode</a></li></ol></details>
+  <p>Everything so far ran in <strong>user mode</strong>, inside a process the operating system created. This module looks underneath: the hardware mechanisms the kernel uses to protect itself, handle interrupts and give every process its own address space, and how a computer gets from power-on to running a kernel. You can't execute most of these instructions in a normal program (that's the point of privilege), so the exercises compute the data structures the hardware reads (page-table entries, gate descriptors) and use the few system features available in user mode; the project runs real privileged code in a virtual machine.</p>
+<h2 id="23-1-privilege-levels"><a class="anchor" href="#23-1-privilege-levels">#</a>23.1 Privilege levels</h2>
+<table>
+<thead>
+<tr>
+<th>Architecture</th>
+<th>Levels</th>
+<th>Kernel</th>
+<th>User</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>x86-64</td>
+<td>rings 0–3 (current privilege level, CPL, in the low 2 bits of <code>cs</code>)</td>
+<td>ring 0</td>
+<td>ring 3</td>
+</tr>
+<tr>
+<td>ARM64</td>
+<td>exception levels EL0–EL3</td>
+<td>EL1 (EL2 hypervisor, EL3 firmware)</td>
+<td>EL0</td>
+</tr>
+<tr>
+<td>RISC-V</td>
+<td>modes U, S, M</td>
+<td>S (M: firmware)</td>
+<td>U</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Privileged instructions</strong> fault when executed at user level: on x86, <code>hlt</code>, <code>cli</code>/<code>sti</code>, <code>lgdt</code>/<code>lidt</code>, <code>mov</code> to or from <code>cr0</code>/<code>cr3</code>/<code>cr4</code>, <code>rdmsr</code>/<code>wrmsr</code>, <code>invlpg</code>, and port I/O (<code>in</code>/<code>out</code>, unless the I/O permission bitmap allows it). The processor raises a <strong>general-protection exception</strong> (#GP), and Linux turns it into <strong>SIGSEGV</strong> for the program. Some system state is readable from user mode on purpose: <code>cpuid</code>, <code>rdtsc</code> (unless disabled), <code>rdpid</code>, the <code>fs</code>/<code>gs</code> bases (with FSGSBASE).</p>
+<p><strong>Entering the kernel</strong> happens only through controlled doors: system calls, exceptions (faults caused by the instruction stream) and interrupts (from devices or timers). On x86-64, <code>syscall</code> loads <code>rip</code> from the <code>IA32_LSTAR</code> MSR (set by the kernel at boot), saves the return address in <code>rcx</code> and <code>rflags</code> in <code>r11</code>, and switches to ring 0; the kernel's entry code uses <code>swapgs</code> to reach per-CPU data, switches to the kernel stack, saves registers, and eventually returns with <code>sysretq</code>. That's why <code>rcx</code> and <code>r11</code> are clobbered by system calls (Module 13).</p>
+<div class="quiz" data-qid="23-privilege-interrupts-paging-q1" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>A user program executes <code>cli</code>. What happens on Linux?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="23-privilege-interrupts-paging-q1"><span class="opt-text">interrupts are disabled until the program executes <code>sti</code></span></label><label class="opt" data-correct="0"><input type="radio" name="23-privilege-interrupts-paging-q1"><span class="opt-text">nothing: the instruction is ignored</span></label><label class="opt" data-correct="1"><input type="radio" name="23-privilege-interrupts-paging-q1"><span class="opt-text">the processor raises a general-protection fault and the kernel sends SIGSEGV</span></label><label class="opt" data-correct="0"><input type="radio" name="23-privilege-interrupts-paging-q1"><span class="opt-text">the program is switched to ring 0</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>cli</code> requires CPL ≤ IOPL, which is 0 for user programs on Linux. The fault is reported as SIGSEGV ("general protection").</p></div></div>
+<div class="quiz" data-qid="23-privilege-interrupts-paging-q2" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Why does the <code>syscall</code> instruction clobber <code>rcx</code> and <code>r11</code>?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="23-privilege-interrupts-paging-q2"><span class="opt-text">the kernel uses them for arguments</span></label><label class="opt" data-correct="1"><input type="radio" name="23-privilege-interrupts-paging-q2"><span class="opt-text">the processor saves the user <code>rip</code> in <code>rcx</code> and <code>rflags</code> in <code>r11</code> so <code>sysretq</code> can restore them</span></label><label class="opt" data-correct="0"><input type="radio" name="23-privilege-interrupts-paging-q2"><span class="opt-text">they hold the system-call number and result</span></label><label class="opt" data-correct="0"><input type="radio" name="23-privilege-interrupts-paging-q2"><span class="opt-text">it's a convention of glibc, not the hardware</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>syscall</code> doesn't use the stack (the user stack can't be trusted); it stashes the return state in two registers. That's why the system-call ABI passes the fourth argument in <code>r10</code> instead of <code>rcx</code>.</p></div></div>
+<div class="exercise" data-eid="23-privilege-interrupts-paging-ex1" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Read the CPU vendor with cpuid</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p><code>cpuid</code> is an unprivileged way to ask the processor about itself. With <code>eax</code> = 0 it returns the 12-character vendor string in <strong><code>ebx</code>, <code>edx</code>, <code>ecx</code></strong> (in that order, 4 characters each, little-endian). Write <code>void cpu_vendor(char out[13])</code> in x86-64 storing the string and a terminating zero. <code>cpuid</code> overwrites <code>rbx</code>, which is callee-saved.</p></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .text
+    .globl cpu_vendor
+cpu_vendor:
+    push rbx
+    mov r8, rdi
+    xor eax, eax
+    cpuid
+    mov dword ptr [r8], ebx
+    mov dword ptr [r8 + 4], ecx
+    mov dword ptr [r8 + 8], edx
+    mov byte ptr [r8 + 12], 0
+    pop rbx
+    ret</textarea><textarea class="ex-tests" hidden>#include &lt;cpuid.h&gt;
+#include &lt;string.h&gt;
+void cpu_vendor(char out[13]);
+int main(void) {
+    unsigned a = 0, b = 0, c = 0, d = 0;
+    __get_cpuid(0, &amp;a, &amp;b, &amp;c, &amp;d);
+    char expect[13];
+    memcpy(expect, &amp;b, 4); memcpy(expect + 4, &amp;d, 4); memcpy(expect + 8, &amp;c, 4); expect[12] = 0;
+    char got[13] = &quot;xxxxxxxxxxxx&quot;;
+    cpu_vendor(got);
+    CHECK_STR(got, expect);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The check your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_STR(got, expect);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;cpuid.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;string.h&gt;</span>
+</span><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="nf">cpu_vendor</span><span class="p">(</span><span class="kt">char</span><span class="w"> </span><span class="n">out</span><span class="p">[</span><span class="mi">13</span><span class="p">]);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">__get_cpuid</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">c</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">d</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">expect</span><span class="p">[</span><span class="mi">13</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="n">memcpy</span><span class="p">(</span><span class="n">expect</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">);</span><span class="w"> </span><span class="n">memcpy</span><span class="p">(</span><span class="n">expect</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">d</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">);</span><span class="w"> </span><span class="n">memcpy</span><span class="p">(</span><span class="n">expect</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">8</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">c</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">);</span><span class="w"> </span><span class="n">expect</span><span class="p">[</span><span class="mi">12</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">got</span><span class="p">[</span><span class="mi">13</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"xxxxxxxxxxxx"</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">cpu_vendor</span><span class="p">(</span><span class="n">got</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_STR</span><span class="p">(</span><span class="n">got</span><span class="p">,</span><span class="w"> </span><span class="n">expect</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;cpuid.h&gt;
+#include &lt;string.h&gt;
+void cpu_vendor(char out[13]);
+int main(void) {
+    unsigned a = 0, b = 0, c = 0, d = 0;
+    __get_cpuid(0, &amp;a, &amp;b, &amp;c, &amp;d);
+    char expect[13];
+    memcpy(expect, &amp;b, 4); memcpy(expect + 4, &amp;d, 4); memcpy(expect + 8, &amp;c, 4); expect[12] = 0;
+    char got[13] = &quot;xxxxxxxxxxxx&quot;;
+    cpu_vendor(got);
+    CHECK_STR(got, expect);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">cpu_vendor</span>
+</span><span class="ln"><span class="nl">cpu_vendor:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">push</span><span class="w"> </span><span class="no">rbx</span><span class="w">                          </span><span class="c1"># cpuid writes ebx: save the callee-saved rbx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">r8</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span><span class="w">                       </span><span class="c1"># keep the output pointer (cpuid doesn't touch r8)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">eax</span><span class="w">                      </span><span class="c1"># leaf 0: highest leaf and vendor string</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cpuid</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">dword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">r8</span><span class="p">],</span><span class="w"> </span><span class="no">ebx</span><span class="w">           </span><span class="c1"># characters 0-3   ("Genu" / "Auth")</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">dword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">r8</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">4</span><span class="p">],</span><span class="w"> </span><span class="no">edx</span><span class="w">       </span><span class="c1"># characters 4-7   ("ineI" / "enti")</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">dword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">r8</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">8</span><span class="p">],</span><span class="w"> </span><span class="no">ecx</span><span class="w">       </span><span class="c1"># characters 8-11  ("ntel" / "cAMD")</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">byte</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">r8</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">12</span><span class="p">],</span><span class="w"> </span><span class="mi">0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">pop</span><span class="w"> </span><span class="no">rbx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .text
+    .globl cpu_vendor
+cpu_vendor:
+    push rbx                          # cpuid writes ebx: save the callee-saved rbx
+    mov r8, rdi                       # keep the output pointer (cpuid doesn&#x27;t touch r8)
+    xor eax, eax                      # leaf 0: highest leaf and vendor string
+    cpuid
+    mov dword ptr [r8], ebx           # characters 0-3   (&quot;Genu&quot; / &quot;Auth&quot;)
+    mov dword ptr [r8 + 4], edx       # characters 4-7   (&quot;ineI&quot; / &quot;enti&quot;)
+    mov dword ptr [r8 + 8], ecx       # characters 8-11  (&quot;ntel&quot; / &quot;cAMD&quot;)
+    mov byte ptr [r8 + 12], 0
+    pop rbx
+    ret</textarea></div><ul>
+<li><strong>L5</strong> <code>cpuid</code> writes <code>eax</code>, <code>ebx</code>, <code>ecx</code> and <code>edx</code>; <code>rbx</code> must be preserved for the caller.</li>
+<li><strong>L6</strong> The output pointer arrives in <code>rdi</code>, which <code>cpuid</code> doesn't modify, but copying it to <code>r8</code> keeps it clearly separate from the registers <code>cpuid</code> fills.</li>
+<li><strong>L9–L11</strong> The order is <code>ebx</code>, <code>edx</code>, <code>ecx</code>, a historical quirk. The starter stored <code>ecx</code> before <code>edx</code>, producing "GenuntelineI" (or "AuthcAMDenti").</li>
+<li>Other leaves report features (leaf 1 and 7, as in Module 16), cache sizes (leaf 4), and the brand string (leaves 0x80000002–4).</li>
+</ul></div></details></div>
+<h2 id="23-2-exceptions-and-interrupts"><a class="anchor" href="#23-2-exceptions-and-interrupts">#</a>23.2 Exceptions and interrupts</h2>
+<p>x86 numbers events with <strong>vectors</strong> 0–255. Vectors 0–31 are exceptions defined by the architecture; the rest are available for devices and inter-processor interrupts.</p>
+<table>
+<thead>
+<tr>
+<th>Vector</th>
+<th>Name</th>
+<th>Typical cause</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>#DE divide error</td>
+<td><code>div</code> by zero or quotient overflow (SIGFPE)</td>
+</tr>
+<tr>
+<td>3</td>
+<td>#BP breakpoint</td>
+<td><code>int3</code>, used by debuggers (SIGTRAP)</td>
+</tr>
+<tr>
+<td>6</td>
+<td>#UD invalid opcode</td>
+<td>unsupported instruction (SIGILL)</td>
+</tr>
+<tr>
+<td>13</td>
+<td>#GP general protection</td>
+<td>privileged instruction, non-canonical address (SIGSEGV)</td>
+</tr>
+<tr>
+<td>14</td>
+<td>#PF page fault</td>
+<td>access to an unmapped or protected page (SIGSEGV, or handled silently)</td>
+</tr>
+<tr>
+<td>32–255</td>
+<td>external interrupts</td>
+<td>timer, keyboard, disk, network, IPIs</td>
+</tr>
+</tbody>
+</table>
+<p>The <strong>Interrupt Descriptor Table</strong> (IDT, loaded with <code>lidt</code>) holds one 16-byte <strong>gate descriptor</strong> per vector: the handler's 64-bit address split into three pieces, the code-segment selector, an Interrupt Stack Table index, and a type/attribute byte (present bit, the minimum privilege allowed to raise it with <code>int n</code>, and the gate type: interrupt gates clear IF, trap gates don't).</p>
+<p>When an event occurs, the processor (switching to the kernel stack if coming from user mode) pushes <strong><code>ss</code>, <code>rsp</code>, <code>rflags</code>, <code>cs</code>, <code>rip</code></strong> and, for some exceptions, an <strong>error code</strong>, then jumps to the handler. The handler saves registers, does its work, restores them and returns with <strong><code>iretq</code></strong>, which pops the five values back. For a page fault, the error code says whether the access was a write, from user mode, an instruction fetch, or to a present page, and <strong><code>cr2</code></strong> holds the faulting address.</p>
+<p>Device interrupts arrive through the <strong>local APIC</strong> of each core (and the I/O APIC or MSI messages); the APIC timer is what drives scheduling ticks. The kernel acknowledges each interrupt by writing to the APIC's end-of-interrupt register.</p>
+<div class="exercise" data-eid="23-privilege-interrupts-paging-ex2" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Encode an IDT gate descriptor</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>void make_gate(unsigned long handler, unsigned short sel, unsigned char attr, unsigned long out[2])</code> in x86-64, building the 16-byte gate as two quadwords:</p>
+<ul>
+<li><code>out[0]</code> bits 0–15: handler bits 0–15; bits 16–31: <code>sel</code>; bits 32–39: 0 (IST and reserved); bits 40–47: <code>attr</code>; bits 48–63: handler bits 16–31;</li>
+<li><code>out[1]</code> bits 0–31: handler bits 32–63; bits 32–63: 0.</li>
+</ul></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .text
+    .globl make_gate
+make_gate:
+    mov rax, rdi
+    and eax, 0xFFFF
+    movzx esi, si
+    shl rsi, 16
+    or rax, rsi
+    movzx edx, dl
+    shl rdx, 32
+    or rax, rdx
+    mov r8, rdi
+    shr r8, 16
+    and r8d, 0xFFFF
+    shl r8, 48
+    or rax, r8
+    mov qword ptr [rcx], rax
+    mov rax, rdi
+    shr rax, 32
+    mov qword ptr [rcx + 8], rax
+    ret</textarea><textarea class="ex-tests" hidden>void make_gate(unsigned long handler, unsigned short sel, unsigned char attr, unsigned long out[2]);
+int main(void) {
+    unsigned long g[2];
+    make_gate(0xFFFFFFFF81234567UL, 0x10, 0x8E, g);
+    CHECK_HEX(g[0], 0x81238E0000104567UL);
+    CHECK_HEX(g[1], 0x00000000FFFFFFFFUL);
+    make_gate(0x0000000000401000UL, 0x08, 0xEF, g);
+    CHECK_HEX(g[0], 0x0040EF0000081000UL);
+    CHECK_HEX(g[1], 0);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 4 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_HEX(g[0], 0x81238E0000104567UL);</code></li><li><code>CHECK_HEX(g[1], 0x00000000FFFFFFFFUL);</code></li><li><code>CHECK_HEX(g[0], 0x0040EF0000081000UL);</code></li><li><code>CHECK_HEX(g[1], 0);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="nf">make_gate</span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">handler</span><span class="p">,</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">short</span><span class="w"> </span><span class="n">sel</span><span class="p">,</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="n">attr</span><span class="p">,</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">out</span><span class="p">[</span><span class="mi">2</span><span class="p">]);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">g</span><span class="p">[</span><span class="mi">2</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="n">make_gate</span><span class="p">(</span><span class="mh">0xFFFFFFFF81234567UL</span><span class="p">,</span><span class="w"> </span><span class="mh">0x10</span><span class="p">,</span><span class="w"> </span><span class="mh">0x8E</span><span class="p">,</span><span class="w"> </span><span class="n">g</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_HEX</span><span class="p">(</span><span class="n">g</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="mh">0x81238E0000104567UL</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_HEX</span><span class="p">(</span><span class="n">g</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span><span class="w"> </span><span class="mh">0x00000000FFFFFFFFUL</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">make_gate</span><span class="p">(</span><span class="mh">0x0000000000401000UL</span><span class="p">,</span><span class="w"> </span><span class="mh">0x08</span><span class="p">,</span><span class="w"> </span><span class="mh">0xEF</span><span class="p">,</span><span class="w"> </span><span class="n">g</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_HEX</span><span class="p">(</span><span class="n">g</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="mh">0x0040EF0000081000UL</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_HEX</span><span class="p">(</span><span class="n">g</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>void make_gate(unsigned long handler, unsigned short sel, unsigned char attr, unsigned long out[2]);
+int main(void) {
+    unsigned long g[2];
+    make_gate(0xFFFFFFFF81234567UL, 0x10, 0x8E, g);
+    CHECK_HEX(g[0], 0x81238E0000104567UL);
+    CHECK_HEX(g[1], 0x00000000FFFFFFFFUL);
+    make_gate(0x0000000000401000UL, 0x08, 0xEF, g);
+    CHECK_HEX(g[0], 0x0040EF0000081000UL);
+    CHECK_HEX(g[1], 0);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">make_gate</span>
+</span><span class="ln"><span class="nl">make_gate:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">and</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">0xFFFF</span><span class="w">                   </span><span class="c1"># offset bits 0-15</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">movzx</span><span class="w"> </span><span class="no">esi</span><span class="p">,</span><span class="w"> </span><span class="no">si</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">shl</span><span class="w"> </span><span class="no">rsi</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">or</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rsi</span><span class="w">                       </span><span class="c1"># selector in bits 16-31</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">movzx</span><span class="w"> </span><span class="no">edx</span><span class="p">,</span><span class="w"> </span><span class="no">dl</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">shl</span><span class="w"> </span><span class="no">rdx</span><span class="p">,</span><span class="w"> </span><span class="mi">40</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">or</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdx</span><span class="w">                       </span><span class="c1"># type/attributes in bits 40-47 (bits 32-39 stay 0: IST = 0)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">r8</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">shr</span><span class="w"> </span><span class="no">r8</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">and</span><span class="w"> </span><span class="no">r8d</span><span class="p">,</span><span class="w"> </span><span class="mi">0xFFFF</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">shl</span><span class="w"> </span><span class="no">r8</span><span class="p">,</span><span class="w"> </span><span class="mi">48</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">or</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">r8</span><span class="w">                        </span><span class="c1"># offset bits 16-31 in bits 48-63</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rcx</span><span class="p">],</span><span class="w"> </span><span class="no">rax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">shr</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="mi">32</span><span class="w">                       </span><span class="c1"># offset bits 32-63; the upper dword is reserved (0)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rcx</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">8</span><span class="p">],</span><span class="w"> </span><span class="no">rax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .text
+    .globl make_gate
+make_gate:
+    mov rax, rdi
+    and eax, 0xFFFF                   # offset bits 0-15
+    movzx esi, si
+    shl rsi, 16
+    or rax, rsi                       # selector in bits 16-31
+    movzx edx, dl
+    shl rdx, 40
+    or rax, rdx                       # type/attributes in bits 40-47 (bits 32-39 stay 0: IST = 0)
+    mov r8, rdi
+    shr r8, 16
+    and r8d, 0xFFFF
+    shl r8, 48
+    or rax, r8                        # offset bits 16-31 in bits 48-63
+    mov qword ptr [rcx], rax
+    mov rax, rdi
+    shr rax, 32                       # offset bits 32-63; the upper dword is reserved (0)
+    mov qword ptr [rcx + 8], rax
+    ret</textarea></div><ul>
+<li><strong>L5–L9</strong> The low 16 bits of the address and the selector (0x10 or 0x08: the kernel's code segment).</li>
+<li><strong>L10–L12</strong> The attribute byte goes to bits 40–47. 0x8E = present, ring 0, 64-bit interrupt gate; 0xEF = present, callable from ring 3 (<code>int n</code> in user code), trap gate. The starter shifted by 32 into the IST field, which would select an interrupt stack and leave the gate not present.</li>
+<li><strong>L13–L17</strong> Bits 16–31 of the address go to the top of the first quadword.</li>
+<li><strong>L19–L21</strong> The high half of the address in the second quadword.</li>
+</ul></div></details></div>
+<div class="quiz" data-qid="23-privilege-interrupts-paging-q3" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which values does the processor push on the kernel stack when an interrupt arrives while a user program runs (64-bit mode)?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="23-privilege-interrupts-paging-q3"><span class="opt-text"><code>ss</code> and <code>rsp</code> of the user program</span></label><label class="opt" data-correct="1"><input type="checkbox" name="23-privilege-interrupts-paging-q3"><span class="opt-text"><code>rflags</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="23-privilege-interrupts-paging-q3"><span class="opt-text"><code>cs</code> and <code>rip</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="23-privilege-interrupts-paging-q3"><span class="opt-text">all general-purpose registers</span></label><label class="opt" data-correct="0"><input type="checkbox" name="23-privilege-interrupts-paging-q3"><span class="opt-text"><code>cr3</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>The hardware saves only what it must change to enter the handler. The handler saves the general-purpose registers it uses; <code>iretq</code> restores the five pushed values.</p></div></div>
+<h2 id="23-3-virtual-memory-and-paging"><a class="anchor" href="#23-3-virtual-memory-and-paging">#</a>23.3 Virtual memory and paging</h2>
+<p>Every user-space address you've seen is <strong>virtual</strong>. The processor translates it to a physical address through <strong>page tables</strong> set up by the kernel; each process has its own, which is how processes are isolated. x86-64 with 4-level paging uses 48-bit virtual addresses (bits 48–63 must copy bit 47: "canonical" addresses), split as:</p>
+<table>
+<thead>
+<tr>
+<th>Bits</th>
+<th>47–39</th>
+<th>38–30</th>
+<th>29–21</th>
+<th>20–12</th>
+<th>11–0</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Index into</td>
+<td>PML4</td>
+<td>PDPT</td>
+<td>page directory</td>
+<td>page table</td>
+<td>offset in the 4 KiB page</td>
+</tr>
+</tbody>
+</table>
+<p>Each table is one 4 KiB page of 512 eight-byte entries. <code>cr3</code> holds the physical address of the PML4. An entry's bits:</p>
+<table>
+<thead>
+<tr>
+<th>Bit</th>
+<th>Name</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>P</td>
+<td>present</td>
+</tr>
+<tr>
+<td>1</td>
+<td>R/W</td>
+<td>writable</td>
+</tr>
+<tr>
+<td>2</td>
+<td>U/S</td>
+<td>user-accessible</td>
+</tr>
+<tr>
+<td>3, 4</td>
+<td>PWT, PCD</td>
+<td>caching control</td>
+</tr>
+<tr>
+<td>5</td>
+<td>A</td>
+<td>accessed (set by the hardware)</td>
+</tr>
+<tr>
+<td>6</td>
+<td>D</td>
+<td>dirty (set on write)</td>
+</tr>
+<tr>
+<td>7</td>
+<td>PS</td>
+<td>in a PDPT or PD entry: a 1 GiB or 2 MiB huge page</td>
+</tr>
+<tr>
+<td>12–51</td>
+<td></td>
+<td>physical address of the next table or the page</td>
+</tr>
+<tr>
+<td>63</td>
+<td>NX (XD)</td>
+<td>no-execute</td>
+</tr>
+</tbody>
+</table>
+<p>The <strong>TLB</strong> caches recent translations; changing a mapping requires <code>invlpg addr</code> (one page) or reloading <code>cr3</code> (everything, except global pages), and on other cores an inter-processor interrupt ("TLB shootdown"). <strong>PCID</strong> tags TLB entries with an address-space ID so switching <code>cr3</code> doesn't flush everything.</p>
+<p>A <strong>page fault</strong> (#PF) occurs when a translation is missing or forbids the access. The kernel uses it constantly and legitimately: allocating memory on first touch, copy-on-write after <code>fork</code>, loading pages of a mapped file, swapping. Only faults it can't resolve become SIGSEGV.</p>
+<div class="exercise" data-eid="23-privilege-interrupts-paging-ex3" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Split a virtual address</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>void va_split(unsigned long va, unsigned long out[5])</code> in x86-64 storing the PML4, PDPT, PD and PT indices (9 bits each) and the 12-bit page offset of <code>va</code>.</p></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .text
+    .globl va_split
+va_split:
+    mov rax, rdi
+    shr rax, 39
+    and eax, 511
+    mov qword ptr [rsi], rax
+    mov rax, rdi
+    shr rax, 30
+    and eax, 511
+    mov qword ptr [rsi + 8], rax
+    mov rax, rdi
+    shr rax, 20
+    and eax, 511
+    mov qword ptr [rsi + 16], rax
+    mov rax, rdi
+    shr rax, 12
+    and eax, 511
+    mov qword ptr [rsi + 24], rax
+    mov eax, edi
+    and eax, 4095
+    mov qword ptr [rsi + 32], rax
+    ret</textarea><textarea class="ex-tests" hidden>void va_split(unsigned long va, unsigned long out[5]);
+int main(void) {
+    unsigned long o[5];
+    unsigned long va = 0x00007F1234567ABCUL;
+    va_split(va, o);
+    CHECK_INT(o[0], (va &gt;&gt; 39) &amp; 511);
+    CHECK_INT(o[1], (va &gt;&gt; 30) &amp; 511);
+    CHECK_INT(o[2], (va &gt;&gt; 21) &amp; 511);
+    CHECK_INT(o[3], (va &gt;&gt; 12) &amp; 511);
+    CHECK_INT(o[4], 0xABC);
+    va_split((unsigned long)&amp;o, o);
+    CHECK_INT(o[4], (unsigned long)&amp;o &amp; 4095);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 6 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(o[0], (va &gt;&gt; 39) &amp; 511);</code></li><li><code>CHECK_INT(o[1], (va &gt;&gt; 30) &amp; 511);</code></li><li><code>CHECK_INT(o[2], (va &gt;&gt; 21) &amp; 511);</code></li><li><code>CHECK_INT(o[3], (va &gt;&gt; 12) &amp; 511);</code></li><li><code>CHECK_INT(o[4], 0xABC);</code></li><li><code>CHECK_INT(o[4], (unsigned long)&amp;o &amp; 4095);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="nf">va_split</span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">va</span><span class="p">,</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">out</span><span class="p">[</span><span class="mi">5</span><span class="p">]);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">o</span><span class="p">[</span><span class="mi">5</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">va</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mh">0x00007F1234567ABCUL</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">va_split</span><span class="p">(</span><span class="n">va</span><span class="p">,</span><span class="w"> </span><span class="n">o</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">o</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="p">(</span><span class="n">va</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">39</span><span class="p">)</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="mi">511</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">o</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span><span class="w"> </span><span class="p">(</span><span class="n">va</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">30</span><span class="p">)</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="mi">511</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">o</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span><span class="w"> </span><span class="p">(</span><span class="n">va</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">21</span><span class="p">)</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="mi">511</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">o</span><span class="p">[</span><span class="mi">3</span><span class="p">],</span><span class="w"> </span><span class="p">(</span><span class="n">va</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">12</span><span class="p">)</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="mi">511</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">o</span><span class="p">[</span><span class="mi">4</span><span class="p">],</span><span class="w"> </span><span class="mh">0xABC</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">va_split</span><span class="p">((</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="p">)</span><span class="o">&amp;</span><span class="n">o</span><span class="p">,</span><span class="w"> </span><span class="n">o</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">o</span><span class="p">[</span><span class="mi">4</span><span class="p">],</span><span class="w"> </span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="p">)</span><span class="o">&amp;</span><span class="n">o</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="mi">4095</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>void va_split(unsigned long va, unsigned long out[5]);
+int main(void) {
+    unsigned long o[5];
+    unsigned long va = 0x00007F1234567ABCUL;
+    va_split(va, o);
+    CHECK_INT(o[0], (va &gt;&gt; 39) &amp; 511);
+    CHECK_INT(o[1], (va &gt;&gt; 30) &amp; 511);
+    CHECK_INT(o[2], (va &gt;&gt; 21) &amp; 511);
+    CHECK_INT(o[3], (va &gt;&gt; 12) &amp; 511);
+    CHECK_INT(o[4], 0xABC);
+    va_split((unsigned long)&amp;o, o);
+    CHECK_INT(o[4], (unsigned long)&amp;o &amp; 4095);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">va_split</span>
+</span><span class="ln"><span class="nl">va_split:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">shr</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="mi">39</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">and</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">511</span><span class="w">                      </span><span class="c1"># bits 47-39: PML4 index</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rsi</span><span class="p">],</span><span class="w"> </span><span class="no">rax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">shr</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="mi">30</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">and</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">511</span><span class="w">                      </span><span class="c1"># bits 38-30: PDPT index</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rsi</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">8</span><span class="p">],</span><span class="w"> </span><span class="no">rax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">shr</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="mi">21</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">and</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">511</span><span class="w">                      </span><span class="c1"># bits 29-21: page-directory index</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rsi</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">16</span><span class="p">],</span><span class="w"> </span><span class="no">rax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">shr</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="mi">12</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">and</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">511</span><span class="w">                      </span><span class="c1"># bits 20-12: page-table index</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rsi</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">24</span><span class="p">],</span><span class="w"> </span><span class="no">rax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">edi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">and</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">4095</span><span class="w">                     </span><span class="c1"># bits 11-0: offset in the page</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rsi</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">32</span><span class="p">],</span><span class="w"> </span><span class="no">rax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .text
+    .globl va_split
+va_split:
+    mov rax, rdi
+    shr rax, 39
+    and eax, 511                      # bits 47-39: PML4 index
+    mov qword ptr [rsi], rax
+    mov rax, rdi
+    shr rax, 30
+    and eax, 511                      # bits 38-30: PDPT index
+    mov qword ptr [rsi + 8], rax
+    mov rax, rdi
+    shr rax, 21
+    and eax, 511                      # bits 29-21: page-directory index
+    mov qword ptr [rsi + 16], rax
+    mov rax, rdi
+    shr rax, 12
+    and eax, 511                      # bits 20-12: page-table index
+    mov qword ptr [rsi + 24], rax
+    mov eax, edi
+    and eax, 4095                     # bits 11-0: offset in the page
+    mov qword ptr [rsi + 32], rax
+    ret</textarea></div><ul>
+<li><strong>L5–L20</strong> Each index is a 9-bit field: shift it down to bit 0, mask with 511. The starter shifted the page-directory index by 20 instead of 21, mixing in one bit of the page-table index.</li>
+<li><strong>L21–L23</strong> The offset is the low 12 bits.</li>
+<li>With 5-level paging (LA57), a fifth index from bits 56–48 extends virtual addresses to 57 bits.</li>
+</ul></div></details></div>
+<div class="exercise" data-eid="23-privilege-interrupts-paging-ex4" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Build a page-table entry</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>unsigned long make_pte(unsigned long phys, int writable, int user, int nx)</code> in x86-64: keep bits 12–51 of <code>phys</code>, set the present bit, and set R/W (bit 1), U/S (bit 2) and NX (bit 63) from the three flags (each 0 or 1).</p></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .text
+    .globl make_pte
+make_pte:
+    movabs rax, 0x000FFFFFFFFFF000
+    and rax, rdi
+    or rax, 1
+    and esi, 1
+    shl esi, 1
+    or rax, rsi
+    and edx, 1
+    shl edx, 2
+    or rax, rdx
+    and ecx, 1
+    shl rcx, 62
+    or rax, rcx
+    ret</textarea><textarea class="ex-tests" hidden>unsigned long make_pte(unsigned long phys, int writable, int user, int nx);
+int main(void) {
+    CHECK_HEX(make_pte(0x12345000, 1, 1, 0), 0x12345007);
+    CHECK_HEX(make_pte(0x12345678, 0, 0, 0), 0x12345001);
+    CHECK_HEX(make_pte(0xABC000, 1, 0, 1), 0x8000000000ABC003UL);
+    CHECK_HEX(make_pte(0xFFF0000000001000UL, 0, 1, 0), 0x0000000000001005UL);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 4 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_HEX(make_pte(0x12345000, 1, 1, 0), 0x12345007);</code></li><li><code>CHECK_HEX(make_pte(0x12345678, 0, 0, 0), 0x12345001);</code></li><li><code>CHECK_HEX(make_pte(0xABC000, 1, 0, 1), 0x8000000000ABC003UL);</code></li><li><code>CHECK_HEX(make_pte(0xFFF0000000001000UL, 0, 1, 0), 0x0000000000001005UL);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="nf">make_pte</span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">phys</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">writable</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">user</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">nx</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_HEX</span><span class="p">(</span><span class="n">make_pte</span><span class="p">(</span><span class="mh">0x12345000</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="mh">0x12345007</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_HEX</span><span class="p">(</span><span class="n">make_pte</span><span class="p">(</span><span class="mh">0x12345678</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="mh">0x12345001</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_HEX</span><span class="p">(</span><span class="n">make_pte</span><span class="p">(</span><span class="mh">0xABC000</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="mh">0x8000000000ABC003UL</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_HEX</span><span class="p">(</span><span class="n">make_pte</span><span class="p">(</span><span class="mh">0xFFF0000000001000UL</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="mh">0x0000000000001005UL</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>unsigned long make_pte(unsigned long phys, int writable, int user, int nx);
+int main(void) {
+    CHECK_HEX(make_pte(0x12345000, 1, 1, 0), 0x12345007);
+    CHECK_HEX(make_pte(0x12345678, 0, 0, 0), 0x12345001);
+    CHECK_HEX(make_pte(0xABC000, 1, 0, 1), 0x8000000000ABC003UL);
+    CHECK_HEX(make_pte(0xFFF0000000001000UL, 0, 1, 0), 0x0000000000001005UL);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">make_pte</span>
+</span><span class="ln"><span class="nl">make_pte:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">movabs</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="mi">0x000FFFFFFFFFF000</span><span class="w">    </span><span class="c1"># bits 12-51: the physical frame</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">and</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">or</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="w">                         </span><span class="c1"># P: present</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">and</span><span class="w"> </span><span class="no">esi</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">shl</span><span class="w"> </span><span class="no">esi</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">or</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rsi</span><span class="w">                       </span><span class="c1"># R/W (bit 1)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">and</span><span class="w"> </span><span class="no">edx</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">shl</span><span class="w"> </span><span class="no">edx</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">or</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdx</span><span class="w">                       </span><span class="c1"># U/S (bit 2)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">and</span><span class="w"> </span><span class="no">ecx</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">shl</span><span class="w"> </span><span class="no">rcx</span><span class="p">,</span><span class="w"> </span><span class="mi">63</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">or</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rcx</span><span class="w">                       </span><span class="c1"># NX (bit 63)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .text
+    .globl make_pte
+make_pte:
+    movabs rax, 0x000FFFFFFFFFF000    # bits 12-51: the physical frame
+    and rax, rdi
+    or rax, 1                         # P: present
+    and esi, 1
+    shl esi, 1
+    or rax, rsi                       # R/W (bit 1)
+    and edx, 1
+    shl edx, 2
+    or rax, rdx                       # U/S (bit 2)
+    and ecx, 1
+    shl rcx, 63
+    or rax, rcx                       # NX (bit 63)
+    ret</textarea></div><ul>
+<li><strong>L5–L6</strong> The mask keeps the frame address and discards the low 12 bits (an offset has no place in a page-table entry) and the bits above 51.</li>
+<li><strong>L7–L13</strong> Each flag is reduced to 0 or 1, shifted to its bit, and ORed in. The <code>and esi, 1</code> writes <code>esi</code>, which also zero-extends into <code>rsi</code>.</li>
+<li><strong>L14–L16</strong> NX is bit 63. The starter put it at bit 62 (a bit used for protection keys on some processors), so data pages would remain executable.</li>
+</ul></div></details></div>
+<div class="quiz" data-qid="23-privilege-interrupts-paging-q4" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>A process reads address <code>0x00007f0000001000</code> for the first time after <code>mmap</code>ing an anonymous region there. What happens?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="23-privilege-interrupts-paging-q4"><span class="opt-text">SIGSEGV, because the page isn't in the page tables yet</span></label><label class="opt" data-correct="1"><input type="radio" name="23-privilege-interrupts-paging-q4"><span class="opt-text">a page fault; the kernel finds the address belongs to a valid mapping, allocates a zeroed physical page, installs the entry and restarts the instruction</span></label><label class="opt" data-correct="0"><input type="radio" name="23-privilege-interrupts-paging-q4"><span class="opt-text">the TLB returns zero</span></label><label class="opt" data-correct="0"><input type="radio" name="23-privilege-interrupts-paging-q4"><span class="opt-text">the read returns uninitialised memory</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>mmap</code> only records the mapping. Physical memory is allocated on first touch, through a page fault the program never notices (except for its cost).</p></div></div>
+<div class="quiz" data-qid="23-privilege-interrupts-paging-q5" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Why are addresses like <code>0x0000800000000000</code> invalid on x86-64 with 4-level paging?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="23-privilege-interrupts-paging-q5"><span class="opt-text">they belong to the kernel</span></label><label class="opt" data-correct="1"><input type="radio" name="23-privilege-interrupts-paging-q5"><span class="opt-text">they are non-canonical: bits 63–48 must all equal bit 47; using one raises #GP</span></label><label class="opt" data-correct="0"><input type="radio" name="23-privilege-interrupts-paging-q5"><span class="opt-text">they are reserved for the GPU</span></label><label class="opt" data-correct="0"><input type="radio" name="23-privilege-interrupts-paging-q5"><span class="opt-text">they are valid, just unmapped</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Canonical addresses are 0 … 0x00007FFFFFFFFFFF (user half on Linux) and 0xFFFF800000000000 … (kernel half). The gap in between can't be used at all.</p></div></div>
+<div class="quiz" data-qid="23-privilege-interrupts-paging-q6" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which of these page faults does Linux resolve without the program noticing?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="23-privilege-interrupts-paging-q6"><span class="opt-text">the first write to a page of memory obtained with <code>mmap</code> or <code>malloc</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="23-privilege-interrupts-paging-q6"><span class="opt-text">a write to a page shared copy-on-write after <code>fork</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="23-privilege-interrupts-paging-q6"><span class="opt-text">a read of a page of a memory-mapped file not yet loaded from disk</span></label><label class="opt" data-correct="0"><input type="checkbox" name="23-privilege-interrupts-paging-q6"><span class="opt-text">a write to a page of the program's own <code>.text</code> section</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>The first three are part of normal operation. <code>.text</code> is mapped read-only and executable: a write is a protection violation the kernel reports as SIGSEGV.</p></div></div>
+<h2 id="23-4-segmentations-remains"><a class="anchor" href="#23-4-segmentations-remains">#</a>23.4 Segmentation's remains</h2>
+<p>64-bit mode ignores segment bases and limits for <code>cs</code>, <code>ds</code>, <code>es</code> and <code>ss</code>, but segmentation hasn't vanished:</p>
+<ul>
+<li>The <strong>GDT</strong> (global descriptor table, <code>lgdt</code>) still holds descriptors for the code and data segments, whose <strong>privilege bits</strong> define ring 0 and ring 3, and for the <strong>task state segment</strong> (TSS), which holds the kernel stack pointer used on entry from user mode and the IST stacks.</li>
+<li><strong><code>fs</code> and <code>gs</code></strong> keep a base address (set with <code>wrfsbase</code>/<code>wrgsbase</code> or MSRs): Linux uses <code>fs</code> for user thread-local storage (Module 22) and <code>gs</code> for per-CPU data in the kernel, swapped with <code>swapgs</code> on entry.</li>
+<li>Selectors (like 0x08 and 0x10 in the project) are byte offsets into the GDT plus a requested privilege level in the low 2 bits; user code segments on Linux use selectors ending in 3 (<code>cs</code> = 0x33).</li>
+</ul>
+<div class="quiz" data-qid="23-privilege-interrupts-paging-q7" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>What is in the low two bits of the <code>cs</code> selector of a running user program on Linux x86-64 (<code>cs</code> = 0x33)?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="23-privilege-interrupts-paging-q7"><span class="opt-text">the segment type</span></label><label class="opt" data-correct="1"><input type="radio" name="23-privilege-interrupts-paging-q7"><span class="opt-text">the current privilege level, 3</span></label><label class="opt" data-correct="0"><input type="radio" name="23-privilege-interrupts-paging-q7"><span class="opt-text">the GDT index</span></label><label class="opt" data-correct="0"><input type="radio" name="23-privilege-interrupts-paging-q7"><span class="opt-text">nothing: they're always 0</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>A selector is index × 8 + table indicator × 4 + privilege level. 0x33 = 6 × 8 + 3: GDT entry 6, ring 3. The kernel's code selector is 0x10 (ring 0).</p></div></div>
+<h2 id="23-5-from-power-on-to-long-mode"><a class="anchor" href="#23-5-from-power-on-to-long-mode">#</a>23.5 From power-on to long mode</h2>
+<ol>
+<li>The processor starts in <strong>real mode</strong> (16-bit, segment × 16 + offset addressing, 1 MiB address space) executing firmware at the top of memory.</li>
+<li><strong>Legacy BIOS</strong> firmware initialises hardware, then loads the first 512-byte sector of the boot disk at physical address <strong>0x7C00</strong> and jumps to it, if its last two bytes are 0x55 0xAA. <strong>UEFI</strong> firmware instead loads a PE executable from a FAT partition and starts it already in 64-bit mode with paging enabled (identity-mapped), which is how modern systems boot.</li>
+<li>A BIOS bootloader switches to <strong>protected mode</strong>: load a GDT with 32-bit code and data descriptors, set CR0.PE, and far-jump to reload <code>cs</code> (the project does exactly this).</li>
+<li>To reach <strong>long mode</strong> (64-bit): build page tables, enable PAE (CR4.PAE), load CR3, set EFER.LME (MSR 0xC0000080), enable paging (CR0.PG), and far-jump to a 64-bit code segment.</li>
+<li>The kernel then sets up its own GDT, IDT, page tables for the kernel half of the address space, the APIC, and the other cores (which start in real mode too, woken by inter-processor interrupts).</li>
+</ol>
+<div class="quiz" data-qid="23-privilege-interrupts-paging-q8" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which steps are needed to switch from 32-bit protected mode to 64-bit long mode?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="23-privilege-interrupts-paging-q8"><span class="opt-text">set up page tables and load <code>cr3</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="23-privilege-interrupts-paging-q8"><span class="opt-text">enable PAE in <code>cr4</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="23-privilege-interrupts-paging-q8"><span class="opt-text">set LME in the EFER MSR, then enable paging in <code>cr0</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="23-privilege-interrupts-paging-q8"><span class="opt-text">jump to a code segment whose descriptor has the L (64-bit) bit</span></label><label class="opt" data-correct="0"><input type="checkbox" name="23-privilege-interrupts-paging-q8"><span class="opt-text">disable the GDT</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Long mode requires paging, so the page tables come first. The far jump to a 64-bit code segment completes the switch.</p></div></div>
+<h2 id="23-6-arm64-and-risc-v"><a class="anchor" href="#23-6-arm64-and-risc-v">#</a>23.6 ARM64 and RISC-V</h2>
+<p><strong>ARM64</strong>: exceptions go to the vector table at <code>VBAR_EL1</code> (16 entries: synchronous, IRQ, FIQ, SError × 4 origins); <code>svc #0</code> is the system call; <code>eret</code> returns. System registers are accessed with <code>mrs</code>/<code>msr</code> (<code>TTBR0_EL1</code> and <code>TTBR1_EL1</code> hold the user and kernel page-table bases, <code>ESR_EL1</code> the exception syndrome, <code>FAR_EL1</code> the faulting address). A few are readable at EL0, such as the generic timer's frequency <code>CNTFRQ_EL0</code> and counter <code>CNTVCT_EL0</code>.</p>
+<p><strong>RISC-V</strong>: three modes, M (machine: firmware, OpenSBI), S (supervisor: the kernel) and U. Trap handling is configured with CSRs: <code>stvec</code> (handler address), <code>scause</code> (cause), <code>stval</code> (faulting address), <code>sepc</code> (return address), <code>sstatus</code> (with the previous privilege <code>SPP</code> and interrupt-enable bits), and <code>sret</code> returns. Paging (Sv39, Sv48, Sv57) is enabled through <code>satp</code>. The kernel calls firmware services (timers, IPIs, console) through the <strong>SBI</strong> with <code>ecall</code> from S-mode, just as user code calls the kernel with <code>ecall</code> from U-mode.</p>
+<div class="exercise" data-eid="23-privilege-interrupts-paging-ex5" data-lang="arm64"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">ARM64: read the timer frequency</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>unsigned long timer_freq(void)</code> in ARM64 returning the generic timer's frequency in Hz from the system register <code>CNTFRQ_EL0</code>, which user code (EL0) may read.</p></div><textarea class="ex-starter" hidden>    .text
+    .globl timer_freq
+timer_freq:
+    mrs x0, cntvct_el0
+    ret</textarea><textarea class="ex-tests" hidden>unsigned long timer_freq(void);
+int main(void) {
+    unsigned long f;
+    __asm__ volatile(&quot;mrs %0, cntfrq_el0&quot; : &quot;=r&quot;(f));
+    CHECK_UINT(timer_freq(), f);
+    CHECK(timer_freq() &gt; 0);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by an AArch64 gcc and run on Compiler Explorer's ARM runner · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 2 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_UINT(timer_freq(), f);</code></li><li><code>CHECK(timer_freq() &gt; 0);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C with inline assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="nf">timer_freq</span><span class="p">(</span><span class="kt">void</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">f</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">__asm__</span><span class="w"> </span><span class="k">volatile</span><span class="p">(</span><span class="s">"mrs %0, cntfrq_el0"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s">"=r"</span><span class="p">(</span><span class="n">f</span><span class="p">));</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">timer_freq</span><span class="p">(),</span><span class="w"> </span><span class="n">f</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">timer_freq</span><span class="p">()</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>unsigned long timer_freq(void);
+int main(void) {
+    unsigned long f;
+    __asm__ volatile(&quot;mrs %0, cntfrq_el0&quot; : &quot;=r&quot;(f));
+    CHECK_UINT(timer_freq(), f);
+    CHECK(timer_freq() &gt; 0);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="arm64" data-mode="norun"><div class="code-head"><span class="code-label">ARM64 (AArch64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">timer_freq</span>
+</span><span class="ln"><span class="nl">timer_freq:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mrs</span><span class="w"> </span><span class="no">x0</span><span class="p">,</span><span class="w"> </span><span class="no">cntfrq_el0</span><span class="w">         </span><span class="c1">// counter frequency in Hz (set by firmware, read-only at EL0)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .text
+    .globl timer_freq
+timer_freq:
+    mrs x0, cntfrq_el0         // counter frequency in Hz (set by firmware, read-only at EL0)
+    ret</textarea></div><ul>
+<li><strong>L4</strong> <code>mrs</code> reads a system register. <code>CNTFRQ_EL0</code> is the frequency; the starter read <code>CNTVCT_EL0</code>, the counter's current value (a large, ever-changing number). Elapsed time in seconds is a difference of two counter readings divided by the frequency.</li>
+<li>Reading a register that EL0 isn't allowed to access (such as <code>TTBR0_EL1</code>) traps to the kernel, which sends SIGILL.</li>
+</ul></div></details></div>
+<div class="exercise" data-eid="23-privilege-interrupts-paging-ex6" data-lang="riscv"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">RISC-V: decode a status register</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>In RISC-V's <code>mstatus</code> CSR, bits 12–11 (MPP) record the privilege mode a trap came from (0 = U, 1 = S, 3 = M), and bit 7 (MPIE) the previous interrupt-enable state. Write <code>mpp(x)</code> returning the MPP field of an <code>mstatus</code> value passed in <code>a0</code>.</p></div><textarea class="ex-starter" hidden>    .globl mpp
+    .text
+mpp:
+    srli a0, a0, 12
+    andi a0, a0, 3
+    ret</textarea><textarea class="ex-tests" hidden>    .globl tests
+    .text
+tests:
+    addi sp, sp, -16
+    sd ra, 8(sp)
+    li a0, 0x1880              # MPP = 3 (M), MPIE = 1
+    call mpp
+    CHECK_EQ a0, 3, &quot;MPP = M-mode&quot;
+    li a0, 0x0880              # MPP = 1 (S)
+    call mpp
+    CHECK_EQ a0, 1, &quot;MPP = S-mode&quot;
+    li a0, 0x0080              # MPP = 0 (U)
+    call mpp
+    CHECK_EQ a0, 0, &quot;MPP = U-mode&quot;
+    ld ra, 8(sp)
+    addi sp, sp, 16
+    ret</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · assembled and run in this page by the course's RISC-V simulator · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 3 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_EQ a0, 3, &quot;MPP = M-mode&quot;</code></li><li><code>CHECK_EQ a0, 1, &quot;MPP = S-mode&quot;</code></li><li><code>CHECK_EQ a0, 0, &quot;MPP = U-mode&quot;</code></li></ul><div class="code" data-lang="riscv" data-mode="norun"><div class="code-head"><span class="code-label">RISC-V (RV64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">tests</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="nl">tests:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">-16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sd</span><span class="w"> </span><span class="no">ra</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">0x1880</span><span class="w">              </span><span class="c1"># MPP = 3 (M), MPIE = 1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">mpp</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">CHECK_EQ</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span>"</span><span class="no">MPP</span><span class="w"> </span><span>=</span><span class="w"> </span><span class="no">M-mode</span><span>"</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">0x0880</span><span class="w">              </span><span class="c1"># MPP = 1 (S)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">mpp</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">CHECK_EQ</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span>"</span><span class="no">MPP</span><span class="w"> </span><span>=</span><span class="w"> </span><span class="no">S-mode</span><span>"</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">0x0080</span><span class="w">              </span><span class="c1"># MPP = 0 (U)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">mpp</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">CHECK_EQ</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span>"</span><span class="no">MPP</span><span class="w"> </span><span>=</span><span class="w"> </span><span class="no">U-mode</span><span>"</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ld</span><span class="w"> </span><span class="no">ra</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .globl tests
+    .text
+tests:
+    addi sp, sp, -16
+    sd ra, 8(sp)
+    li a0, 0x1880              # MPP = 3 (M), MPIE = 1
+    call mpp
+    CHECK_EQ a0, 3, &quot;MPP = M-mode&quot;
+    li a0, 0x0880              # MPP = 1 (S)
+    call mpp
+    CHECK_EQ a0, 1, &quot;MPP = S-mode&quot;
+    li a0, 0x0080              # MPP = 0 (U)
+    call mpp
+    CHECK_EQ a0, 0, &quot;MPP = U-mode&quot;
+    ld ra, 8(sp)
+    addi sp, sp, 16
+    ret</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="riscv" data-mode="norun"><div class="code-head"><span class="code-label">RISC-V (RV64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">mpp</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="nl">mpp:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">srli</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">11</span><span class="w">            </span><span class="c1"># bring bits 12-11 down to bits 1-0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">andi</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="w">             </span><span class="c1"># keep the 2-bit field</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .globl mpp
+    .text
+mpp:
+    srli a0, a0, 11            # bring bits 12-11 down to bits 1-0
+    andi a0, a0, 3             # keep the 2-bit field
+    ret</textarea></div><ul>
+<li><strong>L4</strong> The field starts at bit 11. The starter shifted by 12, keeping bit 12 and bit 13 instead: M-mode (3) came out as 1, S-mode (1) as 0.</li>
+<li><strong>L5</strong> <code>andi</code> with 3 keeps two bits. A trap handler reads <code>mstatus</code> with <code>csrr t0, mstatus</code> (privileged: only in M-mode); <code>mret</code> returns to the mode recorded in MPP.</li>
+</ul></div></details></div>
+<div class="quiz" data-qid="23-privilege-interrupts-paging-q9" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>On RISC-V, how does the kernel ask the firmware to set the next timer interrupt?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="23-privilege-interrupts-paging-q9"><span class="opt-text">by writing directly to <code>mtimecmp</code> from S-mode</span></label><label class="opt" data-correct="1"><input type="radio" name="23-privilege-interrupts-paging-q9"><span class="opt-text">with an <code>ecall</code> from S-mode into the M-mode SBI firmware (or with the Sstc extension's <code>stimecmp</code>)</span></label><label class="opt" data-correct="0"><input type="radio" name="23-privilege-interrupts-paging-q9"><span class="opt-text">by executing <code>wfi</code></span></label><label class="opt" data-correct="0"><input type="radio" name="23-privilege-interrupts-paging-q9"><span class="opt-text">through the PLT</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>M-mode resources are reached through SBI calls, the same <code>ecall</code> mechanism user code uses to reach the kernel, one level down. Newer cores with Sstc let S-mode program its timer directly.</p></div></div>
+<h2 id="challenge-questions"><a class="anchor" href="#challenge-questions">#</a>Challenge questions</h2>
+<ol>
+<li><strong>How expensive is a system call?</strong> A <code>getpid</code> system call in a loop costs about 100 ns on a modern Linux machine, although the kernel function does almost nothing. Where does the time go?</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p><code>syscall</code> itself and <code>sysretq</code> are serialising-ish transitions that take dozens of cycles each. On entry the kernel executes <code>swapgs</code>, switches stacks, saves the user registers, and (on processors affected by Meltdown, with page-table isolation) switches <code>cr3</code> to the kernel page tables and back on exit; mitigations for speculative-execution attacks add more work (return-stack and branch-predictor flushes, <code>verw</code> for MDS). Then come the system-call dispatch, tracing and accounting hooks, and the return path's checks for pending signals and rescheduling. The useful work is a few instructions; the rest is the cost of crossing the privilege boundary safely. That's why <code>vDSO</code> functions (<code>clock_gettime</code>, <code>gettimeofday</code>) run in user mode without a system call, and why I/O APIs such as <code>io_uring</code> batch many operations per crossing.</p></div></details>
+<ol start="2">
+<li><strong>Huge pages.</strong> A program randomly accesses a 16 GiB array. Why can 2 MiB pages make it much faster than 4 KiB pages?</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>With 4 KiB pages the array spans 4 million pages; the TLB holds a few thousand translations at most, so almost every random access misses the TLB and needs a page walk (up to 4 dependent memory accesses, though the upper levels are usually cached). With 2 MiB pages the array needs 8 192 translations, close to the second-level TLB's capacity, and each walk is one level shorter. Fewer TLB misses and shorter walks can save tens of percent of the run time for random-access workloads (databases, graph analytics, large hash tables). On Linux: transparent huge pages (<code>madvise(MADV_HUGEPAGE)</code>) or <code>hugetlbfs</code>.</p></div></details>
+<ol start="3">
+<li><strong>Why 0x7C00?</strong> The BIOS loads the boot sector at 0x7C00 and the project sets <code>sp</code> to 0x7C00. Why does the stack not overwrite the boot sector?</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>The stack grows <strong>down</strong>: <code>push</code> decrements <code>sp</code> first, then writes at the new address, so the first pushed word lands at 0x7BFE–0x7BFF, just below the boot sector (0x7C00–0x7DFF). Memory from 0x500 to 0x7BFF is free conventional memory in the classic PC layout (below it are the interrupt vector table and BIOS data area), so the stack has about 30 KiB before it reaches anything important. The address 0x7C00 itself comes from the IBM PC 5150's BIOS, which placed the boot sector 1 KiB below the end of the 32 KiB minimum memory configuration, leaving room for the stack and data.</p></div></details>
+<h2 id="plan-your-project-a-boot-sector-that-enters-protected-mode"><a class="anchor" href="#plan-your-project-a-boot-sector-that-enters-protected-mode">#</a>Plan your project: a boot sector that enters protected mode</h2>
+<p>Write a 512-byte boot sector that a PC (here QEMU) loads at 0x7C00 and that:</p>
+<ol>
+<li>prints a message from 16-bit real mode;</li>
+<li>enables the A20 address line (the "fast A20" port 0x92);</li>
+<li>loads a GDT with a null descriptor, a 32-bit ring-0 code segment and a data segment (base 0, limit 4 GiB);</li>
+<li>sets CR0.PE and far-jumps to 32-bit code;</li>
+<li>prints a second message from protected mode, including the value of the PE bit read from CR0, a privileged register;</li>
+<li>exits QEMU.</li>
+</ol>
+<p><strong>Design decisions</strong></p>
+<ul>
+<li><em>Output</em>: write bytes to the first serial port (I/O port 0x3F8) with <code>out</code>. QEMU's <code>-nographic</code> connects it to the terminal, and port I/O works the same in real and protected mode (both run at ring 0).</li>
+<li><em>Exiting</em>: QEMU's <code>isa-debug-exit</code> device makes <code>out 0xF4, al</code> terminate the emulator with exit status <code>(al &lt;&lt; 1) | 1</code>.</li>
+<li><em>Building a flat binary</em>: assemble with <code>as --32</code>, link with <code>ld -m elf_i386 -Ttext 0x7C00 --oformat binary</code> so that addresses are computed for the load address 0x7C00 and the output has no ELF headers.</li>
+<li><em>The boot signature</em>: pad to byte 510 with <code>.org 510</code> and end with <code>.word 0xAA55</code>.</li>
+</ul>
+<p><strong>Run</strong>: <code>qemu-system-x86_64 -drive format=raw,file=boot.bin -nographic -no-reboot -device isa-debug-exit,iobase=0xf4,iosize=0x04</code>.</p>
+<p><strong>Extensions</strong>: switch on to 64-bit long mode (identity-map the first 2 MiB with one huge page, PAE, EFER.LME, a 64-bit code descriptor); install an IDT with a handler for #DE and trigger it with a division by zero; read a second sector from disk with BIOS <code>int 0x13</code> to escape the 512-byte limit.</p>
+<details class="answer"><summary>Full solution with line-by-line explanation</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="c1"># boot.s: a 512-byte boot sector. Real mode -&gt; 32-bit protected mode,</span>
+</span><span class="ln"><span class="c1"># output on the serial port COM1, exit QEMU through its debug-exit port.</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.code16</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">_start</span>
+</span><span class="ln"><span class="nl">_start:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cli</span><span class="w">                                  </span><span class="c1"># no interrupts while we set up</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">ax</span><span class="p">,</span><span class="w"> </span><span class="no">ax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">ds</span><span class="p">,</span><span class="w"> </span><span class="no">ax</span><span class="w">                           </span><span class="c1"># data segment base 0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">ss</span><span class="p">,</span><span class="w"> </span><span class="no">ax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">0x7C00</span><span class="w">                       </span><span class="c1"># stack grows down below the boot sector</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">si</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">msg16</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">puts16</span><span class="w">                          </span><span class="c1"># print from 16-bit real mode</span>
+</span><span class="ln">
+</span><span class="ln"><span class="w">    </span><span class="nf">in</span><span class="w"> </span><span class="no">al</span><span class="p">,</span><span class="w"> </span><span class="mi">0x92</span><span class="w">                          </span><span class="c1"># enable the A20 line ("fast A20")</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">or</span><span class="w"> </span><span class="no">al</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">out</span><span class="w"> </span><span class="mi">0x92</span><span class="p">,</span><span class="w"> </span><span class="no">al</span>
+</span><span class="ln">
+</span><span class="ln"><span class="w">    </span><span class="nf">lgdt</span><span class="w"> </span><span class="p">[</span><span class="no">gdt_desc</span><span class="p">]</span><span class="w">                      </span><span class="c1"># load the global descriptor table</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">cr0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">or</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="w">                            </span><span class="c1"># CR0.PE = 1: protected mode</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">cr0</span><span class="p">,</span><span class="w"> </span><span class="no">eax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ljmp</span><span class="w"> </span><span class="mi">0x08</span><span class="p">,</span><span class="w"> </span><span class="no">offset</span><span class="w"> </span><span class="no">pm32</span><span class="w">               </span><span class="c1"># far jump: load CS with the 32-bit code selector</span>
+</span><span class="ln">
+</span><span class="ln"><span class="c1"># puts16: print the zero-terminated string at ds:si on COM1</span>
+</span><span class="ln"><span class="nl">puts16:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">dx</span><span class="p">,</span><span class="w"> </span><span class="mi">0x3F8</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">lodsb</span><span class="w">                                </span><span class="c1"># al = [si], si += 1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">test</span><span class="w"> </span><span class="no">al</span><span class="p">,</span><span class="w"> </span><span class="no">al</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jz</span><span class="w"> </span><span class="mi">2</span><span class="no">f</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">out</span><span class="w"> </span><span class="no">dx</span><span class="p">,</span><span class="w"> </span><span class="no">al</span><span class="w">                           </span><span class="c1"># write the byte to the serial port</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jmp</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span>
+</span><span class="ln"><span>2:</span><span class="w">  </span><span class="nf">ret</span>
+</span><span class="ln">
+</span><span class="ln"><span class="w">    </span><span class="na">.code32</span>
+</span><span class="ln"><span class="nl">pm32:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">ax</span><span class="p">,</span><span class="w"> </span><span class="mi">0x10</span><span class="w">                         </span><span class="c1"># data selector</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">ds</span><span class="p">,</span><span class="w"> </span><span class="no">ax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">es</span><span class="p">,</span><span class="w"> </span><span class="no">ax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">ss</span><span class="p">,</span><span class="w"> </span><span class="no">ax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">esp</span><span class="p">,</span><span class="w"> </span><span class="mi">0x7C00</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">esi</span><span class="p">,</span><span class="w"> </span><span class="no">offset</span><span class="w"> </span><span class="no">msg32</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">dx</span><span class="p">,</span><span class="w"> </span><span class="mi">0x3F8</span>
+</span><span class="ln"><span>3:</span><span class="w">  </span><span class="nf">lodsb</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">test</span><span class="w"> </span><span class="no">al</span><span class="p">,</span><span class="w"> </span><span class="no">al</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jz</span><span class="w"> </span><span class="mi">4</span><span class="no">f</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">out</span><span class="w"> </span><span class="no">dx</span><span class="p">,</span><span class="w"> </span><span class="no">al</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jmp</span><span class="w"> </span><span class="mi">3</span><span class="no">b</span>
+</span><span class="ln"><span>4:</span><span class="w">  </span><span class="nf">mov</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">cr0</span><span class="w">                         </span><span class="c1"># show we're privileged: read CR0 ...</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">and</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="w">                           </span><span class="c1"># ... and print its PE bit as a digit</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">al</span><span class="p">,</span><span class="w"> </span><span>'</span><span class="mi">0</span><span>'</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">out</span><span class="w"> </span><span class="no">dx</span><span class="p">,</span><span class="w"> </span><span class="no">al</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">al</span><span class="p">,</span><span class="w"> </span><span>'\</span><span class="no">n</span><span>'</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">out</span><span class="w"> </span><span class="no">dx</span><span class="p">,</span><span class="w"> </span><span class="no">al</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">al</span><span class="p">,</span><span class="w"> </span><span class="mi">0x10</span><span class="w">                         </span><span class="c1"># QEMU isa-debug-exit: exit status (0x10 &lt;&lt; 1) | 1 = 33</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">out</span><span class="w"> </span><span class="mi">0xF4</span><span class="p">,</span><span class="w"> </span><span class="no">al</span>
+</span><span class="ln"><span>5:</span><span class="w">  </span><span class="nf">hlt</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jmp</span><span class="w"> </span><span class="mi">5</span><span class="no">b</span>
+</span><span class="ln">
+</span><span class="ln"><span class="w">    </span><span class="na">.p2align</span><span class="w"> </span><span class="mi">3</span>
+</span><span class="ln"><span class="nl">gdt:</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.quad</span><span class="w"> </span><span class="mi">0</span><span class="w">                              </span><span class="c1"># entry 0: the null descriptor</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.quad</span><span class="w"> </span><span class="mi">0x00CF9A000000FFFF</span><span class="w">             </span><span class="c1"># 0x08: code, base 0, limit 4 GiB, ring 0, 32-bit</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.quad</span><span class="w"> </span><span class="mi">0x00CF92000000FFFF</span><span class="w">             </span><span class="c1"># 0x10: data, base 0, limit 4 GiB, ring 0, writable</span>
+</span><span class="ln"><span class="nl">gdt_desc:</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.word</span><span class="w"> </span><span class="no">gdt_desc</span><span class="w"> </span><span class="p">-</span><span class="w"> </span><span class="no">gdt</span><span class="w"> </span><span class="p">-</span><span class="w"> </span><span class="mi">1</span><span class="w">             </span><span class="c1"># limit (size - 1)</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.long</span><span class="w"> </span><span class="no">gdt</span><span class="w">                            </span><span class="c1"># linear address of the table</span>
+</span><span class="ln">
+</span><span class="ln"><span class="nl">msg16:</span><span class="w"> </span><span class="na">.asciz</span><span class="w"> </span><span class="s">"16-bit real mode: hello from the boot sector\r\n"</span>
+</span><span class="ln"><span class="nl">msg32:</span><span class="w"> </span><span class="na">.asciz</span><span class="w"> </span><span class="s">"32-bit protected mode: CR0.PE = "</span>
+</span><span class="ln">
+</span><span class="ln"><span class="w">    </span><span class="na">.org</span><span class="w"> </span><span class="mi">510</span><span class="w">                             </span><span class="c1"># pad to byte 510</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.word</span><span class="w"> </span><span class="mi">0xAA55</span><span class="w">                         </span><span class="c1"># boot signature: bytes 55 AA</span>
+</span></code></pre><textarea class="raw" hidden># boot.s: a 512-byte boot sector. Real mode -&gt; 32-bit protected mode,
+# output on the serial port COM1, exit QEMU through its debug-exit port.
+    .code16
+    .intel_syntax noprefix
+    .text
+    .globl _start
+_start:
+    cli                                  # no interrupts while we set up
+    xor ax, ax
+    mov ds, ax                           # data segment base 0
+    mov ss, ax
+    mov sp, 0x7C00                       # stack grows down below the boot sector
+    lea si, [msg16]
+    call puts16                          # print from 16-bit real mode
+
+    in al, 0x92                          # enable the A20 line (&quot;fast A20&quot;)
+    or al, 2
+    out 0x92, al
+
+    lgdt [gdt_desc]                      # load the global descriptor table
+    mov eax, cr0
+    or eax, 1                            # CR0.PE = 1: protected mode
+    mov cr0, eax
+    ljmp 0x08, offset pm32               # far jump: load CS with the 32-bit code selector
+
+# puts16: print the zero-terminated string at ds:si on COM1
+puts16:
+    mov dx, 0x3F8
+1:  lodsb                                # al = [si], si += 1
+    test al, al
+    jz 2f
+    out dx, al                           # write the byte to the serial port
+    jmp 1b
+2:  ret
+
+    .code32
+pm32:
+    mov ax, 0x10                         # data selector
+    mov ds, ax
+    mov es, ax
+    mov ss, ax
+    mov esp, 0x7C00
+    mov esi, offset msg32
+    mov dx, 0x3F8
+3:  lodsb
+    test al, al
+    jz 4f
+    out dx, al
+    jmp 3b
+4:  mov eax, cr0                         # show we&#x27;re privileged: read CR0 ...
+    and eax, 1                           # ... and print its PE bit as a digit
+    add al, &#x27;0&#x27;
+    out dx, al
+    mov al, &#x27;\n&#x27;
+    out dx, al
+    mov al, 0x10                         # QEMU isa-debug-exit: exit status (0x10 &lt;&lt; 1) | 1 = 33
+    out 0xF4, al
+5:  hlt
+    jmp 5b
+
+    .p2align 3
+gdt:
+    .quad 0                              # entry 0: the null descriptor
+    .quad 0x00CF9A000000FFFF             # 0x08: code, base 0, limit 4 GiB, ring 0, 32-bit
+    .quad 0x00CF92000000FFFF             # 0x10: data, base 0, limit 4 GiB, ring 0, writable
+gdt_desc:
+    .word gdt_desc - gdt - 1             # limit (size - 1)
+    .long gdt                            # linear address of the table
+
+msg16: .asciz &quot;16-bit real mode: hello from the boot sector\r\n&quot;
+msg32: .asciz &quot;32-bit protected mode: CR0.PE = &quot;
+
+    .org 510                             # pad to byte 510
+    .word 0xAA55                         # boot signature: bytes 55 AA</textarea></div>
+<ul>
+<li><strong>L3</strong> <code>.code16</code>: the BIOS jumps here in real mode, so instructions are encoded for 16-bit operand and address size.</li>
+<li><strong>L8–L12</strong> Disable interrupts, set <code>ds</code> and <code>ss</code> to segment 0 (so offsets are linear addresses) and put the stack just below the boot sector.</li>
+<li><strong>L13–L14</strong> Print the first message with the helper below. <code>[msg16]</code> is a 16-bit absolute address; the link address 0x7C00 makes it correct.</li>
+<li><strong>L16–L18</strong> Fast A20: setting bit 1 of port 0x92 enables address line 20, so addresses above 1 MiB don't wrap around (a compatibility feature of the original PC).</li>
+<li><strong>L20</strong> <code>lgdt</code> loads the GDT register from the 6-byte descriptor at <code>gdt_desc</code> (limit and base). Privileged: allowed here because we run at ring 0.</li>
+<li><strong>L21–L23</strong> Set the PE bit of CR0: the processor is now in protected mode, but <code>cs</code> still holds a real-mode value.</li>
+<li><strong>L24</strong> The far jump loads <code>cs</code> with selector 0x08 (the second GDT entry, 32-bit code) and continues at <code>pm32</code>, decoding 32-bit instructions from there on.</li>
+<li><strong>L26–L34</strong> <code>puts16</code>: <code>lodsb</code> loads the byte at <code>ds:si</code> and increments <code>si</code>; each byte goes to the serial port with <code>out dx, al</code>.</li>
+<li><strong>L36</strong> <code>.code32</code>: the following instructions are encoded for 32-bit mode.</li>
+<li><strong>L38–L42</strong> Load the data segments with selector 0x10 (the data descriptor) and set a 32-bit stack pointer.</li>
+<li><strong>L43–L49</strong> Print the second message the same way, with 32-bit registers.</li>
+<li><strong>L50–L55</strong> Read CR0 (privileged) and print its PE bit as the character '0' or '1', then a newline.</li>
+<li><strong>L56–L57</strong> Write to QEMU's debug-exit port: the emulator stops with status (0x10 &lt;&lt; 1) | 1 = 33.</li>
+<li><strong>L58–L59</strong> On real hardware there's no such port: halt forever (an interrupt would resume <code>hlt</code>, hence the loop).</li>
+<li><strong>L61–L65</strong> The GDT: entry 0 must be null; 0x00CF9A000000FFFF describes a code segment with base 0, limit 0xFFFFF in 4 KiB units (4 GiB), present, ring 0, executable and readable, 32-bit; 0x00CF92000000FFFF the matching writable data segment.</li>
+<li><strong>L66–L68</strong> The GDT descriptor: the table's size minus 1 and its linear address.</li>
+<li><strong>L70–L71</strong> The two messages (<code>\r\n</code> for terminals expecting both).</li>
+<li><strong>L73–L74</strong> Pad to byte 510 and append the boot signature 0x55 0xAA (<code>.word</code> is little-endian).</li>
+</ul>
+<p>Build and run:</p>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">$ as --32 -o boot.o boot.s
+</span><span class="ln">$ ld -m elf_i386 -Ttext 0x7C00 --oformat binary -o boot.bin boot.o
+</span><span class="ln">$ ls -l boot.bin
+</span><span class="ln">-rwxr-xr-x 1 root root 512 ... boot.bin
+</span><span class="ln">$ od -A x -t x1 boot.bin | tail -2
+</span><span class="ln">0001f0 00 00 00 00 00 00 00 00 00 00 00 00 00 00 55 aa
+</span><span class="ln">000200
+</span><span class="ln">$ qemu-system-x86_64 -drive format=raw,file=boot.bin -nographic -no-reboot \
+</span><span class="ln">      -device isa-debug-exit,iobase=0xf4,iosize=0x04; echo "exit=$?"
+</span><span class="ln">SeaBIOS (version 1.16.3-debian-1.16.3-2)
+</span><span class="ln">
+</span><span class="ln">iPXE (https://ipxe.org) 00:03.0 CA00 PCI2.10 PnP PMM+06FCAF60+06F0AF60 CA00
+</span><span class="ln">Press Ctrl-B to configure iPXE (PCI 00:03.0)...
+</span><span class="ln">
+</span><span class="ln">Booting from Hard Disk..16-bit real mode: hello from the boot sector
+</span><span class="ln">32-bit protected mode: CR0.PE = 1
+</span><span class="ln">exit=33
+</span></code></pre><textarea class="raw" hidden>$ as --32 -o boot.o boot.s
+$ ld -m elf_i386 -Ttext 0x7C00 --oformat binary -o boot.bin boot.o
+$ ls -l boot.bin
+-rwxr-xr-x 1 root root 512 ... boot.bin
+$ od -A x -t x1 boot.bin | tail -2
+0001f0 00 00 00 00 00 00 00 00 00 00 00 00 00 00 55 aa
+000200
+$ qemu-system-x86_64 -drive format=raw,file=boot.bin -nographic -no-reboot \
+      -device isa-debug-exit,iobase=0xf4,iosize=0x04; echo &quot;exit=$?&quot;
+SeaBIOS (version 1.16.3-debian-1.16.3-2)
+
+iPXE (https://ipxe.org) 00:03.0 CA00 PCI2.10 PnP PMM+06FCAF60+06F0AF60 CA00
+Press Ctrl-B to configure iPXE (PCI 00:03.0)...
+
+Booting from Hard Disk..16-bit real mode: hello from the boot sector
+32-bit protected mode: CR0.PE = 1
+exit=33</textarea></div>
+<p>The first lines come from QEMU's firmware (SeaBIOS) and its network boot ROM; "Booting from Hard Disk.." is the BIOS loading our sector, and the last two lines are our code in real and protected mode. The program reads CR0 directly, something no user-mode program can do.</p></div></details>
+  <div class="module-done"><button class="btn" id="mark-done" data-mod="23-privilege-interrupts-paging">Mark module as completed ✓</button></div>
+  <nav class="prevnext"><a class="prev" href="22-linkers-loaders-elf.html">← 22. Linkers, Loaders and ELF</a><a class="next" href="../progress.html">See your progress →</a></nav>
+</article></main>
+</div>
+<div id="toast" class="toast" hidden></div>
+<script src="../assets/search-index.js?v=1976c9694f" defer></script>
+<script src="../assets/memviz.js?v=1976c9694f" defer></script>
+<script src="../assets/rvsim.js?v=1976c9694f" defer></script>
+<script src="../assets/x86trace.js?v=1976c9694f" defer></script>
+<script src="../assets/widgets.js?v=1976c9694f" defer></script>
+<script src="../assets/app.js?v=1976c9694f" defer></script>
+</body>
+</html>
