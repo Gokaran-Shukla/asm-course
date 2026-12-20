@@ -1,0 +1,1202 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Control Flow: Branches, Loops and Switches · Assembly Mastery</title>
+<meta name="description" content="Learn assembly language from the bits up: how the processor really works, x86-64 in depth, ARM64 and RISC-V, the calling conventions and system interfaces that connect assembly to C and the operating system, SIMD, performance, linking and debugging, and real programs written and run in your browser">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%232f5fb4'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>ASM</text></svg>">
+<script>try{var t=localStorage.getItem('asm-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
+<link rel="stylesheet" href="../assets/style.css?v=dc9ce2d740">
+<link rel="stylesheet" href="../assets/pygments.css?v=dc9ce2d740">
+
+</head>
+<body data-page="module" data-root="../">
+<div class="progress-bar" id="readbar"></div>
+<header class="topbar">
+  <button class="icon-btn" id="menu-btn" aria-label="Open navigation">☰</button>
+  <a class="brand" href="../index.html"><span class="logo">ASM</span> <span>Assembly Mastery</span></a>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Search the course…  ( / )" autocomplete="off" aria-label="Search">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <nav class="top-links">
+    <a href="../playground.html">Playground</a>
+    <a href="../arena.html">Practice Arena</a>
+    <a href="../progress.html">Progress</a>
+  </nav>
+  <button class="icon-btn" id="theme-btn" aria-label="Toggle dark mode">◐</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar"><div class="side-head">Course modules</div><ol class="modlist"><li class="side-part">Part I · Foundations</li><li class=""><a href="../modules/01-why-assembly.html" data-mod="01-why-assembly"><span class="mnum">1</span><span class="mtitle">Why Assembly? Your First Programs</span><span class="mprog" data-mod="01-why-assembly"></span></a></li><li class=""><a href="../modules/02-numbers.html" data-mod="02-numbers"><span class="mnum">2</span><span class="mtitle">Numbers in the Machine: Bits, Integers and Characters</span><span class="mprog" data-mod="02-numbers"></span></a></li><li class=""><a href="../modules/03-computer-organisation.html" data-mod="03-computer-organisation"><span class="mnum">3</span><span class="mtitle">How the Machine Runs Instructions</span><span class="mprog" data-mod="03-computer-organisation"></span></a></li><li class=""><a href="../modules/04-toolchain.html" data-mod="04-toolchain"><span class="mnum">4</span><span class="mtitle">The Toolchain: Assembler, Linker, ELF and Debugger</span><span class="mprog" data-mod="04-toolchain"></span></a></li><li class="side-part">Part II · x86-64 Core</li><li class=""><a href="../modules/05-registers-data-movement.html" data-mod="05-registers-data-movement"><span class="mnum">5</span><span class="mtitle">Registers and Data Movement</span><span class="mprog" data-mod="05-registers-data-movement"></span></a></li><li class=""><a href="../modules/06-addressing-modes.html" data-mod="06-addressing-modes"><span class="mnum">6</span><span class="mtitle">Memory and Addressing Modes</span><span class="mprog" data-mod="06-addressing-modes"></span></a></li><li class=""><a href="../modules/07-arithmetic-flags.html" data-mod="07-arithmetic-flags"><span class="mnum">7</span><span class="mtitle">Integer Arithmetic and the Flags</span><span class="mprog" data-mod="07-arithmetic-flags"></span></a></li><li class=""><a href="../modules/08-bitwise.html" data-mod="08-bitwise"><span class="mnum">8</span><span class="mtitle">Bitwise Operations, Shifts and Bit Manipulation</span><span class="mprog" data-mod="08-bitwise"></span></a></li><li class="active"><a href="../modules/09-control-flow.html" data-mod="09-control-flow"><span class="mnum">9</span><span class="mtitle">Control Flow: Branches, Loops and Switches</span><span class="mprog" data-mod="09-control-flow"></span></a></li></ol><div class="side-foot"><a href="../index.html#plan">Study plan</a> · <a href="../cheatsheet.html">Cheat sheet</a></div></aside>
+  <main class="content" id="main">
+<article class="module" data-module="09-control-flow">
+  <div class="module-hero">
+    <div class="kicker">Module 09 <span class="pill focus">★★★ Core</span><span class="pill">⏱ 10 h</span><span class="pill">11 quizzes</span><span class="pill">6 exercises</span></div>
+    <h1>Control Flow: Branches, Loops and Switches</h1>
+    <p class="lede">Turning decisions and repetition into jumps. Unconditional and conditional jumps and how they&#x27;re encoded; translating if/else, &amp;&amp;, || and the ternary operator; the three loop shapes (while, do-while, and the rotated loop compilers prefer) and counting down to zero; switch statements as compare chains, binary searches and jump tables with relative offsets; branch-free code with setcc, cmov and arithmetic, and when it pays; branch prediction and its cost; the loop and jrcxz instructions and why compilers avoid them; ARM64 control flow (b.cond, cbz, tbz, csel, cset, csinc) and RISC-V branches (two-register compares, slt). Project - a branch-prediction lab that measures the same loop on predictable and random data, with a branchy and a branch-free kernel.</p>
+    <div class="mod-score" data-mod="09-control-flow"></div>
+  </div>
+  <details class="toc" open><summary>In this module</summary><ol><li><a href="#9-1-jumps">9.1 Jumps</a></li><li><a href="#9-2-if-else">9.2 if / else</a></li><li><a href="#9-3-loops">9.3 Loops</a></li><li><a href="#9-4-switch-compare-chains-and-jump-tables">9.4 switch: compare chains and jump tables</a></li><li><a href="#9-5-branch-free-code-setcc-cmov-and-arithmetic">9.5 Branch-free code: setcc, cmov and arithmetic</a></li><li><a href="#9-6-branch-prediction-loop-and-jrcxz">9.6 Branch prediction, loop and jrcxz</a></li><li><a href="#9-7-control-flow-on-arm64">9.7 Control flow on ARM64</a></li><li><a href="#9-8-control-flow-on-risc-v">9.8 Control flow on RISC-V</a></li><li><a href="#challenge-questions">Challenge questions</a></li><li><a href="#plan-your-project-a-branch-prediction-lab">Plan your project: a branch-prediction lab</a></li></ol></details>
+  <p>High-level languages have <code>if</code>, <code>while</code>, <code>for</code>, <code>switch</code>, <code>&amp;&amp;</code> and <code>?:</code>. Assembly has one idea: <strong>jump</strong>, either always or when a condition holds. Every control structure is a pattern of jumps, and once you know the patterns you can write them quickly and recognise them instantly in compiler output.</p>
+<h2 id="9-1-jumps"><a class="anchor" href="#9-1-jumps">#</a>9.1 Jumps</h2>
+<table>
+<thead>
+<tr>
+<th>Instruction</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>jmp label</code></td>
+<td>always jump (direct)</td>
+</tr>
+<tr>
+<td><code>jmp rax</code> / <code>jmp qword ptr [rax]</code></td>
+<td>indirect jump to the address in a register or in memory</td>
+</tr>
+<tr>
+<td><code>j</code><em>cc</em> <code>label</code></td>
+<td>jump if the condition holds (Module 7's table: <code>je</code>, <code>jne</code>, <code>jl</code>, <code>jb</code>, …)</td>
+</tr>
+<tr>
+<td><code>call</code> / <code>ret</code></td>
+<td>jump and remember / return (Module 10)</td>
+</tr>
+</tbody>
+</table>
+<p>A direct jump stores the <strong>distance</strong> to the target relative to the next instruction: a 1-byte offset (−128 to 127, "short jump", 2 bytes in total) or a 4-byte offset (±2 GiB). The assembler picks the short form when it can. Because offsets are relative, code can be moved anywhere in memory without changing its jumps.</p>
+<p>Conditional jumps only test flags, so a condition is always computed by a preceding <code>cmp</code>, <code>test</code> or arithmetic instruction. Modern x86 cores even <strong>fuse</strong> a <code>cmp</code>/<code>test</code> (or <code>add</code>, <code>sub</code>, <code>and</code>, <code>inc</code>, <code>dec</code>) with the following <code>j</code><em>cc</em> into a single micro-operation, so keep them adjacent.</p>
+<div class="quiz" data-qid="09-control-flow-q1" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which statements about x86-64 jumps are true?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="09-control-flow-q1"><span class="opt-text">A direct jump stores the distance to its target, relative to the next instruction</span></label><label class="opt" data-correct="1"><input type="checkbox" name="09-control-flow-q1"><span class="opt-text">A jump within −128 to +127 bytes can be encoded in 2 bytes</span></label><label class="opt" data-correct="0"><input type="checkbox" name="09-control-flow-q1"><span class="opt-text">Conditional jumps compare two registers themselves</span></label><label class="opt" data-correct="1"><input type="checkbox" name="09-control-flow-q1"><span class="opt-text"><code>cmp</code> followed directly by <code>jl</code> can be fused into one micro-operation on modern cores</span></label><label class="opt" data-correct="0"><input type="checkbox" name="09-control-flow-q1"><span class="opt-text">Moving a function to another address requires patching all its internal jumps</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Conditional jumps only read the flags; the comparison is a separate instruction (macro-fused with the jump when adjacent). Relative offsets make code position-independent: internal jumps never need patching.</p></div></div>
+<h2 id="9-2-if-else"><a class="anchor" href="#9-2-if-else">#</a>9.2 if / else</h2>
+<p>The general pattern jumps <em>around</em> the code that shouldn't run, so the condition is usually inverted:</p>
+<div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">a</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">b</span><span class="p">)</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span>
+</span></code></pre><textarea class="raw" hidden>if (a &lt; b) x = 1; else x = 2;</textarea></div>
+<div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="no">rsi</span><span class="w">           </span><span class="c1"># a &lt; b ?</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jge</span><span class="w"> </span><span class="no">.Lelse</span><span class="w">             </span><span class="c1"># inverted: if a &gt;= b, skip the "then" part</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="w">             </span><span class="c1"># then</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jmp</span><span class="w"> </span><span class="no">.Lend</span>
+</span><span class="ln"><span class="nl">.Lelse:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="w">             </span><span class="c1"># else</span>
+</span><span class="ln"><span class="nl">.Lend:</span>
+</span></code></pre><textarea class="raw" hidden>    cmp rdi, rsi           # a &lt; b ?
+    jge .Lelse             # inverted: if a &gt;= b, skip the &quot;then&quot; part
+    mov eax, 1             # then
+    jmp .Lend
+.Lelse:
+    mov eax, 2             # else
+.Lend:</textarea></div>
+<p>Compound conditions use <strong>short-circuit evaluation</strong>, which in assembly is just more jumps:</p>
+<ul>
+<li><code>if (a &gt; 0 &amp;&amp; b &gt; 0)</code>: <code>test rdi, rdi</code> / <code>jle .Lskip</code> / <code>test rsi, rsi</code> / <code>jle .Lskip</code> / then-part.</li>
+<li><code>if (a == 0 || b == 0)</code>: <code>test rdi, rdi</code> / <code>je .Lthen</code> / <code>test rsi, rsi</code> / <code>jne .Lskip</code> / <code>.Lthen:</code> then-part.</li>
+</ul>
+<p>Range checks fold into a single unsigned comparison: <code>if (lo &lt;= x &amp;&amp; x &lt;= hi)</code> becomes <code>x − lo ≤ hi − lo</code> as unsigned (Module 2's <code>to_upper</code>).</p>
+<div class="quiz" data-qid="09-control-flow-q2" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Which code implements <code>if (x != 0 &amp;&amp; y &gt; 5) z = 1;</code> correctly (with <code>x</code> in <code>rdi</code>, <code>y</code> in <code>rsi</code>)?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="radio" name="09-control-flow-q2"><span class="opt-text"><code>test rdi, rdi</code> / <code>je .Lskip</code> / <code>cmp rsi, 5</code> / <code>jle .Lskip</code> / <code>mov eax, 1</code> / <code>.Lskip:</code></span></label><label class="opt" data-correct="0"><input type="radio" name="09-control-flow-q2"><span class="opt-text"><code>test rdi, rdi</code> / <code>jne .Lskip</code> / <code>cmp rsi, 5</code> / <code>jg .Lskip</code> / <code>mov eax, 1</code> / <code>.Lskip:</code></span></label><label class="opt" data-correct="0"><input type="radio" name="09-control-flow-q2"><span class="opt-text"><code>cmp rsi, 5</code> / <code>jle .Lskip</code> / <code>test rdi, rdi</code> / <code>jne .Lskip</code> / <code>mov eax, 1</code> / <code>.Lskip:</code></span></label><label class="opt" data-correct="0"><input type="radio" name="09-control-flow-q2"><span class="opt-text"><code>test rdi, rdi</code> / <code>je .Lskip</code> / <code>cmp rsi, 5</code> / <code>jl .Lskip</code> / <code>mov eax, 1</code> / <code>.Lskip:</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Each part jumps to the end when <em>it</em> fails: <code>x == 0</code> skips, then <code>y &lt;= 5</code> skips. The second option inverts both tests; the third jumps away when <code>x != 0</code>; the fourth sets <code>z</code> for <code>y == 5</code>.</p></div></div>
+<div class="quiz" data-qid="09-control-flow-q3" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>How do you implement <code>if (x &lt; 0 || x &gt; 99) error();</code> with one comparison and one jump (<code>x</code> in <code>rdi</code>, signed)?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="09-control-flow-q3"><span class="opt-text"><code>cmp rdi, 99</code> / <code>jg error</code></span></label><label class="opt" data-correct="1"><input type="radio" name="09-control-flow-q3"><span class="opt-text"><code>cmp rdi, 99</code> / <code>ja error</code></span></label><label class="opt" data-correct="0"><input type="radio" name="09-control-flow-q3"><span class="opt-text"><code>test rdi, rdi</code> / <code>js error</code></span></label><label class="opt" data-correct="0"><input type="radio" name="09-control-flow-q3"><span class="opt-text"><code>cmp rdi, 0</code> / <code>jb error</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Viewed as unsigned, negative values are huge, so a single unsigned "above 99" test catches both <code>x &lt; 0</code> and <code>x &gt; 99</code>: the range check of section 9.2 with <code>lo = 0</code>.</p></div></div>
+<h2 id="9-3-loops"><a class="anchor" href="#9-3-loops">#</a>9.3 Loops</h2>
+<p>There are three loop shapes:</p>
+<div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="c1"># while (i &lt; n) { body; i++; }        -- test at the top: 2 jumps per iteration</span>
+</span><span class="ln"><span class="nl">.Ltop:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">rcx</span><span class="p">,</span><span class="w"> </span><span class="no">rsi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jge</span><span class="w"> </span><span class="no">.Ldone</span>
+</span><span class="ln"><span class="w">    </span><span class="na">...body...</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">inc</span><span class="w"> </span><span class="no">rcx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jmp</span><span class="w"> </span><span class="no">.Ltop</span>
+</span><span class="ln"><span class="nl">.Ldone:</span>
+</span><span class="ln">
+</span><span class="ln"><span class="c1"># do { body; i++; } while (i &lt; n);    -- test at the bottom: 1 jump per iteration, body runs at least once</span>
+</span><span class="ln"><span class="nl">.Ltop:</span>
+</span><span class="ln"><span class="w">    </span><span class="na">...body...</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">inc</span><span class="w"> </span><span class="no">rcx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">rcx</span><span class="p">,</span><span class="w"> </span><span class="no">rsi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jl</span><span class="w"> </span><span class="no">.Ltop</span>
+</span><span class="ln">
+</span><span class="ln"><span class="c1"># rotated while: a guard, then a do-while   -- what compilers emit for for/while loops</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">rcx</span><span class="p">,</span><span class="w"> </span><span class="no">rsi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jge</span><span class="w"> </span><span class="no">.Ldone</span><span class="w">          </span><span class="c1"># skip the loop entirely if it would run 0 times</span>
+</span><span class="ln"><span class="nl">.Ltop:</span>
+</span><span class="ln"><span class="w">    </span><span class="na">...body...</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">inc</span><span class="w"> </span><span class="no">rcx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">rcx</span><span class="p">,</span><span class="w"> </span><span class="no">rsi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jl</span><span class="w"> </span><span class="no">.Ltop</span>
+</span><span class="ln"><span class="nl">.Ldone:</span>
+</span></code></pre><textarea class="raw" hidden># while (i &lt; n) { body; i++; }        -- test at the top: 2 jumps per iteration
+.Ltop:
+    cmp rcx, rsi
+    jge .Ldone
+    ...body...
+    inc rcx
+    jmp .Ltop
+.Ldone:
+
+# do { body; i++; } while (i &lt; n);    -- test at the bottom: 1 jump per iteration, body runs at least once
+.Ltop:
+    ...body...
+    inc rcx
+    cmp rcx, rsi
+    jl .Ltop
+
+# rotated while: a guard, then a do-while   -- what compilers emit for for/while loops
+    cmp rcx, rsi
+    jge .Ldone          # skip the loop entirely if it would run 0 times
+.Ltop:
+    ...body...
+    inc rcx
+    cmp rcx, rsi
+    jl .Ltop
+.Ldone:</textarea></div>
+<p>The rotated form executes one conditional branch per iteration instead of a conditional plus an unconditional one, and its loop branch is taken every time except the last, which the predictor learns perfectly. When the index isn't needed in the body, <strong>count down to zero</strong>: <code>dec rcx</code> / <code>jnz .Ltop</code> sets ZF for free and needs no <code>cmp</code>.</p>
+<div class="x86trace" data-title="A rotated loop: sum the integers from n down to 1"><textarea hidden>@ rdi=4
+    .intel_syntax noprefix
+    .globl main
+main:
+    xor eax, eax          # sum = 0
+    mov rcx, rdi          # counter = n
+    test rcx, rcx
+    jle .Ldone            # guard: n &lt;= 0 runs zero iterations
+.Ltop:
+    add rax, rcx          # sum += counter
+    dec rcx               # counter-- (sets ZF when it reaches 0)
+    jnz .Ltop             # one branch per iteration
+.Ldone:
+    ret</textarea><div class="muted">Loading the step-by-step tracer…</div></div>
+<div class="quiz" data-qid="09-control-flow-q4" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>For a loop that runs n = 1000 times, how many branch instructions execute with the rotated form and with the "while" form?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="09-control-flow-q4"><span class="opt-text">1000 and 1000</span></label><label class="opt" data-correct="1"><input type="radio" name="09-control-flow-q4"><span class="opt-text">about 1001 (one guard plus 1000 loop branches) and about 2001</span></label><label class="opt" data-correct="0"><input type="radio" name="09-control-flow-q4"><span class="opt-text">1 and 1000</span></label><label class="opt" data-correct="0"><input type="radio" name="09-control-flow-q4"><span class="opt-text">1000 and 3000</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>The while form executes a conditional jump at the top of every iteration (1001 times, including the final exit) plus the unconditional <code>jmp</code> at the bottom (1000 times). The rotated form has the guard plus one conditional branch per iteration.</p></div></div>
+<div class="exercise" data-eid="09-control-flow-ex1" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Euclid&#x27;s algorithm</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>unsigned long gcd(unsigned long a, unsigned long b)</code> in x86-64 using Euclid's algorithm: while <code>b ≠ 0</code>: <code>(a, b) = (b, a mod b)</code>; return <code>a</code>. Use <code>div</code> for the remainder (and clear <code>rdx</code> before it).</p></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .text
+    .globl gcd
+gcd:
+    mov rax, rdi
+1:  xor edx, edx
+    div rsi
+    mov rax, rsi
+    mov rsi, rdx
+    test rsi, rsi
+    jnz 1b
+    ret</textarea><textarea class="ex-tests" hidden>unsigned long gcd(unsigned long a, unsigned long b);
+int main(void) {
+    CHECK_UINT(gcd(48, 18), 6);
+    CHECK_UINT(gcd(18, 48), 6);
+    CHECK_UINT(gcd(17, 5), 1);
+    CHECK_UINT(gcd(0, 7), 7);
+    CHECK_UINT(gcd(7, 0), 7);
+    CHECK_UINT(gcd(1000000007UL * 3, 1000000007UL * 5), 1000000007UL);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 6 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_UINT(gcd(48, 18), 6);</code></li><li><code>CHECK_UINT(gcd(18, 48), 6);</code></li><li><code>CHECK_UINT(gcd(17, 5), 1);</code></li><li><code>CHECK_UINT(gcd(0, 7), 7);</code></li><li><code>CHECK_UINT(gcd(7, 0), 7);</code></li><li><code>CHECK_UINT(gcd(1000000007UL * 3, 1000000007UL * 5), 1000000007UL);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="nf">gcd</span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">b</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">gcd</span><span class="p">(</span><span class="mi">48</span><span class="p">,</span><span class="w"> </span><span class="mi">18</span><span class="p">),</span><span class="w"> </span><span class="mi">6</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">gcd</span><span class="p">(</span><span class="mi">18</span><span class="p">,</span><span class="w"> </span><span class="mi">48</span><span class="p">),</span><span class="w"> </span><span class="mi">6</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">gcd</span><span class="p">(</span><span class="mi">17</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">gcd</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">7</span><span class="p">),</span><span class="w"> </span><span class="mi">7</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">gcd</span><span class="p">(</span><span class="mi">7</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="mi">7</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">gcd</span><span class="p">(</span><span class="mi">1000000007UL</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">1000000007UL</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">5</span><span class="p">),</span><span class="w"> </span><span class="mi">1000000007UL</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>unsigned long gcd(unsigned long a, unsigned long b);
+int main(void) {
+    CHECK_UINT(gcd(48, 18), 6);
+    CHECK_UINT(gcd(18, 48), 6);
+    CHECK_UINT(gcd(17, 5), 1);
+    CHECK_UINT(gcd(0, 7), 7);
+    CHECK_UINT(gcd(7, 0), 7);
+    CHECK_UINT(gcd(1000000007UL * 3, 1000000007UL * 5), 1000000007UL);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">gcd</span>
+</span><span class="ln"><span class="nl">gcd:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span><span class="w">           </span><span class="c1"># rax = a</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">test</span><span class="w"> </span><span class="no">rsi</span><span class="p">,</span><span class="w"> </span><span class="no">rsi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jz</span><span class="w"> </span><span class="mi">2</span><span class="no">f</span><span class="w">                  </span><span class="c1"># b == 0: the answer is a</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">xor</span><span class="w"> </span><span class="no">edx</span><span class="p">,</span><span class="w"> </span><span class="no">edx</span><span class="w">           </span><span class="c1"># rdx:rax = a</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">div</span><span class="w"> </span><span class="no">rsi</span><span class="w">                </span><span class="c1"># rdx = a mod b</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rsi</span><span class="w">           </span><span class="c1"># a = b</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rsi</span><span class="p">,</span><span class="w"> </span><span class="no">rdx</span><span class="w">           </span><span class="c1"># b = a mod b</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">test</span><span class="w"> </span><span class="no">rsi</span><span class="p">,</span><span class="w"> </span><span class="no">rsi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jnz</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span><span class="w">                 </span><span class="c1"># while b != 0</span>
+</span><span class="ln"><span>2:</span><span class="w">  </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .text
+    .globl gcd
+gcd:
+    mov rax, rdi           # rax = a
+    test rsi, rsi
+    jz 2f                  # b == 0: the answer is a
+1:  xor edx, edx           # rdx:rax = a
+    div rsi                # rdx = a mod b
+    mov rax, rsi           # a = b
+    mov rsi, rdx           # b = a mod b
+    test rsi, rsi
+    jnz 1b                 # while b != 0
+2:  ret</textarea></div><ul>
+<li><strong>L5–L7</strong> The guard of the rotated loop. Without it, <code>gcd(7, 0)</code> divides by zero: the starter's do-while form crashed with SIGFPE on that test.</li>
+<li><strong>L8–L9</strong> <code>div rsi</code> divides <code>rdx:rax</code> by <code>b</code>; clearing <code>rdx</code> first is mandatory (Module 7). The remainder lands in <code>rdx</code>.</li>
+<li><strong>L10–L11</strong> The simultaneous assignment <code>(a, b) = (b, a mod b)</code> as two moves: the old <code>b</code> is still in <code>rsi</code> when it's copied, and the remainder is safe in <code>rdx</code>.</li>
+<li><strong>L12–L13</strong> Loop while <code>b ≠ 0</code>. When it exits, <code>rax</code> holds <code>a</code>, the result.</li>
+<li>Euclid's algorithm needs at most about 1.44 log₂(min(a, b)) iterations. Division is slow, so <code>gcd</code> in performance-critical code uses the <em>binary</em> GCD (subtractions, shifts and <code>tzcnt</code>), which avoids <code>div</code> entirely.</li>
+</ul></div></details></div>
+<h2 id="9-4-switch-compare-chains-and-jump-tables"><a class="anchor" href="#9-4-switch-compare-chains-and-jump-tables">#</a>9.4 switch: compare chains and jump tables</h2>
+<p>A <code>switch</code> with a few cases compiles to a chain of compares; with many sparse cases, to a binary search of compares; with dense cases, to a <strong>jump table</strong>: an array of code addresses indexed by the case value. gcc -O2 compiles a six-case <code>switch (op)</code> like this:</p>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">f:
+</span><span class="ln">        cmp     rdi, 5
+</span><span class="ln">        ja      .L10                         # out of range (unsigned!): default
+</span><span class="ln">        lea     rcx, .L4[rip]                # address of the table
+</span><span class="ln">        movsx   rax, DWORD PTR [rcx+rdi*4]   # load a 32-bit offset
+</span><span class="ln">        add     rax, rcx                     # table address + offset = target
+</span><span class="ln">        jmp     rax                          # indirect jump
+</span><span class="ln">        .section .rodata
+</span><span class="ln">.L4:
+</span><span class="ln">        .long   .L9-.L4                      # case 0
+</span><span class="ln">        .long   .L8-.L4                      # case 1
+</span><span class="ln">        ...
+</span></code></pre><textarea class="raw" hidden>f:
+        cmp     rdi, 5
+        ja      .L10                         # out of range (unsigned!): default
+        lea     rcx, .L4[rip]                # address of the table
+        movsx   rax, DWORD PTR [rcx+rdi*4]   # load a 32-bit offset
+        add     rax, rcx                     # table address + offset = target
+        jmp     rax                          # indirect jump
+        .section .rodata
+.L4:
+        .long   .L9-.L4                      # case 0
+        .long   .L8-.L4                      # case 1
+        ...</textarea></div>
+<p>Three details:</p>
+<ul>
+<li>One <strong>unsigned</strong> comparison <code>cmp rdi, 5</code> / <code>ja default</code> rejects both values above 5 and negative values (which become huge unsigned numbers).</li>
+<li>The table stores <strong>32-bit offsets relative to the table</strong>, not 64-bit addresses. That keeps the table small and position-independent: absolute addresses would need relocations at load time in a PIE.</li>
+<li><code>jmp rax</code> is an <strong>indirect jump</strong>: its target is predicted by the branch target buffer, which works well when the same case repeats.</li>
+</ul>
+<div class="exercise" data-eid="09-control-flow-ex2" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">A jump table</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>long dispatch(long op, long a, long b)</code> in x86-64 with a jump table: op 0 → <code>a + b</code>, 1 → <code>a − b</code>, 2 → <code>a * b</code>, 3 → <code>a &amp; b</code>, 4 → <code>a | b</code>; any other <code>op</code> (including negative ones) → 0. Use the relative-offset table shown above.</p></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .text
+    .globl dispatch
+dispatch:
+    cmp rdi, 4
+    jg .Ldefault
+    lea rcx, [rip + .Ltable]
+    movsxd rax, dword ptr [rcx + rdi*4]
+    add rax, rcx
+    jmp rax
+.Lcase0:
+    lea rax, [rsi + rdx]
+    ret
+.Lcase1:
+    mov rax, rsi
+    sub rax, rdx
+    ret
+.Lcase2:
+    mov rax, rsi
+    imul rax, rdx
+    ret
+.Lcase3:
+    mov rax, rsi
+    and rax, rdx
+    ret
+.Lcase4:
+    mov rax, rsi
+    or rax, rdx
+    ret
+.Ldefault:
+    xor eax, eax
+    ret
+    .section .rodata
+    .balign 4
+.Ltable:
+    .long .Lcase0 - .Ltable
+    .long .Lcase0 - .Ltable
+    .long .Lcase2 - .Ltable
+    .long .Lcase3 - .Ltable
+    .long .Lcase4 - .Ltable</textarea><textarea class="ex-tests" hidden>long dispatch(long op, long a, long b);
+int main(void) {
+    CHECK_INT(dispatch(0, 6, 3), 9);
+    CHECK_INT(dispatch(1, 6, 3), 3);
+    CHECK_INT(dispatch(2, 6, 3), 18);
+    CHECK_INT(dispatch(3, 6, 3), 2);
+    CHECK_INT(dispatch(4, 6, 3), 7);
+    CHECK_INT(dispatch(5, 6, 3), 0);
+    CHECK_INT(dispatch(-1, 6, 3), 0);
+    CHECK_INT(dispatch(1000000, 6, 3), 0);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 8 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(dispatch(0, 6, 3), 9);</code></li><li><code>CHECK_INT(dispatch(1, 6, 3), 3);</code></li><li><code>CHECK_INT(dispatch(2, 6, 3), 18);</code></li><li><code>CHECK_INT(dispatch(3, 6, 3), 2);</code></li><li><code>CHECK_INT(dispatch(4, 6, 3), 7);</code></li><li><code>CHECK_INT(dispatch(5, 6, 3), 0);</code></li><li><code>CHECK_INT(dispatch(-1, 6, 3), 0);</code></li><li><code>CHECK_INT(dispatch(1000000, 6, 3), 0);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">long</span><span class="w"> </span><span class="nf">dispatch</span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">op</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">b</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">dispatch</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">6</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">),</span><span class="w"> </span><span class="mi">9</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">dispatch</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">6</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">),</span><span class="w"> </span><span class="mi">3</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">dispatch</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">6</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">),</span><span class="w"> </span><span class="mi">18</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">dispatch</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">6</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">),</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">dispatch</span><span class="p">(</span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mi">6</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">),</span><span class="w"> </span><span class="mi">7</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">dispatch</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="mi">6</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">dispatch</span><span class="p">(</span><span class="mi">-1</span><span class="p">,</span><span class="w"> </span><span class="mi">6</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">dispatch</span><span class="p">(</span><span class="mi">1000000</span><span class="p">,</span><span class="w"> </span><span class="mi">6</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>long dispatch(long op, long a, long b);
+int main(void) {
+    CHECK_INT(dispatch(0, 6, 3), 9);
+    CHECK_INT(dispatch(1, 6, 3), 3);
+    CHECK_INT(dispatch(2, 6, 3), 18);
+    CHECK_INT(dispatch(3, 6, 3), 2);
+    CHECK_INT(dispatch(4, 6, 3), 7);
+    CHECK_INT(dispatch(5, 6, 3), 0);
+    CHECK_INT(dispatch(-1, 6, 3), 0);
+    CHECK_INT(dispatch(1000000, 6, 3), 0);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">dispatch</span>
+</span><span class="ln"><span class="nl">dispatch:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ja</span><span class="w"> </span><span class="no">.Ldefault</span><span class="w">                         </span><span class="c1"># unsigned: also catches negative op</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rcx</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">.Ltable</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">movsxd</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">dword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rcx</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">rdi</span><span class="p">*</span><span class="mi">4</span><span class="p">]</span><span class="w">  </span><span class="c1"># offset of the case from the table</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rcx</span><span class="w">                         </span><span class="c1"># absolute target address</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jmp</span><span class="w"> </span><span class="no">rax</span>
+</span><span class="ln"><span class="nl">.Lcase0:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rsi</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">rdx</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span><span class="ln"><span class="nl">.Lcase1:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rsi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sub</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span><span class="ln"><span class="nl">.Lcase2:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rsi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">imul</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span><span class="ln"><span class="nl">.Lcase3:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rsi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">and</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span><span class="ln"><span class="nl">.Lcase4:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rsi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">or</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span><span class="ln"><span class="nl">.Ldefault:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">eax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.section</span><span class="w"> </span><span class="no">.rodata</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.balign</span><span class="w"> </span><span class="mi">4</span>
+</span><span class="ln"><span class="nl">.Ltable:</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.long</span><span class="w"> </span><span class="no">.Lcase0</span><span class="w"> </span><span class="p">-</span><span class="w"> </span><span class="no">.Ltable</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.long</span><span class="w"> </span><span class="no">.Lcase1</span><span class="w"> </span><span class="p">-</span><span class="w"> </span><span class="no">.Ltable</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.long</span><span class="w"> </span><span class="no">.Lcase2</span><span class="w"> </span><span class="p">-</span><span class="w"> </span><span class="no">.Ltable</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.long</span><span class="w"> </span><span class="no">.Lcase3</span><span class="w"> </span><span class="p">-</span><span class="w"> </span><span class="no">.Ltable</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.long</span><span class="w"> </span><span class="no">.Lcase4</span><span class="w"> </span><span class="p">-</span><span class="w"> </span><span class="no">.Ltable</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .text
+    .globl dispatch
+dispatch:
+    cmp rdi, 4
+    ja .Ldefault                         # unsigned: also catches negative op
+    lea rcx, [rip + .Ltable]
+    movsxd rax, dword ptr [rcx + rdi*4]  # offset of the case from the table
+    add rax, rcx                         # absolute target address
+    jmp rax
+.Lcase0:
+    lea rax, [rsi + rdx]
+    ret
+.Lcase1:
+    mov rax, rsi
+    sub rax, rdx
+    ret
+.Lcase2:
+    mov rax, rsi
+    imul rax, rdx
+    ret
+.Lcase3:
+    mov rax, rsi
+    and rax, rdx
+    ret
+.Lcase4:
+    mov rax, rsi
+    or rax, rdx
+    ret
+.Ldefault:
+    xor eax, eax
+    ret
+    .section .rodata
+    .balign 4
+.Ltable:
+    .long .Lcase0 - .Ltable
+    .long .Lcase1 - .Ltable
+    .long .Lcase2 - .Ltable
+    .long .Lcase3 - .Ltable
+    .long .Lcase4 - .Ltable</textarea></div><ul>
+<li><strong>L5–L6</strong> Range check with an <strong>unsigned</strong> condition. The starter used the signed <code>jg</code>, so <code>op = −1</code> passed the check and indexed the table at offset −4: a jump to a garbage address and a crash.</li>
+<li><strong>L7–L10</strong> The jump: load the 32-bit offset for case <code>op</code>, sign-extend it (<code>movsxd</code>), add the table's address, and jump there.</li>
+<li><strong>L11–L32</strong> The five cases and the default, each ending in its own <code>ret</code> (in a real <code>switch</code> they would jump to common code after the switch instead).</li>
+<li><strong>L35–L40</strong> The table: each entry is the distance from the table to a case label, computed by the assembler and linker. The starter's table had a copy-paste error: entry 1 pointed to case 0, so <code>dispatch(1, 6, 3)</code> returned 9.</li>
+</ul></div></details></div>
+<div class="quiz" data-qid="09-control-flow-q5" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>In a jump table of 32-bit offsets relative to the table, why does gcc use <code>movsx rax, dword ptr [rcx + rdi*4]</code> rather than <code>mov eax, dword ptr [rcx + rdi*4]</code>?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="09-control-flow-q5"><span class="opt-text"><code>mov</code> can't load from a scaled address</span></label><label class="opt" data-correct="1"><input type="radio" name="09-control-flow-q5"><span class="opt-text">The offsets can be negative (a case placed before the table in memory), so they must be sign-extended before being added to a 64-bit address</span></label><label class="opt" data-correct="0"><input type="radio" name="09-control-flow-q5"><span class="opt-text"><code>movsx</code> is faster</span></label><label class="opt" data-correct="0"><input type="radio" name="09-control-flow-q5"><span class="opt-text">The table holds 64-bit values</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>The case labels and the table are in different sections, and their relative order is up to the linker; an offset can be negative. <code>mov eax, …</code> would zero-extend a negative offset into a huge positive one.</p></div></div>
+<h2 id="9-5-branch-free-code-setcc-cmov-and-arithmetic"><a class="anchor" href="#9-5-branch-free-code-setcc-cmov-and-arithmetic">#</a>9.5 Branch-free code: setcc, cmov and arithmetic</h2>
+<p>A conditional branch is cheap when predicted correctly and costs about 15–20 cycles when mispredicted (Module 3). When a condition is essentially random, it's often faster to compute both outcomes and <strong>select</strong> one without branching:</p>
+<ul>
+<li><strong><code>set</code><em>cc</em> <code>r8</code></strong>: store 0 or 1 according to a condition (<code>setl al</code>, then <code>movzx eax, al</code>).</li>
+<li><strong><code>cmov</code><em>cc</em> <code>dst, src</code></strong>: copy <code>src</code> into <code>dst</code> if the condition holds. The source can be memory (but the load always happens, even if the move doesn't: it can fault). There's no immediate form.</li>
+<li><strong>Arithmetic with masks</strong>: <code>sbb reg, reg</code> (all ones from CF), <code>neg</code> + <code>sbb</code>, <code>sar 63</code> for a sign mask (Module 8's branch-free <code>min</code>).</li>
+</ul>
+<div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="c1"># x = (a &lt; b) ? c : d      with a, b, c, d in rdi, rsi, rdx, rcx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdx</span><span class="w">           </span><span class="c1"># rax = c, the value if a &lt; b</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="no">rsi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmovge</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rcx</span><span class="w">        </span><span class="c1"># if a &gt;= b, take d instead</span>
+</span></code></pre><textarea class="raw" hidden>    # x = (a &lt; b) ? c : d      with a, b, c, d in rdi, rsi, rdx, rcx
+    mov rax, rdx           # rax = c, the value if a &lt; b
+    cmp rdi, rsi
+    cmovge rax, rcx        # if a &gt;= b, take d instead</textarea></div>
+<p>Branch-free code isn't automatically faster: it always pays for both paths, and <code>cmov</code> creates a data dependency where a well-predicted branch creates none (the core speculates past it). Rules of thumb: use branches when the condition is predictable (loop bounds, rare errors), <code>cmov</code>/<code>set</code><em>cc</em> when it depends on random data and both sides are cheap. Measure: the project of this module does exactly that.</p>
+<div class="quiz" data-qid="09-control-flow-q6" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which statements about <code>cmov</code> are true?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="09-control-flow-q6"><span class="opt-text"><code>cmovl rax, rbx</code> copies <code>rbx</code> into <code>rax</code> only if SF ≠ OF</span></label><label class="opt" data-correct="0"><input type="checkbox" name="09-control-flow-q6"><span class="opt-text"><code>cmovl rax, 5</code> is valid</span></label><label class="opt" data-correct="1"><input type="checkbox" name="09-control-flow-q6"><span class="opt-text"><code>cmovz rax, qword ptr [rdi]</code> reads memory even when ZF = 0</span></label><label class="opt" data-correct="1"><input type="checkbox" name="09-control-flow-q6"><span class="opt-text">A 32-bit <code>cmov</code> (<code>cmovl eax, ebx</code>) zeroes the upper half of <code>rax</code> even when the move doesn't happen</span></label><label class="opt" data-correct="0"><input type="checkbox" name="09-control-flow-q6"><span class="opt-text"><code>cmov</code> is always faster than a branch</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>There's no immediate form: load the constant into a register first. The memory operand is always read, so <code>cmov</code> can't guard a null-pointer dereference. And a 32-bit <code>cmov</code> always writes its destination (with either the old or the new value), so the zero-extension rule applies.</p></div></div>
+<div class="exercise" data-eid="09-control-flow-ex3" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Clamp without branches</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>long clamp(long x, long lo, long hi)</code> in x86-64 returning <code>lo</code> if <code>x &lt; lo</code>, <code>hi</code> if <code>x &gt; hi</code>, else <code>x</code> (assume <code>lo ≤ hi</code>). Use <code>cmp</code> and <code>cmov</code>, no jumps.</p></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .text
+    .globl clamp
+clamp:
+    mov rax, rdi
+    cmp rax, rsi
+    cmovb rax, rsi
+    cmp rax, rdx
+    cmova rax, rdx
+    ret</textarea><textarea class="ex-tests" hidden>long clamp(long x, long lo, long hi);
+int main(void) {
+    CHECK_INT(clamp(5, 0, 10), 5);
+    CHECK_INT(clamp(-3, 0, 10), 0);
+    CHECK_INT(clamp(42, 0, 10), 10);
+    CHECK_INT(clamp(-50, -20, -10), -20);
+    CHECK_INT(clamp(-15, -20, -10), -15);
+    CHECK_INT(clamp(0, -20, -10), -10);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 6 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(clamp(5, 0, 10), 5);</code></li><li><code>CHECK_INT(clamp(-3, 0, 10), 0);</code></li><li><code>CHECK_INT(clamp(42, 0, 10), 10);</code></li><li><code>CHECK_INT(clamp(-50, -20, -10), -20);</code></li><li><code>CHECK_INT(clamp(-15, -20, -10), -15);</code></li><li><code>CHECK_INT(clamp(0, -20, -10), -10);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">long</span><span class="w"> </span><span class="nf">clamp</span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">lo</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">hi</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">clamp</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">),</span><span class="w"> </span><span class="mi">5</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">clamp</span><span class="p">(</span><span class="mi">-3</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">clamp</span><span class="p">(</span><span class="mi">42</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">),</span><span class="w"> </span><span class="mi">10</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">clamp</span><span class="p">(</span><span class="mi">-50</span><span class="p">,</span><span class="w"> </span><span class="mi">-20</span><span class="p">,</span><span class="w"> </span><span class="mi">-10</span><span class="p">),</span><span class="w"> </span><span class="mi">-20</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">clamp</span><span class="p">(</span><span class="mi">-15</span><span class="p">,</span><span class="w"> </span><span class="mi">-20</span><span class="p">,</span><span class="w"> </span><span class="mi">-10</span><span class="p">),</span><span class="w"> </span><span class="mi">-15</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">clamp</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">-20</span><span class="p">,</span><span class="w"> </span><span class="mi">-10</span><span class="p">),</span><span class="w"> </span><span class="mi">-10</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>long clamp(long x, long lo, long hi);
+int main(void) {
+    CHECK_INT(clamp(5, 0, 10), 5);
+    CHECK_INT(clamp(-3, 0, 10), 0);
+    CHECK_INT(clamp(42, 0, 10), 10);
+    CHECK_INT(clamp(-50, -20, -10), -20);
+    CHECK_INT(clamp(-15, -20, -10), -15);
+    CHECK_INT(clamp(0, -20, -10), -10);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">clamp</span>
+</span><span class="ln"><span class="nl">clamp:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span><span class="w">           </span><span class="c1"># result = x</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rsi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmovl</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rsi</span><span class="w">         </span><span class="c1"># if x &lt; lo (signed): result = lo</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmovg</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdx</span><span class="w">         </span><span class="c1"># if result &gt; hi (signed): result = hi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .text
+    .globl clamp
+clamp:
+    mov rax, rdi           # result = x
+    cmp rax, rsi
+    cmovl rax, rsi         # if x &lt; lo (signed): result = lo
+    cmp rax, rdx
+    cmovg rax, rdx         # if result &gt; hi (signed): result = hi
+    ret</textarea></div><ul>
+<li><strong>L5–L7</strong> Start with <code>x</code>; if <code>x &lt; lo</code>, replace it with <code>lo</code>.</li>
+<li><strong>L8–L9</strong> Then if the result exceeds <code>hi</code>, replace it with <code>hi</code>.</li>
+<li>The starter used the unsigned conditions <code>cmovb</code>/<code>cmova</code>: with negative bounds, −50 compared as a huge unsigned number, so <code>clamp(-50, -20, -10)</code> returned −10. Signed data needs <code>l</code>/<code>g</code>, unsigned data <code>b</code>/<code>a</code>: the most common bug in hand-written comparisons.</li>
+</ul></div></details></div>
+<div class="exercise" data-eid="09-control-flow-ex4" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Count without branching</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>long count_less(const long *a, long n, long t)</code> in x86-64: return how many of the <code>n</code> elements are less than <code>t</code> (signed). Use <code>setl</code> (or <code>adc</code> with a carry from an unsigned trick) inside the loop instead of a conditional jump around an increment.</p></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .text
+    .globl count_less
+count_less:
+    xor eax, eax
+    test rsi, rsi
+    jle 2f
+    xor ecx, ecx
+1:  cmp qword ptr [rdi + rcx*8], rdx
+    setg r8b
+    add rax, r8
+    inc rcx
+    cmp rcx, rsi
+    jl 1b
+2:  ret</textarea><textarea class="ex-tests" hidden>long count_less(const long *a, long n, long t);
+int main(void) {
+    long a[8] = {5, -3, 10, 7, 0, -100, 7, 8};
+    CHECK_INT(count_less(a, 8, 7), 4);
+    CHECK_INT(count_less(a, 8, 100), 8);
+    CHECK_INT(count_less(a, 8, -100), 0);
+    CHECK_INT(count_less(a, 0, 5), 0);
+    CHECK_INT(count_less(a, 3, 6), 2);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 5 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(count_less(a, 8, 7), 4);</code></li><li><code>CHECK_INT(count_less(a, 8, 100), 8);</code></li><li><code>CHECK_INT(count_less(a, 8, -100), 0);</code></li><li><code>CHECK_INT(count_less(a, 0, 5), 0);</code></li><li><code>CHECK_INT(count_less(a, 3, 6), 2);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">long</span><span class="w"> </span><span class="nf">count_less</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="o">*</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">t</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="mi">8</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="mi">-3</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="mi">7</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">-100</span><span class="p">,</span><span class="w"> </span><span class="mi">7</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">count_less</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">,</span><span class="w"> </span><span class="mi">7</span><span class="p">),</span><span class="w"> </span><span class="mi">4</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">count_less</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">,</span><span class="w"> </span><span class="mi">100</span><span class="p">),</span><span class="w"> </span><span class="mi">8</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">count_less</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">,</span><span class="w"> </span><span class="mi">-100</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">count_less</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">count_less</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">6</span><span class="p">),</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>long count_less(const long *a, long n, long t);
+int main(void) {
+    long a[8] = {5, -3, 10, 7, 0, -100, 7, 8};
+    CHECK_INT(count_less(a, 8, 7), 4);
+    CHECK_INT(count_less(a, 8, 100), 8);
+    CHECK_INT(count_less(a, 8, -100), 0);
+    CHECK_INT(count_less(a, 0, 5), 0);
+    CHECK_INT(count_less(a, 3, 6), 2);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">count_less</span>
+</span><span class="ln"><span class="nl">count_less:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">eax</span><span class="w">                      </span><span class="c1"># count = 0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">test</span><span class="w"> </span><span class="no">rsi</span><span class="p">,</span><span class="w"> </span><span class="no">rsi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jle</span><span class="w"> </span><span class="mi">2</span><span class="no">f</span><span class="w">                            </span><span class="c1"># n &lt;= 0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">ecx</span><span class="p">,</span><span class="w"> </span><span class="no">ecx</span><span class="w">                      </span><span class="c1"># i = 0</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">xor</span><span class="w"> </span><span class="no">r8d</span><span class="p">,</span><span class="w"> </span><span class="no">r8d</span><span class="w">                      </span><span class="c1"># clear the whole register BEFORE the compare</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">rcx</span><span class="p">*</span><span class="mi">8</span><span class="p">],</span><span class="w"> </span><span class="no">rdx</span><span class="w">  </span><span class="c1"># a[i] vs t</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">setl</span><span class="w"> </span><span class="no">r8b</span><span class="w">                          </span><span class="c1"># r8 = (a[i] &lt; t)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">r8</span><span class="w">                       </span><span class="c1"># count += 0 or 1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">inc</span><span class="w"> </span><span class="no">rcx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">rcx</span><span class="p">,</span><span class="w"> </span><span class="no">rsi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jl</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span>
+</span><span class="ln"><span>2:</span><span class="w">  </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .text
+    .globl count_less
+count_less:
+    xor eax, eax                      # count = 0
+    test rsi, rsi
+    jle 2f                            # n &lt;= 0
+    xor ecx, ecx                      # i = 0
+1:  xor r8d, r8d                      # clear the whole register BEFORE the compare
+    cmp qword ptr [rdi + rcx*8], rdx  # a[i] vs t
+    setl r8b                          # r8 = (a[i] &lt; t)
+    add rax, r8                       # count += 0 or 1
+    inc rcx
+    cmp rcx, rsi
+    jl 1b
+2:  ret</textarea></div><ul>
+<li><strong>L5–L8</strong> Zero the count, skip everything if <code>n ≤ 0</code>, start at <code>i = 0</code>.</li>
+<li><strong>L9</strong> <code>setl</code> writes only the low byte of <code>r8</code>, so the rest of the register must be zero for <code>add rax, r8</code> to add 0 or 1. The zeroing must come <em>before</em> the <code>cmp</code> because <code>xor</code> changes the flags. The starter never cleared <code>r8</code>: its upper bytes held whatever the caller left there, and it also used <code>setg</code>, counting the elements <em>greater</em> than <code>t</code>.</li>
+<li><strong>L10–L12</strong> Compare, store the condition as 0/1, accumulate. No branch depends on the data, so random data costs nothing extra.</li>
+<li><strong>L13–L15</strong> The loop branch is predictable (taken until the end).</li>
+</ul></div></details></div>
+<div class="quiz" data-qid="09-control-flow-q7" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>After <code>cmp rdi, rsi</code> / <code>setb al</code>, what is in <code>rax</code> if it held <code>0xFFFFFFFFFFFFFFFF</code> before and <code>rdi &lt; rsi</code> (unsigned)?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="09-control-flow-q7"><span class="opt-text">1</span></label><label class="opt" data-correct="1"><input type="radio" name="09-control-flow-q7"><span class="opt-text"><code>0xFFFFFFFFFFFFFF01</code></span></label><label class="opt" data-correct="0"><input type="radio" name="09-control-flow-q7"><span class="opt-text"><code>0x0000000000000001</code> (setb clears the upper bits)</span></label><label class="opt" data-correct="0"><input type="radio" name="09-control-flow-q7"><span class="opt-text"><code>0xFFFFFFFFFFFFFFFF</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>set</code><em>cc</em> writes only the 8-bit register. That's why it's normally followed by <code>movzx eax, al</code>, or preceded by a <code>xor</code> of the full register (before the <code>cmp</code>, since <code>xor</code> changes the flags).</p></div></div>
+<h2 id="9-6-branch-prediction-loop-and-jrcxz"><a class="anchor" href="#9-6-branch-prediction-loop-and-jrcxz">#</a>9.6 Branch prediction, <code>loop</code> and <code>jrcxz</code></h2>
+<p>The <strong>branch predictor</strong> records each branch's recent history (and the global history of recent branches) and predicts its direction; the <strong>branch target buffer</strong> predicts the target of indirect jumps; a <strong>return stack buffer</strong> predicts <code>ret</code>. Predictors are excellent at loops and regular patterns, and helpless on random data (about 50% mispredictions on a coin flip). Practical consequences:</p>
+<ul>
+<li>Sorted or regular data makes data-dependent branches nearly free.</li>
+<li>Rare cases (error checks) cost almost nothing: keep them as branches.</li>
+<li>Unpredictable selections are candidates for <code>cmov</code>, <code>set</code><em>cc</em> or SIMD masks.</li>
+<li>Indirect jumps in interpreters (Module 32) are a classic source of mispredictions; threaded code spreads them over many jump sites, each with its own history.</li>
+</ul>
+<p>x86 also has <code>loop label</code> (decrement <code>rcx</code> and jump if non-zero, without touching flags) and <code>jrcxz label</code> (jump if <code>rcx</code> = 0). <code>loop</code> is slow on Intel cores (several µops) and compilers never emit it; <code>dec rcx</code> / <code>jnz</code> is better. <code>jrcxz</code> has a short range and is rarely used.</p>
+<div class="quiz" data-qid="09-control-flow-q8" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>A loop tests <code>if (a[i] &gt; 128)</code> on 32 768 random bytes, and the same loop on the bytes sorted. Why can the sorted version be several times faster when the comparison is a branch?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="09-control-flow-q8"><span class="opt-text">Sorted data fits better in the cache</span></label><label class="opt" data-correct="1"><input type="radio" name="09-control-flow-q8"><span class="opt-text">On sorted data the branch goes one way for the first half and the other way for the second half, so the predictor is almost always right; on random data it's wrong about half the time</span></label><label class="opt" data-correct="0"><input type="radio" name="09-control-flow-q8"><span class="opt-text">The compiler removes the branch for sorted data</span></label><label class="opt" data-correct="0"><input type="radio" name="09-control-flow-q8"><span class="opt-text">Sorting changes the number of instructions executed</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Both versions execute the same instructions on the same amount of data. The difference is entirely mispredictions: about 16 000 of them × 15–20 cycles on random data. (This is the famous "why is processing a sorted array faster" effect; a <code>cmov</code> version runs at the same speed on both.)</p></div></div>
+<h2 id="9-7-control-flow-on-arm64"><a class="anchor" href="#9-7-control-flow-on-arm64">#</a>9.7 Control flow on ARM64</h2>
+<table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>ARM64</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>unconditional</td>
+<td><code>b label</code>; indirect <code>br x0</code></td>
+</tr>
+<tr>
+<td>conditional</td>
+<td><code>b.eq</code>, <code>b.ne</code>, <code>b.lt</code>, <code>b.ge</code>, <code>b.gt</code>, <code>b.le</code> (signed), <code>b.lo</code>, <code>b.hs</code>, <code>b.hi</code>, <code>b.ls</code> (unsigned), <code>b.mi</code>/<code>b.pl</code> (negative/non-negative), <code>b.vs</code>/<code>b.vc</code></td>
+</tr>
+<tr>
+<td>compare with zero and branch</td>
+<td><code>cbz x0, label</code>, <code>cbnz x0, label</code> (no flags needed)</td>
+</tr>
+<tr>
+<td>test a bit and branch</td>
+<td><code>tbz x0, 5, label</code>, <code>tbnz x0, 63, label</code></td>
+</tr>
+<tr>
+<td>select</td>
+<td><code>csel x0, x1, x2, lt</code> (x0 = lt ? x1 : x2)</td>
+</tr>
+<tr>
+<td>select + increment / invert / negate</td>
+<td><code>csinc</code>, <code>csinv</code>, <code>csneg</code></td>
+</tr>
+<tr>
+<td>set 0/1 or 0/−1</td>
+<td><code>cset x0, eq</code>, <code>csetm x0, eq</code></td>
+</tr>
+<tr>
+<td>conditional compare</td>
+<td><code>ccmp x1, x2, #flags, cond</code> (chains <code>&amp;&amp;</code> without branches)</td>
+</tr>
+</tbody>
+</table>
+<p><code>csinc</code> and friends make many idioms branch-free: <code>cinc x0, x0, lt</code> increments <code>x0</code> if <code>lt</code>; <code>cneg x0, x0, mi</code> gives the absolute value.</p>
+<div class="exercise" data-eid="09-control-flow-ex5" data-lang="arm64"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">ARM64: the sign function</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>long sign(long x)</code> in ARM64 returning 1 for positive <code>x</code>, 0 for zero and −1 for negative <code>x</code>, without branches: compare with 0, then use <code>cset</code> to turn conditions into 0/1 values.</p></div><textarea class="ex-starter" hidden>    .text
+    .globl sign
+sign:
+    cmp x0, 0
+    cset x0, gt
+    ret</textarea><textarea class="ex-tests" hidden>long sign(long x);
+int main(void) {
+    CHECK_INT(sign(42), 1);
+    CHECK_INT(sign(0), 0);
+    CHECK_INT(sign(-7), -1);
+    CHECK_INT(sign(0x7FFFFFFFFFFFFFFFL), 1);
+    CHECK_INT(sign(-0x7FFFFFFFFFFFFFFFL - 1), -1);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by an AArch64 gcc and run on Compiler Explorer's ARM runner · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 5 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(sign(42), 1);</code></li><li><code>CHECK_INT(sign(0), 0);</code></li><li><code>CHECK_INT(sign(-7), -1);</code></li><li><code>CHECK_INT(sign(0x7FFFFFFFFFFFFFFFL), 1);</code></li><li><code>CHECK_INT(sign(-0x7FFFFFFFFFFFFFFFL - 1), -1);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">long</span><span class="w"> </span><span class="nf">sign</span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">x</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">sign</span><span class="p">(</span><span class="mi">42</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">sign</span><span class="p">(</span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">sign</span><span class="p">(</span><span class="mi">-7</span><span class="p">),</span><span class="w"> </span><span class="mi">-1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">sign</span><span class="p">(</span><span class="mh">0x7FFFFFFFFFFFFFFFL</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">sign</span><span class="p">(</span><span class="mh">-0x7FFFFFFFFFFFFFFFL</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="mi">-1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>long sign(long x);
+int main(void) {
+    CHECK_INT(sign(42), 1);
+    CHECK_INT(sign(0), 0);
+    CHECK_INT(sign(-7), -1);
+    CHECK_INT(sign(0x7FFFFFFFFFFFFFFFL), 1);
+    CHECK_INT(sign(-0x7FFFFFFFFFFFFFFFL - 1), -1);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="arm64" data-mode="norun"><div class="code-head"><span class="code-label">ARM64 (AArch64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">sign</span>
+</span><span class="ln"><span class="nl">sign:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">x0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cset</span><span class="w"> </span><span class="no">x1</span><span class="p">,</span><span class="w"> </span><span class="no">gt</span><span class="w">              </span><span class="c1">// x1 = (x &gt; 0)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cset</span><span class="w"> </span><span class="no">x2</span><span class="p">,</span><span class="w"> </span><span class="no">lt</span><span class="w">              </span><span class="c1">// x2 = (x &lt; 0)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sub</span><span class="w"> </span><span class="no">x0</span><span class="p">,</span><span class="w"> </span><span class="no">x1</span><span class="p">,</span><span class="w"> </span><span class="no">x2</span><span class="w">           </span><span class="c1">// 1 - 0, 0 - 0 or 0 - 1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .text
+    .globl sign
+sign:
+    cmp x0, 0
+    cset x1, gt              // x1 = (x &gt; 0)
+    cset x2, lt              // x2 = (x &lt; 0)
+    sub x0, x1, x2           // 1 - 0, 0 - 0 or 0 - 1
+    ret</textarea></div><ul>
+<li><strong>L4</strong> One comparison sets NZCV; both <code>cset</code>s read the same flags (they don't change them).</li>
+<li><strong>L5–L6</strong> <code>cset x1, gt</code> is an alias of <code>csinc x1, xzr, xzr, le</code>: 1 if greater, else 0. The starter only computed the positive case, returning 0 for negative numbers.</li>
+<li><strong>L7</strong> The difference is 1, 0 or −1. An alternative: <code>cset x0, ne</code> then <code>cneg x0, x0, lt</code>.</li>
+</ul></div></details></div>
+<div class="quiz" data-qid="09-control-flow-q9" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which ARM64 instructions branch without needing a preceding flag-setting instruction?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="09-control-flow-q9"><span class="opt-text"><code>cbz x0, label</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="09-control-flow-q9"><span class="opt-text"><code>tbnz x1, 3, label</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="09-control-flow-q9"><span class="opt-text"><code>b.eq label</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="09-control-flow-q9"><span class="opt-text"><code>cbnz w2, label</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="09-control-flow-q9"><span class="opt-text"><code>b.lt label</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>cbz</code>/<code>cbnz</code> compare a register with zero and <code>tbz</code>/<code>tbnz</code> test one bit, inside the branch itself. <code>b.cond</code> reads the NZCV flags set by an earlier <code>cmp</code>, <code>subs</code>, <code>adds</code>, <code>tst</code>, ….</p></div></div>
+<h2 id="9-8-control-flow-on-risc-v"><a class="anchor" href="#9-8-control-flow-on-risc-v">#</a>9.8 Control flow on RISC-V</h2>
+<p>RISC-V branches compare <strong>two registers</strong> directly: <code>beq</code>, <code>bne</code>, <code>blt</code>, <code>bge</code>, <code>bltu</code>, <code>bgeu</code> (with pseudo-instructions <code>bgt</code>, <code>ble</code>, <code>bgtu</code>, <code>bleu</code>, <code>beqz</code>, <code>bnez</code>, <code>blez</code>, <code>bgez</code>, <code>bltz</code>, <code>bgtz</code>). There are no flags, no conditional moves in the base ISA (the Zicond extension adds <code>czero.eqz</code>/<code>czero.nez</code>), and <code>slt</code>/<code>sltu</code>/<code>slti</code>/<code>sltiu</code> produce 0 or 1 like <code>set</code><em>cc</em>. Branch offsets are 13-bit (±4 KiB); <code>jal</code> reaches ±1 MiB; <code>jalr</code> jumps through a register (for returns, jump tables and calls through pointers).</p>
+<div class="exercise" data-eid="09-control-flow-ex6" data-lang="riscv"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">RISC-V: Collatz steps</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>collatz(n)</code> in RISC-V: count the steps for <code>n</code> (≥ 1) to reach 1, where each step replaces <code>n</code> by <code>n/2</code> if <code>n</code> is even and by <code>3n + 1</code> if it's odd. For example, 6 → 3 → 10 → 5 → 16 → 8 → 4 → 2 → 1 is 8 steps.</p></div><textarea class="ex-starter" hidden>    .globl collatz
+    .text
+collatz:
+    li t0, 0
+1:  li t1, 1
+    beq a0, t1, 3f
+    andi t2, a0, 1
+    bnez t2, 2f
+    srai a0, a0, 1
+    addi t0, t0, 1
+    j 1b
+2:  slli t3, a0, 1
+    add a0, a0, t3
+    j 1b
+3:  mv a0, t0
+    ret</textarea><textarea class="ex-tests" hidden>    .globl tests
+    .text
+tests:
+    addi sp, sp, -16
+    sd ra, 8(sp)
+    li a0, 1
+    call collatz
+    CHECK_EQ a0, 0, &quot;collatz(1) == 0&quot;
+    li a0, 6
+    call collatz
+    CHECK_EQ a0, 8, &quot;collatz(6) == 8&quot;
+    li a0, 27
+    call collatz
+    CHECK_EQ a0, 111, &quot;collatz(27) == 111&quot;
+    li a0, 1024
+    call collatz
+    CHECK_EQ a0, 10, &quot;collatz(1024) == 10&quot;
+    ld ra, 8(sp)
+    addi sp, sp, 16
+    ret</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · assembled and run in this page by the course's RISC-V simulator · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 4 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_EQ a0, 0, &quot;collatz(1) == 0&quot;</code></li><li><code>CHECK_EQ a0, 8, &quot;collatz(6) == 8&quot;</code></li><li><code>CHECK_EQ a0, 111, &quot;collatz(27) == 111&quot;</code></li><li><code>CHECK_EQ a0, 10, &quot;collatz(1024) == 10&quot;</code></li></ul><div class="code" data-lang="riscv" data-mode="norun"><div class="code-head"><span class="code-label">RISC-V (RV64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">tests</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="nl">tests:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">-16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sd</span><span class="w"> </span><span class="no">ra</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">collatz</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">CHECK_EQ</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span>"</span><span class="no">collatz</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span>==</span><span class="w"> </span><span class="mi">0</span><span>"</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">6</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">collatz</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">CHECK_EQ</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">,</span><span class="w"> </span><span>"</span><span class="no">collatz</span><span class="p">(</span><span class="mi">6</span><span class="p">)</span><span class="w"> </span><span>==</span><span class="w"> </span><span class="mi">8</span><span>"</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">27</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">collatz</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">CHECK_EQ</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">111</span><span class="p">,</span><span class="w"> </span><span>"</span><span class="no">collatz</span><span class="p">(</span><span class="mi">27</span><span class="p">)</span><span class="w"> </span><span>==</span><span class="w"> </span><span class="mi">111</span><span>"</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">1024</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">collatz</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">CHECK_EQ</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span>"</span><span class="no">collatz</span><span class="p">(</span><span class="mi">1024</span><span class="p">)</span><span class="w"> </span><span>==</span><span class="w"> </span><span class="mi">10</span><span>"</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ld</span><span class="w"> </span><span class="no">ra</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .globl tests
+    .text
+tests:
+    addi sp, sp, -16
+    sd ra, 8(sp)
+    li a0, 1
+    call collatz
+    CHECK_EQ a0, 0, &quot;collatz(1) == 0&quot;
+    li a0, 6
+    call collatz
+    CHECK_EQ a0, 8, &quot;collatz(6) == 8&quot;
+    li a0, 27
+    call collatz
+    CHECK_EQ a0, 111, &quot;collatz(27) == 111&quot;
+    li a0, 1024
+    call collatz
+    CHECK_EQ a0, 10, &quot;collatz(1024) == 10&quot;
+    ld ra, 8(sp)
+    addi sp, sp, 16
+    ret</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="riscv" data-mode="norun"><div class="code-head"><span class="code-label">RISC-V (RV64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">collatz</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="nl">collatz:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="w">               </span><span class="c1"># steps = 0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">t1</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">beq</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">t1</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="no">f</span><span class="w">         </span><span class="c1"># n == 1: done</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">andi</span><span class="w"> </span><span class="no">t2</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="w">         </span><span class="c1"># n odd?</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">bnez</span><span class="w"> </span><span class="no">t2</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="no">f</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">srli</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="w">         </span><span class="c1"># even: n = n / 2</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">j</span><span class="w"> </span><span class="mi">4</span><span class="no">f</span>
+</span><span class="ln"><span>2:</span><span class="w">  </span><span class="nf">slli</span><span class="w"> </span><span class="no">t3</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="w">         </span><span class="c1"># odd: n = 3n + 1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">t3</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span>4:</span><span class="w">  </span><span class="nf">addi</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="w">         </span><span class="c1"># steps++ (for both kinds of step)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">j</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span>
+</span><span class="ln"><span>3:</span><span class="w">  </span><span class="nf">mv</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">t0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .globl collatz
+    .text
+collatz:
+    li t0, 0               # steps = 0
+    li t1, 1
+1:  beq a0, t1, 3f         # n == 1: done
+    andi t2, a0, 1         # n odd?
+    bnez t2, 2f
+    srli a0, a0, 1         # even: n = n / 2
+    j 4f
+2:  slli t3, a0, 1         # odd: n = 3n + 1
+    add a0, a0, t3
+    addi a0, a0, 1
+4:  addi t0, t0, 1         # steps++ (for both kinds of step)
+    j 1b
+3:  mv a0, t0
+    ret</textarea></div><ul>
+<li><strong>L5</strong> Load the constant 1 once, outside the loop: RISC-V branches compare registers, so the comparison needs it in a register.</li>
+<li><strong>L6</strong> <code>beq</code> with two registers is the whole test: no <code>cmp</code>.</li>
+<li><strong>L7–L8</strong> The low bit decides even or odd; <code>bnez</code> (= <code>bne t2, zero, …</code>) jumps for odd.</li>
+<li><strong>L9–L10</strong> Even: shift right by one (logical, since <code>n</code> is positive) and go to the common counting step.</li>
+<li><strong>L11–L13</strong> Odd: <code>3n + 1</code> computed as <code>n + 2n + 1</code>. The starter forgot the <code>+ 1</code> and also forgot to count odd steps, so it looped forever on odd numbers.</li>
+<li><strong>L14–L15</strong> Count every step, then loop. 27 takes a famously long 111 steps, climbing as high as 9232 before falling back to 1.</li>
+</ul></div></details></div>
+<div class="quiz" data-qid="09-control-flow-q10" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>How does RISC-V compute <code>a0 = (a1 &lt; a2) ? 1 : 0</code> for signed values?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="09-control-flow-q10"><span class="opt-text"><code>cmp a1, a2</code> / <code>setl a0</code></span></label><label class="opt" data-correct="1"><input type="radio" name="09-control-flow-q10"><span class="opt-text"><code>slt a0, a1, a2</code></span></label><label class="opt" data-correct="0"><input type="radio" name="09-control-flow-q10"><span class="opt-text"><code>blt a1, a2, a0</code></span></label><label class="opt" data-correct="0"><input type="radio" name="09-control-flow-q10"><span class="opt-text"><code>sub a0, a1, a2</code> / <code>srli a0, a0, 63</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>"Set if less than" writes 0 or 1 directly (<code>sltu</code> for unsigned). The subtract-and-shift trick fails when <code>a1 − a2</code> overflows.</p></div></div>
+<div class="quiz" data-qid="09-control-flow-q11" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Why do compilers emit <code>dec rcx</code> / <code>jnz top</code> instead of <code>loop top</code>?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="09-control-flow-q11"><span class="opt-text"><code>loop</code> doesn't exist in 64-bit mode</span></label><label class="opt" data-correct="1"><input type="radio" name="09-control-flow-q11"><span class="opt-text"><code>loop</code> is decoded into several micro-operations on Intel cores and is slower than the two simple instructions, which fuse into one</span></label><label class="opt" data-correct="0"><input type="radio" name="09-control-flow-q11"><span class="opt-text"><code>loop</code> changes the flags</span></label><label class="opt" data-correct="0"><input type="radio" name="09-control-flow-q11"><span class="opt-text"><code>loop</code> can only jump forward</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>loop</code> does exactly <code>dec rcx</code> + <code>jnz</code> without touching the flags, but it's microcoded on Intel processors. The pair <code>dec</code>/<code>jnz</code> macro-fuses into a single micro-operation.</p></div></div>
+<h2 id="challenge-questions"><a class="anchor" href="#challenge-questions">#</a>Challenge questions</h2>
+<ol>
+<li><strong>Translate a loop.</strong> Write the x86-64 assembly a good compiler would produce for <code>for (long i = n - 1; i &gt;= 0; i--) if (a[i] == x) return i; return -1;</code> (<code>a</code> in <code>rdi</code>, <code>n</code> in <code>rsi</code>, <code>x</code> in <code>rdx</code>), using the rotated loop shape.</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="nl">find_last:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rsi</span><span class="w"> </span><span class="p">-</span><span class="w"> </span><span class="mi">1</span><span class="p">]</span><span class="w">               </span><span class="c1"># i = n - 1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">test</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">js</span><span class="w"> </span><span class="no">.Lnotfound</span><span class="w">                    </span><span class="c1"># guard: n &lt;= 0 means i &lt; 0 at once</span>
+</span><span class="ln"><span class="nl">.Lloop:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">rax</span><span class="p">*</span><span class="mi">8</span><span class="p">],</span><span class="w"> </span><span class="no">rdx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">je</span><span class="w"> </span><span class="no">.Lfound</span><span class="w">                       </span><span class="c1"># a[i] == x: return i (already in rax)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sub</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="w">                       </span><span class="c1"># i-- (sets SF when i becomes -1)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jns</span><span class="w"> </span><span class="no">.Lloop</span><span class="w">                       </span><span class="c1"># while i &gt;= 0</span>
+</span><span class="ln"><span class="nl">.Lnotfound:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="mi">-1</span>
+</span><span class="ln"><span class="nl">.Lfound:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>find_last:
+    lea rax, [rsi - 1]               # i = n - 1
+    test rax, rax
+    js .Lnotfound                    # guard: n &lt;= 0 means i &lt; 0 at once
+.Lloop:
+    cmp qword ptr [rdi + rax*8], rdx
+    je .Lfound                       # a[i] == x: return i (already in rax)
+    sub rax, 1                       # i-- (sets SF when i becomes -1)
+    jns .Lloop                       # while i &gt;= 0
+.Lnotfound:
+    mov rax, -1
+.Lfound:
+    ret</textarea></div>
+<p>The index lives in <code>rax</code>, so "return i" needs no move. The guard and the loop test both use the sign flag: <code>sub rax, 1</code> (or <code>dec rax</code>) makes SF = 1 exactly when <code>i</code> goes from 0 to −1, so <code>jns</code> replaces a separate compare with 0. The loop body has two branches (the <code>je</code> exit and the loop branch), both predictable until the end.</p></div></details>
+<ol start="2">
+<li><strong>Which is faster?</strong> For <code>max = (a &gt; b) ? a : b</code> with random <code>a</code> and <code>b</code>, compare a branch with a <code>cmov</code> version, and say when the branch version would win.</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>With random data the branch is mispredicted about half the time, costing roughly 8 cycles on average (half of a ~16-cycle penalty), while <code>mov rax, rdi; cmp rdi, rsi; cmovl rax, rsi</code> costs about 2 cycles and never mispredicts. So <code>cmov</code> wins clearly on random data.</p>
+<p>The branch wins when the outcome is predictable (for example, nearly always <code>a &gt; b</code>): a predicted branch costs essentially nothing, and it lets the core continue speculatively without waiting for <code>a</code> and <code>b</code> to be computed, whereas <code>cmov</code> must wait for both inputs (a data dependency). In a loop that carries the result to the next iteration (a running maximum, <code>max = max(max, x[i])</code>), the <code>cmov</code> adds its latency to the loop-carried chain every iteration; on predictable data the branchy version can then be faster. This is why compilers use heuristics and profile data to choose, and why it's worth measuring.</p></div></details>
+<ol start="3">
+<li><strong>An indirect jump without a table.</strong> Explain what <code>lea rax, [rip + 1f]; jmp rax; 1:</code> does, and why x86-64 code with Intel CET (indirect branch tracking) would need an <code>endbr64</code> instruction at some jump targets.</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p><code>lea</code> computes the address of the label <code>1</code> (relative to <code>rip</code>, so it's position-independent) and <code>jmp rax</code> jumps there indirectly: a convoluted way of writing <code>jmp 1f</code>. Indirect jumps through registers are what jump tables, function pointers, virtual calls and computed gotos compile to.</p>
+<p>With Intel CET's <strong>indirect branch tracking</strong> enabled, every target of an indirect <code>jmp</code> or <code>call</code> must start with an <code>endbr64</code> instruction (a no-op on older processors); otherwise the processor raises a control-protection fault. This stops attacks that redirect indirect jumps into the middle of existing code (jump-oriented programming): only places explicitly marked as legitimate targets can be reached. That's why gcc emits <code>endbr64</code> at the start of every function whose address may be taken (Ubuntu's gcc enables <code>-fcf-protection</code> by default), and why a jump table under CET either marks each case or uses <code>notrack jmp</code>. Module 24 covers CET and its shadow stack.</p></div></details>
+<h2 id="plan-your-project-a-branch-prediction-lab"><a class="anchor" href="#plan-your-project-a-branch-prediction-lab">#</a>Plan your project: a branch-prediction lab</h2>
+<p>Measure the cost of branch mispredictions on the machine that runs your code:</p>
+<ul>
+<li>Fill an array of 65 536 bytes with values 0–255 in two ways: <strong>random</strong> (a simple pseudo-random generator) and <strong>sorted-like</strong> (an increasing ramp, which makes the comparison outcome predictable).</li>
+<li>Kernel A (<strong>branchy</strong>): <code>sum += a[i]</code> only if <code>a[i] &gt;= 128</code>, with a conditional jump around the addition.</li>
+<li>Kernel B (<strong>branch-free</strong>): the same with <code>cmov</code> (or with a mask computed with <code>setae</code>/<code>neg</code>/<code>and</code>).</li>
+<li>Run each kernel over each array several times, time with <code>rdtsc</code>, and print the cycles per element and the sums (which must agree).</li>
+</ul>
+<p><strong>Design decisions</strong></p>
+<ul>
+<li><em>The random generator</em>: a 64-bit linear congruential generator (<code>x = x * 6364136223846793005 + 1442695040888963407</code>), taking the top 8 bits of each value.</li>
+<li><em>Timing</em>: <code>rdtsc</code> returns a cycle counter in <code>edx:eax</code>; combine with <code>shl rdx, 32</code> / <code>or rax, rdx</code>. Repeat each measurement and keep the minimum, because the runner is shared and noisy.</li>
+<li><em>Keeping the comparison honest</em>: the compiler isn't involved, but the processor may still recognise patterns; the ramp is the predictable case, the random data the unpredictable one.</li>
+<li><em>Registers for the loops</em>: the array pointer, the index, the sum, and a temporary; no calls inside the kernels.</li>
+</ul>
+<p><strong>Milestones</strong>: (1) fill both arrays; (2) the branchy kernel and its sum; (3) the <code>cmov</code> kernel and a check that the sums match; (4) timing with <code>rdtsc</code>; (5) a printed table and its interpretation.</p>
+<p><strong>Extensions</strong>: try thresholds other than 128 (the misprediction rate is highest at 50%); add a SIMD version later (Module 15); count mispredictions directly with <code>perf stat -e branch-misses</code> on your own machine.</p>
+<details class="answer"><summary>Full solution with line-by-line explanation</summary><div class="answer-body"><div class="code runnable" data-lang="asm" data-mode="perf"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.equ</span><span class="w"> </span><span class="no">N</span><span class="p">,</span><span class="w"> </span><span class="mi">65536</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.equ</span><span class="w"> </span><span class="no">REPS</span><span class="p">,</span><span class="w"> </span><span class="mi">20</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.section</span><span class="w"> </span><span class="no">.rodata</span>
+</span><span class="ln"><span class="nl">fmt:</span><span class="w"> </span><span class="na">.asciz</span><span class="w"> </span><span class="s">"%-8s %-12s sum %9ld   %6.2f cycles/element\n"</span>
+</span><span class="ln"><span class="nl">s_ramp:</span><span class="w"> </span><span class="na">.asciz</span><span class="w"> </span><span class="s">"ramp"</span>
+</span><span class="ln"><span class="nl">s_rand:</span><span class="w"> </span><span class="na">.asciz</span><span class="w"> </span><span class="s">"random"</span>
+</span><span class="ln"><span class="nl">s_br:</span><span class="w">   </span><span class="na">.asciz</span><span class="w"> </span><span class="s">"branchy"</span>
+</span><span class="ln"><span class="nl">s_cm:</span><span class="w">   </span><span class="na">.asciz</span><span class="w"> </span><span class="s">"cmov"</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.bss</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.balign</span><span class="w"> </span><span class="mi">64</span>
+</span><span class="ln"><span class="nl">ramp:</span><span class="w"> </span><span class="na">.zero</span><span class="w"> </span><span class="no">N</span>
+</span><span class="ln"><span class="nl">rand:</span><span class="w"> </span><span class="na">.zero</span><span class="w"> </span><span class="no">N</span>
+</span><span class="ln">
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="c1"># long k_branchy(const unsigned char *a): sum of the elements &gt;= 128</span>
+</span><span class="ln"><span class="nl">k_branchy:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">eax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">ecx</span><span class="p">,</span><span class="w"> </span><span class="no">ecx</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">movzx</span><span class="w"> </span><span class="no">edx</span><span class="p">,</span><span class="w"> </span><span class="no">byte</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">rcx</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">edx</span><span class="p">,</span><span class="w"> </span><span class="mi">128</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jb</span><span class="w"> </span><span class="mi">2</span><span class="no">f</span><span class="w">                           </span><span class="c1"># the data-dependent branch</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdx</span>
+</span><span class="ln"><span>2:</span><span class="w">  </span><span class="nf">inc</span><span class="w"> </span><span class="no">rcx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">rcx</span><span class="p">,</span><span class="w"> </span><span class="no">N</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jb</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span><span class="ln">
+</span><span class="ln"><span class="c1"># long k_cmov(const unsigned char *a): the same without a data-dependent branch</span>
+</span><span class="ln"><span class="nl">k_cmov:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">eax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">ecx</span><span class="p">,</span><span class="w"> </span><span class="no">ecx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">r8d</span><span class="p">,</span><span class="w"> </span><span class="no">r8d</span><span class="w">                    </span><span class="c1"># a zero to select</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">movzx</span><span class="w"> </span><span class="no">edx</span><span class="p">,</span><span class="w"> </span><span class="no">byte</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">rcx</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">edx</span><span class="p">,</span><span class="w"> </span><span class="mi">128</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmovb</span><span class="w"> </span><span class="no">edx</span><span class="p">,</span><span class="w"> </span><span class="no">r8d</span><span class="w">                  </span><span class="c1"># below 128: add 0 instead</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">inc</span><span class="w"> </span><span class="no">rcx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">rcx</span><span class="p">,</span><span class="w"> </span><span class="no">N</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jb</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span><span class="ln">
+</span><span class="ln"><span class="c1"># measure(rdi = kernel, rsi = array) -&gt; rax = best cycles, rdx = sum</span>
+</span><span class="ln"><span class="nl">measure:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">push</span><span class="w"> </span><span class="no">rbx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">push</span><span class="w"> </span><span class="no">r12</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">push</span><span class="w"> </span><span class="no">r13</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">push</span><span class="w"> </span><span class="no">r14</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">push</span><span class="w"> </span><span class="no">r15</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">r12</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">r13</span><span class="p">,</span><span class="w"> </span><span class="no">rsi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">r14</span><span class="p">,</span><span class="w"> </span><span class="mi">-1</span><span class="w">                     </span><span class="c1"># best = maximum unsigned</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">ebx</span><span class="p">,</span><span class="w"> </span><span class="no">REPS</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">rdtsc</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">shl</span><span class="w"> </span><span class="no">rdx</span><span class="p">,</span><span class="w"> </span><span class="mi">32</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">or</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">r15</span><span class="p">,</span><span class="w"> </span><span class="no">rax</span><span class="w">                    </span><span class="c1"># start time</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="no">r13</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">r12</span><span class="w">                        </span><span class="c1"># indirect call through the pointer</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">push</span><span class="w"> </span><span class="no">rax</span><span class="w">                        </span><span class="c1"># keep the sum</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">rdtsc</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">shl</span><span class="w"> </span><span class="no">rdx</span><span class="p">,</span><span class="w"> </span><span class="mi">32</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">or</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sub</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">r15</span><span class="w">                    </span><span class="c1"># elapsed cycles</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">r14</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmovb</span><span class="w"> </span><span class="no">r14</span><span class="p">,</span><span class="w"> </span><span class="no">rax</span><span class="w">                  </span><span class="c1"># best = min(best, elapsed)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">pop</span><span class="w"> </span><span class="no">r15</span><span class="w">                         </span><span class="c1"># sum (r15 is free again)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">dec</span><span class="w"> </span><span class="no">ebx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jnz</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">r14</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rdx</span><span class="p">,</span><span class="w"> </span><span class="no">r15</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">pop</span><span class="w"> </span><span class="no">r15</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">pop</span><span class="w"> </span><span class="no">r14</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">pop</span><span class="w"> </span><span class="no">r13</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">pop</span><span class="w"> </span><span class="no">r12</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">pop</span><span class="w"> </span><span class="no">rbx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span><span class="ln">
+</span><span class="ln"><span class="c1"># report(rdi = data name, rsi = kernel name, rdx = kernel, rcx = array)</span>
+</span><span class="ln"><span class="nl">report:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">push</span><span class="w"> </span><span class="no">rbx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">push</span><span class="w"> </span><span class="no">r12</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sub</span><span class="w"> </span><span class="no">rsp</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rbx</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">r12</span><span class="p">,</span><span class="w"> </span><span class="no">rsi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="no">rdx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rsi</span><span class="p">,</span><span class="w"> </span><span class="no">rcx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">measure</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cvtsi2sd</span><span class="w"> </span><span class="no">xmm0</span><span class="p">,</span><span class="w"> </span><span class="no">rax</span><span class="w">              </span><span class="c1"># cycles as a double</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">N</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cvtsi2sd</span><span class="w"> </span><span class="no">xmm1</span><span class="p">,</span><span class="w"> </span><span class="no">rax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">divsd</span><span class="w"> </span><span class="no">xmm0</span><span class="p">,</span><span class="w"> </span><span class="no">xmm1</span><span class="w">                </span><span class="c1"># cycles per element</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rcx</span><span class="p">,</span><span class="w"> </span><span class="no">rdx</span><span class="w">                    </span><span class="c1"># sum: 4th printf argument</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">fmt</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rsi</span><span class="p">,</span><span class="w"> </span><span class="no">rbx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rdx</span><span class="p">,</span><span class="w"> </span><span class="no">r12</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="w">                      </span><span class="c1"># one vector register (xmm0) carries an argument</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">printf@PLT</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">rsp</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">pop</span><span class="w"> </span><span class="no">r12</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">pop</span><span class="w"> </span><span class="no">rbx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span><span class="ln">
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">main</span>
+</span><span class="ln"><span class="nl">main:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">push</span><span class="w"> </span><span class="no">rbx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">ramp</span><span class="p">]</span><span class="w">           </span><span class="c1"># ramp: 0, 1, ..., 255, 0, 1, ... in blocks of 256</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">ecx</span><span class="p">,</span><span class="w"> </span><span class="no">ecx</span>
+</span><span class="ln"><span>3:</span><span class="w">  </span><span class="nf">mov</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">ecx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">shr</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="w">                      </span><span class="c1"># i / 256: each value repeated 256 times</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">byte</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">rcx</span><span class="p">],</span><span class="w"> </span><span class="no">al</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">inc</span><span class="w"> </span><span class="no">ecx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">ecx</span><span class="p">,</span><span class="w"> </span><span class="no">N</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jb</span><span class="w"> </span><span class="mi">3</span><span class="no">b</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">rand</span><span class="p">]</span><span class="w">           </span><span class="c1"># random bytes from an LCG</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">movabs</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="mi">0x9E3779B97F4A7C15</span><span class="w">  </span><span class="c1"># seed</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">movabs</span><span class="w"> </span><span class="no">rsi</span><span class="p">,</span><span class="w"> </span><span class="mi">6364136223846793005</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">movabs</span><span class="w"> </span><span class="no">rdx</span><span class="p">,</span><span class="w"> </span><span class="mi">1442695040888963407</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">ecx</span><span class="p">,</span><span class="w"> </span><span class="no">ecx</span>
+</span><span class="ln"><span>4:</span><span class="w">  </span><span class="nf">imul</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rsi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">r8</span><span class="p">,</span><span class="w"> </span><span class="no">rax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">shr</span><span class="w"> </span><span class="no">r8</span><span class="p">,</span><span class="w"> </span><span class="mi">56</span><span class="w">                      </span><span class="c1"># the top 8 bits are the best ones</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">byte</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">rcx</span><span class="p">],</span><span class="w"> </span><span class="no">r8b</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">inc</span><span class="w"> </span><span class="no">ecx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">ecx</span><span class="p">,</span><span class="w"> </span><span class="no">N</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jb</span><span class="w"> </span><span class="mi">4</span><span class="no">b</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">s_ramp</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rsi</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">s_br</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rdx</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">k_branchy</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rcx</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">ramp</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">report</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">s_ramp</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rsi</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">s_cm</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rdx</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">k_cmov</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rcx</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">ramp</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">report</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">s_rand</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rsi</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">s_br</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rdx</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">k_branchy</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rcx</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">rand</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">report</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">s_rand</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rsi</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">s_cm</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rdx</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">k_cmov</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rcx</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">rand</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">report</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">eax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">pop</span><span class="w"> </span><span class="no">rbx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .equ N, 65536
+    .equ REPS, 20
+    .section .rodata
+fmt: .asciz &quot;%-8s %-12s sum %9ld   %6.2f cycles/element\n&quot;
+s_ramp: .asciz &quot;ramp&quot;
+s_rand: .asciz &quot;random&quot;
+s_br:   .asciz &quot;branchy&quot;
+s_cm:   .asciz &quot;cmov&quot;
+    .bss
+    .balign 64
+ramp: .zero N
+rand: .zero N
+
+    .text
+# long k_branchy(const unsigned char *a): sum of the elements &gt;= 128
+k_branchy:
+    xor eax, eax
+    xor ecx, ecx
+1:  movzx edx, byte ptr [rdi + rcx]
+    cmp edx, 128
+    jb 2f                           # the data-dependent branch
+    add rax, rdx
+2:  inc rcx
+    cmp rcx, N
+    jb 1b
+    ret
+
+# long k_cmov(const unsigned char *a): the same without a data-dependent branch
+k_cmov:
+    xor eax, eax
+    xor ecx, ecx
+    xor r8d, r8d                    # a zero to select
+1:  movzx edx, byte ptr [rdi + rcx]
+    cmp edx, 128
+    cmovb edx, r8d                  # below 128: add 0 instead
+    add rax, rdx
+    inc rcx
+    cmp rcx, N
+    jb 1b
+    ret
+
+# measure(rdi = kernel, rsi = array) -&gt; rax = best cycles, rdx = sum
+measure:
+    push rbx
+    push r12
+    push r13
+    push r14
+    push r15
+    mov r12, rdi
+    mov r13, rsi
+    mov r14, -1                     # best = maximum unsigned
+    mov ebx, REPS
+1:  rdtsc
+    shl rdx, 32
+    or rax, rdx
+    mov r15, rax                    # start time
+    mov rdi, r13
+    call r12                        # indirect call through the pointer
+    push rax                        # keep the sum
+    rdtsc
+    shl rdx, 32
+    or rax, rdx
+    sub rax, r15                    # elapsed cycles
+    cmp rax, r14
+    cmovb r14, rax                  # best = min(best, elapsed)
+    pop r15                         # sum (r15 is free again)
+    dec ebx
+    jnz 1b
+    mov rax, r14
+    mov rdx, r15
+    pop r15
+    pop r14
+    pop r13
+    pop r12
+    pop rbx
+    ret
+
+# report(rdi = data name, rsi = kernel name, rdx = kernel, rcx = array)
+report:
+    push rbx
+    push r12
+    sub rsp, 8
+    mov rbx, rdi
+    mov r12, rsi
+    mov rdi, rdx
+    mov rsi, rcx
+    call measure
+    cvtsi2sd xmm0, rax              # cycles as a double
+    mov eax, N
+    cvtsi2sd xmm1, rax
+    divsd xmm0, xmm1                # cycles per element
+    mov rcx, rdx                    # sum: 4th printf argument
+    lea rdi, [rip + fmt]
+    mov rsi, rbx
+    mov rdx, r12
+    mov eax, 1                      # one vector register (xmm0) carries an argument
+    call printf@PLT
+    add rsp, 8
+    pop r12
+    pop rbx
+    ret
+
+    .globl main
+main:
+    push rbx
+    lea rdi, [rip + ramp]           # ramp: 0, 1, ..., 255, 0, 1, ... in blocks of 256
+    xor ecx, ecx
+3:  mov eax, ecx
+    shr eax, 8                      # i / 256: each value repeated 256 times
+    mov byte ptr [rdi + rcx], al
+    inc ecx
+    cmp ecx, N
+    jb 3b
+    lea rdi, [rip + rand]           # random bytes from an LCG
+    movabs rax, 0x9E3779B97F4A7C15  # seed
+    movabs rsi, 6364136223846793005
+    movabs rdx, 1442695040888963407
+    xor ecx, ecx
+4:  imul rax, rsi
+    add rax, rdx
+    mov r8, rax
+    shr r8, 56                      # the top 8 bits are the best ones
+    mov byte ptr [rdi + rcx], r8b
+    inc ecx
+    cmp ecx, N
+    jb 4b
+    lea rdi, [rip + s_ramp]
+    lea rsi, [rip + s_br]
+    lea rdx, [rip + k_branchy]
+    lea rcx, [rip + ramp]
+    call report
+    lea rdi, [rip + s_ramp]
+    lea rsi, [rip + s_cm]
+    lea rdx, [rip + k_cmov]
+    lea rcx, [rip + ramp]
+    call report
+    lea rdi, [rip + s_rand]
+    lea rsi, [rip + s_br]
+    lea rdx, [rip + k_branchy]
+    lea rcx, [rip + rand]
+    call report
+    lea rdi, [rip + s_rand]
+    lea rsi, [rip + s_cm]
+    lea rdx, [rip + k_cmov]
+    lea rcx, [rip + rand]
+    call report
+    xor eax, eax
+    pop rbx
+    ret</textarea></div>
+<ul>
+<li><strong>L2–L3</strong> 65 536 elements, 20 repetitions of each measurement.</li>
+<li><strong>L12–L13</strong> Two 64 KiB arrays: both fit in L2, so memory isn't the bottleneck; branches are.</li>
+<li><strong>L17–L27</strong> The branchy kernel: load a byte, compare with 128, and jump over the addition when it's smaller. On the ramp the branch goes the same way for 128 × 256 consecutive elements; on random data it's a coin flip.</li>
+<li><strong>L30–L41</strong> The <code>cmov</code> kernel: same loop, but a value below 128 is replaced by 0 and always added. The loop branch (<code>jb 1b</code>) remains, but it's perfectly predictable.</li>
+<li><strong>L44–L77</strong> <code>measure</code> calls a kernel through a function pointer (<code>call r12</code>) <code>REPS</code> times and keeps the smallest elapsed cycle count. <code>rdtsc</code> puts the time-stamp counter in <code>edx:eax</code>, so it's assembled into one 64-bit value. The sum is pushed across the second <code>rdtsc</code> (which overwrites <code>rax</code> and <code>rdx</code>) and then kept in <code>r15</code>. Five callee-saved registers are saved; with the return address that's 48 bytes, so the stack is aligned at <code>call r12</code> (the <code>push rax</code> inside the loop is popped before the next call).</li>
+<li><strong>L80–L102</strong> <code>report</code> converts the cycle count to cycles per element in floating point (<code>cvtsi2sd</code>, <code>divsd</code>: Module 14) and prints it. For a variadic call with a <code>double</code> argument, <code>al</code> must hold the number of vector registers used: 1.</li>
+<li><strong>L107–L114</strong> The ramp: element <code>i</code> holds <code>i / 256</code>, so the values increase slowly and the comparison with 128 changes only once (in the middle).</li>
+<li><strong>L115–L127</strong> The random bytes, from the high bits of an LCG.</li>
+<li><strong>L128–L147</strong> Four measurements: each kernel on each array.</li>
+</ul>
+<p>Output from one run on an x86-64 cloud server (the cycles are time-stamp-counter ticks at the processor's nominal frequency; your numbers will differ):</p>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">ramp     branchy      sum   6275072     1.02 cycles/element
+</span><span class="ln">ramp     cmov         sum   6275072     0.70 cycles/element
+</span><span class="ln">random   branchy      sum   6268200     8.78 cycles/element
+</span><span class="ln">random   cmov         sum   6268200     0.70 cycles/element
+</span></code></pre><textarea class="raw" hidden>ramp     branchy      sum   6275072     1.02 cycles/element
+ramp     cmov         sum   6275072     0.70 cycles/element
+random   branchy      sum   6268200     8.78 cycles/element
+random   cmov         sum   6268200     0.70 cycles/element</textarea></div>
+<p>The sums match for each array, so the kernels are equivalent (for the ramp, 256 × (128 + 129 + … + 255) = 6 275 072). On the ramp both run at around one cycle per element or less. On random data the branchy kernel is about 12 times slower: about half of its 65 536 data-dependent branches mispredict, and at roughly 16 cycles per misprediction that adds about 8 cycles per element, exactly the difference measured. The <code>cmov</code> kernel doesn't care about the data: same instructions, same data size, same caches, and the entire difference is the branch predictor.</p></div></details>
+  <div class="module-done"><button class="btn" id="mark-done" data-mod="09-control-flow">Mark module as completed ✓</button></div>
+  <nav class="prevnext"><a class="prev" href="08-bitwise.html">← 08. Bitwise Operations, Shifts and Bit Manipulation</a><a class="next" href="../progress.html">See your progress →</a></nav>
+</article></main>
+</div>
+<div id="toast" class="toast" hidden></div>
+<script src="../assets/search-index.js?v=dc9ce2d740" defer></script>
+<script src="../assets/memviz.js?v=dc9ce2d740" defer></script>
+<script src="../assets/rvsim.js?v=dc9ce2d740" defer></script>
+<script src="../assets/x86trace.js?v=dc9ce2d740" defer></script>
+<script src="../assets/widgets.js?v=dc9ce2d740" defer></script>
+<script src="../assets/app.js?v=dc9ce2d740" defer></script>
+</body>
+</html>
