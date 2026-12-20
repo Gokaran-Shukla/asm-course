@@ -323,6 +323,16 @@ In the capstone VM, why is the instruction pointer kept in `rbx` rather than in 
 > `rsi` is caller-saved: any C function may overwrite it. Putting long-lived state in `rbx`, `r12`–`r15` means only the prologue and epilogue pay for saving them.
 :::
 
+
+:::quiz multi
+Which checks does the capstone VM perform at run time?
+- [x] the opcode is below the number of opcodes (otherwise it halts)
+- [ ] the operand stack doesn't overflow
+- [ ] jump targets are on instruction boundaries
+- [ ] MOD doesn't divide by zero
+> Only the opcode check exists; the VM trusts its bytecode. Challenge 3 lists what a VM for untrusted code must add, ideally as static validation before execution.
+:::
+
 ## 32.6 Performance of interpreters
 
 Where an interpreter spends its time:
@@ -377,6 +387,25 @@ Which techniques reduce the cost of instruction dispatch in an interpreter?
 - [x] JIT compilation to native code
 - [ ] adding more opcodes that each do less work
 > The first two make dispatch cheaper or rarer; a JIT eliminates it. Smaller opcodes increase the number of dispatches per unit of work.
+:::
+
+
+:::quiz single
+What does top-of-stack caching change in an interpreter like the capstone VM?
+- [ ] it stores the whole operand stack in registers
+- [x] it keeps the top element in a register, so most handlers avoid a memory load and store
+- [ ] it caches compiled machine code
+- [ ] it makes the stack grow downwards
+> Binary operations then read only one operand from memory and write their result to the register. The cost is a little bookkeeping in handlers that push or pop several values.
+:::
+
+:::quiz single
+A JIT writes machine code into a buffer and then wants to run it. Which sequence respects W^X?
+- [ ] map the buffer read+write+execute once and keep it that way
+- [x] map it read+write, fill it, then `mprotect` it to read+execute before calling it
+- [ ] put the code on the stack
+- [ ] write the code into the `.text` section of the running program
+> Pages are never writable and executable at the same time (Module 24). Some JITs use two mappings of the same memory, one writable and one executable.
 :::
 
 ## 32.7 Ports to ARM64 and RISC-V

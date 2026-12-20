@@ -92,6 +92,16 @@ int main(void) {
 - Out-of-range values saturate to the minimum or maximum 64-bit integer, and NaN converts to 0; x86's `cvtsd2si` instead returns 0x8000000000000000 for all of them.
 :::
 
+
+:::quiz single
+Which conversion implements C's cast `(long)d` for a double `d`?
+- [x] `fcvtzs x0, d0` (round toward zero)
+- [ ] `fcvtns x0, d0`
+- [ ] `fcvtas x0, d0`
+- [ ] `scvtf d0, x0`
+> C truncates toward zero. `fcvtns` rounds to nearest-even, `fcvtas` to nearest with ties away (like `lround`), and `scvtf` converts the other way.
+:::
+
 ## 26.2 NEON: arrangements and lanes
 
 A vector register is viewed through an **arrangement**: `v0.16b` (16 bytes), `v0.8b` (low 8 bytes), `v0.8h` (8 halfwords), `v0.4s`, `v0.2s`, `v0.2d`; and scalar lanes `v0.s[2]`, `v0.d[1]`. Writing a 64-bit arrangement (`.8b`, `.4h`, `.2s`) clears the upper 64 bits.
@@ -355,6 +365,16 @@ Which statements about calling `printf("%ld %ld\n", a, b)` from ARM64 assembly a
 - [ ] on both, the number of vector registers used must be passed in `w8`, like `al` on x86-64
 - [x] on both, the format string's address goes in `x0`
 > AAPCS64 has no equivalent of x86-64's `al` count. Apple's ABI puts all variadic arguments on the stack, which is why some ARM64 code calling `printf` works on Linux but prints garbage on a Mac.
+:::
+
+
+:::quiz single
+Why does Apple's arm64 ABI pass all variadic arguments on the stack?
+- [ ] the hardware has too few registers
+- [x] it simplifies `va_arg` (all variadic values are in one contiguous area) at the cost of incompatibility with code that assumes AAPCS64 register passing
+- [ ] for security
+- [ ] because macOS doesn't support `printf`
+> It's an ABI design choice. Assembly calling variadic functions must follow the target platform's rule.
 :::
 
 ## 26.5 SVE and SVE2 in brief

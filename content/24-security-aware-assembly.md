@@ -109,6 +109,16 @@ int main(void) {
 - With `n` = 0, `rep` executes no iterations.
 :::
 
+
+:::quiz multi
+Which of these must hand-written assembly linked into a hardened Linux program provide?
+- [x] a `.note.GNU-stack` section so the stack stays non-executable
+- [x] position-independent addressing (RIP-relative), for PIE and ASLR
+- [ ] its own copy of the stack canary
+- [x] `endbr64` at the start of functions called indirectly, when the build enables CET
+> The canary is per-process data at `fs:40`; a function with stack buffers should check it, but it doesn't own a copy. The other three are needed for the protections to stay enabled.
+:::
+
 ## 24.4 Control-flow integrity: CET, PAC and BTI
 
 Canaries detect damage after the fact; **control-flow integrity** makes the processor refuse to follow corrupted control data.
@@ -243,6 +253,16 @@ Why can a C compiler delete `memset(key, 0, 32)` placed right before a function 
 - [ ] `key` is in a register
 - [ ] the C standard forbids clearing local arrays
 > The C abstract machine has no notion of "an attacker reading memory later". Functions like `explicit_bzero` are defined so the stores must happen.
+:::
+
+
+:::quiz single
+Why is `table[secret_byte]` a timing leak even if the code has no branches?
+- [ ] memory loads are slower than arithmetic
+- [x] which cache line is loaded depends on the secret, and another process (or a later measurement) can detect which lines are cached
+- [ ] the index must be sign-extended
+- [ ] the compiler adds a branch
+> Cache-timing attacks recover table indices from cache state. Constant-time code avoids secret-dependent addresses (bitsliced or arithmetic implementations, or touching the whole table).
 :::
 
 ## 24.7 Speculative execution in brief

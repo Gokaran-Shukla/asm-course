@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cheat sheet · Assembly Mastery</title>
+<meta name="description" content="Learn assembly language from the bits up: how the processor really works, x86-64 in depth, ARM64 and RISC-V, the calling conventions and system interfaces that connect assembly to C and the operating system, SIMD, performance, linking and debugging, and real programs written and run in your browser">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%232f5fb4'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>ASM</text></svg>">
+<script>try{var t=localStorage.getItem('asm-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
+<link rel="stylesheet" href="assets/style.css?v=eb93d1e43b">
+<link rel="stylesheet" href="assets/pygments.css?v=eb93d1e43b">
+
+</head>
+<body data-page="cheatsheet" data-root="">
+<div class="progress-bar" id="readbar"></div>
+<header class="topbar">
+  <button class="icon-btn" id="menu-btn" aria-label="Open navigation">☰</button>
+  <a class="brand" href="index.html"><span class="logo">ASM</span> <span>Assembly Mastery</span></a>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Search the course…  ( / )" autocomplete="off" aria-label="Search">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <nav class="top-links">
+    <a href="playground.html">Playground</a>
+    <a href="arena.html">Practice Arena</a>
+    <a href="progress.html">Progress</a>
+  </nav>
+  <button class="icon-btn" id="theme-btn" aria-label="Toggle dark mode">◐</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar"><div class="side-head">Course modules</div><ol class="modlist"><li class="side-part">Part I · Foundations</li><li class=""><a href="modules/01-why-assembly.html" data-mod="01-why-assembly"><span class="mnum">1</span><span class="mtitle">Why Assembly? Your First Programs</span><span class="mprog" data-mod="01-why-assembly"></span></a></li><li class=""><a href="modules/02-numbers.html" data-mod="02-numbers"><span class="mnum">2</span><span class="mtitle">Numbers in the Machine: Bits, Integers and Characters</span><span class="mprog" data-mod="02-numbers"></span></a></li><li class=""><a href="modules/03-computer-organisation.html" data-mod="03-computer-organisation"><span class="mnum">3</span><span class="mtitle">How the Machine Runs Instructions</span><span class="mprog" data-mod="03-computer-organisation"></span></a></li><li class=""><a href="modules/04-toolchain.html" data-mod="04-toolchain"><span class="mnum">4</span><span class="mtitle">The Toolchain: Assembler, Linker, ELF and Debugger</span><span class="mprog" data-mod="04-toolchain"></span></a></li><li class="side-part">Part II · x86-64 Core</li><li class=""><a href="modules/05-registers-data-movement.html" data-mod="05-registers-data-movement"><span class="mnum">5</span><span class="mtitle">Registers and Data Movement</span><span class="mprog" data-mod="05-registers-data-movement"></span></a></li><li class=""><a href="modules/06-addressing-modes.html" data-mod="06-addressing-modes"><span class="mnum">6</span><span class="mtitle">Memory and Addressing Modes</span><span class="mprog" data-mod="06-addressing-modes"></span></a></li><li class=""><a href="modules/07-arithmetic-flags.html" data-mod="07-arithmetic-flags"><span class="mnum">7</span><span class="mtitle">Integer Arithmetic and the Flags</span><span class="mprog" data-mod="07-arithmetic-flags"></span></a></li><li class=""><a href="modules/08-bitwise.html" data-mod="08-bitwise"><span class="mnum">8</span><span class="mtitle">Bitwise Operations, Shifts and Bit Manipulation</span><span class="mprog" data-mod="08-bitwise"></span></a></li><li class=""><a href="modules/09-control-flow.html" data-mod="09-control-flow"><span class="mnum">9</span><span class="mtitle">Control Flow: Branches, Loops and Switches</span><span class="mprog" data-mod="09-control-flow"></span></a></li><li class=""><a href="modules/10-stack-functions.html" data-mod="10-stack-functions"><span class="mnum">10</span><span class="mtitle">The Stack and Functions: the System V ABI</span><span class="mprog" data-mod="10-stack-functions"></span></a></li><li class=""><a href="modules/11-interfacing-c.html" data-mod="11-interfacing-c"><span class="mnum">11</span><span class="mtitle">Assembly and C Together</span><span class="mprog" data-mod="11-interfacing-c"></span></a></li><li class=""><a href="modules/12-strings.html" data-mod="12-strings"><span class="mnum">12</span><span class="mtitle">Strings and Memory Blocks</span><span class="mprog" data-mod="12-strings"></span></a></li><li class=""><a href="modules/13-system-calls.html" data-mod="13-system-calls"><span class="mnum">13</span><span class="mtitle">System Calls and Programs Without libc</span><span class="mprog" data-mod="13-system-calls"></span></a></li><li class=""><a href="modules/14-floating-point.html" data-mod="14-floating-point"><span class="mnum">14</span><span class="mtitle">Floating Point: SSE Scalar Arithmetic</span><span class="mprog" data-mod="14-floating-point"></span></a></li><li class=""><a href="modules/15-simd-sse-avx.html" data-mod="15-simd-sse-avx"><span class="mnum">15</span><span class="mtitle">SIMD I: SSE and AVX</span><span class="mprog" data-mod="15-simd-sse-avx"></span></a></li><li class=""><a href="modules/16-simd-avx2-avx512.html" data-mod="16-simd-avx2-avx512"><span class="mnum">16</span><span class="mtitle">SIMD II: AVX2 and AVX-512</span><span class="mprog" data-mod="16-simd-avx2-avx512"></span></a></li><li class="side-part">Part III · Tools and Techniques</li><li class=""><a href="modules/17-macros-directives-syntax.html" data-mod="17-macros-directives-syntax"><span class="mnum">17</span><span class="mtitle">Macros, Directives, AT&amp;T Syntax and NASM</span><span class="mprog" data-mod="17-macros-directives-syntax"></span></a></li><li class=""><a href="modules/18-reading-compiler-output.html" data-mod="18-reading-compiler-output"><span class="mnum">18</span><span class="mtitle">Reading Compiler Output</span><span class="mprog" data-mod="18-reading-compiler-output"></span></a></li><li class=""><a href="modules/19-debugging-reverse-engineering.html" data-mod="19-debugging-reverse-engineering"><span class="mnum">19</span><span class="mtitle">Debugging and Reverse Engineering Your Own Programs</span><span class="mprog" data-mod="19-debugging-reverse-engineering"></span></a></li><li class=""><a href="modules/20-performance.html" data-mod="20-performance"><span class="mnum">20</span><span class="mtitle">Performance: Pipelines, Latency and Measurement</span><span class="mprog" data-mod="20-performance"></span></a></li><li class=""><a href="modules/21-atomics-concurrency.html" data-mod="21-atomics-concurrency"><span class="mnum">21</span><span class="mtitle">Atomics and Concurrency</span><span class="mprog" data-mod="21-atomics-concurrency"></span></a></li><li class=""><a href="modules/22-linkers-loaders-elf.html" data-mod="22-linkers-loaders-elf"><span class="mnum">22</span><span class="mtitle">Linkers, Loaders and ELF</span><span class="mprog" data-mod="22-linkers-loaders-elf"></span></a></li><li class="side-part">Part IV · Systems</li><li class=""><a href="modules/23-privilege-interrupts-paging.html" data-mod="23-privilege-interrupts-paging"><span class="mnum">23</span><span class="mtitle">Privilege, Interrupts, Paging and Booting</span><span class="mprog" data-mod="23-privilege-interrupts-paging"></span></a></li><li class=""><a href="modules/24-security-aware-assembly.html" data-mod="24-security-aware-assembly"><span class="mnum">24</span><span class="mtitle">Security-Aware Assembly</span><span class="mprog" data-mod="24-security-aware-assembly"></span></a></li><li class="side-part">Part V · Other Architectures</li><li class=""><a href="modules/25-arm64-fundamentals.html" data-mod="25-arm64-fundamentals"><span class="mnum">25</span><span class="mtitle">ARM64 I: Registers, Instructions and the Calling Convention</span><span class="mprog" data-mod="25-arm64-fundamentals"></span></a></li><li class=""><a href="modules/26-arm64-advanced.html" data-mod="26-arm64-advanced"><span class="mnum">26</span><span class="mtitle">ARM64 II: Floating Point, NEON and the Memory Model</span><span class="mprog" data-mod="26-arm64-advanced"></span></a></li><li class=""><a href="modules/27-riscv-fundamentals.html" data-mod="27-riscv-fundamentals"><span class="mnum">27</span><span class="mtitle">RISC-V I: The Base ISA and the Calling Convention</span><span class="mprog" data-mod="27-riscv-fundamentals"></span></a></li><li class=""><a href="modules/28-riscv-advanced.html" data-mod="28-riscv-advanced"><span class="mnum">28</span><span class="mtitle">RISC-V II: Floating Point, Extensions and Multi-Precision</span><span class="mprog" data-mod="28-riscv-advanced"></span></a></li><li class="side-part">Part VI · Putting It Together</li><li class=""><a href="modules/29-algorithms.html" data-mod="29-algorithms"><span class="mnum">29</span><span class="mtitle">Algorithms in Assembly</span><span class="mprog" data-mod="29-algorithms"></span></a></li><li class=""><a href="modules/30-numerical-kernels.html" data-mod="30-numerical-kernels"><span class="mnum">30</span><span class="mtitle">Numerical Kernels with AVX2 and FMA</span><span class="mprog" data-mod="30-numerical-kernels"></span></a></li><li class=""><a href="modules/31-assembly-in-practice.html" data-mod="31-assembly-in-practice"><span class="mnum">31</span><span class="mtitle">Assembly in Practice: Inline Assembly, Intrinsics, Dispatch and Testing</span><span class="mprog" data-mod="31-assembly-in-practice"></span></a></li><li class=""><a href="modules/32-capstone-vm.html" data-mod="32-capstone-vm"><span class="mnum">32</span><span class="mtitle">Capstone: A Bytecode Virtual Machine</span><span class="mprog" data-mod="32-capstone-vm"></span></a></li></ol><div class="side-foot"><a href="index.html#plan">Study plan</a> · <a href="cheatsheet.html">Cheat sheet</a></div></aside>
+  <main class="content" id="main"><article class="module"><h1>Cheat sheet</h1>
+<p>The essentials of the whole course on one page. Each section links back to its module.</p>
+<h2>Toolchain (<a href="modules/04-toolchain.html">Module 4</a>, <a href="modules/22-linkers-loaders-elf.html">Module 22</a>)</h2>
+<table>
+<thead>
+<tr>
+<th>Purpose</th>
+<th>Command</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>assemble and link with C</td>
+<td><code>gcc -g prog.s -o prog</code> (<code>.S</code> files go through the C preprocessor)</td>
+</tr>
+<tr>
+<td>libc-free program</td>
+<td><code>as prog.s -o prog.o &amp;&amp; ld prog.o -o prog</code></td>
+</tr>
+<tr>
+<td>compiler output</td>
+<td><code>gcc -O2 -S -masm=intel f.c -o -</code> (add <code>-fno-asynchronous-unwind-tables -fcf-protection=none</code> to declutter)</td>
+</tr>
+<tr>
+<td>disassemble</td>
+<td><code>objdump -d -M intel prog</code> (<code>-S</code> with <code>-g</code> interleaves source; <code>-dr</code> shows relocations)</td>
+</tr>
+<tr>
+<td>inspect</td>
+<td><code>readelf -h/-S/-l/-s/-r/-d prog</code>, <code>nm prog</code>, <code>file prog</code>, <code>strings prog</code></td>
+</tr>
+<tr>
+<td>trace</td>
+<td><code>strace ./prog</code>, <code>ltrace ./prog</code>, <code>perf stat ./prog</code></td>
+</tr>
+<tr>
+<td>ARM64 / RISC-V on x86</td>
+<td><code>aarch64-linux-gnu-gcc -static …</code> + <code>qemu-aarch64 ./prog</code>; <code>riscv64-linux-gnu-gcc -static …</code> + <code>qemu-riscv64 ./prog</code></td>
+</tr>
+</tbody>
+</table>
+<h2>x86-64 registers and the System V ABI (<a href="modules/05-registers-data-movement.html">Module 5</a>, <a href="modules/10-stack-functions.html">Module 10</a>)</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>64/32/16/8-bit</td>
+<td><code>rax eax ax al</code> · <code>rbx</code> · <code>rcx</code> · <code>rdx</code> · <code>rsi esi si sil</code> · <code>rdi</code> · <code>rbp</code> · <code>rsp</code> · <code>r8 r8d r8w r8b</code> … <code>r15</code></td>
+</tr>
+<tr>
+<td>arguments</td>
+<td><code>rdi rsi rdx rcx r8 r9</code>, then the stack; floating point <code>xmm0</code>–<code>xmm7</code></td>
+</tr>
+<tr>
+<td>results</td>
+<td><code>rax</code> (<code>rdx:rax</code> for 128 bits), <code>xmm0</code></td>
+</tr>
+<tr>
+<td>callee-saved</td>
+<td><code>rbx rbp r12 r13 r14 r15</code> (and <code>rsp</code>)</td>
+</tr>
+<tr>
+<td>caller-saved</td>
+<td><code>rax rcx rdx rsi rdi r8–r11</code>, all <code>xmm</code></td>
+</tr>
+<tr>
+<td>stack</td>
+<td>16-byte aligned at every <code>call</code>; 128-byte red zone below <code>rsp</code> in leaf code</td>
+</tr>
+<tr>
+<td>variadic calls</td>
+<td><code>al</code> = number of vector registers used</td>
+</tr>
+<tr>
+<td>writes to 32-bit registers</td>
+<td>zero the upper 32 bits; 8/16-bit writes don't</td>
+</tr>
+</tbody>
+</table>
+<h2>Addressing and data movement (<a href="modules/06-addressing-modes.html">Module 6</a>)</h2>
+<p><code>[base + index*scale + disp]</code>, scale 1/2/4/8 · <code>[rip + label]</code> for globals · <code>lea</code> computes addresses (and arithmetic) · <code>movzx</code>/<code>movsx</code>/<code>movsxd</code> extend · <code>qword/dword/word/byte ptr</code> sizes · <code>xchg</code> · <code>cmovcc</code>.</p>
+<h2>Flags and conditions (<a href="modules/07-arithmetic-flags.html">Module 7</a>, <a href="modules/09-control-flow.html">Module 9</a>)</h2>
+<table>
+<thead>
+<tr>
+<th>After <code>cmp a, b</code></th>
+<th>signed</th>
+<th>unsigned</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>a &lt; b</td>
+<td><code>jl</code> / <code>setl</code> / <code>cmovl</code></td>
+<td><code>jb</code> (<code>jc</code>)</td>
+</tr>
+<tr>
+<td>a ≤ b</td>
+<td><code>jle</code></td>
+<td><code>jbe</code></td>
+</tr>
+<tr>
+<td>a &gt; b</td>
+<td><code>jg</code></td>
+<td><code>ja</code></td>
+</tr>
+<tr>
+<td>a ≥ b</td>
+<td><code>jge</code></td>
+<td><code>jae</code> (<code>jnc</code>)</td>
+</tr>
+<tr>
+<td>a = b / ≠</td>
+<td><code>je</code> (<code>jz</code>) / <code>jne</code></td>
+<td>same</td>
+</tr>
+</tbody>
+</table>
+<p>Flags: CF carry/borrow (unsigned overflow), OF signed overflow, ZF zero, SF sign. <code>test a, a</code> checks zero/sign. <code>inc</code>/<code>dec</code> don't change CF. <code>adc</code>/<code>sbb</code> chain carries. Division: <code>cqo</code> + <code>idiv</code> (signed), <code>xor edx, edx</code> + <code>div</code> (unsigned).</p>
+<h2>Instruction groups (<a href="modules/07-arithmetic-flags.html">Modules 7</a>, <a href="modules/08-bitwise.html">8</a>, <a href="modules/12-strings.html">12</a>)</h2>
+<table>
+<thead>
+<tr>
+<th>Group</th>
+<th>Instructions</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>arithmetic</td>
+<td><code>add sub adc sbb inc dec neg imul mul idiv div</code></td>
+</tr>
+<tr>
+<td>bits</td>
+<td><code>and or xor not shl shr sar rol ror bt bts btr btc popcnt lzcnt tzcnt bsr bsf andn bzhi pdep pext</code></td>
+</tr>
+<tr>
+<td>strings</td>
+<td><code>rep movsb/stosb</code>, <code>repne scasb</code>, <code>cmpsb</code> (DF = 0 by the ABI)</td>
+</tr>
+<tr>
+<td>atomics</td>
+<td><code>lock add/xadd/cmpxchg/inc</code>, <code>xchg</code> (implicitly locked), <code>mfence</code>, <code>pause</code></td>
+</tr>
+<tr>
+<td>special</td>
+<td><code>cpuid rdtsc rdtscp crc32 endbr64 vzeroupper</code></td>
+</tr>
+</tbody>
+</table>
+<h2>Floating point and SIMD (<a href="modules/14-floating-point.html">Modules 14</a>–<a href="modules/16-simd-avx2-avx512.html">16</a>, <a href="modules/30-numerical-kernels.html">30</a>)</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>scalar</td>
+<td><code>movsd/movss addsd mulsd divsd sqrtsd minsd ucomisd cvtsi2sd cvttsd2si roundsd</code></td>
+</tr>
+<tr>
+<td>packed</td>
+<td><code>movups/movaps addps/pd mulps/pd</code>, <code>paddd pcmpeqb pmovmskb pshufb pshufd pmaxsd</code></td>
+</tr>
+<tr>
+<td>AVX</td>
+<td>3 operands, <code>ymm</code>: <code>vaddpd vfmadd231pd vbroadcastsd vpermd vextracti128 vpgatherdd vmaskmovps</code>; <code>vzeroupper</code> before returning</td>
+</tr>
+<tr>
+<td>AVX-512</td>
+<td><code>zmm0–31</code>, masks <code>k1–k7</code>, <code>{k1}{z}</code>, <code>vpcompressd</code>, <code>vpternlogd</code> (check support first)</td>
+</tr>
+<tr>
+<td>reductions</td>
+<td>fold halves: <code>vextractf128</code> → <code>pshufd</code>/<code>unpckhpd</code> → add</td>
+</tr>
+</tbody>
+</table>
+<h2>System calls on Linux (<a href="modules/13-system-calls.html">Module 13</a>, <a href="modules/25-arm64-fundamentals.html">25</a>, <a href="modules/27-riscv-fundamentals.html">27</a>)</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>x86-64</th>
+<th>ARM64</th>
+<th>RISC-V</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>instruction</td>
+<td><code>syscall</code></td>
+<td><code>svc #0</code></td>
+<td><code>ecall</code></td>
+</tr>
+<tr>
+<td>number in</td>
+<td><code>rax</code></td>
+<td><code>x8</code></td>
+<td><code>a7</code></td>
+</tr>
+<tr>
+<td>arguments</td>
+<td><code>rdi rsi rdx r10 r8 r9</code></td>
+<td><code>x0</code>–<code>x5</code></td>
+<td><code>a0</code>–<code>a5</code></td>
+</tr>
+<tr>
+<td>result</td>
+<td><code>rax</code></td>
+<td><code>x0</code></td>
+<td><code>a0</code></td>
+</tr>
+<tr>
+<td>read / write / exit</td>
+<td>0 / 1 / 60</td>
+<td>63 / 64 / 93</td>
+<td>63 / 64 / 93</td>
+</tr>
+<tr>
+<td>clobbered</td>
+<td><code>rcx r11</code></td>
+<td>—</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<h2>ARM64 (AAPCS64) (<a href="modules/25-arm64-fundamentals.html">Module 25</a>, <a href="modules/26-arm64-advanced.html">26</a>)</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>registers</td>
+<td><code>x0–x30</code> (<code>w</code> = 32-bit), <code>sp</code>, <code>xzr</code>, <code>lr = x30</code>, <code>fp = x29</code>; <code>v0–v31</code> (<code>d s h q b</code>)</td>
+</tr>
+<tr>
+<td>arguments / result</td>
+<td><code>x0–x7</code> / <code>x0</code>; floats <code>d0–d7</code></td>
+</tr>
+<tr>
+<td>callee-saved</td>
+<td><code>x19–x28</code>, <code>x29</code>, <code>x30</code> (if calling), low halves of <code>v8–v15</code></td>
+</tr>
+<tr>
+<td>constants</td>
+<td><code>movz</code> + <code>movk …, lsl #16/32/48</code>; 12-bit arithmetic immediates; bitmask logical immediates</td>
+</tr>
+<tr>
+<td>addressing</td>
+<td><code>[x1, #8]</code>, <code>[x1, #8]!</code> (pre), <code>[x1], #8</code> (post), <code>[x1, x2, lsl #3]</code>, <code>[x1, w2, sxtw #2]</code>; <code>adrp</code> + <code>:lo12:</code></td>
+</tr>
+<tr>
+<td>flags</td>
+<td>only <code>adds subs cmp cmn tst ccmp</code>; carry after subtraction = no borrow (<code>hs</code>/<code>lo</code>)</td>
+</tr>
+<tr>
+<td>select</td>
+<td><code>csel csinc csinv csneg cset csetm cinc cneg</code></td>
+</tr>
+<tr>
+<td>frame</td>
+<td><code>stp x29, x30, [sp, #-16]!</code> … <code>ldp x29, x30, [sp], #16</code>; <code>bl</code> / <code>blr</code> / <code>ret</code></td>
+</tr>
+<tr>
+<td>NEON</td>
+<td><code>ld1/ld2/ld3/ld4</code>, <code>fmla</code>, <code>uqadd</code>, <code>uaddl/uaddw</code>, <code>addv/umaxv/faddp</code>, <code>tbl</code>, <code>zip1/zip2</code>, <code>cnt</code></td>
+</tr>
+<tr>
+<td>atomics</td>
+<td><code>ldaxr</code>/<code>stlxr</code>, LSE <code>ldaddal casal swpal</code>, <code>ldar</code>/<code>stlr</code>, <code>dmb ish</code></td>
+</tr>
+</tbody>
+</table>
+<h2>RISC-V (RV64GC) (<a href="modules/27-riscv-fundamentals.html">Module 27</a>, <a href="modules/28-riscv-advanced.html">28</a>)</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>registers</td>
+<td><code>zero ra sp gp tp t0–t6 s0–s11 a0–a7</code>; <code>ft* fs* fa*</code></td>
+</tr>
+<tr>
+<td>arguments / result</td>
+<td><code>a0–a7</code> / <code>a0</code>, <code>a1</code>; floats <code>fa0–fa7</code>; extra arguments at <code>0(sp)</code>, <code>8(sp)</code> …</td>
+</tr>
+<tr>
+<td>callee-saved</td>
+<td><code>s0–s11</code>, <code>sp</code>, <code>fs0–fs11</code></td>
+</tr>
+<tr>
+<td>constants</td>
+<td><code>lui</code> + <code>addi</code> (add 1 to the upper part when bit 11 is set); <code>li</code>, <code>la</code>, <code>call</code> expand</td>
+</tr>
+<tr>
+<td>loads</td>
+<td><code>ld lw lwu lh lhu lb lbu</code>, <code>offset(base)</code> only</td>
+</tr>
+<tr>
+<td>compare</td>
+<td>branches <code>beq bne blt bge bltu bgeu</code>; values <code>slt sltu seqz snez</code>; carry = <code>sltu sum, a</code></td>
+</tr>
+<tr>
+<td>32-bit</td>
+<td><code>addw subw addiw sllw …</code> sign-extend their results</td>
+</tr>
+<tr>
+<td>extensions</td>
+<td>M <code>mul mulhu div rem</code>, A <code>lr/sc amo*</code>, F/D, C, Zba <code>sh1add–sh3add</code>, Zbb <code>clz ctz cpop rev8 min max</code>, V</td>
+</tr>
+</tbody>
+</table>
+<h2>gdb (<a href="modules/19-debugging-reverse-engineering.html">Module 19</a>)</h2>
+<p><code>starti</code> · <code>break *addr</code> · <code>si</code> / <code>ni</code> · <code>finish</code> · <code>info registers</code> · <code>p/x $rax</code> · <code>x/8gx $rsp</code> · <code>x/s $rdi</code> · <code>x/10i $pc</code> · <code>display/i $pc</code> · <code>watch *(long*)addr</code> · <code>bt</code> · <code>layout asm</code> · <code>set disassembly-flavor intel</code> · PIE base under gdb: <code>0x555555554000</code>.</p>
+<h2>Performance rules of thumb (<a href="modules/20-performance.html">Module 20</a>)</h2>
+<p>Latency: <code>add</code> 1, <code>imul</code> 3, L1 load 4–5, <code>addsd</code>/FMA 4, <code>divsd</code> 13–15, <code>div r64</code> 15–40 cycles; L2 ~14, L3 ~40–70, DRAM ~250+ cycles. Accumulators needed = latency × throughput. Mispredicted branch ≈ 15–20 cycles. Measure with <code>rdtsc</code>/<code>perf</code>, best of many runs, results consumed.</p></article></main>
+</div>
+<div id="toast" class="toast" hidden></div>
+<script src="assets/search-index.js?v=eb93d1e43b" defer></script>
+<script src="assets/memviz.js?v=eb93d1e43b" defer></script>
+<script src="assets/rvsim.js?v=eb93d1e43b" defer></script>
+<script src="assets/x86trace.js?v=eb93d1e43b" defer></script>
+<script src="assets/widgets.js?v=eb93d1e43b" defer></script>
+<script src="assets/app.js?v=eb93d1e43b" defer></script>
+</body>
+</html>

@@ -102,6 +102,16 @@ int main(void) {
 - **L16–L19** The horizontal reduction: high 128 bits onto low, then the high double onto the low one.
 :::
 
+
+:::quiz single
+How many independent FMA chains does a core with 2 FMA units and 4-cycle FMA latency need to reach its peak in a dot product?
+- [ ] 2
+- [ ] 4
+- [x] 8
+- [ ] 16
+> latency × throughput = 4 × 2 = 8 FMAs must be in flight. The exercise's 2 accumulators reach a quarter of peak when the data is in L1.
+:::
+
 ## 30.3 Polynomials
 
 Polynomial approximations are the core of `exp`, `log`, `sin` implementations. **Horner's** form `((c₃x + c₂)x + c₁)x + c₀` is one FMA per coefficient but a serial chain; **Estrin's** scheme evaluates sub-polynomials in parallel (`(c₃x + c₂)·x² + (c₁x + c₀)`), shortening the chain for high degrees. Vectorising over many x values hides the chain's latency entirely: 4 (or 8) independent evaluations per instruction.
@@ -309,6 +319,16 @@ int main(void) {
 - No horizontal reduction is needed: column-major storage lets each output lane accumulate its own row. With row-major storage you'd compute 4 dot products and need reductions (or transpose first).
 :::
 
+
+:::quiz multi
+In the 4×8 micro-kernel, which loads does each k step perform?
+- [x] two 256-bit loads of a row segment of B
+- [x] four broadcasts of single elements of A
+- [ ] a load and a store of the C tile
+- [ ] 32 scalar loads of A
+> C stays in registers for the whole k loop and is touched only before and after it. Each step's 6 loads feed 8 FMAs.
+:::
+
 ## 30.6 Accuracy and reproducibility
 
 - **FMA** rounds once, so `a·b + c` with FMA can differ in the last bit from separate multiply and add; usually more accurate, but different. Compilers contract `a*b + c` into FMA when allowed (`-ffp-contract=fast`, GCC's default outside strict ISO mode).
@@ -452,6 +472,16 @@ Two runs of the same SIMD sum, one compiled for SSE2 and one for AVX2, give resu
 - [ ] AVX2 uses less precise arithmetic
 - [ ] denormals
 > Both are correct roundings of different expression trees. Reproducibility across vector widths requires fixing the summation order.
+:::
+
+
+:::quiz single
+Which instruction moves one double from memory into all 4 lanes of a ymm register?
+- [ ] `vmovupd`
+- [x] `vbroadcastsd`
+- [ ] `vpermpd`
+- [ ] `vinsertf128`
+> `vbroadcastsd ymm, m64` replicates the element. In AVX-512 an embedded broadcast (`{1to8}`) can do the same directly in an arithmetic instruction's memory operand.
 :::
 
 ## Challenge questions

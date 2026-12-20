@@ -97,6 +97,16 @@ int main(void) {
 - **L17–L20** The last candidate: add 1 if it's still less than the key.
 :::
 
+
+:::quiz single
+A branch-free lower bound over n = 1000 elements runs how many loop iterations, whatever the key?
+- [ ] between 1 and 10, depending on the key
+- [x] about 10 (⌈log₂ 1000⌉), always the same number
+- [ ] 1000
+- [ ] 500 on average
+> The range halves each iteration regardless of the comparison results, so the trip count depends only on n. That predictability is what makes the loop branch-free.
+:::
+
 ## 29.2 Sorting
 
 **Insertion sort** moves each element left past larger ones: O(n²) comparisons, but sequential memory access and tiny code, which makes it the fastest choice for short arrays (≤ 16–32 elements); library sorts switch to it for small partitions.
@@ -226,6 +236,16 @@ int main(void) {
 - **L12** The final inversion. 0xE3069283 for "123456789" is the standard check value of CRC-32C. The starter skipped it and returned its complement, 0x1CF96D7C.
 :::
 
+
+:::quiz multi
+Which statements about the SSE4.2 `crc32` instruction are true?
+- [x] it computes CRC-32C (Castagnoli polynomial), not the zlib/Ethernet CRC-32
+- [x] it has 1-, 2-, 4- and 8-byte source forms
+- [ ] it computes a cryptographic hash
+- [x] its 3-cycle latency can be hidden by processing several independent streams
+> CRC-32C has hardware support on x86 and ARM64; the "classic" CRC-32 (zlib) needs table or carry-less-multiplication methods. CRCs detect accidental errors, not tampering.
+:::
+
 ## 29.4 Number theory: GCD
 
 Euclid's algorithm repeats (a, b) → (b, a mod b): simple, but each step is a division (20–90 cycles). **Binary GCD** (Stein's algorithm) uses only shifts, subtractions and comparisons: remove common factors of 2 (counted with `tzcnt` on a | b), make both numbers odd, then repeatedly subtract the smaller from the larger and remove the factors of 2 from the difference. With `tzcnt`, each step is a few cycles.
@@ -303,6 +323,16 @@ int main(void) {
 - **L14–L15** a odd. (The shift count goes in `cl`, so `rcx` is the counting register.)
 - **L16–L22** The loop: b odd; swap so that a ≤ b; subtract (odd − odd is even, so the next `tzcnt` removes at least one factor); stop when b reaches 0. The gcd of the odd parts is then in `rdi`.
 - **L23–L25** Multiply back the common power of two. The starter forgot it: gcd(12, 18) came out as 3 instead of 6.
+:::
+
+
+:::quiz single
+Why does binary GCD remove the common factors of 2 with one `tzcnt` of `a | b` at the start?
+- [ ] `tzcnt` is faster than `bsf`
+- [x] the number of trailing zeros of `a | b` is the smallest of the two counts: exactly the power of 2 dividing both
+- [ ] to make both numbers even
+- [ ] it's needed only when a = b
+> A bit is zero in `a | b` only if it's zero in both, so the trailing zeros of the OR are the common ones. The result is shifted back by that count at the end.
 :::
 
 ## 29.5 Bit sets and population counts
@@ -442,6 +472,16 @@ Why does CRC-32C start from 0xFFFFFFFF instead of 0?
 - [ ] the crc32 instruction requires it
 - [ ] to produce positive values
 > A CRC is linear: starting from 0, a zero byte maps 0 to 0. A nonzero initial value (and the final inversion, which protects against trailing-zero changes) makes the checksum sensitive to them.
+:::
+
+
+:::quiz single
+Your hand-written insertion sort beats `qsort` on 20-element arrays but loses badly on 100 000 elements. Why?
+- [ ] the assembly is wrong for large arrays
+- [x] insertion sort does O(n²) work: cheap per step and great for tiny inputs, but its quadratic cost dominates for large n
+- [ ] `qsort` uses SIMD
+- [ ] large arrays don't fit in registers
+> Algorithmic complexity beats constant factors at scale. Good library sorts switch to insertion sort only for small partitions.
 :::
 
 ## Challenge questions
