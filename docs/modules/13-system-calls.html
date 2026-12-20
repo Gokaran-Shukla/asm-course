@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>System Calls and Programs Without libc · Assembly Mastery</title>
+<meta name="description" content="Learn assembly language from the bits up: how the processor really works, x86-64 in depth, ARM64 and RISC-V, the calling conventions and system interfaces that connect assembly to C and the operating system, SIMD, performance, linking and debugging, and real programs written and run in your browser">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%232f5fb4'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>ASM</text></svg>">
+<script>try{var t=localStorage.getItem('asm-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
+<link rel="stylesheet" href="../assets/style.css?v=44c92f71b7">
+<link rel="stylesheet" href="../assets/pygments.css?v=44c92f71b7">
+
+</head>
+<body data-page="module" data-root="../">
+<div class="progress-bar" id="readbar"></div>
+<header class="topbar">
+  <button class="icon-btn" id="menu-btn" aria-label="Open navigation">☰</button>
+  <a class="brand" href="../index.html"><span class="logo">ASM</span> <span>Assembly Mastery</span></a>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Search the course…  ( / )" autocomplete="off" aria-label="Search">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <nav class="top-links">
+    <a href="../playground.html">Playground</a>
+    <a href="../arena.html">Practice Arena</a>
+    <a href="../progress.html">Progress</a>
+  </nav>
+  <button class="icon-btn" id="theme-btn" aria-label="Toggle dark mode">◐</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar"><div class="side-head">Course modules</div><ol class="modlist"><li class="side-part">Part I · Foundations</li><li class=""><a href="../modules/01-why-assembly.html" data-mod="01-why-assembly"><span class="mnum">1</span><span class="mtitle">Why Assembly? Your First Programs</span><span class="mprog" data-mod="01-why-assembly"></span></a></li><li class=""><a href="../modules/02-numbers.html" data-mod="02-numbers"><span class="mnum">2</span><span class="mtitle">Numbers in the Machine: Bits, Integers and Characters</span><span class="mprog" data-mod="02-numbers"></span></a></li><li class=""><a href="../modules/03-computer-organisation.html" data-mod="03-computer-organisation"><span class="mnum">3</span><span class="mtitle">How the Machine Runs Instructions</span><span class="mprog" data-mod="03-computer-organisation"></span></a></li><li class=""><a href="../modules/04-toolchain.html" data-mod="04-toolchain"><span class="mnum">4</span><span class="mtitle">The Toolchain: Assembler, Linker, ELF and Debugger</span><span class="mprog" data-mod="04-toolchain"></span></a></li><li class="side-part">Part II · x86-64 Core</li><li class=""><a href="../modules/05-registers-data-movement.html" data-mod="05-registers-data-movement"><span class="mnum">5</span><span class="mtitle">Registers and Data Movement</span><span class="mprog" data-mod="05-registers-data-movement"></span></a></li><li class=""><a href="../modules/06-addressing-modes.html" data-mod="06-addressing-modes"><span class="mnum">6</span><span class="mtitle">Memory and Addressing Modes</span><span class="mprog" data-mod="06-addressing-modes"></span></a></li><li class=""><a href="../modules/07-arithmetic-flags.html" data-mod="07-arithmetic-flags"><span class="mnum">7</span><span class="mtitle">Integer Arithmetic and the Flags</span><span class="mprog" data-mod="07-arithmetic-flags"></span></a></li><li class=""><a href="../modules/08-bitwise.html" data-mod="08-bitwise"><span class="mnum">8</span><span class="mtitle">Bitwise Operations, Shifts and Bit Manipulation</span><span class="mprog" data-mod="08-bitwise"></span></a></li><li class=""><a href="../modules/09-control-flow.html" data-mod="09-control-flow"><span class="mnum">9</span><span class="mtitle">Control Flow: Branches, Loops and Switches</span><span class="mprog" data-mod="09-control-flow"></span></a></li><li class=""><a href="../modules/10-stack-functions.html" data-mod="10-stack-functions"><span class="mnum">10</span><span class="mtitle">The Stack and Functions: the System V ABI</span><span class="mprog" data-mod="10-stack-functions"></span></a></li><li class=""><a href="../modules/11-interfacing-c.html" data-mod="11-interfacing-c"><span class="mnum">11</span><span class="mtitle">Assembly and C Together</span><span class="mprog" data-mod="11-interfacing-c"></span></a></li><li class=""><a href="../modules/12-strings.html" data-mod="12-strings"><span class="mnum">12</span><span class="mtitle">Strings and Memory Blocks</span><span class="mprog" data-mod="12-strings"></span></a></li><li class="active"><a href="../modules/13-system-calls.html" data-mod="13-system-calls"><span class="mnum">13</span><span class="mtitle">System Calls and Programs Without libc</span><span class="mprog" data-mod="13-system-calls"></span></a></li></ol><div class="side-foot"><a href="../index.html#plan">Study plan</a> · <a href="../cheatsheet.html">Cheat sheet</a></div></aside>
+  <main class="content" id="main">
+<article class="module" data-module="13-system-calls">
+  <div class="module-hero">
+    <div class="kicker">Module 13 <span class="pill focus">★★★ Core</span><span class="pill">⏱ 10 h</span><span class="pill">10 quizzes</span><span class="pill">5 exercises</span></div>
+    <h1>System Calls and Programs Without libc</h1>
+    <p class="lede">Talking to the Linux kernel directly. What a system call is and what happens at the user/kernel boundary; the x86-64 syscall instruction and its register convention (rax, rdi, rsi, rdx, r10, r8, r9; rcx and r11 destroyed); return values and the negative-errno convention; the essential calls (read, write, openat, close, mmap, munmap, brk, getpid, exit_group, clock_gettime and the vDSO); the process&#x27;s initial stack at _start (argc, argv, envp, auxv); building your own minimal runtime (printing, number conversion, parsing); strace; the same on ARM64 (svc, x8) and RISC-V (ecall, a7) with the generic system-call table. Project - wc without a C library: count lines, words and bytes from standard input with read and print the result with write.</p>
+    <div class="mod-score" data-mod="13-system-calls"></div>
+  </div>
+  <details class="toc" open><summary>In this module</summary><ol><li><a href="#13-1-what-a-system-call-is">13.1 What a system call is</a></li><li><a href="#13-2-the-x86-64-linux-convention">13.2 The x86-64 Linux convention</a></li><li><a href="#13-3-getting-memory-mmap-and-brk">13.3 Getting memory: mmap and brk</a></li><li><a href="#13-4-the-processs-starting-stack">13.4 The process&#x27;s starting stack</a></li><li><a href="#13-5-strace-watching-the-system-calls">13.5 strace: watching the system calls</a></li><li><a href="#13-6-system-calls-on-arm64-and-risc-v">13.6 System calls on ARM64 and RISC-V</a></li><li><a href="#challenge-questions">Challenge questions</a></li><li><a href="#plan-your-project-wc-without-libc">Plan your project: wc without libc</a></li></ol></details>
+  <p>Everything a program does beyond computing (reading input, writing output, opening files, getting memory, asking the time, exiting) goes through the operating-system kernel. The C library's <code>printf</code>, <code>fopen</code> and <code>malloc</code> are wrappers around a few dozen <strong>system calls</strong>. Making the calls yourself shows exactly what the kernel provides, and lets you write tiny, dependency-free programs, which is what bootstrapping code, containers' init processes and shellcode-free security tests do.</p>
+<h2 id="13-1-what-a-system-call-is"><a class="anchor" href="#13-1-what-a-system-call-is">#</a>13.1 What a system call is</h2>
+<p>A user program runs in <strong>user mode</strong>, where it can't touch devices, page tables or other processes. To ask the kernel for a service it executes a special instruction (<code>syscall</code> on x86-64, <code>svc 0</code> on ARM64, <code>ecall</code> on RISC-V) that:</p>
+<ol>
+<li>switches the processor to <strong>kernel mode</strong> and jumps to the kernel's entry point (an address the kernel configured, not one the program chooses);</li>
+<li>the kernel saves the user registers, looks up the <strong>system-call number</strong> in a table, checks the arguments (pointers must point into the caller's memory, file descriptors must be open), does the work;</li>
+<li>puts the result in the return register and switches back to user mode just after the <code>syscall</code> instruction.</li>
+</ol>
+<p>A system call costs on the order of 100 ns (a few hundred cycles, more with security mitigations), much more than a function call, which is why the C library buffers output (one <code>write</code> per buffer instead of per character).</p>
+<div class="quiz" data-qid="13-system-calls-q1" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which statements about system calls are true?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="13-system-calls-q1"><span class="opt-text">They switch the processor from user mode to kernel mode</span></label><label class="opt" data-correct="1"><input type="checkbox" name="13-system-calls-q1"><span class="opt-text">The program can't choose where in the kernel execution continues: the entry point is set by the kernel</span></label><label class="opt" data-correct="0"><input type="checkbox" name="13-system-calls-q1"><span class="opt-text">They cost about as much as a function call</span></label><label class="opt" data-correct="1"><input type="checkbox" name="13-system-calls-q1"><span class="opt-text">The kernel validates every pointer argument before using it</span></label><label class="opt" data-correct="0"><input type="checkbox" name="13-system-calls-q1"><span class="opt-text">Each C library function corresponds to exactly one system call</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>A system call costs hundreds of cycles (more with security mitigations). Library functions may make zero (<code>strlen</code>), one (<code>write</code>) or many (<code>printf</code> with a full buffer, <code>fopen</code>) system calls.</p></div></div>
+<h2 id="13-2-the-x86-64-linux-convention"><a class="anchor" href="#13-2-the-x86-64-linux-convention">#</a>13.2 The x86-64 Linux convention</h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Register</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>System-call number</td>
+<td><code>rax</code></td>
+</tr>
+<tr>
+<td>Arguments 1–6</td>
+<td><code>rdi</code>, <code>rsi</code>, <code>rdx</code>, <strong><code>r10</code></strong>, <code>r8</code>, <code>r9</code></td>
+</tr>
+<tr>
+<td>Return value</td>
+<td><code>rax</code></td>
+</tr>
+<tr>
+<td>Destroyed by the instruction</td>
+<td><code>rcx</code> (receives the return <code>rip</code>) and <code>r11</code> (receives <code>rflags</code>)</td>
+</tr>
+<tr>
+<td>Preserved</td>
+<td>every other register</td>
+</tr>
+</tbody>
+</table>
+<p>The only difference from the function-call convention is the fourth argument: <code>r10</code> instead of <code>rcx</code>, because the <code>syscall</code> instruction itself overwrites <code>rcx</code>.</p>
+<p><strong>Errors.</strong> A system call never sets <code>errno</code>: it returns a <strong>negative error number</strong> in <code>rax</code>, in the range −4095 to −1 (−2 = <code>ENOENT</code>, −9 = <code>EBADF</code>, −12 = <code>ENOMEM</code>, −13 = <code>EACCES</code>, −14 = <code>EFAULT</code>, −22 = <code>EINVAL</code>). The C library's wrappers turn that into −1 and set <code>errno</code>. In assembly you test <code>rax</code> directly: <code>test rax, rax</code> / <code>js error</code> for calls whose successful results are non-negative (careful with <code>mmap</code>, whose successful result is an address: test <code>cmp rax, -4095</code> / <code>jae error</code> instead).</p>
+<p>The essential calls (x86-64 numbers):</p>
+<table>
+<thead>
+<tr>
+<th>Call</th>
+<th>Number</th>
+<th>Arguments</th>
+<th>Returns</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>read</code></td>
+<td>0</td>
+<td>fd, buf, count</td>
+<td>bytes read (0 = end of file)</td>
+</tr>
+<tr>
+<td><code>write</code></td>
+<td>1</td>
+<td>fd, buf, count</td>
+<td>bytes written</td>
+</tr>
+<tr>
+<td><code>close</code></td>
+<td>3</td>
+<td>fd</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>mmap</code></td>
+<td>9</td>
+<td>addr, length, prot, flags, fd, offset</td>
+<td>address of the mapping</td>
+</tr>
+<tr>
+<td><code>munmap</code></td>
+<td>11</td>
+<td>addr, length</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>brk</code></td>
+<td>12</td>
+<td>new end of the heap (0 to query)</td>
+<td>the current end</td>
+</tr>
+<tr>
+<td><code>getpid</code></td>
+<td>39</td>
+<td>—</td>
+<td>process id</td>
+</tr>
+<tr>
+<td><code>exit</code></td>
+<td>60</td>
+<td>status</td>
+<td>does not return (ends this thread)</td>
+</tr>
+<tr>
+<td><code>exit_group</code></td>
+<td>231</td>
+<td>status</td>
+<td>does not return (ends all threads: what <code>exit()</code> uses)</td>
+</tr>
+<tr>
+<td><code>openat</code></td>
+<td>257</td>
+<td>dirfd (−100 = <code>AT_FDCWD</code>), path, flags, mode</td>
+<td>file descriptor</td>
+</tr>
+<tr>
+<td><code>clock_gettime</code></td>
+<td>228</td>
+<td>clock id, <code>struct timespec *</code></td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+<p>File descriptors 0, 1 and 2 are standard input, output and error, opened by whoever started the program. The full list is in <code>/usr/include/asm/unistd_64.h</code> (or <code>man 2 syscalls</code>), and every call's details are in its manual page (<code>man 2 read</code>).</p>
+<div class="quiz" data-qid="13-system-calls-q2" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Why does the Linux x86-64 system-call convention pass the fourth argument in <code>r10</code> rather than <code>rcx</code>?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="13-system-calls-q2"><span class="opt-text"><code>rcx</code> is reserved for the system-call number</span></label><label class="opt" data-correct="1"><input type="radio" name="13-system-calls-q2"><span class="opt-text">The <code>syscall</code> instruction overwrites <code>rcx</code> with the return address, so an argument there would be lost</span></label><label class="opt" data-correct="0"><input type="radio" name="13-system-calls-q2"><span class="opt-text"><code>r10</code> is faster to access</span></label><label class="opt" data-correct="0"><input type="radio" name="13-system-calls-q2"><span class="opt-text">For compatibility with 32-bit programs</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>syscall</code> stores the address of the next instruction in <code>rcx</code> and the flags in <code>r11</code> so that <code>sysret</code> can return. Both registers are destroyed from the program's point of view, and the fourth argument had to move elsewhere.</p></div></div>
+<div class="quiz" data-qid="13-system-calls-q3" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p><code>write</code> returns −9 in <code>rax</code>. Which statements are true?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="13-system-calls-q3"><span class="opt-text">The call failed with <code>EBADF</code> (bad file descriptor)</span></label><label class="opt" data-correct="0"><input type="checkbox" name="13-system-calls-q3"><span class="opt-text"><code>errno</code> was set to 9</span></label><label class="opt" data-correct="1"><input type="checkbox" name="13-system-calls-q3"><span class="opt-text">A C wrapper would return −1 and set <code>errno</code> to 9</span></label><label class="opt" data-correct="0"><input type="checkbox" name="13-system-calls-q3"><span class="opt-text">9 bytes were written</span></label><label class="opt" data-correct="1"><input type="checkbox" name="13-system-calls-q3"><span class="opt-text">Any value from −4095 to −1 indicates an error for <code>write</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>The raw kernel interface returns <code>-errno</code>; the <code>errno</code> variable belongs to the C library, which sets it in its wrapper. A successful <code>write</code> returns a non-negative byte count.</p></div></div>
+<div class="quiz" data-qid="13-system-calls-q4" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>After a <code>syscall</code> instruction, which registers may have changed besides <code>rax</code>?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="13-system-calls-q4"><span class="opt-text">None</span></label><label class="opt" data-correct="1"><input type="radio" name="13-system-calls-q4"><span class="opt-text"><code>rcx</code> and <code>r11</code></span></label><label class="opt" data-correct="0"><input type="radio" name="13-system-calls-q4"><span class="opt-text"><code>rdi</code>, <code>rsi</code>, <code>rdx</code></span></label><label class="opt" data-correct="0"><input type="radio" name="13-system-calls-q4"><span class="opt-text">All caller-saved registers, as for a function call</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>The kernel preserves every register except <code>rax</code> (the result); the instruction itself stores the return address in <code>rcx</code> and the flags in <code>r11</code>. That's a stronger guarantee than a function call gives, which is why syscall wrappers are so short.</p></div></div>
+<div class="exercise" data-eid="13-system-calls-ex1" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">A raw write wrapper</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>long my_write(int fd, const void *buf, unsigned long n)</code> in x86-64: make the <code>write</code> system call directly and return the kernel's raw result (bytes written, or a negative error number). The tests write to standard output and to an invalid descriptor.</p></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .text
+    .globl my_write
+my_write:
+    mov eax, 0
+    syscall
+    ret</textarea><textarea class="ex-tests" hidden>#include &lt;unistd.h&gt;
+long my_write(int fd, const void *buf, unsigned long n);
+int main(void) {
+    fflush(stdout);                                  /* keep the C library&#x27;s buffer out of the way */
+    CHECK_INT(my_write(1, &quot;hello from a raw syscall\n&quot;, 25), 25);
+    CHECK_INT(my_write(1, &quot;abc&quot;, 0), 0);
+    CHECK_INT(my_write(999, &quot;x&quot;, 1), -9);           /* EBADF */
+    CHECK_INT(my_write(1, (void *)16, 1), -14);     /* EFAULT: bad pointer, no crash */
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 4 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(my_write(1, &quot;hello from a raw syscall\n&quot;, 25), 25);</code></li><li><code>CHECK_INT(my_write(1, &quot;abc&quot;, 0), 0);</code></li><li><code>CHECK_INT(my_write(999, &quot;x&quot;, 1), -9);           /* EBADF */</code></li><li><code>CHECK_INT(my_write(1, (void *)16, 1), -14);     /* EFAULT: bad pointer, no crash */</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;unistd.h&gt;</span>
+</span><span class="ln"><span class="kt">long</span><span class="w"> </span><span class="nf">my_write</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">fd</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">fflush</span><span class="p">(</span><span class="n">stdout</span><span class="p">);</span><span class="w">                                  </span><span class="cm">/* keep the C library's buffer out of the way */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">my_write</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="s">"hello from a raw syscall</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="mi">25</span><span class="p">),</span><span class="w"> </span><span class="mi">25</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">my_write</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="s">"abc"</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">my_write</span><span class="p">(</span><span class="mi">999</span><span class="p">,</span><span class="w"> </span><span class="s">"x"</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="mi">-9</span><span class="p">);</span><span class="w">           </span><span class="cm">/* EBADF */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">my_write</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="mi">16</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="mi">-14</span><span class="p">);</span><span class="w">     </span><span class="cm">/* EFAULT: bad pointer, no crash */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;unistd.h&gt;
+long my_write(int fd, const void *buf, unsigned long n);
+int main(void) {
+    fflush(stdout);                                  /* keep the C library&#x27;s buffer out of the way */
+    CHECK_INT(my_write(1, &quot;hello from a raw syscall\n&quot;, 25), 25);
+    CHECK_INT(my_write(1, &quot;abc&quot;, 0), 0);
+    CHECK_INT(my_write(999, &quot;x&quot;, 1), -9);           /* EBADF */
+    CHECK_INT(my_write(1, (void *)16, 1), -14);     /* EFAULT: bad pointer, no crash */
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">my_write</span>
+</span><span class="ln"><span class="nl">my_write:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="w">             </span><span class="c1"># system call 1 = write</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">syscall</span><span class="w">                </span><span class="c1"># fd, buf, n are already in rdi, rsi, rdx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span><span class="w">                    </span><span class="c1"># rax = bytes written, or -errno</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .text
+    .globl my_write
+my_write:
+    mov eax, 1             # system call 1 = write
+    syscall                # fd, buf, n are already in rdi, rsi, rdx
+    ret                    # rax = bytes written, or -errno</textarea></div><ul>
+<li><strong>L5</strong> The call number goes in <code>rax</code>. The starter used 0, which is <code>read</code>: it tried to <em>read</em> from standard output.</li>
+<li><strong>L6</strong> The arguments happen to be exactly where a C function receives them (<code>rdi</code>, <code>rsi</code>, <code>rdx</code>), so no moves are needed: for system calls with at most three arguments, a wrapper is two instructions.</li>
+<li><strong>L7</strong> The kernel's result is already in <code>rax</code>. The last test shows something a C library user rarely sees: given a bad pointer, the kernel doesn't crash the program, it returns <code>-EFAULT</code>, because it validates every user pointer.</li>
+</ul></div></details></div>
+<h2 id="13-3-getting-memory-mmap-and-brk"><a class="anchor" href="#13-3-getting-memory-mmap-and-brk">#</a>13.3 Getting memory: mmap and brk</h2>
+<p>Without <code>malloc</code>, memory comes from two calls:</p>
+<ul>
+<li><strong><code>mmap</code></strong> maps new pages: <code>mmap(NULL, length, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0)</code> returns the address of <code>length</code> bytes of fresh zeroed memory (rounded up to whole pages); <code>munmap</code> releases them. (<code>PROT_READ | PROT_WRITE</code> = 3, <code>MAP_PRIVATE | MAP_ANONYMOUS</code> = 0x22 = 34.)</li>
+<li><strong><code>brk</code></strong> moves the end of the heap: <code>brk(0)</code> returns the current end, <code>brk(addr)</code> asks to move it and returns the new end (unchanged if it failed). <code>malloc</code> uses <code>brk</code> for small allocations and <code>mmap</code> for large ones.</li>
+</ul>
+<div class="exercise" data-eid="13-system-calls-ex2" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Map a page</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>void *map_page(void)</code> in x86-64: return one fresh 4096-byte readable and writable anonymous page from <code>mmap</code>, or <code>NULL</code> if the call fails. Six arguments: <code>addr</code> = 0, <code>length</code> = 4096, <code>prot</code> = 3, <code>flags</code> = 34, <code>fd</code> = −1, <code>offset</code> = 0 — remember which register carries the fourth one.</p></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .text
+    .globl map_page
+map_page:
+    xor edi, edi
+    mov esi, 4096
+    mov edx, 3
+    mov ecx, 34
+    mov r8, -1
+    xor r9d, r9d
+    mov eax, 9
+    syscall
+    ret</textarea><textarea class="ex-tests" hidden>#include &lt;sys/mman.h&gt;
+#include &lt;stdint.h&gt;
+void *map_page(void);
+int main(void) {
+    char *p = map_page();
+    CHECK(p != NULL);
+    CHECK_INT((uintptr_t)p % 4096, 0);           /* page-aligned */
+    CHECK_INT(p[0], 0);                          /* fresh pages are zeroed */
+    CHECK_INT(p[4095], 0);
+    p[0] = &#x27;A&#x27;; p[4095] = &#x27;Z&#x27;;                   /* writable */
+    CHECK_INT(p[0] + p[4095], &#x27;A&#x27; + &#x27;Z&#x27;);
+    CHECK_INT(munmap(p, 4096), 0);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 6 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK(p != NULL);</code></li><li><code>CHECK_INT((uintptr_t)p % 4096, 0);           /* page-aligned */</code></li><li><code>CHECK_INT(p[0], 0);                          /* fresh pages are zeroed */</code></li><li><code>CHECK_INT(p[4095], 0);</code></li><li><code>CHECK_INT(p[0] + p[4095], &#x27;A&#x27; + &#x27;Z&#x27;);</code></li><li><code>CHECK_INT(munmap(p, 4096), 0);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;sys/mman.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdint.h&gt;</span>
+</span><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="nf">map_page</span><span class="p">(</span><span class="kt">void</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">map_page</span><span class="p">();</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">p</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="nb">NULL</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">((</span><span class="kt">uintptr_t</span><span class="p">)</span><span class="n">p</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">4096</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span><span class="w">           </span><span class="cm">/* page-aligned */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">p</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span><span class="w">                          </span><span class="cm">/* fresh pages are zeroed */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">p</span><span class="p">[</span><span class="mi">4095</span><span class="p">],</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">p</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sc">'A'</span><span class="p">;</span><span class="w"> </span><span class="n">p</span><span class="p">[</span><span class="mi">4095</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sc">'Z'</span><span class="p">;</span><span class="w">                   </span><span class="cm">/* writable */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">p</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">p</span><span class="p">[</span><span class="mi">4095</span><span class="p">],</span><span class="w"> </span><span class="sc">'A'</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="sc">'Z'</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">munmap</span><span class="p">(</span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="mi">4096</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;sys/mman.h&gt;
+#include &lt;stdint.h&gt;
+void *map_page(void);
+int main(void) {
+    char *p = map_page();
+    CHECK(p != NULL);
+    CHECK_INT((uintptr_t)p % 4096, 0);           /* page-aligned */
+    CHECK_INT(p[0], 0);                          /* fresh pages are zeroed */
+    CHECK_INT(p[4095], 0);
+    p[0] = &#x27;A&#x27;; p[4095] = &#x27;Z&#x27;;                   /* writable */
+    CHECK_INT(p[0] + p[4095], &#x27;A&#x27; + &#x27;Z&#x27;);
+    CHECK_INT(munmap(p, 4096), 0);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">map_page</span>
+</span><span class="ln"><span class="nl">map_page:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">edi</span><span class="p">,</span><span class="w"> </span><span class="no">edi</span><span class="w">           </span><span class="c1"># addr = NULL: let the kernel choose</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">esi</span><span class="p">,</span><span class="w"> </span><span class="mi">4096</span><span class="w">          </span><span class="c1"># length</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">edx</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="w">             </span><span class="c1"># PROT_READ | PROT_WRITE</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">r10d</span><span class="p">,</span><span class="w"> </span><span class="mi">34</span><span class="w">           </span><span class="c1"># MAP_PRIVATE | MAP_ANONYMOUS: 4th argument in r10!</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">r8</span><span class="p">,</span><span class="w"> </span><span class="mi">-1</span><span class="w">             </span><span class="c1"># fd = -1 (no file)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">r9d</span><span class="p">,</span><span class="w"> </span><span class="no">r9d</span><span class="w">           </span><span class="c1"># offset = 0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">9</span><span class="w">             </span><span class="c1"># system call 9 = mmap</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">syscall</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="mi">-4095</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jb</span><span class="w"> </span><span class="mi">1</span><span class="no">f</span><span class="w">                  </span><span class="c1"># an address: success</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">eax</span><span class="w">           </span><span class="c1"># -4095..-1: an error, return NULL</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .text
+    .globl map_page
+map_page:
+    xor edi, edi           # addr = NULL: let the kernel choose
+    mov esi, 4096          # length
+    mov edx, 3             # PROT_READ | PROT_WRITE
+    mov r10d, 34           # MAP_PRIVATE | MAP_ANONYMOUS: 4th argument in r10!
+    mov r8, -1             # fd = -1 (no file)
+    xor r9d, r9d           # offset = 0
+    mov eax, 9             # system call 9 = mmap
+    syscall
+    cmp rax, -4095
+    jb 1f                  # an address: success
+    xor eax, eax           # -4095..-1: an error, return NULL
+1:  ret</textarea></div><ul>
+<li><strong>L5–L10</strong> The six arguments. The fourth (<code>flags</code>) goes in <strong><code>r10</code></strong>: the starter put it in <code>rcx</code>, the function-call register, so the kernel saw whatever <code>r10</code> held as flags and refused with <code>-EINVAL</code>, which the starter then returned as if it were an address.</li>
+<li><strong>L11–L12</strong> Call number 9.</li>
+<li><strong>L13–L15</strong> <code>mmap</code> returns an address on success, so "negative" isn't the right error test: errors are exactly the values from −4095 to −1, i.e. unsigned values ≥ 2⁶⁴ − 4095. <code>cmp rax, -4095</code> / <code>jb</code> keeps everything below that range.</li>
+</ul></div></details></div>
+<div class="quiz" data-qid="13-system-calls-q5" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Why is <code>test rax, rax</code> / <code>js error</code> wrong for checking whether <code>mmap</code> failed?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="13-system-calls-q5"><span class="opt-text"><code>mmap</code> never fails</span></label><label class="opt" data-correct="1"><input type="radio" name="13-system-calls-q5"><span class="opt-text">A successful <code>mmap</code> returns an address, and on some systems (and in principle for 32-bit compatibility) a valid address could look negative; only −4095 … −1 are errors</span></label><label class="opt" data-correct="0"><input type="radio" name="13-system-calls-q5"><span class="opt-text"><code>mmap</code> reports errors in <code>rdx</code></span></label><label class="opt" data-correct="0"><input type="radio" name="13-system-calls-q5"><span class="opt-text"><code>js</code> doesn't work after <code>test</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>On x86-64 Linux user addresses are below 2⁴⁷, so in practice they're positive, but the documented rule is that the error range is the last 4095 values. <code>cmp rax, -4095</code> / <code>jae error</code> is correct for every system call, and it's what the C library uses.</p></div></div>
+<div class="quiz" data-qid="13-system-calls-q6" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which statements about <code>mmap</code> and <code>brk</code> are true?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="13-system-calls-q6"><span class="opt-text">Anonymous <code>mmap</code> memory is zero-filled</span></label><label class="opt" data-correct="1"><input type="checkbox" name="13-system-calls-q6"><span class="opt-text"><code>mmap</code>'s length is rounded up to whole pages</span></label><label class="opt" data-correct="0"><input type="checkbox" name="13-system-calls-q6"><span class="opt-text"><code>brk(0)</code> frees the whole heap</span></label><label class="opt" data-correct="1"><input type="checkbox" name="13-system-calls-q6"><span class="opt-text"><code>malloc</code> uses <code>brk</code> for small blocks and <code>mmap</code> for large ones (in glibc)</span></label><label class="opt" data-correct="0"><input type="checkbox" name="13-system-calls-q6"><span class="opt-text"><code>munmap</code> must be given the same pointer and the length rounded down</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>brk(0)</code> is a query: it returns the current end of the heap without changing it. <code>munmap</code> takes the address and length of a range to unmap (page-aligned address).</p></div></div>
+<h2 id="13-4-the-processs-starting-stack"><a class="anchor" href="#13-4-the-processs-starting-stack">#</a>13.4 The process's starting stack</h2>
+<p>When the kernel starts a statically linked program at <code>_start</code>, <code>rsp</code> points to:</p>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">[rsp]                argc
+</span><span class="ln">[rsp + 8]            argv[0]   (pointer to the program name)
+</span><span class="ln">[rsp + 16]           argv[1]
+</span><span class="ln">...
+</span><span class="ln">[rsp + 8*argc + 8]   NULL      (end of argv)
+</span><span class="ln">                     envp[0], envp[1], ..., NULL    ("NAME=value" strings)
+</span><span class="ln">                     auxv: (type, value) pairs ..., AT_NULL
+</span></code></pre><textarea class="raw" hidden>[rsp]                argc
+[rsp + 8]            argv[0]   (pointer to the program name)
+[rsp + 16]           argv[1]
+...
+[rsp + 8*argc + 8]   NULL      (end of argv)
+                     envp[0], envp[1], ..., NULL    (&quot;NAME=value&quot; strings)
+                     auxv: (type, value) pairs ..., AT_NULL</textarea></div>
+<p><code>rsp</code> is 16-byte aligned at this point (unlike at a function entry, there is no return address). So <code>mov rdi, [rsp]</code> is <code>argc</code>, <code>lea rsi, [rsp + 8]</code> is <code>argv</code>, and <code>envp</code> starts at <code>rsi + 8*argc + 8</code>. The <strong>auxiliary vector</strong> tells the program about its environment: the page size (<code>AT_PAGESZ</code>), where its program headers are, the address of the <strong>vDSO</strong> (a small shared library the kernel maps into every process, <code>AT_SYSINFO_EHDR</code>), 16 random bytes for stack canaries (<code>AT_RANDOM</code>), and more.</p>
+<p>This program prints its arguments, one per line:</p>
+<div class="code runnable" data-lang="asm" data-mode=""><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="c1"># gcc-flags: -nostdlib -static</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.section</span><span class="w"> </span><span class="no">.rodata</span>
+</span><span class="ln"><span class="nl">nl:</span><span class="w"> </span><span class="na">.ascii</span><span class="w"> </span><span class="s">"\n"</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">_start</span>
+</span><span class="ln"><span class="nl">_start:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">r12</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rsp</span><span class="p">]</span><span class="w">       </span><span class="c1"># argc</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">r13</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rsp</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">8</span><span class="p">]</span><span class="w">             </span><span class="c1"># argv</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">ebx</span><span class="p">,</span><span class="w"> </span><span class="no">ebx</span><span class="w">                   </span><span class="c1"># i = 0</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">cmp</span><span class="w"> </span><span class="no">rbx</span><span class="p">,</span><span class="w"> </span><span class="no">r12</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jae</span><span class="w"> </span><span class="mi">3</span><span class="no">f</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rsi</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">r13</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">rbx</span><span class="p">*</span><span class="mi">8</span><span class="p">]</span><span class="w">   </span><span class="c1"># argv[i]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">edx</span><span class="p">,</span><span class="w"> </span><span class="no">edx</span>
+</span><span class="ln"><span>2:</span><span class="w">  </span><span class="nf">cmp</span><span class="w"> </span><span class="no">byte</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rsi</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">rdx</span><span class="p">],</span><span class="w"> </span><span class="mi">0</span><span class="w">    </span><span class="c1"># strlen(argv[i])</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">je</span><span class="w"> </span><span class="mi">4</span><span class="no">f</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">inc</span><span class="w"> </span><span class="no">rdx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jmp</span><span class="w"> </span><span class="mi">2</span><span class="no">b</span>
+</span><span class="ln"><span>4:</span><span class="w">  </span><span class="nf">mov</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="w">                     </span><span class="c1"># write(1, argv[i], len)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">edi</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">syscall</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="w">                     </span><span class="c1"># write(1, "\n", 1)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">edi</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rsi</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">nl</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">edx</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">syscall</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">inc</span><span class="w"> </span><span class="no">rbx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jmp</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span>
+</span><span class="ln"><span>3:</span><span class="w">  </span><span class="nf">mov</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">231</span><span class="w">                   </span><span class="c1"># exit_group(0)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">edi</span><span class="p">,</span><span class="w"> </span><span class="no">edi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">syscall</span>
+</span></code></pre><textarea class="raw" hidden># gcc-flags: -nostdlib -static
+    .intel_syntax noprefix
+    .section .rodata
+nl: .ascii &quot;\n&quot;
+    .text
+    .globl _start
+_start:
+    mov r12, qword ptr [rsp]       # argc
+    lea r13, [rsp + 8]             # argv
+    xor ebx, ebx                   # i = 0
+1:  cmp rbx, r12
+    jae 3f
+    mov rsi, qword ptr [r13 + rbx*8]   # argv[i]
+    xor edx, edx
+2:  cmp byte ptr [rsi + rdx], 0    # strlen(argv[i])
+    je 4f
+    inc rdx
+    jmp 2b
+4:  mov eax, 1                     # write(1, argv[i], len)
+    mov edi, 1
+    syscall
+    mov eax, 1                     # write(1, &quot;\n&quot;, 1)
+    mov edi, 1
+    lea rsi, [rip + nl]
+    mov edx, 1
+    syscall
+    inc rbx
+    jmp 1b
+3:  mov eax, 231                   # exit_group(0)
+    xor edi, edi
+    syscall</textarea></div>
+<p>(The runner starts programs with no extra arguments, so it prints just the program's path. On your machine, try <code>./args one two "three four"</code>.) Values that must survive the <code>syscall</code> instructions are in <code>rbx</code>, <code>r12</code> and <code>r13</code>, never in <code>rcx</code> or <code>r11</code>.</p>
+<p><strong><code>clock_gettime</code> and the vDSO.</strong> Some calls are so frequent and harmless (reading the time) that the kernel provides them as ordinary functions in the vDSO, which read data the kernel keeps updated in a shared page, without entering kernel mode at all: about 20 ns instead of 100+. The C library calls the vDSO version; a raw <code>syscall</code> with number 228 still works, just slower.</p>
+<div class="quiz" data-qid="13-system-calls-q7" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>At <code>_start</code> in a static program, what is at <code>[rsp + 8]</code>?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="13-system-calls-q7"><span class="opt-text">The return address</span></label><label class="opt" data-correct="0"><input type="radio" name="13-system-calls-q7"><span class="opt-text"><code>argc</code></span></label><label class="opt" data-correct="1"><input type="radio" name="13-system-calls-q7"><span class="opt-text"><code>argv[0]</code>, a pointer to the program name</span></label><label class="opt" data-correct="0"><input type="radio" name="13-system-calls-q7"><span class="opt-text">The first environment string itself</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>[rsp]</code> is <code>argc</code> and the <code>argv</code> array of pointers starts right after it. Nothing called <code>_start</code>, so there's no return address on the stack.</p></div></div>
+<div class="exercise" data-eid="13-system-calls-ex3" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Parse a decimal number</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Programs without a C library must parse their own numbers (from <code>argv</code>, for example). Write <code>long parse_long(const char *s)</code> in x86-64: an optional <code>-</code> sign followed by decimal digits; stop at the first non-digit character; return the value.</p></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .text
+    .globl parse_long
+parse_long:
+    xor eax, eax
+1:  movzx ecx, byte ptr [rdi]
+    sub ecx, &#x27;0&#x27;
+    cmp ecx, 9
+    ja 2f
+    imul rax, rax, 10
+    add rax, rcx
+    inc rdi
+    jmp 1b
+2:  ret</textarea><textarea class="ex-tests" hidden>long parse_long(const char *s);
+int main(void) {
+    CHECK_INT(parse_long(&quot;0&quot;), 0);
+    CHECK_INT(parse_long(&quot;42&quot;), 42);
+    CHECK_INT(parse_long(&quot;-17&quot;), -17);
+    CHECK_INT(parse_long(&quot;1234567890123&quot;), 1234567890123L);
+    CHECK_INT(parse_long(&quot;99 bottles&quot;), 99);
+    CHECK_INT(parse_long(&quot;-&quot;), 0);
+    CHECK_INT(parse_long(&quot;&quot;), 0);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 7 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(parse_long(&quot;0&quot;), 0);</code></li><li><code>CHECK_INT(parse_long(&quot;42&quot;), 42);</code></li><li><code>CHECK_INT(parse_long(&quot;-17&quot;), -17);</code></li><li><code>CHECK_INT(parse_long(&quot;1234567890123&quot;), 1234567890123L);</code></li><li><code>CHECK_INT(parse_long(&quot;99 bottles&quot;), 99);</code></li><li><code>CHECK_INT(parse_long(&quot;-&quot;), 0);</code></li><li><code>CHECK_INT(parse_long(&quot;&quot;), 0);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">long</span><span class="w"> </span><span class="nf">parse_long</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">s</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">parse_long</span><span class="p">(</span><span class="s">"0"</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">parse_long</span><span class="p">(</span><span class="s">"42"</span><span class="p">),</span><span class="w"> </span><span class="mi">42</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">parse_long</span><span class="p">(</span><span class="s">"-17"</span><span class="p">),</span><span class="w"> </span><span class="mi">-17</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">parse_long</span><span class="p">(</span><span class="s">"1234567890123"</span><span class="p">),</span><span class="w"> </span><span class="mf">1234567890123L</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">parse_long</span><span class="p">(</span><span class="s">"99 bottles"</span><span class="p">),</span><span class="w"> </span><span class="mi">99</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">parse_long</span><span class="p">(</span><span class="s">"-"</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">parse_long</span><span class="p">(</span><span class="s">""</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>long parse_long(const char *s);
+int main(void) {
+    CHECK_INT(parse_long(&quot;0&quot;), 0);
+    CHECK_INT(parse_long(&quot;42&quot;), 42);
+    CHECK_INT(parse_long(&quot;-17&quot;), -17);
+    CHECK_INT(parse_long(&quot;1234567890123&quot;), 1234567890123L);
+    CHECK_INT(parse_long(&quot;99 bottles&quot;), 99);
+    CHECK_INT(parse_long(&quot;-&quot;), 0);
+    CHECK_INT(parse_long(&quot;&quot;), 0);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">parse_long</span>
+</span><span class="ln"><span class="nl">parse_long:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">eax</span><span class="w">                   </span><span class="c1"># value = 0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">edx</span><span class="p">,</span><span class="w"> </span><span class="no">edx</span><span class="w">                   </span><span class="c1"># negative = 0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">byte</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="p">],</span><span class="w"> </span><span>'</span><span class="p">-</span><span>'</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jne</span><span class="w"> </span><span class="mi">1</span><span class="no">f</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">edx</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="w">                     </span><span class="c1"># remember the sign</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">inc</span><span class="w"> </span><span class="no">rdi</span><span class="w">                        </span><span class="c1"># skip the '-'</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">movzx</span><span class="w"> </span><span class="no">ecx</span><span class="p">,</span><span class="w"> </span><span class="no">byte</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sub</span><span class="w"> </span><span class="no">ecx</span><span class="p">,</span><span class="w"> </span><span>'</span><span class="mi">0</span><span>'</span><span class="w">                   </span><span class="c1"># digit value, or out of range</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">ecx</span><span class="p">,</span><span class="w"> </span><span class="mi">9</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ja</span><span class="w"> </span><span class="mi">2</span><span class="no">f</span><span class="w">                          </span><span class="c1"># unsigned: catches characters below '0' too</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">imul</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="w">              </span><span class="c1"># value = value * 10 + digit</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rcx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">inc</span><span class="w"> </span><span class="no">rdi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jmp</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span>
+</span><span class="ln"><span>2:</span><span class="w">  </span><span class="nf">test</span><span class="w"> </span><span class="no">edx</span><span class="p">,</span><span class="w"> </span><span class="no">edx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jz</span><span class="w"> </span><span class="mi">3</span><span class="no">f</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">neg</span><span class="w"> </span><span class="no">rax</span><span class="w">                        </span><span class="c1"># apply the sign</span>
+</span><span class="ln"><span>3:</span><span class="w">  </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .text
+    .globl parse_long
+parse_long:
+    xor eax, eax                   # value = 0
+    xor edx, edx                   # negative = 0
+    cmp byte ptr [rdi], &#x27;-&#x27;
+    jne 1f
+    mov edx, 1                     # remember the sign
+    inc rdi                        # skip the &#x27;-&#x27;
+1:  movzx ecx, byte ptr [rdi]
+    sub ecx, &#x27;0&#x27;                   # digit value, or out of range
+    cmp ecx, 9
+    ja 2f                          # unsigned: catches characters below &#x27;0&#x27; too
+    imul rax, rax, 10              # value = value * 10 + digit
+    add rax, rcx
+    inc rdi
+    jmp 1b
+2:  test edx, edx
+    jz 3f
+    neg rax                        # apply the sign
+3:  ret</textarea></div><ul>
+<li><strong>L5–L10</strong> A leading <code>-</code> sets a flag and is skipped. The starter didn't handle signs: "-17" stopped at the <code>-</code> and returned 0.</li>
+<li><strong>L11–L14</strong> Convert the character to a digit; the unsigned comparison with 9 rejects everything that isn't <code>'0'</code>–<code>'9'</code> (characters below <code>'0'</code> become huge unsigned values).</li>
+<li><strong>L15–L18</strong> <code>imul rax, rax, 10</code> (three-operand form) then add the digit. Overflow isn't checked, like C's <code>atol</code>.</li>
+<li><strong>L19–L22</strong> Negate at the end if needed. Accumulating the positive value and negating once is simpler than subtracting digits; it fails only for LONG_MIN, whose magnitude doesn't fit as a positive <code>long</code> (a careful <code>strtol</code> accumulates negatively to handle it).</li>
+</ul></div></details></div>
+<div class="quiz" data-qid="13-system-calls-q8" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>At <code>_start</code>, how do you find the first environment string pointer, given <code>argc</code> at <code>[rsp]</code>?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="13-system-calls-q8"><span class="opt-text"><code>[rsp + 8]</code></span></label><label class="opt" data-correct="0"><input type="radio" name="13-system-calls-q8"><span class="opt-text"><code>[rsp + 16]</code></span></label><label class="opt" data-correct="1"><input type="radio" name="13-system-calls-q8"><span class="opt-text"><code>[rsp + 8*argc + 16]</code>: after <code>argc</code>, the <code>argc</code> pointers of <code>argv</code> and its terminating <code>NULL</code></span></label><label class="opt" data-correct="0"><input type="radio" name="13-system-calls-q8"><span class="opt-text">It's in <code>rdx</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>argc</code> (8 bytes) + <code>argc</code> argv pointers + one <code>NULL</code> = 8·argc + 16 bytes from <code>rsp</code>. (With the C runtime, <code>main</code>'s third parameter <code>envp</code> points there.)</p></div></div>
+<h2 id="13-5-strace-watching-the-system-calls"><a class="anchor" href="#13-5-strace-watching-the-system-calls">#</a>13.5 strace: watching the system calls</h2>
+<p><code>strace ./prog</code> prints every system call a program makes, with decoded arguments and results. For the argument-printing program above:</p>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">$ strace ./args one
+</span><span class="ln">execve("./args", ["./args", "one"], 0x7ffd... /* 23 vars */) = 0
+</span><span class="ln">write(1, "./args", 6)                   = 6
+</span><span class="ln">write(1, "\n", 1)                       = 1
+</span><span class="ln">write(1, "one", 3)                      = 3
+</span><span class="ln">write(1, "\n", 1)                       = 1
+</span><span class="ln">exit_group(0)                           = ?
+</span><span class="ln">+++ exited with 0 +++
+</span></code></pre><textarea class="raw" hidden>$ strace ./args one
+execve(&quot;./args&quot;, [&quot;./args&quot;, &quot;one&quot;], 0x7ffd... /* 23 vars */) = 0
+write(1, &quot;./args&quot;, 6)                   = 6
+write(1, &quot;\n&quot;, 1)                       = 1
+write(1, &quot;one&quot;, 3)                      = 3
+write(1, &quot;\n&quot;, 1)                       = 1
+exit_group(0)                           = ?
++++ exited with 0 +++</textarea></div>
+<p>The same program written in C with <code>printf</code> makes several dozen calls before <code>main</code> even starts (loading the C library, setting up memory and thread-local storage). strace is the fastest way to answer "what is my program actually asking the kernel to do?", and <code>strace -c</code> counts and times the calls.</p>
+<div class="quiz" data-qid="13-system-calls-q9" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p><code>strace</code> shows a C "hello world" making many system calls before <code>main</code>, but the assembly version makes only <code>write</code> and <code>exit_group</code>. Why?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="13-system-calls-q9"><span class="opt-text">strace can't see assembly programs</span></label><label class="opt" data-correct="1"><input type="radio" name="13-system-calls-q9"><span class="opt-text">The C program is dynamically linked: the dynamic linker loads libc (openat, mmap, …), and libc initialises itself before calling <code>main</code></span></label><label class="opt" data-correct="0"><input type="radio" name="13-system-calls-q9"><span class="opt-text">Assembly programs make system calls without the <code>syscall</code> instruction</span></label><label class="opt" data-correct="0"><input type="radio" name="13-system-calls-q9"><span class="opt-text">C programs call <code>write</code> once per character</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Loading shared libraries means opening and mapping files, setting memory protections, setting up thread-local storage and so on. A static no-libc program has none of that: the kernel jumps straight to <code>_start</code>.</p></div></div>
+<h2 id="13-6-system-calls-on-arm64-and-risc-v"><a class="anchor" href="#13-6-system-calls-on-arm64-and-risc-v">#</a>13.6 System calls on ARM64 and RISC-V</h2>
+<p>Both use the <strong>generic</strong> Linux system-call table, whose numbers differ from x86-64's:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>ARM64</th>
+<th>RISC-V</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Instruction</td>
+<td><code>svc 0</code></td>
+<td><code>ecall</code></td>
+</tr>
+<tr>
+<td>Call number</td>
+<td><code>x8</code></td>
+<td><code>a7</code></td>
+</tr>
+<tr>
+<td>Arguments</td>
+<td><code>x0</code>–<code>x5</code></td>
+<td><code>a0</code>–<code>a5</code></td>
+</tr>
+<tr>
+<td>Return</td>
+<td><code>x0</code></td>
+<td><code>a0</code></td>
+</tr>
+<tr>
+<td><code>read</code> / <code>write</code> / <code>close</code></td>
+<td>63 / 64 / 57</td>
+<td>63 / 64 / 57</td>
+</tr>
+<tr>
+<td><code>openat</code> / <code>exit</code> / <code>exit_group</code></td>
+<td>56 / 93 / 94</td>
+<td>56 / 93 / 94</td>
+</tr>
+<tr>
+<td><code>mmap</code> / <code>munmap</code> / <code>brk</code> / <code>getpid</code></td>
+<td>222 / 215 / 214 / 172</td>
+<td>222 / 215 / 214 / 172</td>
+</tr>
+</tbody>
+</table>
+<p>There's no <code>open</code> (only <code>openat</code>) and no separate legacy calls: the generic table was designed later and dropped them. All other registers are preserved, so no <code>r10</code> subtlety.</p>
+<div class="exercise" data-eid="13-system-calls-ex4" data-lang="arm64"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">ARM64: a raw write wrapper</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>long my_write(int fd, const void *buf, unsigned long n)</code> for ARM64: system call number in <code>x8</code>, <code>svc 0</code>, return the raw result.</p></div><textarea class="ex-starter" hidden>    .text
+    .globl my_write
+my_write:
+    mov x8, 1
+    svc 0
+    ret</textarea><textarea class="ex-tests" hidden>#include &lt;stdio.h&gt;
+long my_write(int fd, const void *buf, unsigned long n);
+int main(void) {
+    fflush(stdout);
+    CHECK_INT(my_write(1, &quot;hello from ARM64\n&quot;, 17), 17);
+    CHECK_INT(my_write(999, &quot;x&quot;, 1), -9);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by an AArch64 gcc and run on Compiler Explorer's ARM runner · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 2 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(my_write(1, &quot;hello from ARM64\n&quot;, 17), 17);</code></li><li><code>CHECK_INT(my_write(999, &quot;x&quot;, 1), -9);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="kt">long</span><span class="w"> </span><span class="nf">my_write</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">fd</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">fflush</span><span class="p">(</span><span class="n">stdout</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">my_write</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="s">"hello from ARM64</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="mi">17</span><span class="p">),</span><span class="w"> </span><span class="mi">17</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">my_write</span><span class="p">(</span><span class="mi">999</span><span class="p">,</span><span class="w"> </span><span class="s">"x"</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="mi">-9</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+long my_write(int fd, const void *buf, unsigned long n);
+int main(void) {
+    fflush(stdout);
+    CHECK_INT(my_write(1, &quot;hello from ARM64\n&quot;, 17), 17);
+    CHECK_INT(my_write(999, &quot;x&quot;, 1), -9);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="arm64" data-mode="norun"><div class="code-head"><span class="code-label">ARM64 (AArch64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">my_write</span>
+</span><span class="ln"><span class="nl">my_write:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">x8</span><span class="p">,</span><span class="w"> </span><span class="mi">64</span><span class="w">             </span><span class="c1">// write in the generic table</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">svc</span><span class="w"> </span><span class="mi">0</span><span class="w">                  </span><span class="c1">// arguments already in x0, x1, x2</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span><span class="w">                    </span><span class="c1">// x0 = bytes written or -errno</span>
+</span></code></pre><textarea class="raw" hidden>    .text
+    .globl my_write
+my_write:
+    mov x8, 64             // write in the generic table
+    svc 0                  // arguments already in x0, x1, x2
+    ret                    // x0 = bytes written or -errno</textarea></div><ul>
+<li><strong>L4</strong> On ARM64 <code>write</code> is number 64, not 1: x86-64's numbers are specific to x86-64. The starter's number 1 is <code>io_destroy</code> in the generic table, which failed with an error instead of writing.</li>
+<li><strong>L5–L6</strong> <code>svc 0</code> enters the kernel; the arguments are already in <code>x0</code>–<code>x2</code>, the same registers as the function's own arguments, and the result comes back in <code>x0</code>.</li>
+</ul></div></details></div>
+<div class="exercise" data-eid="13-system-calls-ex5" data-lang="riscv"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">RISC-V: sbrk</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>rv_sbrk(n)</code> in RISC-V: grow the heap by <code>n</code> bytes with the <code>brk</code> system call (number 214) and return the <strong>old</strong> end of the heap (the start of the new block), like the classic <code>sbrk</code>. Query the current end with <code>brk(0)</code>, then request <code>brk(old + n)</code>.</p></div><textarea class="ex-starter" hidden>    .globl rv_sbrk
+    .text
+rv_sbrk:
+    li a7, 214
+    ecall
+    ret</textarea><textarea class="ex-tests" hidden>    .globl tests
+    .text
+tests:
+    addi sp, sp, -16
+    sd ra, 8(sp)
+    sd s0, 0(sp)
+    li a0, 64
+    call rv_sbrk
+    mv s0, a0                      # first block
+    li t0, 12345
+    sd t0, 56(s0)                  # the block is writable ...
+    ld t1, 56(s0)
+    CHECK_EQ t1, 12345, &quot;the new block is usable&quot;
+    li a0, 32
+    call rv_sbrk
+    sub t2, a0, s0
+    CHECK_EQ t2, 64, &quot;the second block starts where the first ended&quot;
+    ld s0, 0(sp)
+    ld ra, 8(sp)
+    addi sp, sp, 16
+    ret</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · assembled and run in this page by the course's RISC-V simulator · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 2 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_EQ t1, 12345, &quot;the new block is usable&quot;</code></li><li><code>CHECK_EQ t2, 64, &quot;the second block starts where the first ended&quot;</code></li></ul><div class="code" data-lang="riscv" data-mode="norun"><div class="code-head"><span class="code-label">RISC-V (RV64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">tests</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="nl">tests:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">-16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sd</span><span class="w"> </span><span class="no">ra</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sd</span><span class="w"> </span><span class="no">s0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">64</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">rv_sbrk</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mv</span><span class="w"> </span><span class="no">s0</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="w">                      </span><span class="c1"># first block</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="mi">12345</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sd</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="mi">56</span><span class="p">(</span><span class="no">s0</span><span class="p">)</span><span class="w">                  </span><span class="c1"># the block is writable ...</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ld</span><span class="w"> </span><span class="no">t1</span><span class="p">,</span><span class="w"> </span><span class="mi">56</span><span class="p">(</span><span class="no">s0</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">CHECK_EQ</span><span class="w"> </span><span class="no">t1</span><span class="p">,</span><span class="w"> </span><span class="mi">12345</span><span class="p">,</span><span class="w"> </span><span>"</span><span class="no">the</span><span class="w"> </span><span class="no">new</span><span class="w"> </span><span class="no">block</span><span class="w"> </span><span class="no">is</span><span class="w"> </span><span class="no">usable</span><span>"</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">32</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">rv_sbrk</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sub</span><span class="w"> </span><span class="no">t2</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">s0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">CHECK_EQ</span><span class="w"> </span><span class="no">t2</span><span class="p">,</span><span class="w"> </span><span class="mi">64</span><span class="p">,</span><span class="w"> </span><span>"</span><span class="no">the</span><span class="w"> </span><span class="no">second</span><span class="w"> </span><span class="no">block</span><span class="w"> </span><span class="no">starts</span><span class="w"> </span><span class="no">where</span><span class="w"> </span><span class="no">the</span><span class="w"> </span><span class="no">first</span><span class="w"> </span><span class="no">ended</span><span>"</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ld</span><span class="w"> </span><span class="no">s0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ld</span><span class="w"> </span><span class="no">ra</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .globl tests
+    .text
+tests:
+    addi sp, sp, -16
+    sd ra, 8(sp)
+    sd s0, 0(sp)
+    li a0, 64
+    call rv_sbrk
+    mv s0, a0                      # first block
+    li t0, 12345
+    sd t0, 56(s0)                  # the block is writable ...
+    ld t1, 56(s0)
+    CHECK_EQ t1, 12345, &quot;the new block is usable&quot;
+    li a0, 32
+    call rv_sbrk
+    sub t2, a0, s0
+    CHECK_EQ t2, 64, &quot;the second block starts where the first ended&quot;
+    ld s0, 0(sp)
+    ld ra, 8(sp)
+    addi sp, sp, 16
+    ret</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="riscv" data-mode="norun"><div class="code-head"><span class="code-label">RISC-V (RV64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">rv_sbrk</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="nl">rv_sbrk:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mv</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="w">              </span><span class="c1"># n</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a7</span><span class="p">,</span><span class="w"> </span><span class="mi">214</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ecall</span><span class="w">                  </span><span class="c1"># a0 = current end of the heap</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mv</span><span class="w"> </span><span class="no">t1</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="w">              </span><span class="c1"># old end</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">t0</span><span class="w">         </span><span class="c1"># new end = old + n</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a7</span><span class="p">,</span><span class="w"> </span><span class="mi">214</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ecall</span><span class="w">                  </span><span class="c1"># move the end</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mv</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">t1</span><span class="w">              </span><span class="c1"># return the old end: the start of the new block</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .globl rv_sbrk
+    .text
+rv_sbrk:
+    mv t0, a0              # n
+    li a0, 0
+    li a7, 214
+    ecall                  # a0 = current end of the heap
+    mv t1, a0              # old end
+    add a0, a0, t0         # new end = old + n
+    li a7, 214
+    ecall                  # move the end
+    mv a0, t1              # return the old end: the start of the new block
+    ret</textarea></div><ul>
+<li><strong>L4–L7</strong> <code>n</code> is kept in <code>t0</code> (system calls preserve every register except <code>a0</code>), and <code>brk(0)</code> returns the current end. The starter passed <code>n</code> itself as the new end address, a nonsense value that the kernel refuses (returning the unchanged end), so the program then wrote to memory that wasn't part of the heap.</li>
+<li><strong>L8–L11</strong> Ask for <code>old + n</code>. A careful version checks that the returned end is at least <code>old + n</code>; on failure <code>brk</code> returns the unchanged end.</li>
+<li><strong>L12–L13</strong> Return the old end: the first byte of the new block.</li>
+</ul></div></details></div>
+<div class="quiz" data-qid="13-system-calls-q10" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>On RISC-V Linux, which register holds the system-call number, and what is <code>exit_group</code>'s number?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="13-system-calls-q10"><span class="opt-text"><code>a0</code>, 231</span></label><label class="opt" data-correct="1"><input type="radio" name="13-system-calls-q10"><span class="opt-text"><code>a7</code>, 94</span></label><label class="opt" data-correct="0"><input type="radio" name="13-system-calls-q10"><span class="opt-text"><code>t0</code>, 60</span></label><label class="opt" data-correct="0"><input type="radio" name="13-system-calls-q10"><span class="opt-text"><code>ra</code>, 93</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>RISC-V and ARM64 share the generic table: <code>exit</code> is 93, <code>exit_group</code> 94, <code>write</code> 64. The number goes in <code>a7</code> (ARM64: <code>x8</code>). Only x86-64 has its own numbering (60 and 231).</p></div></div>
+<h2 id="challenge-questions"><a class="anchor" href="#challenge-questions">#</a>Challenge questions</h2>
+<ol>
+<li><strong>Why <code>exit_group</code> and not <code>exit</code>?</strong> A program written in assembly ends with system call 60 (<code>exit</code>). It works. Then someone adds a thread (with <code>clone</code>), and the program never terminates. Explain.</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>System call 60 (<code>exit</code>) terminates only the <strong>calling thread</strong>. In a single-threaded program that's the whole process, so the difference is invisible. Once another thread exists, the main thread's <code>exit</code> leaves the other thread running, and the process lives on (a zombie main thread plus a live worker). <code>exit_group</code> (231) terminates every thread of the process, which is what the C library's <code>exit()</code> uses and what "end the program" means. Using 231 from the start avoids the trap.</p></div></details>
+<ol start="2">
+<li><strong>Buffering by hand.</strong> A no-libc program prints 100 000 numbers with one <code>write</code> per number. Estimate the cost, and describe how to make it much faster.</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>Each <code>write</code> costs on the order of 100 ns to 1 µs including kernel entry, mitigations and the terminal or pipe at the other end, so 100 000 calls take roughly 10 to 100 ms, and the program spends most of its time crossing into the kernel. The fix is what stdio does: format the numbers into a user-space buffer (say 64 KiB) and call <code>write</code> only when the buffer is full and once at the end ("flush"). That's about 10 calls instead of 100 000, and the time drops to the cost of the formatting itself, a few milliseconds. Remember to flush before <code>exit_group</code>, or the last buffer's contents are lost: exactly the bug of Module 4's "printf without newline then raw exit".</p></div></details>
+<ol start="3">
+<li><strong>Pointers the kernel can't trust.</strong> Why does <code>write(1, (void *)16, 1)</code> return <code>-EFAULT</code> instead of crashing the program, and why is that check essential for security?</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>The kernel copies data from user memory with special routines (<code>copy_from_user</code> and friends) that check the range lies in the user part of the address space and handle a page fault during the copy by returning an error instead of crashing. Address 16 isn't mapped, so the copy faults, the fault handler sees it came from a user-copy routine and makes the system call return <code>-EFAULT</code>.</p>
+<p>If the kernel simply dereferenced user pointers, a program could pass a pointer into <strong>kernel</strong> memory and have the kernel read secrets (<code>write(fd, kernel_address, n)</code>) or overwrite its own structures (<code>read</code> into a kernel address): an instant privilege escalation. Every system call that takes a pointer must validate it; hardware features such as SMAP (Supervisor Mode Access Prevention) make any <em>unintended</em> kernel access to user memory fault as well.</p></div></details>
+<h2 id="plan-your-project-wc-without-libc"><a class="anchor" href="#plan-your-project-wc-without-libc">#</a>Plan your project: wc without libc</h2>
+<p>Write <code>wc</code> (count lines, words and bytes) for standard input, using only system calls:</p>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">$ printf 'hello world\nthe quick brown fox\n' | ./wc
+</span><span class="ln">      2       6      32
+</span></code></pre><textarea class="raw" hidden>$ printf &#x27;hello world\nthe quick brown fox\n&#x27; | ./wc
+      2       6      32</textarea></div>
+<p><strong>Design decisions</strong></p>
+<ul>
+<li><em>Reading.</em> Call <code>read(0, buf, 65536)</code> in a loop until it returns 0 (end of input). A return value smaller than the buffer doesn't mean the end: pipes deliver data in pieces. A negative value is an error.</li>
+<li><em>Counting.</em> Bytes: add each <code>read</code>'s result. Lines: count <code>'\n'</code> bytes. Words: a word starts at a non-space byte that follows a space (or the start of input); keep an "in a word" flag <em>across</em> <code>read</code> calls, since a word can span two buffers. Whitespace: space, tab, newline, carriage return, vertical tab and form feed.</li>
+<li><em>Printing.</em> Convert each count to decimal (Module 2's method), right-aligned in a field of 7 like GNU <code>wc</code>, into one output buffer, then a single <code>write</code>.</li>
+<li><em>Registers.</em> The counters live in callee-saved registers so the <code>syscall</code>s (which destroy <code>rcx</code>, <code>r11</code> and <code>rax</code>) don't affect them.</li>
+</ul>
+<p><strong>Milestones</strong>: (1) count bytes; (2) lines; (3) words, tested with leading, trailing and repeated spaces; (4) the formatted output; (5) a test where a word spans two <code>read</code> calls (use a small buffer, say 4 bytes, to force it).</p>
+<p><strong>Extensions</strong>: read file names from <code>argv</code> and open them with <code>openat</code>; add <code>-l</code>/<code>-w</code>/<code>-c</code> options; compare the speed with GNU <code>wc</code> on a large file.</p>
+<details class="answer"><summary>Full solution with line-by-line explanation</summary><div class="answer-body"><div class="code runnable" data-lang="asm" data-mode=""><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="c1"># gcc-flags: -nostdlib -static</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.equ</span><span class="w"> </span><span class="no">BUFSZ</span><span class="p">,</span><span class="w"> </span><span class="mi">65536</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.bss</span>
+</span><span class="ln"><span class="nl">buf:</span><span class="w">    </span><span class="na">.zero</span><span class="w"> </span><span class="no">BUFSZ</span>
+</span><span class="ln"><span class="nl">outbuf:</span><span class="w"> </span><span class="na">.zero</span><span class="w"> </span><span class="mi">64</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">_start</span>
+</span><span class="ln"><span class="nl">_start:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">r12d</span><span class="p">,</span><span class="w"> </span><span class="no">r12d</span><span class="w">                 </span><span class="c1"># lines</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">r13d</span><span class="p">,</span><span class="w"> </span><span class="no">r13d</span><span class="w">                 </span><span class="c1"># words</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">r14d</span><span class="p">,</span><span class="w"> </span><span class="no">r14d</span><span class="w">                 </span><span class="c1"># bytes</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">r15d</span><span class="p">,</span><span class="w"> </span><span class="no">r15d</span><span class="w">                 </span><span class="c1"># 1 while inside a word</span>
+</span><span class="ln"><span class="nl">.Lread:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">eax</span><span class="w">                   </span><span class="c1"># read(0, buf, BUFSZ)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">edi</span><span class="p">,</span><span class="w"> </span><span class="no">edi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rsi</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">buf</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">edx</span><span class="p">,</span><span class="w"> </span><span class="no">BUFSZ</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">syscall</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">test</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jle</span><span class="w"> </span><span class="no">.Ldone</span><span class="w">                     </span><span class="c1"># 0 = end of input, &lt; 0 = error</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">r14</span><span class="p">,</span><span class="w"> </span><span class="no">rax</span><span class="w">                   </span><span class="c1"># bytes += n</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rsi</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">buf</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rsi</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">rax</span><span class="p">]</span><span class="w">           </span><span class="c1"># end of the data</span>
+</span><span class="ln"><span class="nl">.Lbyte:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">movzx</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">byte</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rsi</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">al</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jne</span><span class="w"> </span><span class="mi">1</span><span class="no">f</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">inc</span><span class="w"> </span><span class="no">r12</span><span class="w">                        </span><span class="c1"># a newline</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">cmp</span><span class="w"> </span><span class="no">al</span><span class="p">,</span><span class="w"> </span><span>'</span><span class="w"> </span><span>'</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">je</span><span class="w"> </span><span class="no">.Lspace</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">ecx</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rax</span><span class="w"> </span><span class="p">-</span><span class="w"> </span><span class="mi">9</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">ecx</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jbe</span><span class="w"> </span><span class="no">.Lspace</span><span class="w">                    </span><span class="c1"># 9..13: \t \n \v \f \r</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">test</span><span class="w"> </span><span class="no">r15d</span><span class="p">,</span><span class="w"> </span><span class="no">r15d</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jnz</span><span class="w"> </span><span class="no">.Lnext</span><span class="w">                     </span><span class="c1"># already inside a word</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">inc</span><span class="w"> </span><span class="no">r13</span><span class="w">                        </span><span class="c1"># a new word starts</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">r15d</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jmp</span><span class="w"> </span><span class="no">.Lnext</span>
+</span><span class="ln"><span class="nl">.Lspace:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">r15d</span><span class="p">,</span><span class="w"> </span><span class="no">r15d</span>
+</span><span class="ln"><span class="nl">.Lnext:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">inc</span><span class="w"> </span><span class="no">rsi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">rsi</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jb</span><span class="w"> </span><span class="no">.Lbyte</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jmp</span><span class="w"> </span><span class="no">.Lread</span>
+</span><span class="ln"><span class="nl">.Ldone:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">outbuf</span><span class="p">]</span><span class="w">        </span><span class="c1"># format the three counts</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">r12</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">fmt7</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">r13</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">fmt7</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">r14</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">fmt7</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">byte</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="p">],</span><span class="w"> </span><span class="mi">10</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">inc</span><span class="w"> </span><span class="no">rdi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rsi</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">outbuf</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rdx</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sub</span><span class="w"> </span><span class="no">rdx</span><span class="p">,</span><span class="w"> </span><span class="no">rsi</span><span class="w">                   </span><span class="c1"># length of the output</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">edi</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">syscall</span><span class="w">                        </span><span class="c1"># one write for everything</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">231</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">edi</span><span class="p">,</span><span class="w"> </span><span class="no">edi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">syscall</span>
+</span><span class="ln">
+</span><span class="ln"><span class="c1"># fmt7: write rax right-aligned in 8 characters (a space + 7) at [rdi]; rdi += 8</span>
+</span><span class="ln"><span class="nl">fmt7:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">r8</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">8</span><span class="p">]</span><span class="w">              </span><span class="c1"># end of the field</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">r9</span><span class="p">,</span><span class="w"> </span><span class="no">r8</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">ecx</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span>
+</span><span class="ln"><span>2:</span><span class="w">  </span><span class="nf">xor</span><span class="w"> </span><span class="no">edx</span><span class="p">,</span><span class="w"> </span><span class="no">edx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">div</span><span class="w"> </span><span class="no">rcx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">dl</span><span class="p">,</span><span class="w"> </span><span>'</span><span class="mi">0</span><span>'</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">dec</span><span class="w"> </span><span class="no">r9</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">byte</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">r9</span><span class="p">],</span><span class="w"> </span><span class="no">dl</span><span class="w">          </span><span class="c1"># digits from the right</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">test</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jnz</span><span class="w"> </span><span class="mi">2</span><span class="no">b</span>
+</span><span class="ln"><span>3:</span><span class="w">  </span><span class="nf">cmp</span><span class="w"> </span><span class="no">r9</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jbe</span><span class="w"> </span><span class="mi">4</span><span class="no">f</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">dec</span><span class="w"> </span><span class="no">r9</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">byte</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">r9</span><span class="p">],</span><span class="w"> </span><span>'</span><span class="w"> </span><span>'</span><span class="w">         </span><span class="c1"># pad on the left</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jmp</span><span class="w"> </span><span class="mi">3</span><span class="no">b</span>
+</span><span class="ln"><span>4:</span><span class="w">  </span><span class="nf">mov</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="no">r8</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden># gcc-flags: -nostdlib -static
+    .intel_syntax noprefix
+    .equ BUFSZ, 65536
+    .bss
+buf:    .zero BUFSZ
+outbuf: .zero 64
+    .text
+    .globl _start
+_start:
+    xor r12d, r12d                 # lines
+    xor r13d, r13d                 # words
+    xor r14d, r14d                 # bytes
+    xor r15d, r15d                 # 1 while inside a word
+.Lread:
+    xor eax, eax                   # read(0, buf, BUFSZ)
+    xor edi, edi
+    lea rsi, [rip + buf]
+    mov edx, BUFSZ
+    syscall
+    test rax, rax
+    jle .Ldone                     # 0 = end of input, &lt; 0 = error
+    add r14, rax                   # bytes += n
+    lea rsi, [rip + buf]
+    lea rdi, [rsi + rax]           # end of the data
+.Lbyte:
+    movzx eax, byte ptr [rsi]
+    cmp al, 10
+    jne 1f
+    inc r12                        # a newline
+1:  cmp al, &#x27; &#x27;
+    je .Lspace
+    lea ecx, [rax - 9]
+    cmp ecx, 4
+    jbe .Lspace                    # 9..13: \t \n \v \f \r
+    test r15d, r15d
+    jnz .Lnext                     # already inside a word
+    inc r13                        # a new word starts
+    mov r15d, 1
+    jmp .Lnext
+.Lspace:
+    xor r15d, r15d
+.Lnext:
+    inc rsi
+    cmp rsi, rdi
+    jb .Lbyte
+    jmp .Lread
+.Ldone:
+    lea rdi, [rip + outbuf]        # format the three counts
+    mov rax, r12
+    call fmt7
+    mov rax, r13
+    call fmt7
+    mov rax, r14
+    call fmt7
+    mov byte ptr [rdi], 10
+    inc rdi
+    lea rsi, [rip + outbuf]
+    mov rdx, rdi
+    sub rdx, rsi                   # length of the output
+    mov eax, 1
+    mov edi, 1
+    syscall                        # one write for everything
+    mov eax, 231
+    xor edi, edi
+    syscall
+
+# fmt7: write rax right-aligned in 8 characters (a space + 7) at [rdi]; rdi += 8
+fmt7:
+    lea r8, [rdi + 8]              # end of the field
+    mov r9, r8
+    mov ecx, 10
+2:  xor edx, edx
+    div rcx
+    add dl, &#x27;0&#x27;
+    dec r9
+    mov byte ptr [r9], dl          # digits from the right
+    test rax, rax
+    jnz 2b
+3:  cmp r9, rdi
+    jbe 4f
+    dec r9
+    mov byte ptr [r9], &#x27; &#x27;         # pad on the left
+    jmp 3b
+4:  mov rdi, r8
+    ret</textarea><textarea class="stdin-default" hidden>hello world
+  the quick	brown fox
+jumps
+
+over  the lazy dog
+</textarea></div>
+<ul>
+<li><strong>L1</strong> No C library: <code>_start</code> and system calls only.</li>
+<li><strong>L4–L6</strong> A 64 KiB input buffer and a small output buffer in <code>.bss</code>.</li>
+<li><strong>L10–L13</strong> The counters and the in-word flag live in callee-saved registers <code>r12</code>–<code>r15</code>. Nothing calls C here, but <code>syscall</code> destroys <code>rax</code>, <code>rcx</code> and <code>r11</code>, and the convention keeps the code ready for reuse.</li>
+<li><strong>L14–L21</strong> <code>read(0, buf, 65536)</code>. A result ≤ 0 ends the loop (0 is end of input; a negative error also stops the count).</li>
+<li><strong>L22–L24</strong> Count the bytes and set up a pointer range <code>[rsi, rdi)</code> over the data just read.</li>
+<li><strong>L25–L29</strong> A newline increments the line count; it's also whitespace, handled next.</li>
+<li><strong>L30–L34</strong> Whitespace: a space, or a byte from 9 to 13 (tab, newline, vertical tab, form feed, carriage return), tested with one unsigned comparison.</li>
+<li><strong>L35–L39</strong> A non-space byte: if we weren't in a word, a new word starts. Because <code>r15</code> survives across <code>read</code> calls, a word split between two buffers is counted once.</li>
+<li><strong>L40–L41</strong> A space ends the current word.</li>
+<li><strong>L42–L46</strong> Next byte; when the buffer is exhausted, read more.</li>
+<li><strong>L47–L56</strong> Format the three counts into <code>outbuf</code> with <code>fmt7</code>, which advances <code>rdi</code>, then a newline.</li>
+<li><strong>L57–L65</strong> One <code>write</code> for the whole line, then <code>exit_group(0)</code>.</li>
+<li><strong>L68–L85</strong> <code>fmt7</code> writes the number's digits from the right end of an 8-byte field (Module 2's division method, with <code>rdx</code> cleared before every <code>div</code>), then pads the rest of the field with spaces. The field width matches GNU <code>wc</code>'s output for small counts.</li>
+<li>The <code>stdin</code> block feeds the program a test input with tabs, repeated spaces, an empty line and leading spaces.</li>
+</ul>
+<p>Output for that input:</p>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">       5      11      60
+</span></code></pre><textarea class="raw" hidden>       5      11      60</textarea></div>
+<p>5 newlines, 11 words ("hello", "world", "the", "quick", "brown", "fox", "jumps", "over", "the", "lazy", "dog") and 60 bytes, the same as <code>wc</code> prints. The whole program is a few hundred bytes of code; <code>strace</code> shows exactly one <code>read</code> per 64 KiB, one <code>write</code> and one <code>exit_group</code>.</p></div></details>
+  <div class="module-done"><button class="btn" id="mark-done" data-mod="13-system-calls">Mark module as completed ✓</button></div>
+  <nav class="prevnext"><a class="prev" href="12-strings.html">← 12. Strings and Memory Blocks</a><a class="next" href="../progress.html">See your progress →</a></nav>
+</article></main>
+</div>
+<div id="toast" class="toast" hidden></div>
+<script src="../assets/search-index.js?v=44c92f71b7" defer></script>
+<script src="../assets/memviz.js?v=44c92f71b7" defer></script>
+<script src="../assets/rvsim.js?v=44c92f71b7" defer></script>
+<script src="../assets/x86trace.js?v=44c92f71b7" defer></script>
+<script src="../assets/widgets.js?v=44c92f71b7" defer></script>
+<script src="../assets/app.js?v=44c92f71b7" defer></script>
+</body>
+</html>
