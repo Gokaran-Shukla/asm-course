@@ -10,7 +10,7 @@
     let bits = +(a.bits || 8);
     let val = BigInt(a.value || 0);
     el.innerHTML = `<div class="w-head"><span class="w-tag">Widget</span><b>Integer bits & two's complement</b></div>
-      <div class="w-row">Width <select class="w-width">${[8, 16, 32].map((b) => `<option ${b === bits ? "selected" : ""}>${b}</option>`).join("")}</select>
+      <div class="w-row">Width <select class="w-width">${[8, 16, 32, 64].map((b) => `<option ${b === bits ? "selected" : ""}>${b}</option>`).join("")}</select>
       Type a number <input class="w-in" type="text" value="${val}" size="14"> <button class="cbtn w-inc">+1</button><button class="cbtn w-dec">−1</button>
       <button class="cbtn w-neg">negate (−x)</button><button class="cbtn w-not">~x</button></div>
       <div class="w-bits"></div><div class="w-read"></div><p class="muted small">Click any bit to flip it. The leftmost bit has weight −2<sup>n−1</sup> for signed types, +2<sup>n−1</sup> for unsigned.</p>`;
@@ -39,6 +39,44 @@
     el.querySelector(".w-dec").onclick = () => { val -= 1n; render(); inp.value = val; };
     el.querySelector(".w-neg").onclick = () => { val = -val; render(); inp.value = val; };
     el.querySelector(".w-not").onclick = () => { val = ~val; render(); inp.value = val; };
+    render();
+  };
+
+  /* -------------------------------------------- addition / subtraction and the flags */
+  W.addflags = (el, a) => {
+    let bits = +(a.bits || 8);
+    el.innerHTML = `<div class="w-head"><span class="w-tag">Widget</span><b>Add or subtract n-bit integers: result and flags</b></div>
+      <div class="w-row">Width <select class="w-width">${[8, 16, 32, 64].map((b) => `<option ${b === bits ? "selected" : ""}>${b}</option>`).join("")}</select>
+      a = <input class="w-a" type="text" value="${esc(a.a || "100")}" size="12">
+      <select class="w-op"><option ${a.op === "-" ? "" : "selected"}>+</option><option ${a.op === "-" ? "selected" : ""}>-</option></select>
+      b = <input class="w-b" type="text" value="${esc(a.b || "50")}" size="12"></div>
+      <div class="w-addtab"></div><div class="w-read"></div>
+      <p class="muted small">Type decimal (negative allowed) or 0x… hex. The hardware computes one bit pattern; CF reports unsigned overflow, OF signed overflow.</p>`;
+    const q = (s) => el.querySelector(s);
+    const parse = (s) => { s = s.trim(); const neg = s.startsWith("-"); if (neg) s = s.slice(1).trim(); let v = BigInt(s || "0"); return neg ? -v : v; };
+    function render() {
+      let A, B; try { A = parse(q(".w-a").value); B = parse(q(".w-b").value); } catch (e) { return; }
+      const N = BigInt(bits), M = (1n << N) - 1n, sx = (v) => (v & (1n << (N - 1n)) ? v - (1n << N) : v);
+      const ua = BigInt.asUintN(bits, A), ub = BigInt.asUintN(bits, B), sub = q(".w-op").value === "-";
+      const full = sub ? ua - ub : ua + ub, r = full & M;
+      const CF = sub ? ua < ub : full > M;
+      const OF = sub ? (sx(ua) >= 0n) !== (sx(ub) >= 0n) && (sx(r) >= 0n) !== (sx(ua) >= 0n) : (sx(ua) >= 0n) === (sx(ub) >= 0n) && (sx(r) >= 0n) !== (sx(ua) >= 0n);
+      const ZF = r === 0n, SF = !!(r >> (N - 1n));
+      const bin = (v) => v.toString(2).padStart(bits, "0").replace(/(.{4})(?=.)/g, "$1 ");
+      const hex = (v) => "0x" + v.toString(16).padStart(bits / 4, "0");
+      q(".w-addtab").innerHTML = `<table class="w-tab"><tr><th></th><th>bits</th><th>hex</th><th>unsigned</th><th>signed</th></tr>
+        <tr><th>a</th><td><code>${bin(ua)}</code></td><td><code>${hex(ua)}</code></td><td>${ua}</td><td>${sx(ua)}</td></tr>
+        <tr><th>${sub ? "−" : "+"} b</th><td><code>${bin(ub)}</code></td><td><code>${hex(ub)}</code></td><td>${ub}</td><td>${sx(ub)}</td></tr>
+        <tr class="w-sum"><th>=</th><td><code>${bin(r)}</code></td><td><code>${hex(r)}</code></td><td>${r}</td><td>${sx(r)}</td></tr></table>`;
+      const exact = sub ? `${ua} − ${ub} = ${ua - ub}` : `${ua} + ${ub} = ${ua + ub}`;
+      const sexact = sub ? sx(ua) - sx(ub) : sx(ua) + sx(ub);
+      q(".w-read").innerHTML = `<div class="w-flags">${[["CF", CF, "carry: the unsigned result does not fit"], ["OF", OF, "overflow: the signed result does not fit"], ["ZF", ZF, "zero result"], ["SF", SF, "sign: top bit of the result"]].map(([n, v, d]) => `<span class="flag ${v ? "on" : ""}" title="${d}">${n}=${v ? 1 : 0}</span>`).join(" ")}</div>
+        <div>Unsigned: exact ${exact}; ${CF ? `<b>does not fit</b> in ${bits} bits (CF=1), the register holds ${r}` : "fits (CF=0)"}.</div>
+        <div>Signed: exact ${sx(ua)} ${sub ? "−" : "+"} ${sx(ub)} = ${sexact}; ${OF ? `<b>does not fit</b> in ${bits} bits (OF=1), the register holds ${sx(r)}` : "fits (OF=0)"}.</div>`;
+    }
+    q(".w-width").onchange = (e) => { bits = +e.target.value; render(); };
+    ["w-a", "w-b", "w-op"].forEach((c) => (q("." + c).oninput = render));
+    q(".w-op").onchange = render;
     render();
   };
 

@@ -511,3 +511,10 @@ pre.ptx { max-height: 420px; overflow: auto; font-size: 12px; }
 .tr-out .bad { color: var(--bad); }
 .d-allregs { font-size: 12.5px; color: var(--muted); display: inline-flex; gap: 4px; align-items: center; }
 .pg-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 12px 0 6px; }
+.w-tab { border-collapse: collapse; font-size: 13.5px; margin: 8px 0; }
+.w-tab th, .w-tab td { padding: 3px 10px; border-bottom: 1px solid var(--line); text-align: right; }
+.w-tab th:first-child { text-align: center; }
+.w-tab tr.w-sum td, .w-tab tr.w-sum th { border-top: 2px solid var(--ink); font-weight: 700; }
+.w-flags { display: flex; gap: 6px; margin: 6px 0; }
+.w-flags .flag { font: 12px var(--mono); padding: 2px 7px; border-radius: 6px; border: 1px solid var(--line); color: var(--muted); }
+.w-flags .flag.on { background: var(--accent); border-color: var(--accent); color: #fff; }
