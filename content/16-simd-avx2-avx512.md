@@ -6,7 +6,7 @@ time: 12 h
 summary: Wide vectors in practice. AVX2 integer operations on 256 bits and the 128-bit half rule; reductions across halves (vextracti128); cross-lane permutes (vpermd, vpermq); gathers and masked loads and stores; byte scanning with vpcmpeqb, vpmovmskb, tzcnt and blsr. AVX-512 - 32 ZMM registers, opmask registers k0–k7, merge- and zero-masking, masked tails without scalar loops, compares into masks, vpcompressd and vpexpandd, vpternlogd, embedded broadcast, and the processor frequency question. Detecting features at run time with cpuid and dispatching; ARM SVE and the RISC-V vector extension. Project - an AVX2 substring search that beats glibc's memmem.
 ---
 
-Module 15 introduced the SIMD toolbox with 128-bit registers. This module widens it: AVX2 brings every integer operation to 256 bits, and AVX-512 doubles the width again and, more importantly, adds **mask registers** that make tails, conditional stores and filtering simple. The online runner of this course executes on an Intel Ice Lake server processor, which supports both, so every exercise here runs live.
+Module 15 introduced the SIMD toolbox with 128-bit registers. This module widens it: AVX2 brings every integer operation to 256 bits, and AVX-512 doubles the width again and, more importantly, adds **mask registers** that make tails, conditional stores and filtering simple. Every machine you run on supports SSE2, most support AVX2, and fewer support AVX-512 (the online runner's servers vary), so the graded exercises use AVX2, and the AVX-512 code checks for support before it runs, as production code must.
 
 ## 16.1 AVX2 integer operations and the 128-bit halves
 
@@ -188,6 +188,65 @@ Which statements about gathers are true?
 > The mask is cleared lane by lane so an interrupted gather can resume. Throughput is roughly one element per cycle on recent Intel cores (much slower on some AMD cores), far from a contiguous load.
 :::
 
+:::exercise Table lookup with a gather
+Write `void lookup(int *out, const int *table, const int *idx, long n)` with AVX2: `out[i] = table[idx[i]]`, 8 elements per iteration with `vpgatherdd`. `n` is a multiple of 8. Remember that the gather clears its mask register as it completes.
+```asm starter
+    .intel_syntax noprefix
+    .text
+    .globl lookup
+lookup:
+    vpcmpeqd ymm2, ymm2, ymm2
+    xor eax, eax
+1:  cmp rax, rcx
+    jae 2f
+    vmovdqu ymm1, ymmword ptr [rdx + rax*4]
+    vpgatherdd ymm0, dword ptr [rsi + ymm1*4], ymm2
+    vmovdqu ymmword ptr [rdi + rax*4], ymm0
+    add rax, 8
+    jmp 1b
+2:  vzeroupper
+    ret
+```
+```asm solution
+    .intel_syntax noprefix
+    .text
+    .globl lookup
+lookup:
+    xor eax, eax
+1:  cmp rax, rcx
+    jae 2f
+    vmovdqu ymm1, ymmword ptr [rdx + rax*4]       # 8 indices
+    vpcmpeqd ymm2, ymm2, ymm2                     # mask: all 8 lanes (cleared by every gather)
+    vpgatherdd ymm0, dword ptr [rsi + ymm1*4], ymm2   # ymm0[j] = table[idx[j]]
+    vmovdqu ymmword ptr [rdi + rax*4], ymm0
+    add rax, 8
+    jmp 1b
+2:  vzeroupper
+    ret
+```
+```c tests
+void lookup(int *out, const int *table, const int *idx, long n);
+int main(void) {
+    int table[100], idx[24], out[24];
+    for (int i = 0; i < 100; i++) table[i] = i * i;
+    for (int i = 0; i < 24; i++) { idx[i] = (i * 37) % 100; out[i] = -1; }
+    lookup(out, table, idx, 24);
+    CHECK_INT(out[0], 0);
+    CHECK_INT(out[1], 37 * 37);
+    CHECK_INT(out[9], 33 * 33);
+    CHECK_INT(out[23], 51 * 51);
+    lookup(out, table, idx, 0);
+    CHECK_INT(out[0], 0);
+    return CM_DONE();
+}
+```
+- **L8** Load 8 indices (32-bit) into `ymm1`.
+- **L9** Set the mask to all ones **inside** the loop. The gather clears each lane's mask as it loads it, so after one gather the mask is zero. The starter set it once, before the loop: the second and third gathers loaded nothing and `out[8..23]` received the previous block's values again.
+- **L10** `vpgatherdd ymm0, [rsi + ymm1*4], ymm2`: for each lane j, `ymm0[j] = *(int *)(rsi + 4·ymm1[j])`. The addressing uses a *vector* index register (VSIB addressing). The destination, index and mask registers must all be different.
+- **L11** Store the 8 results.
+- AVX-512 gathers take an opmask instead (`vpgatherdd zmm0{k1}, [rsi + zmm1*4]`), also cleared as elements complete.
+:::
+
 ## 16.4 AVX-512: wider, and masked
 
 AVX-512 (Skylake-SP 2017, Ice Lake, Sapphire Rapids, AMD Zen 4 and later; not most Intel client processors since Alder Lake) is a family of extensions; the base is AVX-512F, with BW (bytes and words), DQ, VL (the new features on XMM/YMM too), VBMI, VNNI, and more. What it adds:
@@ -212,20 +271,23 @@ Which statements about AVX-512 are true?
 
 **Masked tails**: with masks, the leftover `r = n mod 16` elements are one more iteration with mask `(1 << r) − 1`, computed with `bzhi` (BMI2: zero the bits from position r up) or a shift. No scalar loop, and no reading past the end.
 
-:::exercise Masked tail with AVX-512
-Write `void add_any(float *dst, const float *a, const float *b, long n)` with AVX-512: 16 floats per iteration, and the final `n mod 16` elements with a masked load, add and store. `n` can be anything ≥ 0. Elements after `dst[n-1]` must not be written.
+:::exercise A masked tail with AVX2
+Write `void add_any(float *dst, const float *a, const float *b, long n)` with AVX: 8 floats per iteration, and the final `n mod 8` elements with **masked** loads and stores (`vmaskmovps`), no scalar loop. `n` can be anything ≥ 0. Elements after `dst[n-1]` must not be written. The mask has all ones in lane j when j < r, where r = n − i is the number of leftover elements: build it by comparing a broadcast of r with the constant lane indices 0…7.
 ```asm starter
     .intel_syntax noprefix
+    .section .rodata
+    .balign 32
+idx: .long 0, 1, 2, 3, 4, 5, 6, 7
     .text
     .globl add_any
 add_any:
     xor eax, eax
-1:  lea r8, [rax + 16]
+1:  lea r8, [rax + 8]
     cmp r8, rcx
     ja 2f
-    vmovups zmm0, zmmword ptr [rsi + rax*4]
-    vaddps zmm0, zmm0, zmmword ptr [rdx + rax*4]
-    vmovups zmmword ptr [rdi + rax*4], zmm0
+    vmovups ymm0, ymmword ptr [rsi + rax*4]
+    vaddps ymm0, ymm0, ymmword ptr [rdx + rax*4]
+    vmovups ymmword ptr [rdi + rax*4], ymm0
     mov rax, r8
     jmp 1b
 2:  vzeroupper
@@ -233,27 +295,30 @@ add_any:
 ```
 ```asm solution
     .intel_syntax noprefix
+    .section .rodata
+    .balign 32
+idx: .long 0, 1, 2, 3, 4, 5, 6, 7
     .text
     .globl add_any
 add_any:
     xor eax, eax                                  # i
-1:  lea r8, [rax + 16]
+1:  lea r8, [rax + 8]
     cmp r8, rcx
-    ja 2f                                         # fewer than 16 left
-    vmovups zmm0, zmmword ptr [rsi + rax*4]       # 16 floats
-    vaddps zmm0, zmm0, zmmword ptr [rdx + rax*4]
-    vmovups zmmword ptr [rdi + rax*4], zmm0
+    ja 2f                                         # fewer than 8 left
+    vmovups ymm0, ymmword ptr [rsi + rax*4]       # 8 floats
+    vaddps ymm0, ymm0, ymmword ptr [rdx + rax*4]
+    vmovups ymmword ptr [rdi + rax*4], ymm0
     mov rax, r8
     jmp 1b
 2:  mov r8, rcx
-    sub r8, rax                                   # r = n - i, 0..15
-    mov r9d, -1
-    bzhi r9d, r9d, r8d                            # (1 << r) - 1: the low r bits
-    kmovw k1, r9d
-    vmovups zmm0{k1}{z}, zmmword ptr [rsi + rax*4]   # masked loads never fault on masked lanes
-    vmovups zmm1{k1}{z}, zmmword ptr [rdx + rax*4]
-    vaddps zmm0, zmm0, zmm1
-    vmovups zmmword ptr [rdi + rax*4]{k1}, zmm0      # store only the r valid lanes
+    sub r8, rax                                   # r = n - i, 0..7
+    vmovd xmm3, r8d
+    vpbroadcastd ymm3, xmm3                       # r in all 8 lanes
+    vpcmpgtd ymm3, ymm3, ymmword ptr [rip + idx]  # lane j: all ones if r > j
+    vmaskmovps ymm0, ymm3, ymmword ptr [rsi + rax*4]  # masked lanes read as 0, never fault
+    vmaskmovps ymm1, ymm3, ymmword ptr [rdx + rax*4]
+    vaddps ymm0, ymm0, ymm1
+    vmaskmovps ymmword ptr [rdi + rax*4], ymm3, ymm0  # write only the r valid lanes
     vzeroupper
     ret
 ```
@@ -277,11 +342,12 @@ int main(void) {
     return CM_DONE();
 }
 ```
-- **L5–L13** The main loop processes full blocks of 16 while `i + 16 ≤ n`.
-- **L14–L18** The tail: `r = n − i` (0 to 15). `bzhi r9d, r9d, r8d` keeps the low `r` bits of all-ones, i.e. `(1 << r) − 1` (it works for r = 0 too, giving 0). `kmovw` moves it into the mask register `k1`. The starter stopped after the full blocks: `d[32]`–`d[36]` were never computed.
-- **L19–L20** Zero-masked loads: the lanes beyond `n` read nothing (no fault even if that memory isn't mapped) and become 0.
-- **L22** The masked store writes only the `r` valid lanes; `d[37]` keeps −1.
-- The same structure handles any `n` without a scalar loop: that is the most practical everyday advantage of AVX-512.
+- **L4** The lane indices 0…7, a 32-byte constant.
+- **L8–L16** The main loop processes full blocks of 8 while `i + 8 ≤ n`.
+- **L17–L21** The tail: r = n − i (0 to 7) is broadcast to all lanes, and `vpcmpgtd` against the indices produces all ones exactly in lanes 0 … r − 1 (for r = 0, no lane). The starter stopped after the full blocks: `d[32]`–`d[36]` were never computed.
+- **L22–L23** `vmaskmovps` loads only the selected lanes; the others become 0 and their memory is not accessed, so reading "past the end" can't fault even at the edge of a page.
+- **L25** The masked store writes only the r valid lanes; `d[37]` keeps −1.
+- With AVX-512 the same tail is a mask register: `mov r9d, -1` / `bzhi r9d, r9d, r8d` / `kmovw k1, r9d` and then `vmovups zmm0{k1}{z}, [rsi + rax*4]` … `vmovups [rdi + rax*4]{k1}, zmm0` (16 lanes, no comparison needed).
 :::
 
 ## 16.5 Compress, expand and ternary logic
@@ -299,74 +365,38 @@ int main(void) {
 > Bits 1 and 3 select lanes 1 (20) and 3 (40); compress packs them into lanes 0 and 1, and `{z}` zeroes the rest.
 :::
 
-:::exercise Filter positive values with vpcompressd
-Write `long keep_positive(int *dst, const int *src, long n)` with AVX-512: copy the elements of `src` that are > 0, in order, to `dst`, and return how many were copied. `n` is a multiple of 16.
-```asm starter
-    .intel_syntax noprefix
-    .text
-    .globl keep_positive
-keep_positive:
-    vpxord zmm2, zmm2, zmm2
-    mov rax, rdi
-    xor ecx, ecx
-1:  cmp rcx, rdx
-    jae 2f
-    vmovdqu32 zmm0, zmmword ptr [rsi + rcx*4]
-    vpcmpgtd k1, zmm0, zmm2
-    vmovdqu32 zmmword ptr [rax]{k1}, zmm0
-    kmovw r8d, k1
-    popcnt r8d, r8d
-    lea rax, [rax + r8*4]
-    add rcx, 16
-    jmp 1b
-2:  sub rax, rdi
-    sar rax, 2
-    vzeroupper
-    ret
-```
-```asm solution
-    .intel_syntax noprefix
-    .text
-    .globl keep_positive
-keep_positive:
-    vpxord zmm2, zmm2, zmm2                       # 16 zeros
-    mov rax, rdi                                  # output pointer
-    xor ecx, ecx
-1:  cmp rcx, rdx
-    jae 2f
-    vmovdqu32 zmm0, zmmword ptr [rsi + rcx*4]     # 16 ints
-    vpcmpgtd k1, zmm0, zmm2                       # mask: src[i] > 0
-    vpcompressd zmmword ptr [rax]{k1}, zmm0       # store the selected ints contiguously
-    kmovw r8d, k1
-    popcnt r8d, r8d                               # how many were stored
-    lea rax, [rax + r8*4]                         # advance the output pointer
-    add rcx, 16
-    jmp 1b
-2:  sub rax, rdi
-    sar rax, 2                                    # bytes written / 4 = count
-    vzeroupper
-    ret
-```
-```c tests
-long keep_positive(int *dst, const int *src, long n);
+Here is compress with AVX-512, written with intrinsics and guarded by a run-time check, so it prints a message instead of crashing on a processor without AVX-512 (press **Compiler output** to see `vpcompressd` and the `k` registers):
+
+```c
+// gcc-flags: -O2
+#include <stdio.h>
+#include <immintrin.h>
+
+__attribute__((target("avx512f")))
+static long keep_positive(int *dst, const int *src, long n) {
+    int *out = dst;
+    for (long i = 0; i < n; i += 16) {
+        __m512i v = _mm512_loadu_si512(src + i);
+        __mmask16 m = _mm512_cmpgt_epi32_mask(v, _mm512_setzero_si512());  /* vpcmpgtd k1 */
+        _mm512_mask_compressstoreu_epi32(out, m, v);                        /* vpcompressd */
+        out += __builtin_popcount(m);
+    }
+    return out - dst;
+}
+
 int main(void) {
     int s[32], d[32];
-    for (int i = 0; i < 32; i++) { s[i] = (i % 3 == 0) ? i : -i; d[i] = 777; }
+    for (int i = 0; i < 32; i++) s[i] = (i % 3 == 0) ? i : -i;
+    if (!__builtin_cpu_supports("avx512f")) { printf("this processor has no AVX-512\n"); return 0; }
     long k = keep_positive(d, s, 32);
-    CHECK_INT(k, 10);                       /* 3, 6, ..., 30 */
-    CHECK_INT(d[0], 3);
-    CHECK_INT(d[1], 6);
-    CHECK_INT(d[9], 30);
-    CHECK_INT(d[10], 777);
-    CHECK_INT(keep_positive(d, s, 0), 0);
-    return CM_DONE();
+    printf("%ld positive:", k);
+    for (long i = 0; i < k; i++) printf(" %d", d[i]);
+    printf("\n");
+    return 0;
 }
 ```
-- **L11** `vpcmpgtd k1, zmm0, zmm2` sets bit i of `k1` when lane i is greater than 0 (`s[0]` = 0 is not selected).
-- **L12** `vpcompressd` with a memory destination writes only `popcnt(k1)` ints, packed, starting at `rax`. The starter used a masked `vmovdqu32` store: that writes each selected element at its *own* lane position, leaving gaps (and the 777s in between), so `d[0]` stayed 777.
-- **L13–L15** Advance the output by the number of elements written.
-- **L18–L19** The count is the number of bytes written divided by 4.
-:::
+
+On a processor with AVX-512 it prints `10 positive: 3 6 9 12 15 18 21 24 27 30` (`s[0]` = 0 isn't positive). The `target("avx512f")` attribute lets the compiler use AVX-512 in this one function, while the rest of the program, including the check, stays runnable anywhere.
 
 ## 16.6 Feature detection, dispatch and frequency
 
