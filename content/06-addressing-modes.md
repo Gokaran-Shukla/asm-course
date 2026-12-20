@@ -310,6 +310,15 @@ Instead of an index, a loop can carry a pointer that advances by the element siz
 
 Pointers are unsigned numbers, so compare them with the unsigned conditions (`jb`, `jae`). The pointer form is especially useful when the element size isn't 1, 2, 4 or 8, and on RISC-V, where there is no scaled index.
 
+:::quiz single
+In the end-pointer loop above, why is the comparison `jb` (unsigned) rather than `jl` (signed)?
+- [ ] `jl` doesn't exist for 64-bit registers
+- [x] Addresses are unsigned: with a signed comparison, a range crossing the 2⁶³ boundary would compare wrongly
+- [ ] `jb` is faster than `jl`
+- [ ] Pointers are always negative on Linux
+> For user-space addresses on Linux, both would work in practice, since they are below 2⁴⁷. But pointers are unsigned quantities, and kernel addresses on x86-64 do have the top bit set; using the unsigned conditions is the correct habit, and it's what compilers emit.
+:::
+
 :::exercise Sum one field of an array of structures
 `struct item { long key; long value; }` is 16 bytes. Write `long sum_values(const struct item *items, long n)` in x86-64 returning the sum of the `value` fields. Since 16 isn't a valid scale, step a pointer by 16 bytes per element (or scale the index yourself).
 ```asm starter
@@ -364,6 +373,15 @@ Local variables and saved registers live on the stack, at fixed offsets from `rs
 
 Thread-local variables (C's `_Thread_local`, `errno`) are reached through the **`fs` segment register**, which the operating system points at the current thread's control block: `mov rax, qword ptr fs:[0x28]` is how gcc reads the stack-protector canary (Module 24). Segments are otherwise unused in 64-bit mode: `fs` and `gs` are the only ones with a non-zero base.
 
+:::quiz single
+What does `mov rax, qword ptr fs:[0x28]` read?
+- [ ] Address 0x28 of the program's memory
+- [x] The 8 bytes at offset 0x28 from the base of the current thread's block, which the OS set up in `fs`
+- [ ] The 0x28th register
+- [ ] A value from the file system
+> In 64-bit mode, `fs` and `gs` are the only segments with a base address. Linux points `fs` at each thread's thread-control block; offset 0x28 holds the stack-protector canary (Module 24).
+:::
+
 ## 6.6 Addressing on ARM64
 
 ARM64 loads and stores have several distinct modes; arithmetic instructions never access memory.
@@ -381,6 +399,15 @@ ARM64 loads and stores have several distinct modes; arithmetic instructions neve
 | PC-relative address | `adr x0, label`; `adrp x0, label` | ±1 MiB; 4 KiB page ±4 GiB | — |
 
 Post-indexing is perfect for walking arrays: `ldr x2, [x0], 8` loads the current element and advances the pointer in one instruction. Pre-indexing with `sp` is how ARM64 pushes: `stp x29, x30, [sp, -16]!`.
+
+:::quiz multi
+`x1` holds `0x1000`. Which statements are correct?
+- [x] After `ldr x0, [x1, 8]!`, `x0` holds the value at `0x1008` and `x1` = `0x1008`
+- [x] After `ldr x0, [x1], 8`, `x0` holds the value at `0x1000` and `x1` = `0x1008`
+- [ ] After `ldr x0, [x1, 8]`, `x1` = `0x1008`
+- [x] `stp x29, x30, [sp, -16]!` stores both registers and moves `sp` down by 16
+> Pre-index (`!`) updates the base before the access, post-index after it, and the plain offset form doesn't update the base at all. The `stp` with pre-index is ARM64's "push a pair".
+:::
 
 :::exercise ARM64: sum with post-indexing
 Write `long sum_post(const long *a, long n)` in ARM64 using a post-indexed load (`ldr x2, [x0], 8`) so that each iteration loads `*a` and advances `a` in one instruction.
@@ -494,6 +521,15 @@ mat: .dword 0, 1, 2, 10, 11, 12, 20, 21, 22
 - **L4–L5** The element index `i*cols + j`, in elements.
 - **L6** Scale to bytes. This is the step the starter forgot: without it, the address of element 5 was `a + 5` bytes, in the middle of element 0.
 - **L7–L8** Add the base and load. With Zba, L6–L7 would be one `sh3add t0, t0, a0`.
+:::
+
+:::quiz single
+With the Zba extension, which single RISC-V instruction computes the address of `a[i]` for a `long` array, with `a` in `a0` and `i` in `a1`?
+- [ ] `add t0, a0, a1`
+- [x] `sh3add t0, a1, a0`
+- [ ] `slli t0, a1, 3`
+- [ ] `ld t0, a1(a0)`
+> `sh3add rd, rs1, rs2` computes `(rs1 << 3) + rs2`. Without Zba it takes `slli` + `add`. `ld t0, a1(a0)` isn't valid: the offset must be a constant.
 :::
 
 ## 6.8 The cost of addressing
