@@ -522,6 +522,16 @@
       if (op === "auipc" && /%pcrel_hi\s*\(/.test(O[1])) { const sym = /%pcrel_hi\s*\((.*)\)/.exec(O[1])[1]; pcrelTargets.set(Number(addr), ev(sym)); }
       emit(encU(v, op === "lui" ? 0x37 : 0x17, rd), { x: op, rd, imm: s64(BigInt.asIntN(20, v) << 12n) }); return;
     }
+    let am;
+    if ((am = /^(lr|sc|amoswap|amoadd|amoxor|amoand|amoor|amomin|amomax|amominu|amomaxu)\.([wd])(\.aqrl|\.aq|\.rl)?$/.exec(op))) {
+      const f5 = { lr: 2, sc: 3, amoswap: 1, amoadd: 0, amoxor: 4, amoand: 12, amoor: 8, amomin: 16, amomax: 20, amominu: 24, amomaxu: 28 }[am[1]];
+      const aq = am[3] && am[3].includes("aq") ? 1 : 0, rl = am[3] && am[3].includes("rl") ? 1 : 0;
+      const rd = reg(O[0], fail); let rs2 = 0, memS;
+      if (am[1] === "lr") { need(2); memS = O[1]; } else { need(3); rs2 = reg(O[1], fail); memS = O[2]; }
+      const mo = memop(memS); if (!mo || mo.off !== 0n) fail(`${op} needs an address operand of the form (reg) or 0(reg)`);
+      emit(encR((f5 << 2) | (aq << 1) | rl, am[2] === "d" ? 3 : 2, 0x2f, rd, mo.base, rs2), { x: "amo", amo: am[1], w: am[2] === "w", rd, rs1: mo.base, rs2 });
+      return;
+    }
     if (op === "ecall") { need(0); emit(0x73, { x: "ecall" }); return; }
     if (op === "ebreak") { need(0); emit(0x100073, { x: "ebreak" }); return; }
     if (op === "fence" || op === "fence.i" || op === "pause") { emit(op === "fence.i" ? 0x100f : 0x0ff0000f, { x: "fence" }); return; }
@@ -685,6 +695,22 @@
         case "ecall": this.syscall(); if (this.exited !== null) next = pc; break;
         case "ebreak": throw new Fault("ebreak: breakpoint trap (SIGTRAP)", 133);
         case "fence": break;
+        case "amo": {
+          const n = d.w ? 4 : 8, a = rs1, ext = (v) => (d.w ? s32(v) : v);
+          if (a % BigInt(n)) throw new Fault(`misaligned atomic access at 0x${a.toString(16)} (atomics need ${n}-byte alignment)`, 135);
+          if (d.amo === "lr") { this.setX(d.rd, ext(this.load(a, n))); this.resv = a; break; }
+          if (d.amo === "sc") { if (this.resv === a) { this.store(a, n, rs2 & (d.w ? 0xffffffffn : M64)); this.setX(d.rd, 0n); } else this.setX(d.rd, 1n); this.resv = null; break; }
+          const old = this.load(a, n), so = d.w ? s32(old) : BigInt.asIntN(64, old), sb = d.w ? s32(rs2) : BigInt.asIntN(64, rs2);
+          const ub = d.w ? rs2 & 0xffffffffn : rs2;
+          let nv;
+          switch (d.amo) {
+            case "amoswap": nv = rs2; break; case "amoadd": nv = old + rs2; break;
+            case "amoxor": nv = old ^ rs2; break; case "amoand": nv = old & rs2; break; case "amoor": nv = old | rs2; break;
+            case "amomin": nv = so < sb ? old : rs2; break; case "amomax": nv = so > sb ? old : rs2; break;
+            case "amominu": nv = old < ub ? old : ub; break; case "amomaxu": nv = old > ub ? old : ub; break;
+          }
+          this.store(a, n, BigInt.asUintN(n * 8, nv)); this.setX(d.rd, ext(old)); break;
+        }
         case "csrrs": case "csrrw": case "csrrc": {
           const v = d.csr === 0xc00 || d.csr === 0xc02 ? BigInt(this.steps) : d.csr === 0xc01 ? BigInt(this.steps) : d.csr === 1 ? BigInt(this.fflags) : 0n;
           this.setX(d.rd, v); if (d.csr === 1 && d.x === "csrrw") this.fflags = Number(rs1 & 31n); break;

@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atomics and Concurrency · Assembly Mastery</title>
+<meta name="description" content="Learn assembly language from the bits up: how the processor really works, x86-64 in depth, ARM64 and RISC-V, the calling conventions and system interfaces that connect assembly to C and the operating system, SIMD, performance, linking and debugging, and real programs written and run in your browser">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%232f5fb4'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>ASM</text></svg>">
+<script>try{var t=localStorage.getItem('asm-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
+<link rel="stylesheet" href="../assets/style.css?v=27ea8d14fa">
+<link rel="stylesheet" href="../assets/pygments.css?v=27ea8d14fa">
+
+</head>
+<body data-page="module" data-root="../">
+<div class="progress-bar" id="readbar"></div>
+<header class="topbar">
+  <button class="icon-btn" id="menu-btn" aria-label="Open navigation">☰</button>
+  <a class="brand" href="../index.html"><span class="logo">ASM</span> <span>Assembly Mastery</span></a>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Search the course…  ( / )" autocomplete="off" aria-label="Search">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <nav class="top-links">
+    <a href="../playground.html">Playground</a>
+    <a href="../arena.html">Practice Arena</a>
+    <a href="../progress.html">Progress</a>
+  </nav>
+  <button class="icon-btn" id="theme-btn" aria-label="Toggle dark mode">◐</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar"><div class="side-head">Course modules</div><ol class="modlist"><li class="side-part">Part I · Foundations</li><li class=""><a href="../modules/01-why-assembly.html" data-mod="01-why-assembly"><span class="mnum">1</span><span class="mtitle">Why Assembly? Your First Programs</span><span class="mprog" data-mod="01-why-assembly"></span></a></li><li class=""><a href="../modules/02-numbers.html" data-mod="02-numbers"><span class="mnum">2</span><span class="mtitle">Numbers in the Machine: Bits, Integers and Characters</span><span class="mprog" data-mod="02-numbers"></span></a></li><li class=""><a href="../modules/03-computer-organisation.html" data-mod="03-computer-organisation"><span class="mnum">3</span><span class="mtitle">How the Machine Runs Instructions</span><span class="mprog" data-mod="03-computer-organisation"></span></a></li><li class=""><a href="../modules/04-toolchain.html" data-mod="04-toolchain"><span class="mnum">4</span><span class="mtitle">The Toolchain: Assembler, Linker, ELF and Debugger</span><span class="mprog" data-mod="04-toolchain"></span></a></li><li class="side-part">Part II · x86-64 Core</li><li class=""><a href="../modules/05-registers-data-movement.html" data-mod="05-registers-data-movement"><span class="mnum">5</span><span class="mtitle">Registers and Data Movement</span><span class="mprog" data-mod="05-registers-data-movement"></span></a></li><li class=""><a href="../modules/06-addressing-modes.html" data-mod="06-addressing-modes"><span class="mnum">6</span><span class="mtitle">Memory and Addressing Modes</span><span class="mprog" data-mod="06-addressing-modes"></span></a></li><li class=""><a href="../modules/07-arithmetic-flags.html" data-mod="07-arithmetic-flags"><span class="mnum">7</span><span class="mtitle">Integer Arithmetic and the Flags</span><span class="mprog" data-mod="07-arithmetic-flags"></span></a></li><li class=""><a href="../modules/08-bitwise.html" data-mod="08-bitwise"><span class="mnum">8</span><span class="mtitle">Bitwise Operations, Shifts and Bit Manipulation</span><span class="mprog" data-mod="08-bitwise"></span></a></li><li class=""><a href="../modules/09-control-flow.html" data-mod="09-control-flow"><span class="mnum">9</span><span class="mtitle">Control Flow: Branches, Loops and Switches</span><span class="mprog" data-mod="09-control-flow"></span></a></li><li class=""><a href="../modules/10-stack-functions.html" data-mod="10-stack-functions"><span class="mnum">10</span><span class="mtitle">The Stack and Functions: the System V ABI</span><span class="mprog" data-mod="10-stack-functions"></span></a></li><li class=""><a href="../modules/11-interfacing-c.html" data-mod="11-interfacing-c"><span class="mnum">11</span><span class="mtitle">Assembly and C Together</span><span class="mprog" data-mod="11-interfacing-c"></span></a></li><li class=""><a href="../modules/12-strings.html" data-mod="12-strings"><span class="mnum">12</span><span class="mtitle">Strings and Memory Blocks</span><span class="mprog" data-mod="12-strings"></span></a></li><li class=""><a href="../modules/13-system-calls.html" data-mod="13-system-calls"><span class="mnum">13</span><span class="mtitle">System Calls and Programs Without libc</span><span class="mprog" data-mod="13-system-calls"></span></a></li><li class=""><a href="../modules/14-floating-point.html" data-mod="14-floating-point"><span class="mnum">14</span><span class="mtitle">Floating Point: SSE Scalar Arithmetic</span><span class="mprog" data-mod="14-floating-point"></span></a></li><li class=""><a href="../modules/15-simd-sse-avx.html" data-mod="15-simd-sse-avx"><span class="mnum">15</span><span class="mtitle">SIMD I: SSE and AVX</span><span class="mprog" data-mod="15-simd-sse-avx"></span></a></li><li class=""><a href="../modules/16-simd-avx2-avx512.html" data-mod="16-simd-avx2-avx512"><span class="mnum">16</span><span class="mtitle">SIMD II: AVX2 and AVX-512</span><span class="mprog" data-mod="16-simd-avx2-avx512"></span></a></li><li class="side-part">Part III · Tools and Techniques</li><li class=""><a href="../modules/17-macros-directives-syntax.html" data-mod="17-macros-directives-syntax"><span class="mnum">17</span><span class="mtitle">Macros, Directives, AT&amp;T Syntax and NASM</span><span class="mprog" data-mod="17-macros-directives-syntax"></span></a></li><li class=""><a href="../modules/18-reading-compiler-output.html" data-mod="18-reading-compiler-output"><span class="mnum">18</span><span class="mtitle">Reading Compiler Output</span><span class="mprog" data-mod="18-reading-compiler-output"></span></a></li><li class=""><a href="../modules/19-debugging-reverse-engineering.html" data-mod="19-debugging-reverse-engineering"><span class="mnum">19</span><span class="mtitle">Debugging and Reverse Engineering Your Own Programs</span><span class="mprog" data-mod="19-debugging-reverse-engineering"></span></a></li><li class=""><a href="../modules/20-performance.html" data-mod="20-performance"><span class="mnum">20</span><span class="mtitle">Performance: Pipelines, Latency and Measurement</span><span class="mprog" data-mod="20-performance"></span></a></li><li class="active"><a href="../modules/21-atomics-concurrency.html" data-mod="21-atomics-concurrency"><span class="mnum">21</span><span class="mtitle">Atomics and Concurrency</span><span class="mprog" data-mod="21-atomics-concurrency"></span></a></li></ol><div class="side-foot"><a href="../index.html#plan">Study plan</a> · <a href="../cheatsheet.html">Cheat sheet</a></div></aside>
+  <main class="content" id="main">
+<article class="module" data-module="21-atomics-concurrency">
+  <div class="module-hero">
+    <div class="kicker">Module 21 <span class="pill focus">★★ Advanced</span><span class="pill">⏱ 10 h</span><span class="pill">5 quizzes</span><span class="pill">6 exercises</span></div>
+    <h1>Atomics and Concurrency</h1>
+    <p class="lede">What happens when several cores run your instructions at once. Data races at the instruction level; the lock prefix and the atomic read-modify-write instructions (xchg, lock xadd, lock cmpxchg, lock inc/add/or/and, cmpxchg16b); compare-and-swap loops and the ABA problem; the x86 memory model (TSO) - which reorderings exist, store buffers, mfence, and why a plain store releases a lock; acquire and release semantics and how C11 atomics map to instructions; spinlocks with pause, ticket locks, futexes; cache coherence (MESI), contention and false sharing; ARM64&#x27;s weak memory model - ldaxr/stlxr exclusive pairs, ldar/stlr, LSE atomics, dmb; RISC-V&#x27;s A extension - lr/sc, AMOs and fence. Project - measuring racy, atomic and locked counters and false sharing with two threads.</p>
+    <div class="mod-score" data-mod="21-atomics-concurrency"></div>
+  </div>
+  <details class="toc" open><summary>In this module</summary><ol><li><a href="#21-1-races-at-the-instruction-level">21.1 Races at the instruction level</a></li><li><a href="#21-2-the-lock-prefix-and-atomic-instructions">21.2 The lock prefix and atomic instructions</a></li><li><a href="#21-3-compare-and-swap-loops">21.3 Compare-and-swap loops</a></li><li><a href="#21-4-memory-ordering-on-x86-tso">21.4 Memory ordering on x86: TSO</a></li><li><a href="#21-5-locks">21.5 Locks</a></li><li><a href="#21-6-cache-coherence-contention-and-false-sharing">21.6 Cache coherence, contention and false sharing</a></li><li><a href="#21-7-arm64-and-risc-v">21.7 ARM64 and RISC-V</a></li><li><a href="#challenge-questions">Challenge questions</a></li><li><a href="#plan-your-project-counters-under-contention">Plan your project: counters under contention</a></li></ol></details>
+  <p>Two threads incrementing the same counter can lose updates even though <code>inc</code> is one instruction; a flag set by one core can be seen by another <em>before</em> the data it guards. Concurrency bugs live at the level of individual loads and stores, which makes assembly the clearest place to understand them. This module explains what each processor guarantees and which instructions give stronger guarantees.</p>
+<h2 id="21-1-races-at-the-instruction-level"><a class="anchor" href="#21-1-races-at-the-instruction-level">#</a>21.1 Races at the instruction level</h2>
+<p><code>inc qword ptr [rdi]</code> looks indivisible, but a core executes it as <strong>load, add, store</strong>. If two cores do this to the same address at the same time, both may load the same old value, and one increment is lost:</p>
+<table>
+<thead>
+<tr>
+<th>Core 0</th>
+<th>Core 1</th>
+<th>memory</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>load 5</td>
+<td></td>
+<td>5</td>
+</tr>
+<tr>
+<td></td>
+<td>load 5</td>
+<td>5</td>
+</tr>
+<tr>
+<td>store 6</td>
+<td></td>
+<td>6</td>
+</tr>
+<tr>
+<td></td>
+<td>store 6</td>
+<td>6 (one increment lost)</td>
+</tr>
+</tbody>
+</table>
+<p>The project measures it: two threads each adding 1 to a shared counter 10⁷ times end with about 10–11 million instead of 20 million.</p>
+<p>Single-core interleaving (threads time-sliced on one core) can't split a single instruction, because interrupts arrive between instructions; that's why such races often hide on one core and appear on many.</p>
+<h2 id="21-2-the-lock-prefix-and-atomic-instructions"><a class="anchor" href="#21-2-the-lock-prefix-and-atomic-instructions">#</a>21.2 The lock prefix and atomic instructions</h2>
+<p>The <strong><code>lock</code> prefix</strong> makes a read-modify-write instruction atomic: the core holds the cache line exclusively from the load to the store, so no other core can access it in between. It applies to <code>add</code>, <code>sub</code>, <code>inc</code>, <code>dec</code>, <code>and</code>, <code>or</code>, <code>xor</code>, <code>not</code>, <code>neg</code>, <code>adc</code>, <code>sbb</code>, <code>bts</code>, <code>btr</code>, <code>btc</code>, <code>xadd</code>, <code>cmpxchg</code>, <code>cmpxchg8b</code>/<code>cmpxchg16b</code>, with a <strong>memory destination</strong>.</p>
+<table>
+<thead>
+<tr>
+<th>Instruction</th>
+<th>Atomic operation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>lock add qword ptr [rdi], rsi</code></td>
+<td><code>*p += v</code></td>
+</tr>
+<tr>
+<td><code>lock xadd qword ptr [rdi], rax</code></td>
+<td><code>tmp = *p; *p += rax; rax = tmp</code> (fetch-and-add)</td>
+</tr>
+<tr>
+<td><code>xchg rax, qword ptr [rdi]</code></td>
+<td>swap; <strong>always locked</strong> when one operand is memory, even without the prefix</td>
+</tr>
+<tr>
+<td><code>lock cmpxchg qword ptr [rdi], rcx</code></td>
+<td>if <code>*p == rax</code> then <code>*p = rcx</code>, ZF = 1; else <code>rax = *p</code>, ZF = 0 (compare-and-swap)</td>
+</tr>
+<tr>
+<td><code>lock cmpxchg16b xmmword ptr [rdi]</code></td>
+<td>16-byte CAS of <code>rdx:rax</code> with <code>rcx:rbx</code> (address 16-aligned)</td>
+</tr>
+<tr>
+<td><code>lock bts qword ptr [rdi], rsi</code></td>
+<td>atomically set a bit, old value in CF</td>
+</tr>
+</tbody>
+</table>
+<p>Locked instructions cost about 20 cycles uncontended on Intel cores, and much more when cores fight over the line (the project measures ~30 ns per increment with two contending threads). They also act as <strong>full memory barriers</strong> (21.4).</p>
+<div class="exercise" data-eid="21-atomics-concurrency-ex1" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Fetch and add</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>long fetch_add(long *p, long v)</code> in x86-64: atomically add <code>v</code> to <code>*p</code> and return the value <code>*p</code> had <strong>before</strong> the addition.</p></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .text
+    .globl fetch_add
+fetch_add:
+    mov rax, rsi
+    lock xadd qword ptr [rdi], rax
+    add rax, rsi
+    ret</textarea><textarea class="ex-tests" hidden>long fetch_add(long *p, long v);
+int main(void) {
+    long x = 10;
+    CHECK_INT(fetch_add(&amp;x, 5), 10);
+    CHECK_INT(x, 15);
+    CHECK_INT(fetch_add(&amp;x, -20), 15);
+    CHECK_INT(x, -5);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 4 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(fetch_add(&amp;x, 5), 10);</code></li><li><code>CHECK_INT(x, 15);</code></li><li><code>CHECK_INT(fetch_add(&amp;x, -20), 15);</code></li><li><code>CHECK_INT(x, -5);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">long</span><span class="w"> </span><span class="nf">fetch_add</span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="o">*</span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">v</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">10</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">fetch_add</span><span class="p">(</span><span class="o">&amp;</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">),</span><span class="w"> </span><span class="mi">10</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="mi">15</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">fetch_add</span><span class="p">(</span><span class="o">&amp;</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="mi">-20</span><span class="p">),</span><span class="w"> </span><span class="mi">15</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="mi">-5</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>long fetch_add(long *p, long v);
+int main(void) {
+    long x = 10;
+    CHECK_INT(fetch_add(&amp;x, 5), 10);
+    CHECK_INT(x, 15);
+    CHECK_INT(fetch_add(&amp;x, -20), 15);
+    CHECK_INT(x, -5);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">fetch_add</span>
+</span><span class="ln"><span class="nl">fetch_add:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rsi</span><span class="w">                          </span><span class="c1"># the amount to add</span>
+</span><span class="ln"><span class="w">    </span><span class="na">lock</span><span class="w"> </span><span class="nf">xadd</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="p">],</span><span class="w"> </span><span class="no">rax</span><span class="w">        </span><span class="c1"># atomically: tmp = *p; *p += rax; rax = tmp</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span><span class="w">                                   </span><span class="c1"># rax = the old value</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .text
+    .globl fetch_add
+fetch_add:
+    mov rax, rsi                          # the amount to add
+    lock xadd qword ptr [rdi], rax        # atomically: tmp = *p; *p += rax; rax = tmp
+    ret                                   # rax = the old value</textarea></div><ul>
+<li><strong>L6</strong> <code>lock xadd</code> exchanges the register with the memory operand and stores their sum in memory, as one atomic operation: afterwards <code>rax</code> holds the old value. This is <code>atomic_fetch_add</code> in C11 and the building block of counters, reference counts and ticket locks.</li>
+<li>The starter added <code>v</code> again, returning the <em>new</em> value. That's <code>atomic_add_fetch</code>, a different (and equally useful) operation, but not the one asked: callers that use the old value as a unique ticket or index would get duplicates.</li>
+</ul></div></details></div>
+<h2 id="21-3-compare-and-swap-loops"><a class="anchor" href="#21-3-compare-and-swap-loops">#</a>21.3 Compare-and-swap loops</h2>
+<p><code>cmpxchg</code> is the universal primitive: any atomic update <code>*p = f(*p)</code> can be written as a loop:</p>
+<div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="p">]</span><span class="w">          </span><span class="c1"># expected = current value</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">mov</span><span class="w"> </span><span class="no">rcx</span><span class="p">,</span><span class="w"> </span><span class="no">rax</span>
+</span><span class="ln"><span class="w">    </span><span>&lt;</span><span class="nf">compute</span><span class="w"> </span><span class="no">rcx</span><span class="w"> </span><span>=</span><span class="w"> </span><span class="no">f</span><span class="p">(</span><span class="no">rax</span><span class="p">)</span><span>&gt;</span>
+</span><span class="ln"><span class="w">    </span><span class="na">lock</span><span class="w"> </span><span class="nf">cmpxchg</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="p">],</span><span class="w"> </span><span class="no">rcx</span><span class="w"> </span><span class="c1"># if *p still == rax: *p = rcx, done</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jne</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span><span class="w">                            </span><span class="c1"># else rax = the new current value: retry</span>
+</span></code></pre><textarea class="raw" hidden>    mov rax, qword ptr [rdi]          # expected = current value
+1:  mov rcx, rax
+    &lt;compute rcx = f(rax)&gt;
+    lock cmpxchg qword ptr [rdi], rcx # if *p still == rax: *p = rcx, done
+    jne 1b                            # else rax = the new current value: retry</textarea></div>
+<p>If another core changed <code>*p</code> between the load and the <code>cmpxchg</code>, the comparison fails, <code>rax</code> receives the current value, and the loop retries with fresh data. No lock is held, so a thread can't block others by being descheduled: this is <strong>lock-free</strong> programming.</p>
+<p>The <strong>ABA problem</strong>: CAS only checks that the value is equal, not that it hasn't changed. If a pointer goes from A to B and back to A (a node freed and reallocated at the same address), a CAS expecting A succeeds wrongly. Fixes: a version counter next to the pointer updated with <code>cmpxchg16b</code>, or safe memory reclamation (hazard pointers, epochs).</p>
+<div class="exercise" data-eid="21-atomics-concurrency-ex2" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Compare-and-swap</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>int cas(long *p, long expected, long desired)</code> in x86-64: if <code>*p == expected</code>, store <code>desired</code> and return 1; otherwise leave <code>*p</code> unchanged and return 0.</p></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .text
+    .globl cas
+cas:
+    mov rax, rsi
+    lock cmpxchg qword ptr [rdi], rdx
+    setne al
+    movzx eax, al
+    ret</textarea><textarea class="ex-tests" hidden>int cas(long *p, long expected, long desired);
+int main(void) {
+    long x = 7;
+    CHECK_INT(cas(&amp;x, 7, 9), 1);
+    CHECK_INT(x, 9);
+    CHECK_INT(cas(&amp;x, 7, 100), 0);
+    CHECK_INT(x, 9);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 4 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(cas(&amp;x, 7, 9), 1);</code></li><li><code>CHECK_INT(x, 9);</code></li><li><code>CHECK_INT(cas(&amp;x, 7, 100), 0);</code></li><li><code>CHECK_INT(x, 9);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">cas</span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="o">*</span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">expected</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">desired</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">7</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">cas</span><span class="p">(</span><span class="o">&amp;</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="mi">7</span><span class="p">,</span><span class="w"> </span><span class="mi">9</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="mi">9</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">cas</span><span class="p">(</span><span class="o">&amp;</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="mi">7</span><span class="p">,</span><span class="w"> </span><span class="mi">100</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="mi">9</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int cas(long *p, long expected, long desired);
+int main(void) {
+    long x = 7;
+    CHECK_INT(cas(&amp;x, 7, 9), 1);
+    CHECK_INT(x, 9);
+    CHECK_INT(cas(&amp;x, 7, 100), 0);
+    CHECK_INT(x, 9);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">cas</span>
+</span><span class="ln"><span class="nl">cas:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rsi</span><span class="w">                          </span><span class="c1"># cmpxchg compares *p with rax</span>
+</span><span class="ln"><span class="w">    </span><span class="na">lock</span><span class="w"> </span><span class="nf">cmpxchg</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="p">],</span><span class="w"> </span><span class="no">rdx</span><span class="w">     </span><span class="c1"># equal: *p = rdx, ZF = 1; else rax = *p, ZF = 0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sete</span><span class="w"> </span><span class="no">al</span><span class="w">                               </span><span class="c1"># 1 on success</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">movzx</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">al</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .text
+    .globl cas
+cas:
+    mov rax, rsi                          # cmpxchg compares *p with rax
+    lock cmpxchg qword ptr [rdi], rdx     # equal: *p = rdx, ZF = 1; else rax = *p, ZF = 0
+    sete al                               # 1 on success
+    movzx eax, al
+    ret</textarea></div><ul>
+<li><strong>L5</strong> The expected value goes in <code>rax</code>, the implicit comparand of <code>cmpxchg</code>.</li>
+<li><strong>L6</strong> One atomic operation compares and conditionally stores; ZF reports the outcome.</li>
+<li><strong>L7</strong> <code>sete</code> turns ZF = 1 (success) into 1. The starter's <code>setne</code> inverted the result: callers would retry after success and give up after failure.</li>
+</ul></div></details></div>
+<div class="exercise" data-eid="21-atomics-concurrency-ex3" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">An atomic maximum with a CAS loop</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>long atomic_max(long *p, long v)</code> in x86-64: atomically set <code>*p = max(*p, v)</code> (signed) and return the value <code>*p</code> had before. Use a <code>lock cmpxchg</code> loop; if <code>*p</code> is already ≥ <code>v</code>, don't write at all.</p></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .text
+    .globl atomic_max
+atomic_max:
+    mov rax, qword ptr [rdi]
+1:  cmp rax, rsi
+    jle 2f
+    lock cmpxchg qword ptr [rdi], rsi
+    jne 1b
+2:  ret</textarea><textarea class="ex-tests" hidden>long atomic_max(long *p, long v);
+int main(void) {
+    long x = 5;
+    CHECK_INT(atomic_max(&amp;x, 9), 5);
+    CHECK_INT(x, 9);
+    CHECK_INT(atomic_max(&amp;x, 3), 9);
+    CHECK_INT(x, 9);
+    CHECK_INT(atomic_max(&amp;x, -100), 9);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 5 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(atomic_max(&amp;x, 9), 5);</code></li><li><code>CHECK_INT(x, 9);</code></li><li><code>CHECK_INT(atomic_max(&amp;x, 3), 9);</code></li><li><code>CHECK_INT(x, 9);</code></li><li><code>CHECK_INT(atomic_max(&amp;x, -100), 9);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">long</span><span class="w"> </span><span class="nf">atomic_max</span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="o">*</span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">v</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">5</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">atomic_max</span><span class="p">(</span><span class="o">&amp;</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="mi">9</span><span class="p">),</span><span class="w"> </span><span class="mi">5</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="mi">9</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">atomic_max</span><span class="p">(</span><span class="o">&amp;</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">),</span><span class="w"> </span><span class="mi">9</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="mi">9</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">atomic_max</span><span class="p">(</span><span class="o">&amp;</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="mi">-100</span><span class="p">),</span><span class="w"> </span><span class="mi">9</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>long atomic_max(long *p, long v);
+int main(void) {
+    long x = 5;
+    CHECK_INT(atomic_max(&amp;x, 9), 5);
+    CHECK_INT(x, 9);
+    CHECK_INT(atomic_max(&amp;x, 3), 9);
+    CHECK_INT(x, 9);
+    CHECK_INT(atomic_max(&amp;x, -100), 9);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">atomic_max</span>
+</span><span class="ln"><span class="nl">atomic_max:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="p">]</span><span class="w">              </span><span class="c1"># current value</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">cmp</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rsi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jge</span><span class="w"> </span><span class="mi">2</span><span class="no">f</span><span class="w">                                </span><span class="c1"># already &gt;= v: nothing to do</span>
+</span><span class="ln"><span class="w">    </span><span class="na">lock</span><span class="w"> </span><span class="nf">cmpxchg</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="p">],</span><span class="w"> </span><span class="no">rsi</span><span class="w">     </span><span class="c1"># if *p == rax: *p = v</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jne</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span><span class="w">                                </span><span class="c1"># changed meanwhile: rax = new value, decide again</span>
+</span><span class="ln"><span>2:</span><span class="w">  </span><span class="nf">ret</span><span class="w">                                   </span><span class="c1"># rax = the value before our update (or the current one)</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .text
+    .globl atomic_max
+atomic_max:
+    mov rax, qword ptr [rdi]              # current value
+1:  cmp rax, rsi
+    jge 2f                                # already &gt;= v: nothing to do
+    lock cmpxchg qword ptr [rdi], rsi     # if *p == rax: *p = v
+    jne 1b                                # changed meanwhile: rax = new value, decide again
+2:  ret                                   # rax = the value before our update (or the current one)</textarea></div><ul>
+<li><strong>L5</strong> Read the current value once; the loop keeps <code>rax</code> up to date.</li>
+<li><strong>L6–L7</strong> If the current value is already at least <code>v</code>, return without writing (writing would cost a locked operation and invalidate other cores' copies of the line for nothing). The starter tested the opposite condition (<code>jle</code>), so it skipped exactly the updates it should make and wrote when the value was already larger.</li>
+<li><strong>L8–L9</strong> Try to replace exactly the value we compared. If another thread changed it in between, <code>cmpxchg</code> loads the new value into <code>rax</code> and clears ZF, and the loop decides again with that value. Jumping to the exit on failure instead would silently lose the update under contention, a bug no single-threaded test can reveal.</li>
+<li><strong>L10</strong> <code>rax</code> holds the value seen just before our update (or the current value when no update was needed).</li>
+</ul></div></details></div>
+<h2 id="21-4-memory-ordering-on-x86-tso"><a class="anchor" href="#21-4-memory-ordering-on-x86-tso">#</a>21.4 Memory ordering on x86: TSO</h2>
+<p>Atomicity is about one location; <strong>ordering</strong> is about how a core's accesses to <em>different</em> locations appear to other cores. x86 implements <strong>Total Store Order</strong> (TSO), a strong model:</p>
+<ul>
+<li>loads are not reordered with other loads; stores are not reordered with other stores;</li>
+<li>stores are not reordered with earlier loads;</li>
+<li><strong>a load may be reordered before an earlier store to a different address</strong> (store → load reordering), because stores wait in the core's <strong>store buffer</strong> while later loads go ahead.</li>
+</ul>
+<p>The classic consequence (Dekker's example): core 0 does <code>x = 1; r0 = y</code>, core 1 does <code>y = 1; r1 = x</code>. Both can read 0, because each store is still in its own store buffer when the other core's load executes. <code>mfence</code> (or any locked instruction, or <code>xchg</code>) between the store and the load drains the store buffer and forbids it.</p>
+<p>What this means in practice:</p>
+<ul>
+<li>An ordinary <strong>store releases</strong> and an ordinary <strong>load acquires</strong> on x86: a lock can be released with a plain <code>mov dword ptr [lock], 0</code> (as in the project), and a flag published after data is seen after the data.</li>
+<li>Only <strong>sequentially consistent stores</strong> (C11 <code>memory_order_seq_cst</code>) need extra cost: compilers emit <code>xchg</code> (or <code>mov</code> + <code>mfence</code>).</li>
+<li>The <em>compiler</em> can still reorder memory accesses unless told not to: C11 atomics or <code>asm volatile("" ::: "memory")</code> constrain it.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>C11 operation</th>
+<th>x86-64</th>
+<th>ARM64</th>
+<th>RISC-V</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>load, relaxed / acquire</td>
+<td><code>mov</code></td>
+<td><code>ldr</code> / <code>ldar</code></td>
+<td><code>ld</code> / <code>ld</code> + <code>fence r,rw</code></td>
+</tr>
+<tr>
+<td>store, relaxed / release</td>
+<td><code>mov</code></td>
+<td><code>str</code> / <code>stlr</code></td>
+<td><code>sd</code> / <code>fence rw,w</code> + <code>sd</code></td>
+</tr>
+<tr>
+<td>store, seq_cst</td>
+<td><code>xchg</code></td>
+<td><code>stlr</code></td>
+<td><code>fence rw,w</code> + <code>sd</code> (+ conventions)</td>
+</tr>
+<tr>
+<td>fetch_add</td>
+<td><code>lock xadd</code></td>
+<td><code>ldaddal</code> or <code>ldaxr</code>/<code>stlxr</code> loop</td>
+<td><code>amoadd.d.aqrl</code></td>
+</tr>
+<tr>
+<td>compare_exchange</td>
+<td><code>lock cmpxchg</code></td>
+<td><code>casal</code> or exclusive loop</td>
+<td><code>lr.d</code>/<code>sc.d</code> loop</td>
+</tr>
+<tr>
+<td>fence seq_cst</td>
+<td><code>mfence</code></td>
+<td><code>dmb ish</code></td>
+<td><code>fence rw,rw</code></td>
+</tr>
+</tbody>
+</table>
+<div class="quiz" data-qid="21-atomics-concurrency-q1" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>On x86, which reordering can a single thread's memory accesses show to another core?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="21-atomics-concurrency-q1"><span class="opt-text">two stores becoming visible in the opposite order</span></label><label class="opt" data-correct="0"><input type="radio" name="21-atomics-concurrency-q1"><span class="opt-text">a load executing after a later load</span></label><label class="opt" data-correct="1"><input type="radio" name="21-atomics-concurrency-q1"><span class="opt-text">a load completing before an earlier store (to a different address) becomes visible</span></label><label class="opt" data-correct="0"><input type="radio" name="21-atomics-concurrency-q1"><span class="opt-text">none: x86 is sequentially consistent</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Stores sit in the store buffer; later loads don't wait for them. That's the only reordering TSO allows, and <code>mfence</code> or a locked instruction prevents it.</p></div></div>
+<div class="quiz" data-qid="21-atomics-concurrency-q2" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which of these are full memory barriers on x86?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="21-atomics-concurrency-q2"><span class="opt-text"><code>mfence</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="21-atomics-concurrency-q2"><span class="opt-text"><code>lock add qword ptr [rsp], 0</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="21-atomics-concurrency-q2"><span class="opt-text"><code>xchg rax, qword ptr [rdi]</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="21-atomics-concurrency-q2"><span class="opt-text"><code>mov qword ptr [rdi], rax</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="21-atomics-concurrency-q2"><span class="opt-text"><code>lfence</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Locked instructions and <code>xchg</code> with memory serialise memory accesses like <code>mfence</code> (and are often faster). <code>lfence</code> orders instruction execution (used with <code>rdtsc</code>), not stores against loads; a plain <code>mov</code> store is just a release.</p></div></div>
+<h2 id="21-5-locks"><a class="anchor" href="#21-5-locks">#</a>21.5 Locks</h2>
+<p>A <strong>spinlock</strong> with <code>xchg</code>:</p>
+<div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="nl">lock_acquire:</span><span class="w">                       </span><span class="c1"># rdi = &amp;lock (an int, 0 = free)</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">mov</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xchg</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">dword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="p">]</span><span class="w">       </span><span class="c1"># atomically take it; old value in eax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">test</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">eax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jz</span><span class="w"> </span><span class="mi">3</span><span class="no">f</span><span class="w">                           </span><span class="c1"># was free: acquired</span>
+</span><span class="ln"><span>2:</span><span class="w">  </span><span class="nf">pause</span><span class="w">                           </span><span class="c1"># spin-wait hint: saves power, helps the other hyperthread</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">dword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="p">],</span><span class="w"> </span><span class="mi">0</span><span class="w">          </span><span class="c1"># read-only spinning: no bus locking while waiting</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jne</span><span class="w"> </span><span class="mi">2</span><span class="no">b</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jmp</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span>
+</span><span class="ln"><span>3:</span><span class="w">  </span><span class="nf">ret</span>
+</span><span class="ln"><span class="nl">lock_release:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">dword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="p">],</span><span class="w"> </span><span class="mi">0</span><span class="w">          </span><span class="c1"># a plain store is a release on x86</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>lock_acquire:                       # rdi = &amp;lock (an int, 0 = free)
+1:  mov eax, 1
+    xchg eax, dword ptr [rdi]       # atomically take it; old value in eax
+    test eax, eax
+    jz 3f                           # was free: acquired
+2:  pause                           # spin-wait hint: saves power, helps the other hyperthread
+    cmp dword ptr [rdi], 0          # read-only spinning: no bus locking while waiting
+    jne 2b
+    jmp 1b
+3:  ret
+lock_release:
+    mov dword ptr [rdi], 0          # a plain store is a release on x86
+    ret</textarea></div>
+<p>The inner loop <strong>only reads</strong> the lock while it's taken ("test-and-test-and-set"): spinning with <code>xchg</code> would bounce the cache line between cores on every attempt. <code>pause</code> tells the core it's in a spin loop.</p>
+<p>Refinements: a <strong>ticket lock</strong> (<code>lock xadd</code> hands out tickets; each waiter spins until the "now serving" counter reaches its ticket) gives first-come-first-served fairness. Real mutexes (<code>pthread_mutex_lock</code>) spin briefly, then ask the kernel to put the thread to sleep with the <strong>futex</strong> system call, so a long wait costs no CPU.</p>
+<div class="exercise" data-eid="21-atomics-concurrency-ex4" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Try to take a lock</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>int try_lock(int *l)</code> in x86-64: if the lock (0 = free, 1 = taken) is free, take it and return 1; otherwise return 0, leaving it taken. Use <code>xchg</code>.</p></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .text
+    .globl try_lock
+try_lock:
+    mov eax, 1
+    xchg eax, dword ptr [rdi]
+    ret</textarea><textarea class="ex-tests" hidden>int try_lock(int *l);
+int main(void) {
+    int l = 0;
+    CHECK_INT(try_lock(&amp;l), 1);
+    CHECK_INT(l, 1);
+    CHECK_INT(try_lock(&amp;l), 0);
+    CHECK_INT(l, 1);
+    l = 0;
+    CHECK_INT(try_lock(&amp;l), 1);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 5 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(try_lock(&amp;l), 1);</code></li><li><code>CHECK_INT(l, 1);</code></li><li><code>CHECK_INT(try_lock(&amp;l), 0);</code></li><li><code>CHECK_INT(l, 1);</code></li><li><code>CHECK_INT(try_lock(&amp;l), 1);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">try_lock</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">l</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">l</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">try_lock</span><span class="p">(</span><span class="o">&amp;</span><span class="n">l</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">l</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">try_lock</span><span class="p">(</span><span class="o">&amp;</span><span class="n">l</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">l</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">l</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">try_lock</span><span class="p">(</span><span class="o">&amp;</span><span class="n">l</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int try_lock(int *l);
+int main(void) {
+    int l = 0;
+    CHECK_INT(try_lock(&amp;l), 1);
+    CHECK_INT(l, 1);
+    CHECK_INT(try_lock(&amp;l), 0);
+    CHECK_INT(l, 1);
+    l = 0;
+    CHECK_INT(try_lock(&amp;l), 1);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">try_lock</span>
+</span><span class="ln"><span class="nl">try_lock:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xchg</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">dword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="p">]</span><span class="w">     </span><span class="c1"># atomically: lock = 1, eax = old value</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="w">                    </span><span class="c1"># old 0 (was free) -&gt; 1 = acquired; old 1 -&gt; 0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .text
+    .globl try_lock
+try_lock:
+    mov eax, 1
+    xchg eax, dword ptr [rdi]     # atomically: lock = 1, eax = old value
+    xor eax, 1                    # old 0 (was free) -&gt; 1 = acquired; old 1 -&gt; 0
+    ret</textarea></div><ul>
+<li><strong>L6</strong> <code>xchg</code> with a memory operand is atomic without a <code>lock</code> prefix: it writes 1 and returns the previous state.</li>
+<li><strong>L7</strong> The previous state is 0 when we acquired the lock, so the result is its inverse. The starter returned the old value directly: 0 on success and 1 on failure, the opposite of the contract (a caller would think it failed and never release the lock it actually holds).</li>
+</ul></div></details></div>
+<h2 id="21-6-cache-coherence-contention-and-false-sharing"><a class="anchor" href="#21-6-cache-coherence-contention-and-false-sharing">#</a>21.6 Cache coherence, contention and false sharing</h2>
+<p>Cores keep caches coherent with a protocol like <strong>MESI</strong>: a line can be Modified or Exclusive in one core's cache, or Shared by several. To write, a core needs the line exclusively, so other copies are invalidated. Consequences:</p>
+<ul>
+<li><strong>Contention</strong>: when several cores write the same line, it travels between their caches on every write (~50–100 ns across sockets, ~20–40 ns within a chip). The project's contended <code>lock inc</code> takes ~30 ns per increment.</li>
+<li><strong>False sharing</strong>: two <em>different</em> variables in the same 64-byte line behave as if shared. The project's per-thread counters packed into one line are as slow as a single shared counter; padding each to its own line makes them ~5× faster.</li>
+<li><strong>Read-mostly data</strong> is cheap: many cores can hold Shared copies.</li>
+</ul>
+<p>Align per-thread data to 64 bytes (<code>alignas(64)</code> in C, <code>.balign 64</code> in assembly), and keep frequently written fields away from read-mostly ones.</p>
+<div class="quiz" data-qid="21-atomics-concurrency-q3" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Two threads each update their own counter in <code>long c[2]</code> (adjacent, same cache line) with <code>lock inc</code>. What is the effect compared with putting each counter in its own 64-byte line?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="21-atomics-concurrency-q3"><span class="opt-text">the results become wrong</span></label><label class="opt" data-correct="1"><input type="radio" name="21-atomics-concurrency-q3"><span class="opt-text">the results are correct but much slower, because the line bounces between the cores (false sharing)</span></label><label class="opt" data-correct="0"><input type="radio" name="21-atomics-concurrency-q3"><span class="opt-text">no difference: the counters are different variables</span></label><label class="opt" data-correct="0"><input type="radio" name="21-atomics-concurrency-q3"><span class="opt-text">the second thread deadlocks</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Coherence works on whole lines, so writes to different words of one line still invalidate the other core's copy. The project measured ~31 ns versus ~7 ns per increment.</p></div></div>
+<h2 id="21-7-arm64-and-risc-v"><a class="anchor" href="#21-7-arm64-and-risc-v">#</a>21.7 ARM64 and RISC-V</h2>
+<p><strong>ARM64</strong> has a weak memory model: loads and stores to different addresses may be reordered in almost any way unless ordered by barriers or acquire/release instructions.</p>
+<ul>
+<li><strong>Exclusive pairs</strong>: <code>ldxr x1, [x0]</code> loads and marks the address; <code>stxr w2, x3, [x0]</code> stores only if nobody wrote it in between, setting <code>w2</code> = 0 on success, 1 on failure (retry). <code>ldaxr</code>/<code>stlxr</code> add acquire/release ordering.</li>
+<li><strong><code>ldar</code>/<code>stlr</code></strong>: acquire load / release store.</li>
+<li><strong>LSE atomics</strong> (ARMv8.1, all recent cores): single instructions <code>ldadd</code>, <code>ldclr</code>, <code>ldset</code>, <code>swp</code>, <code>cas</code>, with <code>a</code>/<code>l</code>/<code>al</code> suffixes for ordering; much faster under contention than exclusive loops.</li>
+<li><strong><code>dmb ish</code></strong>: a full barrier.</li>
+</ul>
+<p><strong>RISC-V</strong> (A extension): <code>lr.d</code>/<code>sc.d</code> (load-reserved / store-conditional, like ARM's exclusives; <code>sc</code> writes 0 on success), AMOs (<code>amoadd.d</code>, <code>amoswap.d</code>, <code>amoor.d</code>, <code>amomax.d</code> …, returning the old value), all with optional <code>.aq</code>/<code>.rl</code> ordering bits, and <code>fence</code> for explicit ordering. RISC-V's default model (RVWMO) is weak like ARM's; the optional Ztso extension provides x86-like TSO. The course's simulator implements the A extension on its single hart.</p>
+<div class="exercise" data-eid="21-atomics-concurrency-ex5" data-lang="arm64"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">ARM64: fetch and add with exclusives</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>long fetch_add_arm(long *p, long v)</code> in ARM64 with an exclusive load/store loop (<code>ldaxr</code> / <code>stlxr</code>), returning the old value.</p></div><textarea class="ex-starter" hidden>    .text
+    .globl fetch_add_arm
+fetch_add_arm:
+1:  ldaxr x2, [x0]
+    add x3, x2, x1
+    stlxr w4, x3, [x0]
+    cbnz w4, 1b
+    mov x0, x3
+    ret</textarea><textarea class="ex-tests" hidden>long fetch_add_arm(long *p, long v);
+int main(void) {
+    long x = 100;
+    CHECK_INT(fetch_add_arm(&amp;x, 1), 100);
+    CHECK_INT(x, 101);
+    CHECK_INT(fetch_add_arm(&amp;x, -201), 101);
+    CHECK_INT(x, -100);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by an AArch64 gcc and run on Compiler Explorer's ARM runner · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 4 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(fetch_add_arm(&amp;x, 1), 100);</code></li><li><code>CHECK_INT(x, 101);</code></li><li><code>CHECK_INT(fetch_add_arm(&amp;x, -201), 101);</code></li><li><code>CHECK_INT(x, -100);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">long</span><span class="w"> </span><span class="nf">fetch_add_arm</span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="o">*</span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">v</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">100</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">fetch_add_arm</span><span class="p">(</span><span class="o">&amp;</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="mi">100</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="mi">101</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">fetch_add_arm</span><span class="p">(</span><span class="o">&amp;</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="mi">-201</span><span class="p">),</span><span class="w"> </span><span class="mi">101</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="mi">-100</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>long fetch_add_arm(long *p, long v);
+int main(void) {
+    long x = 100;
+    CHECK_INT(fetch_add_arm(&amp;x, 1), 100);
+    CHECK_INT(x, 101);
+    CHECK_INT(fetch_add_arm(&amp;x, -201), 101);
+    CHECK_INT(x, -100);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="arm64" data-mode="norun"><div class="code-head"><span class="code-label">ARM64 (AArch64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">fetch_add_arm</span>
+</span><span class="ln"><span class="nl">fetch_add_arm:</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">ldaxr</span><span class="w"> </span><span class="no">x2</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">x0</span><span class="p">]</span><span class="w">             </span><span class="c1">// old = *p, and mark the address (acquire)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">x3</span><span class="p">,</span><span class="w"> </span><span class="no">x2</span><span class="p">,</span><span class="w"> </span><span class="no">x1</span><span class="w">             </span><span class="c1">// new = old + v</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">stlxr</span><span class="w"> </span><span class="no">w4</span><span class="p">,</span><span class="w"> </span><span class="no">x3</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">x0</span><span class="p">]</span><span class="w">         </span><span class="c1">// store if still marked (release); w4 = 0 on success</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cbnz</span><span class="w"> </span><span class="no">w4</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span><span class="w">                </span><span class="c1">// someone else wrote *p: retry</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">x0</span><span class="p">,</span><span class="w"> </span><span class="no">x2</span><span class="w">                 </span><span class="c1">// return the old value</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .text
+    .globl fetch_add_arm
+fetch_add_arm:
+1:  ldaxr x2, [x0]             // old = *p, and mark the address (acquire)
+    add x3, x2, x1             // new = old + v
+    stlxr w4, x3, [x0]         // store if still marked (release); w4 = 0 on success
+    cbnz w4, 1b                // someone else wrote *p: retry
+    mov x0, x2                 // return the old value
+    ret</textarea></div><ul>
+<li><strong>L4</strong> <code>ldaxr</code> loads <code>*p</code> and sets the exclusive monitor for that address; the <code>a</code> makes it an acquire.</li>
+<li><strong>L6–L7</strong> <code>stlxr</code> succeeds only if no other core wrote the location since the <code>ldaxr</code>; on failure (<code>w4</code> = 1) the whole read-modify-write is retried with a fresh value.</li>
+<li><strong>L8</strong> Return the old value. The starter returned the new one (<code>x3</code>).</li>
+<li>With LSE the loop is one instruction: <code>ldaddal x1, x0, [x0]</code> (old value into <code>x0</code>). Compilers use it when targeting ARMv8.1 or later (<code>-march=armv8.1-a</code>, or with run-time detection through <code>-moutline-atomics</code>).</li>
+</ul></div></details></div>
+<div class="exercise" data-eid="21-atomics-concurrency-ex6" data-lang="riscv"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">RISC-V: increment with lr/sc</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>fetch_inc(p)</code> in RISC-V: atomically increment the 64-bit value at <code>p</code> with an <code>lr.d</code>/<code>sc.d</code> loop and return the value it had before.</p></div><textarea class="ex-starter" hidden>    .globl fetch_inc
+    .text
+fetch_inc:
+1:  lr.d t0, (a0)
+    addi t1, t0, 1
+    sc.d t2, t1, (a0)
+    bnez t2, 1b
+    mv a0, t1
+    ret</textarea><textarea class="ex-tests" hidden>    .globl tests
+    .data
+    .balign 8
+cnt: .dword 41
+    .text
+tests:
+    addi sp, sp, -16
+    sd ra, 8(sp)
+    la a0, cnt
+    call fetch_inc
+    CHECK_EQ a0, 41, &quot;returns the old value&quot;
+    la t0, cnt
+    ld t1, 0(t0)
+    CHECK_EQ t1, 42, &quot;the counter was incremented&quot;
+    ld ra, 8(sp)
+    addi sp, sp, 16
+    ret</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · assembled and run in this page by the course's RISC-V simulator · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 2 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_EQ a0, 41, &quot;returns the old value&quot;</code></li><li><code>CHECK_EQ t1, 42, &quot;the counter was incremented&quot;</code></li></ul><div class="code" data-lang="riscv" data-mode="norun"><div class="code-head"><span class="code-label">RISC-V (RV64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">tests</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.data</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.balign</span><span class="w"> </span><span class="mi">8</span>
+</span><span class="ln"><span class="nl">cnt:</span><span class="w"> </span><span class="na">.dword</span><span class="w"> </span><span class="mi">41</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="nl">tests:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">-16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sd</span><span class="w"> </span><span class="no">ra</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">la</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">cnt</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">fetch_inc</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">CHECK_EQ</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">41</span><span class="p">,</span><span class="w"> </span><span>"</span><span class="no">returns</span><span class="w"> </span><span class="no">the</span><span class="w"> </span><span class="no">old</span><span class="w"> </span><span class="no">value</span><span>"</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">la</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="no">cnt</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ld</span><span class="w"> </span><span class="no">t1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">(</span><span class="no">t0</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">CHECK_EQ</span><span class="w"> </span><span class="no">t1</span><span class="p">,</span><span class="w"> </span><span class="mi">42</span><span class="p">,</span><span class="w"> </span><span>"</span><span class="no">the</span><span class="w"> </span><span class="no">counter</span><span class="w"> </span><span class="no">was</span><span class="w"> </span><span class="no">incremented</span><span>"</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ld</span><span class="w"> </span><span class="no">ra</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .globl tests
+    .data
+    .balign 8
+cnt: .dword 41
+    .text
+tests:
+    addi sp, sp, -16
+    sd ra, 8(sp)
+    la a0, cnt
+    call fetch_inc
+    CHECK_EQ a0, 41, &quot;returns the old value&quot;
+    la t0, cnt
+    ld t1, 0(t0)
+    CHECK_EQ t1, 42, &quot;the counter was incremented&quot;
+    ld ra, 8(sp)
+    addi sp, sp, 16
+    ret</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="riscv" data-mode="norun"><div class="code-head"><span class="code-label">RISC-V (RV64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">fetch_inc</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="nl">fetch_inc:</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">lr.d</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="no">a0</span><span class="p">)</span><span class="w">              </span><span class="c1"># old value, and reserve the address</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">t1</span><span class="p">,</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="w">             </span><span class="c1"># new value</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sc.d</span><span class="w"> </span><span class="no">t2</span><span class="p">,</span><span class="w"> </span><span class="no">t1</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="no">a0</span><span class="p">)</span><span class="w">          </span><span class="c1"># store if the reservation holds; t2 = 0 on success</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">bnez</span><span class="w"> </span><span class="no">t2</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span><span class="w">                </span><span class="c1"># reservation lost: retry</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mv</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">t0</span><span class="w">                  </span><span class="c1"># return the old value</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .globl fetch_inc
+    .text
+fetch_inc:
+1:  lr.d t0, (a0)              # old value, and reserve the address
+    addi t1, t0, 1             # new value
+    sc.d t2, t1, (a0)          # store if the reservation holds; t2 = 0 on success
+    bnez t2, 1b                # reservation lost: retry
+    mv a0, t0                  # return the old value
+    ret</textarea></div><ul>
+<li><strong>L4</strong> <code>lr.d</code> loads and reserves the doubleword.</li>
+<li><strong>L6–L7</strong> <code>sc.d</code> writes <code>t1</code> only if the reservation is still valid and reports 0 on success; otherwise the loop retries.</li>
+<li><strong>L8</strong> The old value is in <code>t0</code>; the starter returned the new one.</li>
+<li>A single AMO does the same: <code>li t1, 1</code> / <code>amoadd.d a0, t1, (a0)</code> (the old value lands in <code>a0</code>). LR/SC loops are for updates with no matching AMO, like the maximum with a condition or a CAS.</li>
+</ul></div></details></div>
+<div class="quiz" data-qid="21-atomics-concurrency-q4" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Why must the address of a <code>lock cmpxchg16b</code> (or RISC-V <code>lr.d</code>) be aligned?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="21-atomics-concurrency-q4"><span class="opt-text">for speed only</span></label><label class="opt" data-correct="1"><input type="radio" name="21-atomics-concurrency-q4"><span class="opt-text">atomic operations are only guaranteed on naturally aligned locations (and <code>cmpxchg16b</code> faults if misaligned)</span></label><label class="opt" data-correct="0"><input type="radio" name="21-atomics-concurrency-q4"><span class="opt-text">because the assembler requires it</span></label><label class="opt" data-correct="0"><input type="radio" name="21-atomics-concurrency-q4"><span class="opt-text">they don't need to be</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Atomicity is implemented on cache lines; an access split across two lines can't be atomic cheaply. x86 does support split locked accesses for ordinary sizes, at a huge cost (a "bus lock", which recent kernels can detect and penalise); <code>cmpxchg16b</code> requires 16-byte alignment, and RISC-V and ARM atomics require natural alignment.</p></div></div>
+<div class="quiz" data-qid="21-atomics-concurrency-q5" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which statements about the ABA problem are true?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="21-atomics-concurrency-q5"><span class="opt-text">a CAS can succeed although the value changed and changed back in between</span></label><label class="opt" data-correct="1"><input type="checkbox" name="21-atomics-concurrency-q5"><span class="opt-text">a version counter updated together with the value (double-width CAS) detects it</span></label><label class="opt" data-correct="0"><input type="checkbox" name="21-atomics-concurrency-q5"><span class="opt-text">it can't happen with <code>lock cmpxchg</code> because the instruction is atomic</span></label><label class="opt" data-correct="0"><input type="checkbox" name="21-atomics-concurrency-q5"><span class="opt-text">it only affects ARM64</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>The CAS itself is atomic, but it checks only the current value, not the history. Tagging the value with a counter, or delaying reuse of freed memory, avoids it.</p></div></div>
+<h2 id="challenge-questions"><a class="anchor" href="#challenge-questions">#</a>Challenge questions</h2>
+<ol>
+<li><strong>Why does <code>inc_plain</code> lose about half of the updates?</strong> In the project, two threads each run 10⁷ unsynchronised <code>load; inc; store</code> sequences on the same counter and the total is about 10–11 million. Explain why the loss is so large and why it isn't always exactly half.</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>Both threads run the tight loop simultaneously on two cores. Each iteration loads the counter, adds 1 and stores it, and the counter's cache line ping-pongs between the cores. Whenever both cores load the same value before either store arrives, one increment is lost, and with stores sitting in store buffers and the line in flight most of the time, the two threads constantly overwrite each other's progress: often a whole run of one thread's increments is overwritten by the other thread's older value. The exact loss depends on timing (when each thread starts, how long each holds the line, interrupts), so it varies from run to run: 11.3 million and 10.0 million in the two runs shown. The only reliable property is that the result is wrong.</p></div></details>
+<ol start="2">
+<li><strong>The spinlock is slower than the atomic.</strong> In the project the spinlock costs ~115 ns per increment and <code>lock inc</code> ~31 ns. Why, and when is a lock still the right tool?</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>Each spinlock-protected increment needs an <code>xchg</code> (a locked operation that pulls the lock's line exclusively), the increment of the counter (whose line must also move between cores), and a store to release the lock (another transfer of the lock's line to the core that wants it next). That's several cache-line transfers per increment plus waiting time when the other thread holds the lock, against one transfer for <code>lock inc</code>. A lock is still right when the critical section updates <strong>several</strong> locations that must change together (a linked-list insertion with a size field, a balance transfer between two accounts): no single atomic instruction covers them, and lock-free designs for them are complex. Keep critical sections short, and prefer per-thread data combined at the end (as the padded counters show) over sharing.</p></div></details>
+<ol start="3">
+<li><strong>Publishing data.</strong> One thread writes a 64-byte structure and then sets <code>ready = 1</code>; another waits for <code>ready == 1</code> and reads the structure. Is this correct with plain <code>mov</code> instructions on x86? On ARM64? What do you need in C?</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>On <strong>x86</strong> the hardware keeps stores in order and loads in order, so if the reader sees <code>ready == 1</code> it also sees the structure: plain stores and loads are release and acquire. On <strong>ARM64</strong> the stores to the structure and to <code>ready</code> may become visible in any order, and the reader's loads may also be reordered: it needs <code>stlr</code> (store-release) for <code>ready</code> and <code>ldar</code> (load-acquire) for reading it, or <code>dmb</code> barriers. In <strong>C</strong>, plain variables are a data race (undefined behaviour) on every architecture, and the compiler may reorder or cache them: declare <code>ready</code> as <code>_Atomic int</code> and use <code>atomic_store_explicit(&amp;ready, 1, memory_order_release)</code> and <code>atomic_load_explicit(&amp;ready, memory_order_acquire)</code>. The compiler then emits plain <code>mov</code>s on x86 and <code>stlr</code>/<code>ldar</code> on ARM64.</p></div></details>
+<h2 id="plan-your-project-counters-under-contention"><a class="anchor" href="#plan-your-project-counters-under-contention">#</a>Plan your project: counters under contention</h2>
+<p>Measure, with two threads on two cores, how different ways of incrementing a shared counter behave: correctness and cost.</p>
+<p><strong>Design</strong></p>
+<ul>
+<li>Kernels in assembly, each running <code>n</code> increments: <code>inc_plain</code> (load, add, store: racy), <code>inc_lock</code> (<code>lock inc</code>), and <code>inc_spin</code> (a test-and-test-and-set spinlock with <code>xchg</code> and <code>pause</code> around a plain increment).</li>
+<li>A C driver with pthreads runs each kernel in 2 threads × 10⁷ increments and reports the total (it should be 2 × 10⁷) and the time.</li>
+<li>Two more runs use <strong>per-thread counters</strong>: once adjacent in one cache line, once padded to 64 bytes each, both with <code>lock inc</code>, to show false sharing.</li>
+</ul>
+<p><strong>Milestones</strong>: (1) the racy kernel and the driver; (2) the atomic kernel; (3) the spinlock; (4) per-thread counters, packed and padded; (5) explain each number.</p>
+<p><strong>Extensions</strong>: a ticket lock with <code>lock xadd</code>; <code>pthread_mutex</code> for comparison; 4 or more threads; per-thread counters without <code>lock</code> at all (only one thread writes each) and summed at the end.</p>
+<details class="answer"><summary>Full solution with line-by-line explanation</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.section</span><span class="w"> </span><span class="no">.note.GNU-stack</span><span class="p">,</span><span class="s">""</span><span class="p">,</span><span class="na">@progbits</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln">
+</span><span class="ln"><span class="c1"># void inc_plain(long *p, long n): n non-atomic increments (racy)</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">inc_plain</span>
+</span><span class="ln"><span class="nl">inc_plain:</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">inc</span><span class="w"> </span><span class="no">rax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="p">],</span><span class="w"> </span><span class="no">rax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">dec</span><span class="w"> </span><span class="no">rsi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jnz</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span><span class="ln">
+</span><span class="ln"><span class="c1"># void inc_lock(long *p, long n): n atomic increments</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">inc_lock</span>
+</span><span class="ln"><span class="nl">inc_lock:</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="na">lock</span><span class="w"> </span><span class="nf">inc</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">dec</span><span class="w"> </span><span class="no">rsi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jnz</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span><span class="ln">
+</span><span class="ln"><span class="c1"># void inc_spin(long *p, long n, int *lock): n increments under a spinlock</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">inc_spin</span>
+</span><span class="ln"><span class="nl">inc_spin:</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">mov</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span>2:</span><span class="w">  </span><span class="nf">xchg</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">dword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdx</span><span class="p">]</span><span class="w">        </span><span class="c1"># try to take the lock (xchg with memory is atomic)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">test</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">eax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jz</span><span class="w"> </span><span class="mi">4</span><span class="no">f</span><span class="w">                            </span><span class="c1"># it was 0: we own the lock</span>
+</span><span class="ln"><span>3:</span><span class="w">  </span><span class="nf">pause</span><span class="w">                            </span><span class="c1"># spin politely until it looks free</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">dword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdx</span><span class="p">],</span><span class="w"> </span><span class="mi">0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jne</span><span class="w"> </span><span class="mi">3</span><span class="no">b</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jmp</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span>
+</span><span class="ln"><span>4:</span><span class="w">  </span><span class="nf">inc</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="p">]</span><span class="w">              </span><span class="c1"># critical section</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">dword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdx</span><span class="p">],</span><span class="w"> </span><span class="mi">0</span><span class="w">           </span><span class="c1"># release: a plain store suffices on x86</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">dec</span><span class="w"> </span><span class="no">rsi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jnz</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .section .note.GNU-stack,&quot;&quot;,@progbits
+    .text
+
+# void inc_plain(long *p, long n): n non-atomic increments (racy)
+    .globl inc_plain
+inc_plain:
+1:  mov rax, qword ptr [rdi]
+    inc rax
+    mov qword ptr [rdi], rax
+    dec rsi
+    jnz 1b
+    ret
+
+# void inc_lock(long *p, long n): n atomic increments
+    .globl inc_lock
+inc_lock:
+1:  lock inc qword ptr [rdi]
+    dec rsi
+    jnz 1b
+    ret
+
+# void inc_spin(long *p, long n, int *lock): n increments under a spinlock
+    .globl inc_spin
+inc_spin:
+1:  mov eax, 1
+2:  xchg eax, dword ptr [rdx]        # try to take the lock (xchg with memory is atomic)
+    test eax, eax
+    jz 4f                            # it was 0: we own the lock
+3:  pause                            # spin politely until it looks free
+    cmp dword ptr [rdx], 0
+    jne 3b
+    jmp 1b
+4:  inc qword ptr [rdi]              # critical section
+    mov dword ptr [rdx], 0           # release: a plain store suffices on x86
+    dec rsi
+    jnz 1b
+    ret</textarea></div>
+<ul>
+<li><strong>L2</strong> Non-executable stack note.</li>
+<li><strong>L5–L13</strong> <code>inc_plain</code>: an explicit load, increment and store per iteration. Written this way (instead of <code>inc qword ptr [rdi]</code>) to make the three steps visible; the single-instruction form races in exactly the same way without <code>lock</code>.</li>
+<li><strong>L15–L21</strong> <code>inc_lock</code>: one <code>lock inc</code> per iteration: atomic.</li>
+<li><strong>L23–L38</strong> <code>inc_spin</code>: take the lock with <code>xchg</code> (L26–L29); if it was taken, spin reading it with <code>pause</code> until it looks free (L30–L33), then try again. The critical section (L34) is a plain increment, and the release (L35) a plain store, which is enough on x86 because stores are not reordered with earlier loads or stores.</li>
+</ul>
+<p>The driver:</p>
+<div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;pthread.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;time.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="nf">inc_plain</span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="o">*</span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="p">),</span><span class="w"> </span><span class="n">inc_lock</span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="o">*</span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="p">),</span><span class="w"> </span><span class="n">inc_spin</span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="o">*</span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">lock</span><span class="p">);</span>
+</span><span class="ln">
+</span><span class="ln"><span class="cp">#define T 2</span>
+</span><span class="ln"><span class="cp">#define N 10000000L</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">shared</span><span class="p">;</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">lock</span><span class="p">;</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">v</span><span class="p">;</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="n">pad</span><span class="p">[</span><span class="mi">56</span><span class="p">];</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="n">padded</span><span class="p">[</span><span class="n">T</span><span class="p">];</span><span class="w">   </span><span class="cm">/* one counter per cache line */</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">packed</span><span class="p">[</span><span class="n">T</span><span class="p">];</span><span class="w">                                 </span><span class="cm">/* counters in the same line */</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">mode</span><span class="p">;</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="nf">worker</span><span class="p">(</span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">arg</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="p">)</span><span class="n">arg</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">switch</span><span class="w"> </span><span class="p">(</span><span class="n">mode</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">case</span><span class="w"> </span><span class="mi">0</span><span class="p">:</span><span class="w"> </span><span class="n">inc_plain</span><span class="p">(</span><span class="o">&amp;</span><span class="n">shared</span><span class="p">,</span><span class="w"> </span><span class="n">N</span><span class="p">);</span><span class="w"> </span><span class="k">break</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">case</span><span class="w"> </span><span class="mi">1</span><span class="p">:</span><span class="w"> </span><span class="n">inc_lock</span><span class="p">(</span><span class="o">&amp;</span><span class="n">shared</span><span class="p">,</span><span class="w"> </span><span class="n">N</span><span class="p">);</span><span class="w"> </span><span class="k">break</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">case</span><span class="w"> </span><span class="mi">2</span><span class="p">:</span><span class="w"> </span><span class="n">inc_spin</span><span class="p">(</span><span class="o">&amp;</span><span class="n">shared</span><span class="p">,</span><span class="w"> </span><span class="n">N</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">lock</span><span class="p">);</span><span class="w"> </span><span class="k">break</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">case</span><span class="w"> </span><span class="mi">3</span><span class="p">:</span><span class="w"> </span><span class="n">inc_lock</span><span class="p">(</span><span class="o">&amp;</span><span class="n">packed</span><span class="p">[</span><span class="n">id</span><span class="p">],</span><span class="w"> </span><span class="n">N</span><span class="p">);</span><span class="w"> </span><span class="k">break</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">case</span><span class="w"> </span><span class="mi">4</span><span class="p">:</span><span class="w"> </span><span class="n">inc_lock</span><span class="p">(</span><span class="o">&amp;</span><span class="n">padded</span><span class="p">[</span><span class="n">id</span><span class="p">].</span><span class="n">v</span><span class="p">,</span><span class="w"> </span><span class="n">N</span><span class="p">);</span><span class="w"> </span><span class="k">break</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="nf">now</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">timespec</span><span class="w"> </span><span class="n">t</span><span class="p">;</span><span class="w"> </span><span class="n">clock_gettime</span><span class="p">(</span><span class="n">CLOCK_MONOTONIC</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">t</span><span class="p">);</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">t</span><span class="p">.</span><span class="n">tv_sec</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">1e-9</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">t</span><span class="p">.</span><span class="n">tv_nsec</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">names</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="s">"plain inc (racy)"</span><span class="p">,</span><span class="w"> </span><span class="s">"lock inc, shared"</span><span class="p">,</span><span class="w"> </span><span class="s">"spinlock (xchg)"</span><span class="p">,</span>
+</span><span class="ln"><span class="w">                           </span><span class="s">"lock inc, same cache line"</span><span class="p">,</span><span class="w"> </span><span class="s">"lock inc, padded"</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">mode</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">mode</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">5</span><span class="p">;</span><span class="w"> </span><span class="n">mode</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="n">shared</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="n">pthread_t</span><span class="w"> </span><span class="n">th</span><span class="p">[</span><span class="n">T</span><span class="p">];</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">double</span><span class="w"> </span><span class="n">t0</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">now</span><span class="p">();</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">T</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">pthread_create</span><span class="p">(</span><span class="o">&amp;</span><span class="n">th</span><span class="p">[</span><span class="n">i</span><span class="p">],</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">worker</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="n">i</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">T</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">pthread_join</span><span class="p">(</span><span class="n">th</span><span class="p">[</span><span class="n">i</span><span class="p">],</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">double</span><span class="w"> </span><span class="n">t1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">now</span><span class="p">();</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">long</span><span class="w"> </span><span class="n">total</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">mode</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">3</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">shared</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">mode</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">3</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">packed</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">packed</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">padded</span><span class="p">[</span><span class="mi">0</span><span class="p">].</span><span class="n">v</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">padded</span><span class="p">[</span><span class="mi">1</span><span class="p">].</span><span class="n">v</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"%-28s total %9ld of %ld  %6.1f ns per increment</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">names</span><span class="p">[</span><span class="n">mode</span><span class="p">],</span><span class="w"> </span><span class="n">total</span><span class="p">,</span><span class="w"> </span><span class="n">T</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">N</span><span class="p">,</span><span class="w"> </span><span class="mf">1e9</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="n">t1</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">t0</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">N</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+#include &lt;pthread.h&gt;
+#include &lt;time.h&gt;
+
+void inc_plain(long *p, long n), inc_lock(long *p, long n), inc_spin(long *p, long n, int *lock);
+
+#define T 2
+#define N 10000000L
+
+static long shared;
+static int lock;
+static struct { long v; char pad[56]; } padded[T];   /* one counter per cache line */
+static long packed[T];                                 /* counters in the same line */
+
+static int mode;
+static void *worker(void *arg) {
+    long id = (long)arg;
+    switch (mode) {
+    case 0: inc_plain(&amp;shared, N); break;
+    case 1: inc_lock(&amp;shared, N); break;
+    case 2: inc_spin(&amp;shared, N, &amp;lock); break;
+    case 3: inc_lock(&amp;packed[id], N); break;
+    case 4: inc_lock(&amp;padded[id].v, N); break;
+    }
+    return 0;
+}
+
+static double now(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &amp;t); return t.tv_sec + 1e-9 * t.tv_nsec; }
+
+int main(void) {
+    const char *names[] = {&quot;plain inc (racy)&quot;, &quot;lock inc, shared&quot;, &quot;spinlock (xchg)&quot;,
+                           &quot;lock inc, same cache line&quot;, &quot;lock inc, padded&quot;};
+    for (mode = 0; mode &lt; 5; mode++) {
+        shared = 0;
+        pthread_t th[T];
+        double t0 = now();
+        for (long i = 0; i &lt; T; i++) pthread_create(&amp;th[i], 0, worker, (void *)i);
+        for (int i = 0; i &lt; T; i++) pthread_join(th[i], 0);
+        double t1 = now();
+        long total = mode &lt; 3 ? shared : mode == 3 ? packed[0] + packed[1] : padded[0].v + padded[1].v;
+        printf(&quot;%-28s total %9ld of %ld  %6.1f ns per increment\n&quot;, names[mode], total, T * N, 1e9 * (t1 - t0) / N);
+    }
+    return 0;
+}</textarea></div>
+<p>Built with <code>gcc -O2 -pthread -o atom main.c atom.s</code>, on the 2-core test machine, two runs:</p>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">plain inc (racy)             total  11260650 of 20000000     0.5 ns per increment
+</span><span class="ln">lock inc, shared             total  20000000 of 20000000    31.7 ns per increment
+</span><span class="ln">spinlock (xchg)              total  20000000 of 20000000   121.5 ns per increment
+</span><span class="ln">lock inc, same cache line    total  20000000 of 20000000    31.2 ns per increment
+</span><span class="ln">lock inc, padded             total  20000000 of 20000000     6.4 ns per increment
+</span><span class="ln">plain inc (racy)             total  10027940 of 20000000     0.5 ns per increment
+</span><span class="ln">lock inc, shared             total  20000000 of 20000000    30.4 ns per increment
+</span><span class="ln">spinlock (xchg)              total  20000000 of 20000000   111.9 ns per increment
+</span><span class="ln">lock inc, same cache line    total  20000000 of 20000000    33.3 ns per increment
+</span><span class="ln">lock inc, padded             total  20000000 of 20000000     7.8 ns per increment
+</span></code></pre><textarea class="raw" hidden>plain inc (racy)             total  11260650 of 20000000     0.5 ns per increment
+lock inc, shared             total  20000000 of 20000000    31.7 ns per increment
+spinlock (xchg)              total  20000000 of 20000000   121.5 ns per increment
+lock inc, same cache line    total  20000000 of 20000000    31.2 ns per increment
+lock inc, padded             total  20000000 of 20000000     6.4 ns per increment
+plain inc (racy)             total  10027940 of 20000000     0.5 ns per increment
+lock inc, shared             total  20000000 of 20000000    30.4 ns per increment
+spinlock (xchg)              total  20000000 of 20000000   111.9 ns per increment
+lock inc, same cache line    total  20000000 of 20000000    33.3 ns per increment
+lock inc, padded             total  20000000 of 20000000     7.8 ns per increment</textarea></div>
+<p>(The time column is wall-clock time divided by the 10⁷ increments each thread performs.)</p>
+<ul>
+<li>The <strong>racy</strong> version is fast and wrong: about half the increments are lost.</li>
+<li><strong><code>lock inc</code> on a shared counter</strong> is correct but ~60× slower: every increment needs the cache line exclusively, and the line moves between the cores constantly.</li>
+<li>The <strong>spinlock</strong> is correct and ~4× slower still: lock acquisition, the counter update and the release each move cache lines.</li>
+<li><strong>Per-thread counters in one cache line</strong> are as slow as the shared counter: false sharing.</li>
+<li><strong>Padded per-thread counters</strong> are ~5× faster: each core keeps its own line. The remaining cost is the <code>lock</code> itself (~20 cycles), which a design with one writer per counter could drop entirely.</li>
+</ul></div></details>
+  <div class="module-done"><button class="btn" id="mark-done" data-mod="21-atomics-concurrency">Mark module as completed ✓</button></div>
+  <nav class="prevnext"><a class="prev" href="20-performance.html">← 20. Performance: Pipelines, Latency and Measurement</a><a class="next" href="../progress.html">See your progress →</a></nav>
+</article></main>
+</div>
+<div id="toast" class="toast" hidden></div>
+<script src="../assets/search-index.js?v=27ea8d14fa" defer></script>
+<script src="../assets/memviz.js?v=27ea8d14fa" defer></script>
+<script src="../assets/rvsim.js?v=27ea8d14fa" defer></script>
+<script src="../assets/x86trace.js?v=27ea8d14fa" defer></script>
+<script src="../assets/widgets.js?v=27ea8d14fa" defer></script>
+<script src="../assets/app.js?v=27ea8d14fa" defer></script>
+</body>
+</html>
