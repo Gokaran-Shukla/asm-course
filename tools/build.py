@@ -979,7 +979,7 @@ Wrong answers go into your <b>review deck</b>.</p>
 <body><h1>Exercise self-test</h1><p>Grades every exercise's solution (must pass) and starter (must fail) with the live runners. ?only=01 restricts to a module.</p>
 <pre id="out"></pre><script>
 const EX = """ + json.dumps([e for e in ALL_EXERCISES if e]).replace("</", "<\\/") + """;
-(async () => {
+window.addEventListener("load", async () => {
   const out = document.getElementById("out"), log = (s) => { out.textContent += s + "\\n"; };
   const only = new URLSearchParams(location.search).get("only");
   const harness = await (await fetch("assets/harness.h")).text();
@@ -996,7 +996,7 @@ const EX = """ + json.dumps([e for e in ALL_EXERCISES if e]).replace("</", "<\\/
     } catch (err) { bad++; log("ERROR " + e.id + ": " + err.message); }
   }
   log("DONE " + good + " passed, " + bad + " failed");
-})();
+});
 </script></body></html>"""
     (OUT / "selftest.html").write_text(st)
     print(f"built {len(modules)} modules, {total_quiz} quizzes, {n_ex} exercises, {total_mem} memory diagrams, "
