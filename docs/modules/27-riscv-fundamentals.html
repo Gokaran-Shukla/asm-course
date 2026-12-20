@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RISC-V I: The Base ISA and the Calling Convention · Assembly Mastery</title>
+<meta name="description" content="Learn assembly language from the bits up: how the processor really works, x86-64 in depth, ARM64 and RISC-V, the calling conventions and system interfaces that connect assembly to C and the operating system, SIMD, performance, linking and debugging, and real programs written and run in your browser">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%232f5fb4'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>ASM</text></svg>">
+<script>try{var t=localStorage.getItem('asm-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
+<link rel="stylesheet" href="../assets/style.css?v=16ab8fadef">
+<link rel="stylesheet" href="../assets/pygments.css?v=16ab8fadef">
+
+</head>
+<body data-page="module" data-root="../">
+<div class="progress-bar" id="readbar"></div>
+<header class="topbar">
+  <button class="icon-btn" id="menu-btn" aria-label="Open navigation">☰</button>
+  <a class="brand" href="../index.html"><span class="logo">ASM</span> <span>Assembly Mastery</span></a>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Search the course…  ( / )" autocomplete="off" aria-label="Search">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <nav class="top-links">
+    <a href="../playground.html">Playground</a>
+    <a href="../arena.html">Practice Arena</a>
+    <a href="../progress.html">Progress</a>
+  </nav>
+  <button class="icon-btn" id="theme-btn" aria-label="Toggle dark mode">◐</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar"><div class="side-head">Course modules</div><ol class="modlist"><li class="side-part">Part I · Foundations</li><li class=""><a href="../modules/01-why-assembly.html" data-mod="01-why-assembly"><span class="mnum">1</span><span class="mtitle">Why Assembly? Your First Programs</span><span class="mprog" data-mod="01-why-assembly"></span></a></li><li class=""><a href="../modules/02-numbers.html" data-mod="02-numbers"><span class="mnum">2</span><span class="mtitle">Numbers in the Machine: Bits, Integers and Characters</span><span class="mprog" data-mod="02-numbers"></span></a></li><li class=""><a href="../modules/03-computer-organisation.html" data-mod="03-computer-organisation"><span class="mnum">3</span><span class="mtitle">How the Machine Runs Instructions</span><span class="mprog" data-mod="03-computer-organisation"></span></a></li><li class=""><a href="../modules/04-toolchain.html" data-mod="04-toolchain"><span class="mnum">4</span><span class="mtitle">The Toolchain: Assembler, Linker, ELF and Debugger</span><span class="mprog" data-mod="04-toolchain"></span></a></li><li class="side-part">Part II · x86-64 Core</li><li class=""><a href="../modules/05-registers-data-movement.html" data-mod="05-registers-data-movement"><span class="mnum">5</span><span class="mtitle">Registers and Data Movement</span><span class="mprog" data-mod="05-registers-data-movement"></span></a></li><li class=""><a href="../modules/06-addressing-modes.html" data-mod="06-addressing-modes"><span class="mnum">6</span><span class="mtitle">Memory and Addressing Modes</span><span class="mprog" data-mod="06-addressing-modes"></span></a></li><li class=""><a href="../modules/07-arithmetic-flags.html" data-mod="07-arithmetic-flags"><span class="mnum">7</span><span class="mtitle">Integer Arithmetic and the Flags</span><span class="mprog" data-mod="07-arithmetic-flags"></span></a></li><li class=""><a href="../modules/08-bitwise.html" data-mod="08-bitwise"><span class="mnum">8</span><span class="mtitle">Bitwise Operations, Shifts and Bit Manipulation</span><span class="mprog" data-mod="08-bitwise"></span></a></li><li class=""><a href="../modules/09-control-flow.html" data-mod="09-control-flow"><span class="mnum">9</span><span class="mtitle">Control Flow: Branches, Loops and Switches</span><span class="mprog" data-mod="09-control-flow"></span></a></li><li class=""><a href="../modules/10-stack-functions.html" data-mod="10-stack-functions"><span class="mnum">10</span><span class="mtitle">The Stack and Functions: the System V ABI</span><span class="mprog" data-mod="10-stack-functions"></span></a></li><li class=""><a href="../modules/11-interfacing-c.html" data-mod="11-interfacing-c"><span class="mnum">11</span><span class="mtitle">Assembly and C Together</span><span class="mprog" data-mod="11-interfacing-c"></span></a></li><li class=""><a href="../modules/12-strings.html" data-mod="12-strings"><span class="mnum">12</span><span class="mtitle">Strings and Memory Blocks</span><span class="mprog" data-mod="12-strings"></span></a></li><li class=""><a href="../modules/13-system-calls.html" data-mod="13-system-calls"><span class="mnum">13</span><span class="mtitle">System Calls and Programs Without libc</span><span class="mprog" data-mod="13-system-calls"></span></a></li><li class=""><a href="../modules/14-floating-point.html" data-mod="14-floating-point"><span class="mnum">14</span><span class="mtitle">Floating Point: SSE Scalar Arithmetic</span><span class="mprog" data-mod="14-floating-point"></span></a></li><li class=""><a href="../modules/15-simd-sse-avx.html" data-mod="15-simd-sse-avx"><span class="mnum">15</span><span class="mtitle">SIMD I: SSE and AVX</span><span class="mprog" data-mod="15-simd-sse-avx"></span></a></li><li class=""><a href="../modules/16-simd-avx2-avx512.html" data-mod="16-simd-avx2-avx512"><span class="mnum">16</span><span class="mtitle">SIMD II: AVX2 and AVX-512</span><span class="mprog" data-mod="16-simd-avx2-avx512"></span></a></li><li class="side-part">Part III · Tools and Techniques</li><li class=""><a href="../modules/17-macros-directives-syntax.html" data-mod="17-macros-directives-syntax"><span class="mnum">17</span><span class="mtitle">Macros, Directives, AT&amp;T Syntax and NASM</span><span class="mprog" data-mod="17-macros-directives-syntax"></span></a></li><li class=""><a href="../modules/18-reading-compiler-output.html" data-mod="18-reading-compiler-output"><span class="mnum">18</span><span class="mtitle">Reading Compiler Output</span><span class="mprog" data-mod="18-reading-compiler-output"></span></a></li><li class=""><a href="../modules/19-debugging-reverse-engineering.html" data-mod="19-debugging-reverse-engineering"><span class="mnum">19</span><span class="mtitle">Debugging and Reverse Engineering Your Own Programs</span><span class="mprog" data-mod="19-debugging-reverse-engineering"></span></a></li><li class=""><a href="../modules/20-performance.html" data-mod="20-performance"><span class="mnum">20</span><span class="mtitle">Performance: Pipelines, Latency and Measurement</span><span class="mprog" data-mod="20-performance"></span></a></li><li class=""><a href="../modules/21-atomics-concurrency.html" data-mod="21-atomics-concurrency"><span class="mnum">21</span><span class="mtitle">Atomics and Concurrency</span><span class="mprog" data-mod="21-atomics-concurrency"></span></a></li><li class=""><a href="../modules/22-linkers-loaders-elf.html" data-mod="22-linkers-loaders-elf"><span class="mnum">22</span><span class="mtitle">Linkers, Loaders and ELF</span><span class="mprog" data-mod="22-linkers-loaders-elf"></span></a></li><li class="side-part">Part IV · Systems</li><li class=""><a href="../modules/23-privilege-interrupts-paging.html" data-mod="23-privilege-interrupts-paging"><span class="mnum">23</span><span class="mtitle">Privilege, Interrupts, Paging and Booting</span><span class="mprog" data-mod="23-privilege-interrupts-paging"></span></a></li><li class=""><a href="../modules/24-security-aware-assembly.html" data-mod="24-security-aware-assembly"><span class="mnum">24</span><span class="mtitle">Security-Aware Assembly</span><span class="mprog" data-mod="24-security-aware-assembly"></span></a></li><li class="side-part">Part V · Other Architectures</li><li class=""><a href="../modules/25-arm64-fundamentals.html" data-mod="25-arm64-fundamentals"><span class="mnum">25</span><span class="mtitle">ARM64 I: Registers, Instructions and the Calling Convention</span><span class="mprog" data-mod="25-arm64-fundamentals"></span></a></li><li class=""><a href="../modules/26-arm64-advanced.html" data-mod="26-arm64-advanced"><span class="mnum">26</span><span class="mtitle">ARM64 II: Floating Point, NEON and the Memory Model</span><span class="mprog" data-mod="26-arm64-advanced"></span></a></li><li class="active"><a href="../modules/27-riscv-fundamentals.html" data-mod="27-riscv-fundamentals"><span class="mnum">27</span><span class="mtitle">RISC-V I: The Base ISA and the Calling Convention</span><span class="mprog" data-mod="27-riscv-fundamentals"></span></a></li></ol><div class="side-foot"><a href="../index.html#plan">Study plan</a> · <a href="../cheatsheet.html">Cheat sheet</a></div></aside>
+  <main class="content" id="main">
+<article class="module" data-module="27-riscv-fundamentals">
+  <div class="module-hero">
+    <div class="kicker">Module 27 <span class="pill focus">★★★ Core</span><span class="pill">⏱ 10 h</span><span class="pill">7 quizzes</span><span class="pill">6 exercises</span></div>
+    <h1>RISC-V I: The Base ISA and the Calling Convention</h1>
+    <p class="lede">RISC-V as a complete instruction set. The design philosophy - a small base ISA plus named extensions, no flags, no condition codes; RV64I registers and ABI names; the six instruction formats and their immediates; building constants with lui/addi (and why 0x800 matters), auipc for addresses; loads and stores with sign and zero extension; branches that compare registers, slt/sltu for boolean values; 32-bit W instructions and sign-extension of 32-bit values in 64-bit registers; the M extension; pseudo-instructions and what they expand to; the calling convention (a0–a7, s0–s11, t0–t6, ra, sp), prologues and epilogues; Linux system calls with ecall; the compressed extension (C) and extension naming (RV64GC, RVA23). Project - a libc-free Collatz search, run in the course&#x27;s simulator and on QEMU.</p>
+    <div class="mod-score" data-mod="27-riscv-fundamentals"></div>
+  </div>
+  <details class="toc" open><summary>In this module</summary><ol><li><a href="#27-1-design-a-base-plus-extensions">27.1 Design: a base plus extensions</a></li><li><a href="#27-2-registers">27.2 Registers</a></li><li><a href="#27-3-instruction-formats-and-immediates">27.3 Instruction formats and immediates</a></li><li><a href="#27-4-arithmetic-loads-and-stores">27.4 Arithmetic, loads and stores</a></li><li><a href="#27-5-branches-and-comparisons-without-flags">27.5 Branches and comparisons without flags</a></li><li><a href="#27-6-the-calling-convention-and-the-stack">27.6 The calling convention and the stack</a></li><li><a href="#27-7-system-calls-and-the-c-extension">27.7 System calls and the C extension</a></li><li><a href="#challenge-questions">Challenge questions</a></li><li><a href="#plan-your-project-a-collatz-search-without-libc">Plan your project: a Collatz search without libc</a></li></ol></details>
+  <p>RISC-V is the open instruction set: anyone may implement it without a licence, which has made it the standard for teaching, research, embedded controllers (most new microcontroller cores), and increasingly application processors. Its base instruction set is small enough to learn completely in one module, and the course's in-page simulator runs it instruction by instruction (with the <strong>⏯ Step</strong> debugger).</p>
+<h2 id="27-1-design-a-base-plus-extensions"><a class="anchor" href="#27-1-design-a-base-plus-extensions">#</a>27.1 Design: a base plus extensions</h2>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RV64I</td>
+<td>the base: 64-bit integer registers, arithmetic, loads/stores, branches, jumps, <code>ecall</code> (≈ 50 instructions)</td>
+</tr>
+<tr>
+<td>M</td>
+<td>multiply and divide</td>
+</tr>
+<tr>
+<td>A</td>
+<td>atomics: <code>lr</code>/<code>sc</code>, AMOs (Module 21)</td>
+</tr>
+<tr>
+<td>F, D</td>
+<td>single and double floating point (Module 14)</td>
+</tr>
+<tr>
+<td>C</td>
+<td>compressed 16-bit encodings of common instructions</td>
+</tr>
+<tr>
+<td>Zicsr, Zifencei</td>
+<td>CSR access, instruction-fetch fence</td>
+</tr>
+<tr>
+<td>Zba, Zbb, Zbs</td>
+<td>bit manipulation: shifted adds, <code>clz</code>/<code>ctz</code>/<code>cpop</code>, rotates, <code>min</code>/<code>max</code>, single-bit operations</td>
+</tr>
+<tr>
+<td>V</td>
+<td>vectors (Module 16)</td>
+</tr>
+</tbody>
+</table>
+<p>"RV64GC" is RV64IMAFD + Zicsr + Zifencei ("G", general) + C: what Linux distributions require. Newer <strong>profiles</strong> (RVA22, RVA23) bundle the extensions application processors must have (RVA23 includes V).</p>
+<p>Design choices that differ from x86 and ARM: <strong>no flags</strong> (branches compare two registers directly; carries are computed with <code>sltu</code>), <strong>no complex addressing</strong> (base register + 12-bit offset only), one fixed instruction length in the base (32 bits; 16 bits with C), and the zero register <code>x0</code>.</p>
+<h2 id="27-2-registers"><a class="anchor" href="#27-2-registers">#</a>27.2 Registers</h2>
+<table>
+<thead>
+<tr>
+<th>Register</th>
+<th>ABI name</th>
+<th>Role</th>
+<th>Preserved across calls</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>x0</code></td>
+<td><code>zero</code></td>
+<td>always 0</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>x1</code></td>
+<td><code>ra</code></td>
+<td>return address</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>x2</code></td>
+<td><code>sp</code></td>
+<td>stack pointer (16-byte aligned)</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>x3</code>, <code>x4</code></td>
+<td><code>gp</code>, <code>tp</code></td>
+<td>global pointer, thread pointer</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>x5</code>–<code>x7</code>, <code>x28</code>–<code>x31</code></td>
+<td><code>t0</code>–<code>t6</code></td>
+<td>temporaries</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>x8</code></td>
+<td><code>s0</code> / <code>fp</code></td>
+<td>saved register / frame pointer</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>x9</code>, <code>x18</code>–<code>x27</code></td>
+<td><code>s1</code>, <code>s2</code>–<code>s11</code></td>
+<td>saved registers</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>x10</code>–<code>x17</code></td>
+<td><code>a0</code>–<code>a7</code></td>
+<td>arguments, <code>a0</code>/<code>a1</code> results</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>f0</code>–<code>f31</code></td>
+<td><code>ft*</code>, <code>fs*</code>, <code>fa*</code></td>
+<td>floating point (F/D)</td>
+<td><code>fs0</code>–<code>fs11</code> yes</td>
+</tr>
+<tr>
+<td><code>pc</code></td>
+<td></td>
+<td>program counter (not a general register)</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<div class="quiz" data-qid="27-riscv-fundamentals-q1" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which of these are real RISC-V instructions rather than pseudo-instructions?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="27-riscv-fundamentals-q1"><span class="opt-text"><code>addi</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="27-riscv-fundamentals-q1"><span class="opt-text"><code>mv</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="27-riscv-fundamentals-q1"><span class="opt-text"><code>li</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="27-riscv-fundamentals-q1"><span class="opt-text"><code>jalr</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="27-riscv-fundamentals-q1"><span class="opt-text"><code>ret</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>mv</code> is <code>addi rd, rs, 0</code>; <code>li</code> expands to <code>addi</code>, <code>lui</code>, shifts as needed; <code>ret</code> is <code>jalr zero, 0(ra)</code>. Pseudo-instructions keep the base ISA tiny while assembly stays readable.</p></div></div>
+<h2 id="27-3-instruction-formats-and-immediates"><a class="anchor" href="#27-3-instruction-formats-and-immediates">#</a>27.3 Instruction formats and immediates</h2>
+<p>All base instructions are 32 bits, in six formats that keep the register fields in the same positions:</p>
+<table>
+<thead>
+<tr>
+<th>Format</th>
+<th>Used by</th>
+<th>Immediate</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>R</td>
+<td><code>add rd, rs1, rs2</code></td>
+<td>none</td>
+</tr>
+<tr>
+<td>I</td>
+<td><code>addi</code>, loads, <code>jalr</code>, shifts by constant</td>
+<td>12 bits signed (−2048 … 2047)</td>
+</tr>
+<tr>
+<td>S</td>
+<td>stores</td>
+<td>12 bits signed (split across two fields)</td>
+</tr>
+<tr>
+<td>B</td>
+<td>branches</td>
+<td>13 bits signed, even (±4 KiB)</td>
+</tr>
+<tr>
+<td>U</td>
+<td><code>lui</code>, <code>auipc</code></td>
+<td>20 bits, placed in bits 31–12</td>
+</tr>
+<tr>
+<td>J</td>
+<td><code>jal</code></td>
+<td>21 bits signed, even (±1 MiB)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Constants</strong>: <code>lui rd, imm20</code> sets bits 31–12 (sign-extending bit 31 into the upper 32 bits on RV64) and clears the low 12; <code>addi</code> adds a <strong>signed</strong> 12-bit value. Because <code>addi</code> sign-extends, when the low 12 bits of the target are ≥ 0x800 the upper part must be incremented by one: 0x12345FFF = (0x12346 &lt;&lt; 12) + (−1). The <code>li</code> pseudo-instruction does this automatically (and builds 64-bit constants with longer sequences); <code>%hi(sym)</code> / <code>%lo(sym)</code> do it for addresses. <strong><code>auipc rd, imm20</code></strong> adds the immediate (shifted by 12) to the pc: the basis of position-independent addressing (<code>la</code>, <code>call</code>).</p>
+<div class="exercise" data-eid="27-riscv-fundamentals-ex1" data-lang="riscv"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">A constant from lui and addi</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>const_val()</code> in RISC-V returning 0x12345FFF using exactly <code>lui</code> followed by <code>addi</code> (no <code>li</code>).</p></div><textarea class="ex-starter" hidden>    .globl const_val
+    .text
+const_val:
+    lui a0, 0x12345
+    addi a0, a0, -1
+    ret</textarea><textarea class="ex-tests" hidden>    .globl tests
+    .text
+tests:
+    addi sp, sp, -16
+    sd ra, 8(sp)
+    call const_val
+    li t0, 0x12345FFF
+    CHECK_REG a0, t0, &quot;0x12345FFF&quot;
+    ld ra, 8(sp)
+    addi sp, sp, 16
+    ret</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · assembled and run in this page by the course's RISC-V simulator · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The check your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_REG a0, t0, &quot;0x12345FFF&quot;</code></li></ul><div class="code" data-lang="riscv" data-mode="norun"><div class="code-head"><span class="code-label">RISC-V (RV64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">tests</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="nl">tests:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">-16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sd</span><span class="w"> </span><span class="no">ra</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">const_val</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="mi">0x12345FFF</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">CHECK_REG</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span>"</span><span class="mi">0x12345FFF</span><span>"</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ld</span><span class="w"> </span><span class="no">ra</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .globl tests
+    .text
+tests:
+    addi sp, sp, -16
+    sd ra, 8(sp)
+    call const_val
+    li t0, 0x12345FFF
+    CHECK_REG a0, t0, &quot;0x12345FFF&quot;
+    ld ra, 8(sp)
+    addi sp, sp, 16
+    ret</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="riscv" data-mode="norun"><div class="code-head"><span class="code-label">RISC-V (RV64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">const_val</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="nl">const_val:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lui</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">0x12346</span><span class="w">            </span><span class="c1"># a0 = 0x12346000</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">-1</span><span class="w">            </span><span class="c1"># 0x12346000 - 1 = 0x12345FFF</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .globl const_val
+    .text
+const_val:
+    lui a0, 0x12346            # a0 = 0x12346000
+    addi a0, a0, -1            # 0x12346000 - 1 = 0x12345FFF
+    ret</textarea></div><ul>
+<li><strong>L4–L5</strong> The low 12 bits are 0xFFF, which as a signed 12-bit immediate is −1. Adding −1 means the upper part must be one more than 0x12345. The starter used 0x12345 and got 0x12344FFF. (<code>addi a0, a0, 0xFFF</code> is rejected: 4095 doesn't fit in a signed 12-bit field.)</li>
+<li>Press <strong>⏯ Step</strong> to watch <code>a0</code> after each instruction.</li>
+</ul></div></details></div>
+<h2 id="27-4-arithmetic-loads-and-stores"><a class="anchor" href="#27-4-arithmetic-loads-and-stores">#</a>27.4 Arithmetic, loads and stores</h2>
+<p>Register–register: <code>add</code>, <code>sub</code>, <code>and</code>, <code>or</code>, <code>xor</code>, <code>sll</code>, <code>srl</code>, <code>sra</code>, <code>slt</code>, <code>sltu</code>; register–immediate: <code>addi</code>, <code>andi</code>, <code>ori</code>, <code>xori</code>, <code>slli</code>, <code>srli</code>, <code>srai</code>, <code>slti</code>, <code>sltiu</code>. There's no <code>subi</code> (use <code>addi</code> with a negative value), no <code>not</code> (it's <code>xori rd, rs, -1</code>), no <code>mov</code> (it's <code>addi rd, rs, 0</code>).</p>
+<p><strong>32-bit operations</strong> on RV64: <code>addw</code>, <code>subw</code>, <code>sllw</code>, <code>srlw</code>, <code>sraw</code>, <code>addiw</code>, <code>mulw</code>, <code>divw</code>, <code>remw</code> compute on the low 32 bits and <strong>sign-extend</strong> the 32-bit result into the 64-bit register. That's RV64's convention for <code>int</code>: 32-bit values are kept sign-extended in registers (even <code>unsigned int</code>), so comparisons work on the full register.</p>
+<p><strong>M extension</strong>: <code>mul</code>, <code>mulh</code> (high 64 bits signed), <code>mulhu</code>, <code>mulhsu</code>, <code>div</code>, <code>divu</code>, <code>rem</code>, <code>remu</code> (and W forms). Division by zero returns −1 (all ones) for the quotient and the dividend for the remainder, without trapping.</p>
+<p><strong>Loads and stores</strong>: <code>ld</code>/<code>sd</code> (8 bytes), <code>lw</code>/<code>sw</code>, <code>lh</code>/<code>sh</code>, <code>lb</code>/<code>sb</code>; loads of narrow values sign-extend unless the <code>u</code> form is used (<code>lwu</code>, <code>lhu</code>, <code>lbu</code>). The only addressing mode is <code>offset(base)</code> with a 12-bit offset.</p>
+<div class="exercise" data-eid="27-riscv-fundamentals-ex2" data-lang="riscv"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">32-bit addition</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>add32(a, b)</code> in RISC-V computing the C expression <code>(int)a + (int)b</code> (32-bit signed wrap-around), returning it sign-extended to 64 bits as the RV64 ABI requires for <code>int</code> results.</p></div><textarea class="ex-starter" hidden>    .globl add32
+    .text
+add32:
+    add a0, a0, a1
+    ret</textarea><textarea class="ex-tests" hidden>    .globl tests
+    .text
+tests:
+    addi sp, sp, -16
+    sd ra, 8(sp)
+    li a0, 5
+    li a1, 7
+    call add32
+    CHECK_EQ a0, 12, &quot;5 + 7&quot;
+    li a0, 0x7FFFFFFF
+    li a1, 1
+    call add32
+    li t0, -2147483648
+    CHECK_REG a0, t0, &quot;INT_MAX + 1 wraps to INT_MIN&quot;
+    li a0, -1
+    li a1, -1
+    call add32
+    CHECK_EQ a0, -2, &quot;-1 + -1&quot;
+    ld ra, 8(sp)
+    addi sp, sp, 16
+    ret</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · assembled and run in this page by the course's RISC-V simulator · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 3 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_EQ a0, 12, &quot;5 + 7&quot;</code></li><li><code>CHECK_REG a0, t0, &quot;INT_MAX + 1 wraps to INT_MIN&quot;</code></li><li><code>CHECK_EQ a0, -2, &quot;-1 + -1&quot;</code></li></ul><div class="code" data-lang="riscv" data-mode="norun"><div class="code-head"><span class="code-label">RISC-V (RV64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">tests</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="nl">tests:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">-16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sd</span><span class="w"> </span><span class="no">ra</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a1</span><span class="p">,</span><span class="w"> </span><span class="mi">7</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">add32</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">CHECK_EQ</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">12</span><span class="p">,</span><span class="w"> </span><span>"</span><span class="mi">5</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">7</span><span>"</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">0x7FFFFFFF</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a1</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">add32</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="mi">-2147483648</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">CHECK_REG</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span>"</span><span class="no">INT_MAX</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="no">wraps</span><span class="w"> </span><span class="no">to</span><span class="w"> </span><span class="no">INT_MIN</span><span>"</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">-1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a1</span><span class="p">,</span><span class="w"> </span><span class="mi">-1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">add32</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">CHECK_EQ</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">-2</span><span class="p">,</span><span class="w"> </span><span>"</span><span class="mi">-1</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">-1</span><span>"</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ld</span><span class="w"> </span><span class="no">ra</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .globl tests
+    .text
+tests:
+    addi sp, sp, -16
+    sd ra, 8(sp)
+    li a0, 5
+    li a1, 7
+    call add32
+    CHECK_EQ a0, 12, &quot;5 + 7&quot;
+    li a0, 0x7FFFFFFF
+    li a1, 1
+    call add32
+    li t0, -2147483648
+    CHECK_REG a0, t0, &quot;INT_MAX + 1 wraps to INT_MIN&quot;
+    li a0, -1
+    li a1, -1
+    call add32
+    CHECK_EQ a0, -2, &quot;-1 + -1&quot;
+    ld ra, 8(sp)
+    addi sp, sp, 16
+    ret</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="riscv" data-mode="norun"><div class="code-head"><span class="code-label">RISC-V (RV64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">add32</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="nl">add32:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addw</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a1</span><span class="w">            </span><span class="c1"># 32-bit add, result sign-extended to 64 bits</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .globl add32
+    .text
+add32:
+    addw a0, a0, a1            # 32-bit add, result sign-extended to 64 bits
+    ret</textarea></div><ul>
+<li><strong>L4</strong> <code>addw</code> adds the low 32 bits and sign-extends bit 31. The starter's 64-bit <code>add</code> produced 0x80000000 (2 147 483 648) for INT_MAX + 1, a value no <code>int</code> can have; code comparing it with other ints would misbehave.</li>
+<li>Compilers emit <code>addw</code>/<code>addiw</code> for <code>int</code> arithmetic and <code>sext.w</code> (= <code>addiw rd, rs, 0</code>) where a value must be re-sign-extended.</li>
+</ul></div></details></div>
+<div class="exercise" data-eid="27-riscv-fundamentals-ex3" data-lang="riscv"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Unsigned bytes</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>count_high(s)</code> in RISC-V counting the bytes with a value ≥ 128 in the zero-terminated string <code>s</code> (such bytes appear in UTF-8 text). Load each byte <strong>zero-extended</strong> and compare it with 128 unsigned.</p></div><textarea class="ex-starter" hidden>    .globl count_high
+    .text
+count_high:
+    li t0, 0
+    li t2, 128
+1:  lb t1, 0(a0)
+    beqz t1, 3f
+    blt t1, t2, 2f
+    addi t0, t0, 1
+2:  addi a0, a0, 1
+    j 1b
+3:  mv a0, t0
+    ret</textarea><textarea class="ex-tests" hidden>    .globl tests
+    .data
+str: .byte &#x27;c&#x27;, 0xC3, 0xA9, &#x27;a&#x27;, 0xE2, 0x82, 0xAC, 0x7F, 0
+    .text
+tests:
+    addi sp, sp, -16
+    sd ra, 8(sp)
+    la a0, str
+    call count_high
+    CHECK_EQ a0, 5, &quot;five bytes &gt;= 128 in c, e-acute, a, euro sign, DEL&quot;
+    ld ra, 8(sp)
+    addi sp, sp, 16
+    ret</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · assembled and run in this page by the course's RISC-V simulator · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The check your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_EQ a0, 5, &quot;five bytes &gt;= 128 in c, e-acute, a, euro sign, DEL&quot;</code></li></ul><div class="code" data-lang="riscv" data-mode="norun"><div class="code-head"><span class="code-label">RISC-V (RV64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">tests</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.data</span>
+</span><span class="ln"><span class="nl">str:</span><span class="w"> </span><span class="na">.byte</span><span class="w"> </span><span>'</span><span class="no">c</span><span>'</span><span class="p">,</span><span class="w"> </span><span class="mi">0xC3</span><span class="p">,</span><span class="w"> </span><span class="mi">0xA9</span><span class="p">,</span><span class="w"> </span><span>'</span><span class="no">a</span><span>'</span><span class="p">,</span><span class="w"> </span><span class="mi">0xE2</span><span class="p">,</span><span class="w"> </span><span class="mi">0x82</span><span class="p">,</span><span class="w"> </span><span class="mi">0xAC</span><span class="p">,</span><span class="w"> </span><span class="mi">0x7F</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="nl">tests:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">-16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sd</span><span class="w"> </span><span class="no">ra</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">la</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">str</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">count_high</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">CHECK_EQ</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span>"</span><span class="no">five</span><span class="w"> </span><span class="no">bytes</span><span class="w"> </span><span>&gt;=</span><span class="w"> </span><span class="mi">128</span><span class="w"> </span><span class="no">in</span><span class="w"> </span><span class="no">c</span><span class="p">,</span><span class="w"> </span><span class="no">e-acute</span><span class="p">,</span><span class="w"> </span><span class="no">a</span><span class="p">,</span><span class="w"> </span><span class="no">euro</span><span class="w"> </span><span class="no">sign</span><span class="p">,</span><span class="w"> </span><span class="no">DEL</span><span>"</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ld</span><span class="w"> </span><span class="no">ra</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .globl tests
+    .data
+str: .byte &#x27;c&#x27;, 0xC3, 0xA9, &#x27;a&#x27;, 0xE2, 0x82, 0xAC, 0x7F, 0
+    .text
+tests:
+    addi sp, sp, -16
+    sd ra, 8(sp)
+    la a0, str
+    call count_high
+    CHECK_EQ a0, 5, &quot;five bytes &gt;= 128 in c, e-acute, a, euro sign, DEL&quot;
+    ld ra, 8(sp)
+    addi sp, sp, 16
+    ret</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="riscv" data-mode="norun"><div class="code-head"><span class="code-label">RISC-V (RV64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">count_high</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="nl">count_high:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="w">                   </span><span class="c1"># count</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">t2</span><span class="p">,</span><span class="w"> </span><span class="mi">128</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">lbu</span><span class="w"> </span><span class="no">t1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">(</span><span class="no">a0</span><span class="p">)</span><span class="w">              </span><span class="c1"># zero-extended: 0..255</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">beqz</span><span class="w"> </span><span class="no">t1</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="no">f</span><span class="w">                </span><span class="c1"># terminator</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">bltu</span><span class="w"> </span><span class="no">t1</span><span class="p">,</span><span class="w"> </span><span class="no">t2</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="no">f</span><span class="w">            </span><span class="c1"># below 128: ASCII, don't count</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span>2:</span><span class="w">  </span><span class="nf">addi</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">j</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span>
+</span><span class="ln"><span>3:</span><span class="w">  </span><span class="nf">mv</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">t0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .globl count_high
+    .text
+count_high:
+    li t0, 0                   # count
+    li t2, 128
+1:  lbu t1, 0(a0)              # zero-extended: 0..255
+    beqz t1, 3f                # terminator
+    bltu t1, t2, 2f            # below 128: ASCII, don&#x27;t count
+    addi t0, t0, 1
+2:  addi a0, a0, 1
+    j 1b
+3:  mv a0, t0
+    ret</textarea></div><ul>
+<li><strong>L6</strong> <code>lbu</code> zero-extends, so bytes 0x80–0xFF become 128–255. The starter loaded with <code>lb</code>, which sign-extends them to −128…−1, and compared with signed <code>blt</code>: every high byte looked smaller than 128 and none was counted (0 instead of 5).</li>
+<li><strong>L8</strong> With zero-extended values, signed and unsigned comparisons agree; <code>bltu</code> documents that the value is a byte, not a signed number.</li>
+<li><code>lb</code> vs <code>lbu</code> is RISC-V's version of x86's <code>movsx</code> vs <code>movzx</code> (Module 19's sign bug).</li>
+</ul></div></details></div>
+<h2 id="27-5-branches-and-comparisons-without-flags"><a class="anchor" href="#27-5-branches-and-comparisons-without-flags">#</a>27.5 Branches and comparisons without flags</h2>
+<p>Branches compare two registers: <code>beq</code>, <code>bne</code>, <code>blt</code>, <code>bge</code>, <code>bltu</code>, <code>bgeu</code>, plus pseudo-instructions <code>beqz</code>, <code>bnez</code>, <code>bgt</code>, <code>ble</code>, <code>bgtu</code>, <code>bleu</code> (operands swapped), <code>bltz</code>, <code>bgez</code> … <code>jal rd, label</code> jumps and links (<code>j label</code> is <code>jal zero, label</code>; <code>call</code> uses <code>auipc</code> + <code>jalr</code> for any distance); <code>jalr rd, offset(rs)</code> jumps to a register (<code>ret</code> is <code>jalr zero, 0(ra)</code>).</p>
+<p>Boolean values come from <strong><code>slt rd, a, b</code></strong> (1 if a &lt; b signed) and <code>sltu</code> (unsigned), with pseudo-instructions <code>seqz</code>, <code>snez</code>, <code>sltz</code>, <code>sgtz</code>. Carries: after <code>add t0, a, b</code>, <code>sltu t1, t0, a</code> is the carry out (the sum is smaller than an operand exactly when it wrapped). Multi-word arithmetic is built this way.</p>
+<div class="exercise" data-eid="27-riscv-fundamentals-ex4" data-lang="riscv"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Count with slt</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>count_less(p, n, x)</code> in RISC-V returning how many of the <code>n</code> signed 64-bit values at <code>p</code> are less than <code>x</code>, adding the result of <code>slt</code> for each element (no branch on the comparison).</p></div><textarea class="ex-starter" hidden>    .globl count_less
+    .text
+count_less:
+    li t0, 0
+1:  beqz a1, 2f
+    ld t1, 0(a0)
+    sltu t2, t1, a2
+    add t0, t0, t2
+    addi a0, a0, 8
+    addi a1, a1, -1
+    j 1b
+2:  mv a0, t0
+    ret</textarea><textarea class="ex-tests" hidden>    .globl tests
+    .data
+arr: .dword 5, -3, 10, 0, -100, 7
+    .text
+tests:
+    addi sp, sp, -16
+    sd ra, 8(sp)
+    la a0, arr
+    li a1, 6
+    li a2, 1
+    call count_less
+    CHECK_EQ a0, 3, &quot;-3, 0, -100 are &lt; 1&quot;
+    la a0, arr
+    li a1, 6
+    li a2, -50
+    call count_less
+    CHECK_EQ a0, 1, &quot;only -100 is &lt; -50&quot;
+    ld ra, 8(sp)
+    addi sp, sp, 16
+    ret</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · assembled and run in this page by the course's RISC-V simulator · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 2 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_EQ a0, 3, &quot;-3, 0, -100 are &lt; 1&quot;</code></li><li><code>CHECK_EQ a0, 1, &quot;only -100 is &lt; -50&quot;</code></li></ul><div class="code" data-lang="riscv" data-mode="norun"><div class="code-head"><span class="code-label">RISC-V (RV64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">tests</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.data</span>
+</span><span class="ln"><span class="nl">arr:</span><span class="w"> </span><span class="na">.dword</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="mi">-3</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">-100</span><span class="p">,</span><span class="w"> </span><span class="mi">7</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="nl">tests:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">-16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sd</span><span class="w"> </span><span class="no">ra</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">la</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">arr</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a1</span><span class="p">,</span><span class="w"> </span><span class="mi">6</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a2</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">count_less</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">CHECK_EQ</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span>"</span><span class="mi">-3</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">-100</span><span class="w"> </span><span class="no">are</span><span class="w"> </span><span>&lt;</span><span class="w"> </span><span class="mi">1</span><span>"</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">la</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">arr</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a1</span><span class="p">,</span><span class="w"> </span><span class="mi">6</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a2</span><span class="p">,</span><span class="w"> </span><span class="mi">-50</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">count_less</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">CHECK_EQ</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span>"</span><span class="no">only</span><span class="w"> </span><span class="mi">-100</span><span class="w"> </span><span class="no">is</span><span class="w"> </span><span>&lt;</span><span class="w"> </span><span class="mi">-50</span><span>"</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ld</span><span class="w"> </span><span class="no">ra</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .globl tests
+    .data
+arr: .dword 5, -3, 10, 0, -100, 7
+    .text
+tests:
+    addi sp, sp, -16
+    sd ra, 8(sp)
+    la a0, arr
+    li a1, 6
+    li a2, 1
+    call count_less
+    CHECK_EQ a0, 3, &quot;-3, 0, -100 are &lt; 1&quot;
+    la a0, arr
+    li a1, 6
+    li a2, -50
+    call count_less
+    CHECK_EQ a0, 1, &quot;only -100 is &lt; -50&quot;
+    ld ra, 8(sp)
+    addi sp, sp, 16
+    ret</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="riscv" data-mode="norun"><div class="code-head"><span class="code-label">RISC-V (RV64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">count_less</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="nl">count_less:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="w">                   </span><span class="c1"># count</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">beqz</span><span class="w"> </span><span class="no">a1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="no">f</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ld</span><span class="w"> </span><span class="no">t1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">(</span><span class="no">a0</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">slt</span><span class="w"> </span><span class="no">t2</span><span class="p">,</span><span class="w"> </span><span class="no">t1</span><span class="p">,</span><span class="w"> </span><span class="no">a2</span><span class="w">             </span><span class="c1"># 1 if p[i] &lt; x (signed), else 0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="no">t2</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">a1</span><span class="p">,</span><span class="w"> </span><span class="no">a1</span><span class="p">,</span><span class="w"> </span><span class="mi">-1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">j</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span>
+</span><span class="ln"><span>2:</span><span class="w">  </span><span class="nf">mv</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">t0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .globl count_less
+    .text
+count_less:
+    li t0, 0                   # count
+1:  beqz a1, 2f
+    ld t1, 0(a0)
+    slt t2, t1, a2             # 1 if p[i] &lt; x (signed), else 0
+    add t0, t0, t2
+    addi a0, a0, 8
+    addi a1, a1, -1
+    j 1b
+2:  mv a0, t0
+    ret</textarea></div><ul>
+<li><strong>L7</strong> <code>slt</code> compares as signed. The starter's <code>sltu</code> treated negative values as huge unsigned numbers, so −3 and −100 weren't counted as less than 1.</li>
+<li><strong>L8</strong> Adding the 0/1 result counts without a data-dependent branch.</li>
+</ul></div></details></div>
+<div class="quiz" data-qid="27-riscv-fundamentals-q2" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p><code>a0</code> holds 0xFFFFFFFF80000000 (the <code>int</code> −2 147 483 648, sign-extended). What does <code>addiw a0, a0, -1</code> produce?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="27-riscv-fundamentals-q2"><span class="opt-text">0xFFFFFFFF7FFFFFFF</span></label><label class="opt" data-correct="1"><input type="radio" name="27-riscv-fundamentals-q2"><span class="opt-text">0x000000007FFFFFFF (32-bit wrap to INT_MAX, sign-extended: bit 31 is 0)</span></label><label class="opt" data-correct="0"><input type="radio" name="27-riscv-fundamentals-q2"><span class="opt-text">0xFFFFFFFFFFFFFFFF</span></label><label class="opt" data-correct="0"><input type="radio" name="27-riscv-fundamentals-q2"><span class="opt-text">it traps on overflow</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>W instructions compute on the low 32 bits: 0x80000000 − 1 = 0x7FFFFFFF, whose bit 31 is 0, so the sign extension fills the top with zeros. RISC-V never traps on integer overflow.</p></div></div>
+<h2 id="27-6-the-calling-convention-and-the-stack"><a class="anchor" href="#27-6-the-calling-convention-and-the-stack">#</a>27.6 The calling convention and the stack</h2>
+<p>Arguments go in <code>a0</code>–<code>a7</code> (more on the stack), results in <code>a0</code> (and <code>a1</code>). <code>call f</code> puts the return address in <code>ra</code>; a function that calls others must save <code>ra</code>, and any <code>s</code> register it uses, in its frame. <code>sp</code> stays 16-byte aligned. A typical non-leaf function:</p>
+<div class="code" data-lang="riscv" data-mode="norun"><div class="code-head"><span class="code-label">RISC-V (RV64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="nl">f:</span><span class="w">  </span><span class="nf">addi</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">-16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sd</span><span class="w"> </span><span class="no">ra</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span><span class="w">            </span><span class="c1"># the return address</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sd</span><span class="w"> </span><span class="no">s0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span><span class="w">            </span><span class="c1"># a callee-saved register we will use</span>
+</span><span class="ln"><span class="w">    </span><span class="na">...</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ld</span><span class="w"> </span><span class="no">s0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ld</span><span class="w"> </span><span class="no">ra</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>f:  addi sp, sp, -16
+    sd ra, 8(sp)            # the return address
+    sd s0, 0(sp)            # a callee-saved register we will use
+    ...
+    ld s0, 0(sp)
+    ld ra, 8(sp)
+    addi sp, sp, 16
+    ret</textarea></div>
+<p>The frame pointer (<code>s0</code>/<code>fp</code>) is optional; compilers maintain it with <code>-fno-omit-frame-pointer</code>.</p>
+<div class="exercise" data-eid="27-riscv-fundamentals-ex5" data-lang="riscv"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">A recursive function</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>fact(n)</code> in RISC-V computing n! recursively: fact(0) = 1, fact(n) = n · fact(n − 1). Keep <code>n</code> across the recursive call in a callee-saved register, saved and restored together with <code>ra</code>.</p></div><textarea class="ex-starter" hidden>    .globl fact
+    .text
+fact:
+    addi sp, sp, -16
+    sd ra, 8(sp)
+    bnez a0, 1f
+    li a0, 1
+    j 2f
+1:  mv t0, a0
+    addi a0, a0, -1
+    call fact
+    mul a0, a0, t0
+2:  ld ra, 8(sp)
+    addi sp, sp, 16
+    ret</textarea><textarea class="ex-tests" hidden>    .globl tests
+    .text
+tests:
+    addi sp, sp, -16
+    sd ra, 8(sp)
+    li a0, 0
+    call fact
+    CHECK_EQ a0, 1, &quot;0! = 1&quot;
+    li a0, 5
+    call fact
+    CHECK_EQ a0, 120, &quot;5! = 120&quot;
+    li a0, 10
+    call fact
+    CHECK_EQ a0, 3628800, &quot;10! = 3628800&quot;
+    ld ra, 8(sp)
+    addi sp, sp, 16
+    ret</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · assembled and run in this page by the course's RISC-V simulator · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 3 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_EQ a0, 1, &quot;0! = 1&quot;</code></li><li><code>CHECK_EQ a0, 120, &quot;5! = 120&quot;</code></li><li><code>CHECK_EQ a0, 3628800, &quot;10! = 3628800&quot;</code></li></ul><div class="code" data-lang="riscv" data-mode="norun"><div class="code-head"><span class="code-label">RISC-V (RV64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">tests</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="nl">tests:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">-16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sd</span><span class="w"> </span><span class="no">ra</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">fact</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">CHECK_EQ</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span>"</span><span class="mi">0</span><span class="p">!</span><span class="w"> </span><span>=</span><span class="w"> </span><span class="mi">1</span><span>"</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">fact</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">CHECK_EQ</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">120</span><span class="p">,</span><span class="w"> </span><span>"</span><span class="mi">5</span><span class="p">!</span><span class="w"> </span><span>=</span><span class="w"> </span><span class="mi">120</span><span>"</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">fact</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">CHECK_EQ</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">3628800</span><span class="p">,</span><span class="w"> </span><span>"</span><span class="mi">10</span><span class="p">!</span><span class="w"> </span><span>=</span><span class="w"> </span><span class="mi">3628800</span><span>"</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ld</span><span class="w"> </span><span class="no">ra</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .globl tests
+    .text
+tests:
+    addi sp, sp, -16
+    sd ra, 8(sp)
+    li a0, 0
+    call fact
+    CHECK_EQ a0, 1, &quot;0! = 1&quot;
+    li a0, 5
+    call fact
+    CHECK_EQ a0, 120, &quot;5! = 120&quot;
+    li a0, 10
+    call fact
+    CHECK_EQ a0, 3628800, &quot;10! = 3628800&quot;
+    ld ra, 8(sp)
+    addi sp, sp, 16
+    ret</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="riscv" data-mode="norun"><div class="code-head"><span class="code-label">RISC-V (RV64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">fact</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="nl">fact:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">-16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sd</span><span class="w"> </span><span class="no">ra</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span><span class="w">               </span><span class="c1"># the recursive call overwrites ra</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sd</span><span class="w"> </span><span class="no">s0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span><span class="w">               </span><span class="c1"># we use s0: save the caller's value</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">bnez</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="no">f</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="w">                   </span><span class="c1"># fact(0) = 1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">j</span><span class="w"> </span><span class="mi">2</span><span class="no">f</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">mv</span><span class="w"> </span><span class="no">s0</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="w">                  </span><span class="c1"># n survives the call in s0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">-1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">fact</span><span class="w">                  </span><span class="c1"># a0 = fact(n - 1)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mul</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">s0</span><span class="w">             </span><span class="c1"># n * fact(n - 1)</span>
+</span><span class="ln"><span>2:</span><span class="w">  </span><span class="nf">ld</span><span class="w"> </span><span class="no">s0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ld</span><span class="w"> </span><span class="no">ra</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .globl fact
+    .text
+fact:
+    addi sp, sp, -16
+    sd ra, 8(sp)               # the recursive call overwrites ra
+    sd s0, 0(sp)               # we use s0: save the caller&#x27;s value
+    bnez a0, 1f
+    li a0, 1                   # fact(0) = 1
+    j 2f
+1:  mv s0, a0                  # n survives the call in s0
+    addi a0, a0, -1
+    call fact                  # a0 = fact(n - 1)
+    mul a0, a0, s0             # n * fact(n - 1)
+2:  ld s0, 0(sp)
+    ld ra, 8(sp)
+    addi sp, sp, 16
+    ret</textarea></div><ul>
+<li><strong>L5–L7</strong> The frame holds <code>ra</code> and the caller's <code>s0</code>.</li>
+<li><strong>L10</strong> <code>n</code> goes into <code>s0</code>. The starter kept it in <code>t0</code>, a temporary the recursive calls also use: each inner call overwrote it, so every multiplication used the innermost value (5! came out as 1).</li>
+<li><strong>L13</strong> After the call, <code>s0</code> still holds this invocation's <code>n</code> because every callee saves and restores it.</li>
+<li><strong>L14–L17</strong> Restore in reverse order and return.</li>
+</ul></div></details></div>
+<h2 id="27-7-system-calls-and-the-c-extension"><a class="anchor" href="#27-7-system-calls-and-the-c-extension">#</a>27.7 System calls and the C extension</h2>
+<p>Linux system calls: number in <strong><code>a7</code></strong>, arguments in <code>a0</code>–<code>a5</code>, <code>ecall</code>, result in <code>a0</code> (negative errno on error). RISC-V uses the same generic numbers as ARM64: <code>write</code> = 64, <code>read</code> = 63, <code>exit</code> = 93.</p>
+<p>The <strong>C extension</strong> gives common instructions 16-bit encodings (<code>c.addi</code>, <code>c.li</code>, <code>c.mv</code>, <code>c.ld</code>, <code>c.j</code>, <code>c.ret</code> …) when registers and immediates fit (mostly <code>x8</code>–<code>x15</code> and small constants). The assembler compresses automatically when C is enabled, typically shrinking code by 25–30 %; instructions are then 2 or 4 bytes long, aligned to 2 bytes. The project's disassembly shows the mix.</p>
+<div class="exercise" data-eid="27-riscv-fundamentals-ex6" data-lang="riscv"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Write to standard output</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>say_hi()</code> in RISC-V that writes the 3 bytes <code>"hi\n"</code> to standard output (file descriptor 1) with the <code>write</code> system call and returns the system call's result (the number of bytes written).</p></div><textarea class="ex-starter" hidden>    .globl say_hi
+    .text
+say_hi:
+    li a0, 1
+    la a1, hi
+    li a2, 3
+    li a7, 63
+    ecall
+    ret
+    .section .rodata
+hi: .ascii &quot;hi\n&quot;</textarea><textarea class="ex-tests" hidden>    .globl tests
+    .text
+tests:
+    addi sp, sp, -16
+    sd ra, 8(sp)
+    call say_hi
+    CHECK_EQ a0, 3, &quot;write returned 3&quot;
+    ld ra, 8(sp)
+    addi sp, sp, 16
+    ret</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · assembled and run in this page by the course's RISC-V simulator · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The check your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_EQ a0, 3, &quot;write returned 3&quot;</code></li></ul><div class="code" data-lang="riscv" data-mode="norun"><div class="code-head"><span class="code-label">RISC-V (RV64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">tests</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="nl">tests:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">-16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sd</span><span class="w"> </span><span class="no">ra</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">say_hi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">CHECK_EQ</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span>"</span><span class="no">write</span><span class="w"> </span><span class="no">returned</span><span class="w"> </span><span class="mi">3</span><span>"</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ld</span><span class="w"> </span><span class="no">ra</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .globl tests
+    .text
+tests:
+    addi sp, sp, -16
+    sd ra, 8(sp)
+    call say_hi
+    CHECK_EQ a0, 3, &quot;write returned 3&quot;
+    ld ra, 8(sp)
+    addi sp, sp, 16
+    ret</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="riscv" data-mode="norun"><div class="code-head"><span class="code-label">RISC-V (RV64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">say_hi</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="nl">say_hi:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="w">                   </span><span class="c1"># fd 1: stdout</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">la</span><span class="w"> </span><span class="no">a1</span><span class="p">,</span><span class="w"> </span><span class="no">hi</span><span class="w">                  </span><span class="c1"># buffer</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a2</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="w">                   </span><span class="c1"># length</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a7</span><span class="p">,</span><span class="w"> </span><span class="mi">64</span><span class="w">                  </span><span class="c1"># __NR_write</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ecall</span><span class="w">                      </span><span class="c1"># a0 = bytes written (or -errno)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.section</span><span class="w"> </span><span class="no">.rodata</span>
+</span><span class="ln"><span class="nl">hi:</span><span class="w"> </span><span class="na">.ascii</span><span class="w"> </span><span class="s">"hi\n"</span>
+</span></code></pre><textarea class="raw" hidden>    .globl say_hi
+    .text
+say_hi:
+    li a0, 1                   # fd 1: stdout
+    la a1, hi                  # buffer
+    li a2, 3                   # length
+    li a7, 64                  # __NR_write
+    ecall                      # a0 = bytes written (or -errno)
+    ret
+    .section .rodata
+hi: .ascii &quot;hi\n&quot;</textarea></div><ul>
+<li><strong>L7</strong> <code>write</code> is system call 64. The starter used 63, <code>read</code>: it tried to read from file descriptor 1 and returned 0 or an error instead of printing.</li>
+<li><strong>L8</strong> <code>ecall</code> traps to the kernel (in the simulator, to its system-call emulation); the result replaces <code>a0</code>.</li>
+</ul></div></details></div>
+<div class="quiz" data-qid="27-riscv-fundamentals-q3" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Which instruction does <code>li a0, 0x800</code> expand to?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="27-riscv-fundamentals-q3"><span class="opt-text"><code>addi a0, zero, 0x800</code></span></label><label class="opt" data-correct="1"><input type="radio" name="27-riscv-fundamentals-q3"><span class="opt-text"><code>lui a0, 1</code> followed by <code>addi a0, a0, -2048</code></span></label><label class="opt" data-correct="0"><input type="radio" name="27-riscv-fundamentals-q3"><span class="opt-text"><code>lui a0, 0x800</code></span></label><label class="opt" data-correct="0"><input type="radio" name="27-riscv-fundamentals-q3"><span class="opt-text"><code>addi a0, zero, -2048</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>0x800 = 2048 doesn't fit a signed 12-bit immediate (maximum 2047). The assembler uses 0x1000 − 0x800. (Some assemblers choose other equivalent sequences.)</p></div></div>
+<div class="quiz" data-qid="27-riscv-fundamentals-q4" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which statements about RISC-V are true?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="27-riscv-fundamentals-q4"><span class="opt-text">there is no flags register; branches compare two registers</span></label><label class="opt" data-correct="1"><input type="checkbox" name="27-riscv-fundamentals-q4"><span class="opt-text">writing to <code>x0</code> has no effect</span></label><label class="opt" data-correct="0"><input type="checkbox" name="27-riscv-fundamentals-q4"><span class="opt-text"><code>addw</code> on RV64 zero-extends its 32-bit result</span></label><label class="opt" data-correct="1"><input type="checkbox" name="27-riscv-fundamentals-q4"><span class="opt-text">dividing by zero with <code>div</code> doesn't trap</span></label><label class="opt" data-correct="0"><input type="checkbox" name="27-riscv-fundamentals-q4"><span class="opt-text">loads support base + index × scale addressing</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>addw</code> sign-extends. Division by zero gives a defined result (−1 for the quotient). The only addressing mode is base + 12-bit offset; Zba's <code>sh1add</code>/<code>sh2add</code>/<code>sh3add</code> help compute scaled addresses.</p></div></div>
+<div class="quiz" data-qid="27-riscv-fundamentals-q5" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>How do you compute the carry out of a 64-bit addition <code>t0 = a0 + a1</code> on RISC-V?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="27-riscv-fundamentals-q5"><span class="opt-text">read the carry flag with <code>csrr</code></span></label><label class="opt" data-correct="1"><input type="radio" name="27-riscv-fundamentals-q5"><span class="opt-text"><code>sltu t1, t0, a0</code>: the sum is (unsigned) smaller than an operand exactly when it wrapped</span></label><label class="opt" data-correct="0"><input type="radio" name="27-riscv-fundamentals-q5"><span class="opt-text"><code>addc t1, zero, zero</code></span></label><label class="opt" data-correct="0"><input type="radio" name="27-riscv-fundamentals-q5"><span class="opt-text">it can't be done</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Without flags, carries are computed explicitly. A 128-bit addition is <code>add</code> for the low words, <code>sltu</code> for the carry, and two <code>add</code>s for the high words.</p></div></div>
+<div class="quiz" data-qid="27-riscv-fundamentals-q6" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>In the calling convention, which registers may a function overwrite without saving them?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="radio" name="27-riscv-fundamentals-q6"><span class="opt-text"><code>a0</code>–<code>a7</code> and <code>t0</code>–<code>t6</code></span></label><label class="opt" data-correct="0"><input type="radio" name="27-riscv-fundamentals-q6"><span class="opt-text"><code>s0</code>–<code>s11</code></span></label><label class="opt" data-correct="0"><input type="radio" name="27-riscv-fundamentals-q6"><span class="opt-text"><code>sp</code></span></label><label class="opt" data-correct="0"><input type="radio" name="27-riscv-fundamentals-q6"><span class="opt-text">only <code>a0</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Argument and temporary registers are caller-saved. <code>s</code> registers, <code>sp</code> (by restoring it) and the caller's <code>ra</code> value (if the function calls others, it saves <code>ra</code>) must be preserved.</p></div></div>
+<div class="quiz" data-qid="27-riscv-fundamentals-q7" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>With the C extension enabled, how long is <code>addi a0, a0, 1</code> in the binary?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="radio" name="27-riscv-fundamentals-q7"><span class="opt-text">2 bytes (<code>c.addi</code>)</span></label><label class="opt" data-correct="0"><input type="radio" name="27-riscv-fundamentals-q7"><span class="opt-text">4 bytes</span></label><label class="opt" data-correct="0"><input type="radio" name="27-riscv-fundamentals-q7"><span class="opt-text">1 byte</span></label><label class="opt" data-correct="0"><input type="radio" name="27-riscv-fundamentals-q7"><span class="opt-text">8 bytes</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Small immediates with <code>rd == rs1</code> fit the compressed <code>c.addi</code>, as the project's disassembly shows (<code>0505</code>). The assembler chooses the short form automatically.</p></div></div>
+<h2 id="challenge-questions"><a class="anchor" href="#challenge-questions">#</a>Challenge questions</h2>
+<ol>
+<li><strong>Why sign-extend unsigned ints?</strong> RV64 keeps even <code>unsigned int</code> values sign-extended (bit 31 copied into bits 32–63) in registers. Why is that convenient, given that the W instructions produce sign-extended results anyway?</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>Because every 32-bit operation (<code>addw</code>, <code>lw</code>, <code>slliw</code> …) naturally produces sign-extended results, keeping <em>all</em> 32-bit types in that form means no extra instruction is needed after them. Comparisons still work for unsigned values: sign extension maps the 32-bit unsigned order onto the 64-bit unsigned order consistently (values below 2³¹ stay small; values from 2³¹ upwards all become 0xFFFFFFFF8…–0xFFFFFFFFFFFFFFFF, in the same order), so <code>bltu</code> on the extended values gives the same answer as a 32-bit unsigned comparison. Explicit zero-extension (<code>zext.w</code>, or <code>slli</code> + <code>srli</code>) is needed only when an <code>unsigned int</code> is converted to a 64-bit type.</p></div></details>
+<ol start="2">
+<li><strong>No flags, no problem?</strong> x86 tests for signed overflow of an addition with <code>jo</code>. How do you detect signed overflow of a 64-bit <code>add</code> on RISC-V?</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>Signed overflow happens when both operands have the same sign and the result's sign differs. With <code>t0 = a0 + a1</code>: if one operand's sign is known (adding a positive constant), <code>blt t0, a0, overflow</code> suffices. In general: <code>slti t1, a1, 0</code> (is b negative?), <code>slt t2, t0, a0</code> (is the sum less than a?), and overflow occurred exactly when the two differ: <code>bne t1, t2, overflow</code>. This is the sequence the RISC-V specification recommends, and what compilers generate for <code>__builtin_add_overflow</code>.</p></div></details>
+<ol start="3">
+<li><strong>Compressed instructions and alignment.</strong> With the C extension, a 4-byte instruction can start at an address that's 2 mod 4. What does that imply for jump targets and for code that inspects instructions?</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>Jump and branch targets need only 2-byte alignment (the low bit of offsets is still implied zero), so <code>jalr</code> targets and function addresses may be 2 mod 4. Code that reads instructions (disassemblers, debuggers, JIT patchers) must decode the length from the first 16-bit parcel (the low two bits are <code>11</code> for a 32-bit instruction) instead of assuming 4 bytes, and a 4-byte instruction may straddle a cache line or even a page boundary, which the processor must handle when fetching. Without C, misaligned branch targets raise an instruction-address-misaligned exception.</p></div></details>
+<h2 id="plan-your-project-a-collatz-search-without-libc"><a class="anchor" href="#plan-your-project-a-collatz-search-without-libc">#</a>Plan your project: a Collatz search without libc</h2>
+<p>The Collatz sequence of n repeats n → n/2 (n even) or n → 3n + 1 (n odd) until 1. Find the start value below 10 000 with the most steps and print <code>start = …, steps = …</code> with system calls only.</p>
+<p><strong>Design</strong></p>
+<ul>
+<li><code>_start</code> keeps the candidate, the best length, the best start and the limit in callee-saved registers <code>s0</code>–<code>s3</code>, so they survive calls.</li>
+<li><code>steps(n)</code>: a leaf function (no calls, no frame) counting steps in temporaries.</li>
+<li><code>print_str(address, length)</code> wraps the <code>write</code> system call.</li>
+<li><code>print_u64(n)</code> converts to decimal backwards into a 32-byte buffer on the stack (<code>remu</code> for the digit, <code>divu</code> for the next value), then writes it.</li>
+<li><code>exit(0)</code> with system call 93.</li>
+</ul>
+<p><strong>Run</strong> in the course's simulator (paste the program into the playground's RISC-V tab; its entry point is <code>_start</code>) and with the GNU toolchain and QEMU: <code>riscv64-linux-gnu-gcc -nostdlib -static -o collatz collatz.s &amp;&amp; qemu-riscv64 ./collatz</code>.</p>
+<p><strong>Extensions</strong>: report how high the sequence climbs (the maximum value reached); count steps for all n &lt; 10⁶ and compare the simulator's step count (it reports executed instructions) with the work done; detect overflow of 3n + 1 with <code>mulhu</code>.</p>
+<details class="answer"><summary>Full solution with line-by-line explanation</summary><div class="answer-body"><div class="code" data-lang="riscv" data-mode="norun"><div class="code-head"><span class="code-label">RISC-V (RV64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="c1"># collatz.s: find the start value below 10000 with the longest Collatz</span>
+</span><span class="ln"><span class="c1"># sequence and print it, using only Linux system calls.</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">_start</span>
+</span><span class="ln"><span class="nl">_start:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">s0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="w">                     </span><span class="c1"># n: candidate start value</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">s1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="w">                     </span><span class="c1"># best length so far</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">s2</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="w">                     </span><span class="c1"># best start value</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">s3</span><span class="p">,</span><span class="w"> </span><span class="mi">10000</span><span class="w">                 </span><span class="c1"># limit</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">mv</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">s0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">steps</span><span class="w">                   </span><span class="c1"># a0 = number of steps to reach 1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">bleu</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">s1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="no">f</span><span class="w">              </span><span class="c1"># not longer: skip</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mv</span><span class="w"> </span><span class="no">s1</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mv</span><span class="w"> </span><span class="no">s2</span><span class="p">,</span><span class="w"> </span><span class="no">s0</span>
+</span><span class="ln"><span>2:</span><span class="w">  </span><span class="nf">addi</span><span class="w"> </span><span class="no">s0</span><span class="p">,</span><span class="w"> </span><span class="no">s0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">bltu</span><span class="w"> </span><span class="no">s0</span><span class="p">,</span><span class="w"> </span><span class="no">s3</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">la</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">msg1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a1</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">print_str</span><span class="w">               </span><span class="c1"># "start = "</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mv</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">s2</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">print_u64</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">la</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">msg2</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a1</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">print_str</span><span class="w">               </span><span class="c1"># ", steps = "</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mv</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">s1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">print_u64</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">la</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">nl</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a1</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">print_str</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a7</span><span class="p">,</span><span class="w"> </span><span class="mi">93</span><span class="w">                    </span><span class="c1"># exit(0)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ecall</span>
+</span><span class="ln">
+</span><span class="ln"><span class="c1"># steps(a0 = n): number of Collatz steps until n == 1 (a leaf function)</span>
+</span><span class="ln"><span class="nl">steps:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">t1</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span>3:</span><span class="w">  </span><span class="nf">beq</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">t1</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="no">f</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">andi</span><span class="w"> </span><span class="no">t2</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">beqz</span><span class="w"> </span><span class="no">t2</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="no">f</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">slli</span><span class="w"> </span><span class="no">t3</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="w">               </span><span class="c1"># odd: n = 3n + 1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">t3</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">j</span><span class="w"> </span><span class="mi">3</span><span class="no">b</span>
+</span><span class="ln"><span>4:</span><span class="w">  </span><span class="nf">srli</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="w">               </span><span class="c1"># even: n = n / 2</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">j</span><span class="w"> </span><span class="mi">3</span><span class="no">b</span>
+</span><span class="ln"><span>5:</span><span class="w">  </span><span class="nf">mv</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">t0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span><span class="ln">
+</span><span class="ln"><span class="c1"># print_str(a0 = address, a1 = length)</span>
+</span><span class="ln"><span class="nl">print_str:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mv</span><span class="w"> </span><span class="no">a2</span><span class="p">,</span><span class="w"> </span><span class="no">a1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mv</span><span class="w"> </span><span class="no">a1</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="w">                     </span><span class="c1"># stdout</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a7</span><span class="p">,</span><span class="w"> </span><span class="mi">64</span><span class="w">                    </span><span class="c1"># write</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ecall</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span><span class="ln">
+</span><span class="ln"><span class="c1"># print_u64(a0): decimal, using a 32-byte buffer on the stack</span>
+</span><span class="ln"><span class="nl">print_u64:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">-32</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">32</span><span class="w">              </span><span class="c1"># t0 = end of the buffer</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">t1</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span>
+</span><span class="ln"><span>6:</span><span class="w">  </span><span class="nf">remu</span><span class="w"> </span><span class="no">t2</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">t1</span><span class="w">              </span><span class="c1"># last digit</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">divu</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">t1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">t2</span><span class="p">,</span><span class="w"> </span><span class="no">t2</span><span class="p">,</span><span class="w"> </span><span>'</span><span class="mi">0</span><span>'</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="mi">-1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sb</span><span class="w"> </span><span class="no">t2</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">(</span><span class="no">t0</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">bnez</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">6</span><span class="no">b</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mv</span><span class="w"> </span><span class="no">a1</span><span class="p">,</span><span class="w"> </span><span class="no">t0</span><span class="w">                    </span><span class="c1"># start of the digits</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">a2</span><span class="p">,</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">32</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sub</span><span class="w"> </span><span class="no">a2</span><span class="p">,</span><span class="w"> </span><span class="no">a2</span><span class="p">,</span><span class="w"> </span><span class="no">t0</span><span class="w">               </span><span class="c1"># length</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a7</span><span class="p">,</span><span class="w"> </span><span class="mi">64</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ecall</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">32</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span><span class="ln">
+</span><span class="ln"><span class="w">    </span><span class="na">.section</span><span class="w"> </span><span class="no">.rodata</span>
+</span><span class="ln"><span class="nl">msg1:</span><span class="w"> </span><span class="na">.ascii</span><span class="w"> </span><span class="s">"start = "</span>
+</span><span class="ln"><span class="nl">msg2:</span><span class="w"> </span><span class="na">.ascii</span><span class="w"> </span><span class="s">", steps = "</span>
+</span><span class="ln"><span class="nl">nl:</span><span class="w">   </span><span class="na">.ascii</span><span class="w"> </span><span class="s">"\n"</span>
+</span></code></pre><textarea class="raw" hidden># collatz.s: find the start value below 10000 with the longest Collatz
+# sequence and print it, using only Linux system calls.
+    .text
+    .globl _start
+_start:
+    li s0, 1                     # n: candidate start value
+    li s1, 0                     # best length so far
+    li s2, 0                     # best start value
+    li s3, 10000                 # limit
+1:  mv a0, s0
+    call steps                   # a0 = number of steps to reach 1
+    bleu a0, s1, 2f              # not longer: skip
+    mv s1, a0
+    mv s2, s0
+2:  addi s0, s0, 1
+    bltu s0, s3, 1b
+    la a0, msg1
+    li a1, 8
+    call print_str               # &quot;start = &quot;
+    mv a0, s2
+    call print_u64
+    la a0, msg2
+    li a1, 10
+    call print_str               # &quot;, steps = &quot;
+    mv a0, s1
+    call print_u64
+    la a0, nl
+    li a1, 1
+    call print_str
+    li a0, 0
+    li a7, 93                    # exit(0)
+    ecall
+
+# steps(a0 = n): number of Collatz steps until n == 1 (a leaf function)
+steps:
+    li t0, 0
+    li t1, 1
+3:  beq a0, t1, 5f
+    andi t2, a0, 1
+    beqz t2, 4f
+    slli t3, a0, 1               # odd: n = 3n + 1
+    add a0, a0, t3
+    addi a0, a0, 1
+    addi t0, t0, 1
+    j 3b
+4:  srli a0, a0, 1               # even: n = n / 2
+    addi t0, t0, 1
+    j 3b
+5:  mv a0, t0
+    ret
+
+# print_str(a0 = address, a1 = length)
+print_str:
+    mv a2, a1
+    mv a1, a0
+    li a0, 1                     # stdout
+    li a7, 64                    # write
+    ecall
+    ret
+
+# print_u64(a0): decimal, using a 32-byte buffer on the stack
+print_u64:
+    addi sp, sp, -32
+    addi t0, sp, 32              # t0 = end of the buffer
+    li t1, 10
+6:  remu t2, a0, t1              # last digit
+    divu a0, a0, t1
+    addi t2, t2, &#x27;0&#x27;
+    addi t0, t0, -1
+    sb t2, 0(t0)
+    bnez a0, 6b
+    mv a1, t0                    # start of the digits
+    addi a2, sp, 32
+    sub a2, a2, t0               # length
+    li a0, 1
+    li a7, 64
+    ecall
+    addi sp, sp, 32
+    ret
+
+    .section .rodata
+msg1: .ascii &quot;start = &quot;
+msg2: .ascii &quot;, steps = &quot;
+nl:   .ascii &quot;\n&quot;</textarea></div>
+<ul>
+<li><strong>L6–L9</strong> The state in <code>s</code> registers, which every function preserves.</li>
+<li><strong>L10–L11</strong> <code>steps(n)</code> with <code>n</code> in <code>a0</code>; <code>call</code> sets <code>ra</code>. <code>_start</code> never returns, so it doesn't need to save <code>ra</code>.</li>
+<li><strong>L12–L14</strong> If the new length is greater than the best (<code>bleu</code> skips otherwise), record it and its start value. All values are non-negative, so unsigned comparisons are fine.</li>
+<li><strong>L15–L16</strong> Next candidate, until 10 000.</li>
+<li><strong>L17–L29</strong> Print the message pieces and the two numbers. <code>la</code> forms each string's address PC-relatively.</li>
+<li><strong>L30–L32</strong> <code>exit(0)</code>.</li>
+<li><strong>L35–L50</strong> <code>steps</code>: <code>t0</code> counts, <code>t1</code> holds the constant 1 for the <code>beq</code> test. Odd values (bit 0 set, tested with <code>andi</code> + <code>beqz</code>) become 3n + 1, computed as n + 2n + 1 with a shift and two additions (no multiply needed); even values are halved with <code>srli</code>.</li>
+<li><strong>L53–L59</strong> <code>print_str</code>: rearrange the arguments for <code>write(1, address, length)</code> and <code>ecall</code>.</li>
+<li><strong>L62–L79</strong> <code>print_u64</code>: reserve 32 bytes (keeping <code>sp</code> 16-byte aligned), fill the buffer from its end with the digits (<code>remu</code>/<code>divu</code> by 10), then <code>write</code> from the first digit to the end, and release the frame. A leaf function: <code>ra</code> is untouched, so it needn't be saved.</li>
+<li><strong>L81–L84</strong> The text pieces in <code>.rodata</code>, without terminators: their lengths are passed explicitly.</li>
+</ul>
+<p>Output, identical in the simulator and on QEMU:</p>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">start = 6171, steps = 261
+</span></code></pre><textarea class="raw" hidden>start = 6171, steps = 261</textarea></div>
+<p>The disassembly of <code>steps</code> from the GNU-built binary shows the C extension at work: most instructions take 2 bytes (4-hex-digit encodings), and only those whose operands don't fit the compressed forms (<code>beq</code> with <code>t1</code>, <code>andi</code> into <code>t2</code>, <code>beqz t2</code>, <code>slli</code> into <code>t3</code>) take 4:</p>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">00000000000101dc &lt;steps&gt;:
+</span><span class="ln">   101dc:	4281                	li	t0,0
+</span><span class="ln">   101de:	4305                	li	t1,1
+</span><span class="ln">   101e0:	00650f63          	beq	a0,t1,101fe &lt;steps+0x22&gt;
+</span><span class="ln">   101e4:	00157393          	andi	t2,a0,1
+</span><span class="ln">   101e8:	00038863          	beqz	t2,101f8 &lt;steps+0x1c&gt;
+</span><span class="ln">   101ec:	00151e13          	slli	t3,a0,0x1
+</span><span class="ln">   101f0:	9572                	add	a0,a0,t3
+</span><span class="ln">   101f2:	0505                	addi	a0,a0,1
+</span><span class="ln">   101f4:	0285                	addi	t0,t0,1
+</span><span class="ln">   101f6:	b7ed                	j	101e0 &lt;steps+0x4&gt;
+</span><span class="ln">   101f8:	8105                	srli	a0,a0,0x1
+</span><span class="ln">   101fa:	0285                	addi	t0,t0,1
+</span><span class="ln">   101fc:	b7d5                	j	101e0 &lt;steps+0x4&gt;
+</span><span class="ln">   101fe:	8516                	mv	a0,t0
+</span><span class="ln">   10200:	8082                	ret
+</span></code></pre><textarea class="raw" hidden>00000000000101dc &lt;steps&gt;:
+   101dc:	4281                	li	t0,0
+   101de:	4305                	li	t1,1
+   101e0:	00650f63          	beq	a0,t1,101fe &lt;steps+0x22&gt;
+   101e4:	00157393          	andi	t2,a0,1
+   101e8:	00038863          	beqz	t2,101f8 &lt;steps+0x1c&gt;
+   101ec:	00151e13          	slli	t3,a0,0x1
+   101f0:	9572                	add	a0,a0,t3
+   101f2:	0505                	addi	a0,a0,1
+   101f4:	0285                	addi	t0,t0,1
+   101f6:	b7ed                	j	101e0 &lt;steps+0x4&gt;
+   101f8:	8105                	srli	a0,a0,0x1
+   101fa:	0285                	addi	t0,t0,1
+   101fc:	b7d5                	j	101e0 &lt;steps+0x4&gt;
+   101fe:	8516                	mv	a0,t0
+   10200:	8082                	ret</textarea></div></div></details>
+  <div class="module-done"><button class="btn" id="mark-done" data-mod="27-riscv-fundamentals">Mark module as completed ✓</button></div>
+  <nav class="prevnext"><a class="prev" href="26-arm64-advanced.html">← 26. ARM64 II: Floating Point, NEON and the Memory Model</a><a class="next" href="../progress.html">See your progress →</a></nav>
+</article></main>
+</div>
+<div id="toast" class="toast" hidden></div>
+<script src="../assets/search-index.js?v=16ab8fadef" defer></script>
+<script src="../assets/memviz.js?v=16ab8fadef" defer></script>
+<script src="../assets/rvsim.js?v=16ab8fadef" defer></script>
+<script src="../assets/x86trace.js?v=16ab8fadef" defer></script>
+<script src="../assets/widgets.js?v=16ab8fadef" defer></script>
+<script src="../assets/app.js?v=16ab8fadef" defer></script>
+</body>
+</html>
