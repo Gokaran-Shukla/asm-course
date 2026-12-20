@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why Assembly? Your First Programs · Assembly Mastery</title>
+<meta name="description" content="Learn assembly language from the bits up: how the processor really works, x86-64 in depth, ARM64 and RISC-V, the calling conventions and system interfaces that connect assembly to C and the operating system, SIMD, performance, linking and debugging, and real programs written and run in your browser">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%232f5fb4'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>ASM</text></svg>">
+<script>try{var t=localStorage.getItem('asm-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
+<link rel="stylesheet" href="../assets/style.css?v=214f8a6dfe">
+<link rel="stylesheet" href="../assets/pygments.css?v=214f8a6dfe">
+
+</head>
+<body data-page="module" data-root="../">
+<div class="progress-bar" id="readbar"></div>
+<header class="topbar">
+  <button class="icon-btn" id="menu-btn" aria-label="Open navigation">☰</button>
+  <a class="brand" href="../index.html"><span class="logo">ASM</span> <span>Assembly Mastery</span></a>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Search the course…  ( / )" autocomplete="off" aria-label="Search">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <nav class="top-links">
+    <a href="../playground.html">Playground</a>
+    <a href="../arena.html">Practice Arena</a>
+    <a href="../progress.html">Progress</a>
+  </nav>
+  <button class="icon-btn" id="theme-btn" aria-label="Toggle dark mode">◐</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar"><div class="side-head">Course modules</div><ol class="modlist"><li class="side-part">Part I · Foundations</li><li class="active"><a href="../modules/01-why-assembly.html" data-mod="01-why-assembly"><span class="mnum">1</span><span class="mtitle">Why Assembly? Your First Programs</span><span class="mprog" data-mod="01-why-assembly"></span></a></li></ol><div class="side-foot"><a href="../index.html#plan">Study plan</a> · <a href="../cheatsheet.html">Cheat sheet</a></div></aside>
+  <main class="content" id="main">
+<article class="module" data-module="01-why-assembly">
+  <div class="module-hero">
+    <div class="kicker">Module 01 <span class="pill focus">★★★ Core</span><span class="pill">⏱ 7 h</span><span class="pill">11 quizzes</span><span class="pill">4 exercises</span></div>
+    <h1>Why Assembly? Your First Programs</h1>
+    <p class="lede">What machine code and assembly language are, why they are still worth learning, and your first complete programs. Instructions as bytes; the instruction set architecture (ISA); the assembler, linker and loader; the anatomy of an x86-64 program that calls printf; watching instructions execute in the tracer; a program with no C library that talks to the kernel through system calls; the same function in x86-64, ARM64 and RISC-V and what the differences reveal; reading what a C compiler produces; how the course runs your code and how to set up your own machine. Project - a multiplication table written twice, with the C library on x86-64 and without it on RISC-V.</p>
+    <div class="mod-score" data-mod="01-why-assembly"></div>
+  </div>
+  <details class="toc" open><summary>In this module</summary><ol><li><a href="#1-1-from-bytes-to-instructions">1.1 From bytes to instructions</a></li><li><a href="#1-2-why-learn-assembly-today">1.2 Why learn assembly today?</a></li><li><a href="#1-3-your-first-x86-64-program">1.3 Your first x86-64 program</a></li><li><a href="#1-4-watching-instructions-execute">1.4 Watching instructions execute</a></li><li><a href="#1-5-without-the-c-library-talking-to-the-kernel">1.5 Without the C library: talking to the kernel</a></li><li><a href="#1-6-three-instruction-sets-one-function">1.6 Three instruction sets, one function</a></li><li><a href="#1-7-assembly-and-c-reading-compiler-output">1.7 Assembly and C: reading compiler output</a></li><li><a href="#1-8-how-this-course-runs-your-code-and-your-own-set-up">1.8 How this course runs your code, and your own set-up</a></li><li><a href="#challenge-questions">Challenge questions</a></li><li><a href="#plan-your-project-a-multiplication-table-twice">Plan your project: a multiplication table, twice</a></li></ol></details>
+  <p>A processor does not understand C, Python or Rust. It understands <strong>machine code</strong>: sequences of bytes, each sequence encoding one small operation like "add these two registers" or "load 8 bytes from this address". <strong>Assembly language</strong> is the human-readable form of machine code: one line per instruction, with names (<em>mnemonics</em>) instead of bit patterns. Every program you have ever run, whatever language it was written in, ended up as machine code, so assembly is the one language that shows you exactly what the computer is doing.</p>
+<p>This module gets you writing and running real assembly immediately, on three architectures, and sets up the mental model the rest of the course builds on. Don't worry about understanding every detail yet: each idea here gets a full module later.</p>
+<h2 id="1-1-from-bytes-to-instructions"><a class="anchor" href="#1-1-from-bytes-to-instructions">#</a>1.1 From bytes to instructions</h2>
+<p>Here are three x86-64 instructions as the processor sees them (bytes in hexadecimal) and as you write them:</p>
+<table>
+<thead>
+<tr>
+<th>Bytes in memory</th>
+<th>Assembly (Intel syntax)</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>b8 2a 00 00 00</code></td>
+<td><code>mov eax, 42</code></td>
+<td>put the number 42 into register <code>eax</code></td>
+</tr>
+<tr>
+<td><code>48 01 f8</code></td>
+<td><code>add rax, rdi</code></td>
+<td><code>rax = rax + rdi</code></td>
+</tr>
+<tr>
+<td><code>c3</code></td>
+<td><code>ret</code></td>
+<td>return to the caller</td>
+</tr>
+</tbody>
+</table>
+<p>A few things are already visible:</p>
+<ul>
+<li><strong>Instructions are just bytes.</strong> <code>c3</code> <em>is</em> <code>ret</code>. Nothing distinguishes code from data in memory except how the processor uses it: if the program counter points at a byte, that byte is decoded as an instruction.</li>
+<li><strong>x86-64 instructions have different lengths</strong> (here 5, 3 and 1 bytes; up to 15 in general). ARM64 and RISC-V instructions are all 4 bytes (RISC-V also has an optional 2-byte compressed form).</li>
+<li><strong>The number 42 is stored inside the instruction</strong> (<code>2a 00 00 00</code>, least-significant byte first: x86 is <em>little-endian</em>, Module 2). A constant inside an instruction is called an <strong>immediate</strong>.</li>
+<li><strong>Registers are named inside the bits.</strong> In <code>48 01 f8</code>, the byte <code>f8</code> encodes "source <code>rdi</code>, destination <code>rax</code>". Module 18 shows how to decode these bytes by hand.</li>
+</ul>
+<p>The set of instructions a processor family understands, together with its registers, its memory model and the rules for encoding instructions, is its <strong>instruction set architecture (ISA)</strong>. x86-64 (Intel and AMD PCs and servers), ARM64 (phones, Apple Silicon Macs, many servers) and RISC-V (an open ISA used in microcontrollers, research and a growing number of chips) are three ISAs. Assembly language is specific to an ISA: x86-64 assembly doesn't run on an ARM processor.</p>
+<p>An <strong>assembler</strong> (we use GNU <code>as</code>, which <code>gcc</code> calls for you) turns assembly text into machine code. It also handles everything that isn't an instruction: labels (names for addresses), data (strings, tables), and <strong>directives</strong> (commands to the assembler itself, starting with a dot, like <code>.text</code> or <code>.globl main</code>). A <strong>linker</strong> (<code>ld</code>) then combines one or more assembled files and libraries into an executable, and the operating system's <strong>loader</strong> puts it in memory and starts it. Module 4 covers this pipeline in depth.</p>
+<figure class="diagram dg-flow"><div class="svgbox"><svg class="dg" viewBox="0 0 936 58" width="936" role="img"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ahead"/></marker></defs><rect class="ffile" x="10" y="10" width="83" height="38" rx="6"/><text class="ffile-t" x="52" y="34" text-anchor="middle">hello.s</text><line class="farrow" x1="96" y1="29" x2="120" y2="29" marker-end="url(#ah)"/><rect class="fproc" x="125.39999999999999" y="10" width="133" height="38" rx="20"/><text class="fproc-t" x="192" y="34" text-anchor="middle">assembler: as</text><line class="farrow" x1="261" y1="29" x2="285" y2="29" marker-end="url(#ah)"/><rect class="ffile" x="290.0" y="10" width="83" height="38" rx="6"/><text class="ffile-t" x="332" y="34" text-anchor="middle">hello.o</text><line class="farrow" x1="376" y1="29" x2="400" y2="29" marker-end="url(#ah)"/><rect class="fproc" x="405.4" y="10" width="108" height="38" rx="20"/><text class="fproc-t" x="459" y="34" text-anchor="middle">linker: ld</text><line class="farrow" x1="516" y1="29" x2="540" y2="29" marker-end="url(#ah)"/><rect class="ffile" x="545.4" y="10" width="70" height="38" rx="6"/><text class="ffile-t" x="580" y="34" text-anchor="middle">hello</text><line class="farrow" x1="618" y1="29" x2="642" y2="29" marker-end="url(#ah)"/><rect class="fproc" x="647.4" y="10" width="141" height="38" rx="20"/><text class="fproc-t" x="718" y="34" text-anchor="middle">loader: the OS</text><line class="farrow" x1="791" y1="29" x2="815" y2="29" marker-end="url(#ah)"/><rect class="ffile" x="820.1999999999999" y="10" width="83" height="38" rx="6"/><text class="ffile-t" x="862" y="34" text-anchor="middle">process</text></svg></div><figcaption>From source to running program</figcaption></figure>
+<div class="quiz" data-qid="01-why-assembly-q1" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>The byte <code>c3</code> sits at the address the program counter points to. What does the processor do?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="radio" name="01-why-assembly-q1"><span class="opt-text">It executes a <code>ret</code> instruction: in x86-64, <code>c3</code> is the encoding of <code>ret</code></span></label><label class="opt" data-correct="0"><input type="radio" name="01-why-assembly-q1"><span class="opt-text">It loads the number 195 (0xc3) into a register</span></label><label class="opt" data-correct="0"><input type="radio" name="01-why-assembly-q1"><span class="opt-text">Nothing: bytes in memory are data unless declared as code</span></label><label class="opt" data-correct="0"><input type="radio" name="01-why-assembly-q1"><span class="opt-text">It raises an error because instructions must be at least 4 bytes long</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>The processor decodes whatever bytes the program counter points to. <code>c3</code> is the one-byte encoding of <code>ret</code>. Whether a byte is "code" or "data" is only a matter of how it is used; operating systems add protection (memory pages marked non-executable, Module 24) precisely because the hardware would otherwise happily execute data.</p></div></div>
+<div class="quiz" data-qid="01-why-assembly-q2" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which statements about assembly language are true?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="01-why-assembly-q2"><span class="opt-text">Each line usually corresponds to one machine instruction</span></label><label class="opt" data-correct="1"><input type="checkbox" name="01-why-assembly-q2"><span class="opt-text">It is specific to an instruction set architecture</span></label><label class="opt" data-correct="0"><input type="checkbox" name="01-why-assembly-q2"><span class="opt-text">Assembly programs are portable between x86-64 and ARM64 as long as you use the same assembler</span></label><label class="opt" data-correct="1"><input type="checkbox" name="01-why-assembly-q2"><span class="opt-text">Directives such as <code>.text</code> and <code>.globl</code> are instructions to the assembler, not to the processor</span></label><label class="opt" data-correct="0"><input type="checkbox" name="01-why-assembly-q2"><span class="opt-text">Assembly is always faster than compiled C</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Assembly maps (almost) one-to-one onto machine instructions, so it is tied to one ISA. Directives produce no instruction themselves; they tell the assembler where to put things and what to export. Hand-written assembly is not automatically faster than a good compiler's output: the compiler knows a lot about instruction scheduling, and most of the time it wins unless you know something it doesn't (Module 20).</p></div></div>
+<h2 id="1-2-why-learn-assembly-today"><a class="anchor" href="#1-2-why-learn-assembly-today">#</a>1.2 Why learn assembly today?</h2>
+<p>Few people write whole programs in assembly any more, yet knowing it is one of the most valuable low-level skills you can have:</p>
+<ol>
+<li><strong>Understanding performance.</strong> Why is this loop slow? Why did changing <code>int</code> to <code>long</code> make it faster? The answer is in the instructions the compiler generated. With the compiler output open (Module 18) you stop guessing.</li>
+<li><strong>Debugging the impossible.</strong> A crash in optimized code, a corrupted stack, a bug that disappears when you add a <code>printf</code>: a debugger at the instruction level (Module 19) shows what actually happens.</li>
+<li><strong>Writing the fast parts.</strong> Cryptography, video codecs, string functions in the C library, math kernels and compression libraries contain hand-written assembly or intrinsics (Modules 15, 16, 30), because SIMD instructions can process 8, 16 or 64 values at once.</li>
+<li><strong>Systems programming.</strong> Operating-system kernels, bootloaders, context switches, interrupt handlers and the first instructions of every program are written in assembly (Modules 13, 22, 23).</li>
+<li><strong>Security.</strong> Understanding how memory protections, stack canaries and control-flow integrity work, and writing constant-time code that doesn't leak secrets through timing, requires the machine view (Module 24).</li>
+<li><strong>Compilers, JITs, emulators and virtual machines</strong> all generate or interpret machine code (Module 32's capstone builds one).</li>
+<li><strong>Embedded systems.</strong> Microcontrollers (many of them RISC-V or ARM) often need assembly for start-up code, interrupt vectors and timing-critical routines.</li>
+<li><strong>It makes you a better programmer in every language.</strong> Pointers, the stack, calling conventions, alignment, integer overflow, floating-point rounding: they stop being abstract rules and become things you can see.</li>
+</ol>
+<p>When <em>not</em> to write assembly: when a compiler, a library or intrinsics can do the job. Assembly is not portable, harder to maintain and easy to get subtly wrong. The professional skill is to <strong>read</strong> it fluently, to <strong>write</strong> it where it pays, and to <strong>verify</strong> it with tests (Module 31).</p>
+<div class="quiz" data-qid="01-why-assembly-q3" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>In which situations is writing assembly (or reading the compiler's assembly) the right tool?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="01-why-assembly-q3"><span class="opt-text">Finding out why a tight numerical loop is not vectorized by the compiler</span></label><label class="opt" data-correct="1"><input type="checkbox" name="01-why-assembly-q3"><span class="opt-text">Writing the context-switch routine of an operating-system kernel</span></label><label class="opt" data-correct="0"><input type="checkbox" name="01-why-assembly-q3"><span class="opt-text">Writing a web application's business logic</span></label><label class="opt" data-correct="1"><input type="checkbox" name="01-why-assembly-q3"><span class="opt-text">Implementing a cryptographic primitive that must run in constant time</span></label><label class="opt" data-correct="1"><input type="checkbox" name="01-why-assembly-q3"><span class="opt-text">Understanding a crash in an optimized build where the source-level debugger shows nonsense</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Business logic belongs in a high-level language. Everything else on the list is classic territory for assembly: performance analysis, code the compiler cannot express (switching stacks, saving all registers), code whose timing must not depend on secret data, and debugging below the level of the source.</p></div></div>
+<h2 id="1-3-your-first-x86-64-program"><a class="anchor" href="#1-3-your-first-x86-64-program">#</a>1.3 Your first x86-64 program</h2>
+<p>Here is a complete program that prints the squares of 1 to 5. Press <strong>▶ Run</strong>: it is assembled, linked with the C library by <code>gcc</code> and run on a real x86-64 Linux machine.</p>
+<div class="code runnable" data-lang="asm" data-mode=""><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span><span class="w">          </span><span class="c1"># use Intel syntax: "mov dst, src", no % on registers</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.section</span><span class="w"> </span><span class="no">.rodata</span><span class="w">                </span><span class="c1"># read-only data follows</span>
+</span><span class="ln"><span class="nl">fmt:</span><span class="w"> </span><span class="na">.asciz</span><span class="w"> </span><span class="s">"%ld squared is %ld\n"</span><span class="w">  </span><span class="c1"># a C string: the bytes plus a terminating 0</span>
+</span><span class="ln">
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span><span class="w">                           </span><span class="c1"># code follows</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">main</span><span class="w">                     </span><span class="c1"># make "main" visible to the linker</span>
+</span><span class="ln"><span class="nl">main:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">push</span><span class="w"> </span><span class="no">rbx</span><span class="w">                        </span><span class="c1"># save rbx (we must preserve it) and align the stack</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">ebx</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="w">                      </span><span class="c1"># rbx = i = 1</span>
+</span><span class="ln"><span class="nl">.Lloop:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rdx</span><span class="p">,</span><span class="w"> </span><span class="no">rbx</span><span class="w">                    </span><span class="c1"># third argument of printf: i ...</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">imul</span><span class="w"> </span><span class="no">rdx</span><span class="p">,</span><span class="w"> </span><span class="no">rbx</span><span class="w">                   </span><span class="c1"># ... times i</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rsi</span><span class="p">,</span><span class="w"> </span><span class="no">rbx</span><span class="w">                    </span><span class="c1"># second argument: i</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span class="err">+</span><span class="w"> </span><span class="no">fmt</span><span class="p">]</span><span class="w">            </span><span class="c1"># first argument: the address of the format string</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">eax</span><span class="w">                    </span><span class="c1"># variadic call: 0 vector registers carry arguments</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">printf@PLT</span><span class="w">                 </span><span class="c1"># printf(fmt, i, i * i)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">inc</span><span class="w"> </span><span class="no">rbx</span><span class="w">                         </span><span class="c1"># i = i + 1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">rbx</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="w">                      </span><span class="c1"># compare i with 5 ...</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jle</span><span class="w"> </span><span class="no">.Lloop</span><span class="w">                      </span><span class="c1"># ... and jump back while i &lt;= 5</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">eax</span><span class="w">                    </span><span class="c1"># return value 0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">pop</span><span class="w"> </span><span class="no">rbx</span><span class="w">                         </span><span class="c1"># restore the caller's rbx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span><span class="w">                             </span><span class="c1"># return to the C runtime, which calls exit(0)</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix          # use Intel syntax: &quot;mov dst, src&quot;, no % on registers
+    .section .rodata                # read-only data follows
+fmt: .asciz &quot;%ld squared is %ld\n&quot;  # a C string: the bytes plus a terminating 0
+
+    .text                           # code follows
+    .globl main                     # make &quot;main&quot; visible to the linker
+main:
+    push rbx                        # save rbx (we must preserve it) and align the stack
+    mov ebx, 1                      # rbx = i = 1
+.Lloop:
+    mov rdx, rbx                    # third argument of printf: i ...
+    imul rdx, rbx                   # ... times i
+    mov rsi, rbx                    # second argument: i
+    lea rdi, [rip + fmt]            # first argument: the address of the format string
+    xor eax, eax                    # variadic call: 0 vector registers carry arguments
+    call printf@PLT                 # printf(fmt, i, i * i)
+    inc rbx                         # i = i + 1
+    cmp rbx, 5                      # compare i with 5 ...
+    jle .Lloop                      # ... and jump back while i &lt;= 5
+    xor eax, eax                    # return value 0
+    pop rbx                         # restore the caller&#x27;s rbx
+    ret                             # return to the C runtime, which calls exit(0)</textarea></div>
+<p>Line by line:</p>
+<ul>
+<li><strong>Line 1</strong> <code>.intel_syntax noprefix</code> selects Intel syntax. GNU <code>as</code> defaults to AT&amp;T syntax (<code>movq %rbx, %rdx</code>, operands reversed); this course writes Intel syntax and teaches you to read AT&amp;T in Module 17.</li>
+<li><strong>Lines 2–3</strong> put the format string in the <strong>read-only data section</strong> <code>.rodata</code>. <code>fmt:</code> is a <strong>label</strong>: a name for the address where the string starts. <code>.asciz</code> stores the characters followed by a zero byte, which is what C functions expect.</li>
+<li><strong>Lines 5–7</strong> switch to the code section <code>.text</code> and define <code>main</code>. <code>.globl main</code> exports the symbol so that the C runtime's start-up code, which calls <code>main</code>, can find it.</li>
+<li><strong>Line 8</strong> <code>push rbx</code>. <code>rbx</code> is a <strong>callee-saved</strong> register: a function may use it but must restore it before returning. We use it for <code>i</code> because <code>printf</code> must preserve it too, so <code>i</code> survives the calls. The push also realigns the stack to 16 bytes, which the calling convention requires before a <code>call</code> (Module 10).</li>
+<li><strong>Lines 9–10</strong> set <code>i = 1</code> and define a local label <code>.Lloop</code> (labels starting with <code>.L</code> are local to the file and don't appear in the symbol table). Writing <code>ebx</code> instead of <code>rbx</code> is deliberate: writing a 32-bit register clears the upper 32 bits, and the instruction is one byte shorter (Module 5).</li>
+<li><strong>Lines 11–15</strong> load the arguments of <code>printf(fmt, i, i*i)</code>. On Linux x86-64, the first six integer or pointer arguments go in <code>rdi, rsi, rdx, rcx, r8, r9</code>, in that order (the System V ABI, Module 10). <code>lea rdi, [rip + fmt]</code> computes the address of <code>fmt</code> relative to the current instruction, so the program works wherever it is loaded in memory (position-independent code, Module 22). <code>xor eax, eax</code> sets <code>eax</code> to 0: for functions with a variable number of arguments, <code>al</code> must hold the number of vector registers used.</li>
+<li><strong>Line 16</strong> calls <code>printf</code> through the <strong>PLT</strong> (procedure linkage table), the mechanism that lets your program call a function in the shared C library.</li>
+<li><strong>Lines 17–19</strong> increment <code>i</code>, compare it with 5 and jump back to <code>.Lloop</code> if <code>i &lt;= 5</code>. <code>cmp</code> subtracts and sets the <strong>flags</strong>; <code>jle</code> ("jump if less or equal") reads them (Modules 7 and 9).</li>
+<li><strong>Lines 20–22</strong> return 0 in <code>eax</code> (the return-value register), restore <code>rbx</code> and return.</li>
+</ul>
+<p>Twenty-two lines for a five-line C program. In exchange, nothing is hidden: you can see every register, every memory access and every decision.</p>
+<aside class="callout note"><div class="callout-title">Comments</div><p>GNU <code>as</code> on x86 accepts <code>#</code> comments (to the end of the line) and <code>/* … */</code> comments. The ARM64 assembler uses <code>//</code>, and RISC-V uses <code>#</code>. In this course every instruction of an example has a comment until the idiom is familiar.</p></aside>
+<div class="quiz" data-qid="01-why-assembly-q4" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Why does the program keep <code>i</code> in <code>rbx</code> rather than in <code>rcx</code>?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="01-why-assembly-q4"><span class="opt-text"><code>rcx</code> cannot hold numbers larger than 255</span></label><label class="opt" data-correct="1"><input type="radio" name="01-why-assembly-q4"><span class="opt-text"><code>printf</code> may change <code>rcx</code>, but it must preserve <code>rbx</code>, so <code>i</code> survives the call only in <code>rbx</code></span></label><label class="opt" data-correct="0"><input type="radio" name="01-why-assembly-q4"><span class="opt-text"><code>imul</code> only works with <code>rbx</code></span></label><label class="opt" data-correct="0"><input type="radio" name="01-why-assembly-q4"><span class="opt-text"><code>rcx</code> is reserved for the program counter</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>The calling convention divides registers into <em>caller-saved</em> ones (<code>rax, rcx, rdx, rsi, rdi, r8–r11</code>), which any function may destroy, and <em>callee-saved</em> ones (<code>rbx, rbp, r12–r15</code>), which a function must restore before it returns. A value that must live across a call goes into a callee-saved register (which you then save and restore yourself, as <code>push rbx</code>/<code>pop rbx</code> do) or onto the stack.</p></div></div>
+<div class="quiz" data-qid="01-why-assembly-q5" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which lines of the program produce <strong>no</strong> machine instruction?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="01-why-assembly-q5"><span class="opt-text"><code>.section .rodata</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="01-why-assembly-q5"><span class="opt-text"><code>fmt: .asciz "%ld squared is %ld\n"</code> (it produces data bytes, not instructions)</span></label><label class="opt" data-correct="1"><input type="checkbox" name="01-why-assembly-q5"><span class="opt-text"><code>.globl main</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="01-why-assembly-q5"><span class="opt-text"><code>xor eax, eax</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="01-why-assembly-q5"><span class="opt-text"><code>ret</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Directives control the assembler: which section the following bytes go to, which symbols are exported, and data to store. <code>.asciz</code> emits bytes into the data section; they are never executed. <code>xor eax, eax</code> and <code>ret</code> are real instructions (<code>31 c0</code> and <code>c3</code>).</p></div></div>
+<div class="quiz" data-qid="01-why-assembly-q6" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>What does <code>lea rdi, [rip + fmt]</code> put into <code>rdi</code>?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="01-why-assembly-q6"><span class="opt-text">The first 8 bytes of the format string</span></label><label class="opt" data-correct="1"><input type="radio" name="01-why-assembly-q6"><span class="opt-text">The address of the format string</span></label><label class="opt" data-correct="0"><input type="radio" name="01-why-assembly-q6"><span class="opt-text">The address of the <code>lea</code> instruction</span></label><label class="opt" data-correct="0"><input type="radio" name="01-why-assembly-q6"><span class="opt-text">The length of the string</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>lea</code> means "load effective address": it computes the address the brackets describe and stores the <em>address</em> itself, without reading memory. <code>mov rdi, [rip + fmt]</code> would instead load the 8 bytes stored at <code>fmt</code>. <code>printf</code> wants a pointer, so <code>lea</code> is right.</p></div></div>
+<p>The rest of an assembly function is about following rules that other code relies on: which registers carry arguments, which ones you must preserve, how the stack must be aligned. These rules, the <strong>calling convention</strong> or <strong>ABI</strong>, are what make it possible to call C from assembly and assembly from C. Your first exercises are functions called from C test code: the arguments arrive in <code>rdi</code>, <code>rsi</code>, <code>rdx</code>, … and you leave the result in <code>rax</code>.</p>
+<div class="exercise" data-eid="01-why-assembly-ex1" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">The answer</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write the function <code>long answer(void)</code> in x86-64 assembly: it returns 42. The C tests call it and check the value in <code>rax</code>. (Remember <code>.globl</code>, so that the tests can find your function.)</p></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .text
+    .globl answer
+answer:
+    mov eax, 24
+    ret</textarea><textarea class="ex-tests" hidden>long answer(void);
+int main(void) {
+    CHECK_INT(answer(), 42);
+    CHECK_INT(answer() + answer(), 84);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 2 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(answer(), 42);</code></li><li><code>CHECK_INT(answer() + answer(), 84);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">long</span><span class="w"> </span><span class="nf">answer</span><span class="p">(</span><span class="kt">void</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">answer</span><span class="p">(),</span><span class="w"> </span><span class="mi">42</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">answer</span><span class="p">()</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">answer</span><span class="p">(),</span><span class="w"> </span><span class="mi">84</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>long answer(void);
+int main(void) {
+    CHECK_INT(answer(), 42);
+    CHECK_INT(answer() + answer(), 84);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">answer</span>
+</span><span class="ln"><span class="nl">answer:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">42</span><span class="w">        </span><span class="c1"># the return value goes in rax; writing eax also clears the upper half</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span><span class="w">                </span><span class="c1"># return to the caller</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .text
+    .globl answer
+answer:
+    mov eax, 42        # the return value goes in rax; writing eax also clears the upper half
+    ret                # return to the caller</textarea></div><ul>
+<li><strong>L1</strong> Intel syntax, as everywhere in this course.</li>
+<li><strong>L3</strong> <code>.globl answer</code> exports the symbol: without it, the linker cannot connect the test's call <code>answer()</code> to your code ("undefined reference to <code>answer</code>").</li>
+<li><strong>L4</strong> The label is the function: calling <code>answer</code> jumps to this address.</li>
+<li><strong>L5</strong> The System V ABI returns integers in <code>rax</code>. <code>mov eax, 42</code> writes the low 32 bits, and every write to a 32-bit register also sets the upper 32 bits of the full 64-bit register to zero, so <code>rax</code> is exactly 42. (<code>mov rax, 42</code> works too, but its encoding is 7 bytes instead of 5.)</li>
+<li><strong>L6</strong> <code>ret</code> pops the return address that <code>call</code> pushed and jumps there.</li>
+</ul></div></details></div>
+<div class="exercise" data-eid="01-why-assembly-ex2" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Add, then double</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>long add_double(long a, long b)</code> returning <code>2 * (a + b)</code>. <code>a</code> arrives in <code>rdi</code>, <code>b</code> in <code>rsi</code>; the result goes in <code>rax</code>. Use only <code>mov</code>, <code>add</code> and <code>ret</code> (multiplication comes later).</p></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .text
+    .globl add_double
+add_double:
+    mov rax, rdi
+    add rax, rsi
+    ret</textarea><textarea class="ex-tests" hidden>long add_double(long a, long b);
+int main(void) {
+    CHECK_INT(add_double(1, 2), 6);
+    CHECK_INT(add_double(-5, 3), -4);
+    CHECK_INT(add_double(0, 0), 0);
+    CHECK_INT(add_double(1000000000000L, 1), 2000000000002L);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 4 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(add_double(1, 2), 6);</code></li><li><code>CHECK_INT(add_double(-5, 3), -4);</code></li><li><code>CHECK_INT(add_double(0, 0), 0);</code></li><li><code>CHECK_INT(add_double(1000000000000L, 1), 2000000000002L);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">long</span><span class="w"> </span><span class="nf">add_double</span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">b</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">add_double</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">),</span><span class="w"> </span><span class="mi">6</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">add_double</span><span class="p">(</span><span class="mi">-5</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">),</span><span class="w"> </span><span class="mi">-4</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">add_double</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">add_double</span><span class="p">(</span><span class="mf">1000000000000L</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="mf">2000000000002L</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>long add_double(long a, long b);
+int main(void) {
+    CHECK_INT(add_double(1, 2), 6);
+    CHECK_INT(add_double(-5, 3), -4);
+    CHECK_INT(add_double(0, 0), 0);
+    CHECK_INT(add_double(1000000000000L, 1), 2000000000002L);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">add_double</span>
+</span><span class="ln"><span class="nl">add_double:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span><span class="w">       </span><span class="c1"># rax = a</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rsi</span><span class="w">       </span><span class="c1"># rax = a + b</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rax</span><span class="w">       </span><span class="c1"># rax = 2 * (a + b)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .text
+    .globl add_double
+add_double:
+    mov rax, rdi       # rax = a
+    add rax, rsi       # rax = a + b
+    add rax, rax       # rax = 2 * (a + b)
+    ret</textarea></div><ul>
+<li><strong>L5</strong> Copy the first argument into the return register. <code>mov</code> copies; the source <code>rdi</code> is unchanged.</li>
+<li><strong>L6</strong> <code>add rax, rsi</code> means <code>rax = rax + rsi</code>. In Intel syntax the destination comes first and is also the first source: two-operand instructions <em>overwrite</em> their first operand.</li>
+<li><strong>L7</strong> Adding a register to itself doubles it. The starter stopped after the sum, so it returned <code>a + b</code>.</li>
+<li>The last test uses values above 2³² to check that you worked with the 64-bit registers (<code>rax</code>, <code>rdi</code>, <code>rsi</code>); using <code>eax</code>, <code>edi</code>, <code>esi</code> would lose the upper half.</li>
+</ul></div></details></div>
+<h2 id="1-4-watching-instructions-execute"><a class="anchor" href="#1-4-watching-instructions-execute">#</a>1.4 Watching instructions execute</h2>
+<p>Reading assembly is much easier once you have watched it run. The <strong>tracer</strong> below executes x86-64 code one instruction at a time and shows the registers, the flags and the stack after each step; changed values are highlighted. This loop adds <code>1 + 2 + … + n</code> with <code>n</code> arriving in <code>rdi</code>. Press <strong>Step</strong> repeatedly and watch <code>rax</code> and <code>rcx</code>:</p>
+<div class="x86trace" data-title="Sum 1 + 2 + … + n, with n = 5"><textarea hidden>@ rdi=5
+    .intel_syntax noprefix
+    .globl main
+main:
+    xor eax, eax          # sum = 0
+    mov ecx, 1            # i = 1
+.Lloop:
+    cmp rcx, rdi          # compare i with n (sets the flags)
+    jg .Ldone             # if i &gt; n, leave the loop
+    add rax, rcx          # sum += i
+    inc rcx               # i++
+    jmp .Lloop            # repeat
+.Ldone:
+    ret                   # result in rax</textarea><div class="muted">Loading the step-by-step tracer…</div></div>
+<p>Things to notice while stepping:</p>
+<ul>
+<li><code>xor eax, eax</code> sets <code>rax</code> to 0 <em>and</em> sets the zero flag <code>ZF</code>: almost every arithmetic instruction updates the flags as a side effect.</li>
+<li><code>cmp rcx, rdi</code> computes <code>rcx − rdi</code> and throws the result away, keeping only the flags. When <code>i = 6</code>, <code>6 − 5</code> is positive and <code>jg</code> ("jump if greater", signed) is taken.</li>
+<li>The loop runs 5 times, so 5 × 5 instructions plus the set-up and exit: the status line counts them. Counting executed instructions is the first step of performance analysis.</li>
+<li>Press <strong>◀ Back</strong> to undo a step: the tracer keeps the history, which is a good way to check a prediction ("what will <code>rax</code> be after the next <code>add</code>?").</li>
+</ul>
+<div class="quiz" data-qid="01-why-assembly-q7" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>In the tracer, how many times is the <code>add rax, rcx</code> instruction executed for <code>n = 5</code>, and what is the final <code>rax</code>?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="01-why-assembly-q7"><span class="opt-text">6 times, 21</span></label><label class="opt" data-correct="1"><input type="radio" name="01-why-assembly-q7"><span class="opt-text">5 times, 15</span></label><label class="opt" data-correct="0"><input type="radio" name="01-why-assembly-q7"><span class="opt-text">4 times, 10</span></label><label class="opt" data-correct="0"><input type="radio" name="01-why-assembly-q7"><span class="opt-text">5 times, 21</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>The body runs for i = 1, 2, 3, 4, 5; when i = 6 the <code>jg</code> leaves the loop before the <code>add</code>. 1 + 2 + 3 + 4 + 5 = 15.</p></div></div>
+<h2 id="1-5-without-the-c-library-talking-to-the-kernel"><a class="anchor" href="#1-5-without-the-c-library-talking-to-the-kernel">#</a>1.5 Without the C library: talking to the kernel</h2>
+<p><code>printf</code> is a C library function. Underneath, every output eventually becomes a <strong>system call</strong>: a request to the operating-system kernel. You can make system calls directly, without any library. This program writes a message and exits with status 0:</p>
+<div class="code runnable" data-lang="asm" data-mode=""><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="c1"># gcc-flags: -nostdlib -static</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.section</span><span class="w"> </span><span class="no">.rodata</span>
+</span><span class="ln"><span class="nl">msg:</span><span class="w"> </span><span class="na">.ascii</span><span class="w"> </span><span class="s">"Hello from a program with no C library!\n"</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">len</span><span class="w"> </span><span class="err">=</span><span class="w"> </span><span class="p">.</span><span class="w"> </span><span class="p">-</span><span class="w"> </span><span class="no">msg</span><span class="w">                  </span><span class="c1"># assembly-time constant: current address minus msg</span>
+</span><span class="ln">
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">_start</span><span class="w">                  </span><span class="c1"># the entry point when there is no C runtime</span>
+</span><span class="ln"><span class="nl">_start:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="w">                     </span><span class="c1"># system call number 1 = write</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">edi</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="w">                     </span><span class="c1"># argument 1: file descriptor 1 = standard output</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rsi</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span class="err">+</span><span class="w"> </span><span class="no">msg</span><span class="p">]</span><span class="w">           </span><span class="c1"># argument 2: address of the bytes</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">edx</span><span class="p">,</span><span class="w"> </span><span class="no">len</span><span class="w">                   </span><span class="c1"># argument 3: how many bytes</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">syscall</span><span class="w">                        </span><span class="c1"># enter the kernel; the result comes back in rax</span>
+</span><span class="ln">
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">60</span><span class="w">                    </span><span class="c1"># system call number 60 = exit</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">edi</span><span class="p">,</span><span class="w"> </span><span class="no">edi</span><span class="w">                   </span><span class="c1"># argument 1: exit status 0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">syscall</span><span class="w">                        </span><span class="c1"># does not return</span>
+</span></code></pre><textarea class="raw" hidden># gcc-flags: -nostdlib -static
+    .intel_syntax noprefix
+    .section .rodata
+msg: .ascii &quot;Hello from a program with no C library!\n&quot;
+    len = . - msg                  # assembly-time constant: current address minus msg
+
+    .text
+    .globl _start                  # the entry point when there is no C runtime
+_start:
+    mov eax, 1                     # system call number 1 = write
+    mov edi, 1                     # argument 1: file descriptor 1 = standard output
+    lea rsi, [rip + msg]           # argument 2: address of the bytes
+    mov edx, len                   # argument 3: how many bytes
+    syscall                        # enter the kernel; the result comes back in rax
+
+    mov eax, 60                    # system call number 60 = exit
+    xor edi, edi                   # argument 1: exit status 0
+    syscall                        # does not return</textarea></div>
+<ul>
+<li><strong>Line 1</strong> is a course convention: <code># gcc-flags:</code> passes options to gcc. <code>-nostdlib</code> means "don't link the C library or its start-up code", <code>-static</code> produces a self-contained executable.</li>
+<li><strong>Line 5</strong> <code>len = . - msg</code>: the dot is the current address (here, just after the string), so <code>len</code> is the string's length, computed by the assembler. It's a constant, not stored anywhere.</li>
+<li><strong>Lines 8–9</strong> Without the C runtime there's nobody to call <code>main</code>. The linker uses the symbol <code>_start</code> as the program's entry point; the kernel jumps there when the program starts.</li>
+<li><strong>Lines 10–14</strong> Linux x86-64 system calls take the call number in <code>rax</code> and arguments in <code>rdi, rsi, rdx, r10, r8, r9</code>. <code>write(1, msg, len)</code> returns the number of bytes written (or a negative error code) in <code>rax</code>.</li>
+<li><strong>Lines 16–18</strong> <code>exit(0)</code>. You <strong>must</strong> exit: <code>_start</code> has no caller to return to, and running past the end of the code would execute whatever bytes come next and crash.</li>
+</ul>
+<p>The exit status is how a program reports success (0) or failure (non-zero) to the shell. Here a program exits with status 7 on purpose; the runner shows the exit code:</p>
+<div class="code runnable" data-lang="asm" data-mode="exit"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · fails on purpose</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="c1"># gcc-flags: -nostdlib -static</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">_start</span>
+</span><span class="ln"><span class="nl">_start:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">60</span><span class="w">        </span><span class="c1"># exit</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">edi</span><span class="p">,</span><span class="w"> </span><span class="mi">7</span><span class="w">         </span><span class="c1"># status 7: the shell sees $? = 7</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">syscall</span>
+</span></code></pre><textarea class="raw" hidden># gcc-flags: -nostdlib -static
+    .intel_syntax noprefix
+    .text
+    .globl _start
+_start:
+    mov eax, 60        # exit
+    mov edi, 7         # status 7: the shell sees $? = 7
+    syscall</textarea></div>
+<aside class="callout warn"><div class="callout-title">What happens if you forget to exit</div><p>Delete the last three lines of the first program and run it: the processor keeps executing the bytes after your last <code>syscall</code>, which are not instructions you wrote, and the program dies with a segmentation fault or an illegal-instruction error. Assembly has no safety net: there is no "end of function" unless you write one.</p></aside>
+<div class="quiz" data-qid="01-why-assembly-q8" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>In the system-call program, why must <code>_start</code> end with an <code>exit</code> system call instead of <code>ret</code>?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="01-why-assembly-q8"><span class="opt-text"><code>ret</code> is not allowed in programs built with <code>-nostdlib</code></span></label><label class="opt" data-correct="1"><input type="radio" name="01-why-assembly-q8"><span class="opt-text">Nothing called <code>_start</code>: there is no return address to go back to, so <code>ret</code> would jump to garbage</span></label><label class="opt" data-correct="0"><input type="radio" name="01-why-assembly-q8"><span class="opt-text"><code>ret</code> only works with the C library's <code>main</code></span></label><label class="opt" data-correct="0"><input type="radio" name="01-why-assembly-q8"><span class="opt-text">The kernel ignores <code>ret</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>main</code> returns to the C runtime, which then calls <code>exit</code>. <code>_start</code> is entered directly by the kernel. The value on top of the stack at that moment is <code>argc</code>, not a return address, so <code>ret</code> would jump to address 1 (or similar) and crash.</p></div></div>
+<div class="quiz" data-qid="01-why-assembly-q9" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which statements about the Linux x86-64 system-call interface are correct?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="01-why-assembly-q9"><span class="opt-text">The system-call number goes in <code>rax</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="01-why-assembly-q9"><span class="opt-text">The fourth argument goes in <code>r10</code>, not <code>rcx</code> as for a normal function call</span></label><label class="opt" data-correct="1"><input type="checkbox" name="01-why-assembly-q9"><span class="opt-text">The result (or a negative error number) comes back in <code>rax</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="01-why-assembly-q9"><span class="opt-text">System calls are made with the <code>call</code> instruction</span></label><label class="opt" data-correct="0"><input type="checkbox" name="01-why-assembly-q9"><span class="opt-text">Each program can choose its own system-call numbers</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>syscall</code> itself overwrites <code>rcx</code> (it stores the return address there) and <code>r11</code> (the saved flags), which is why the kernel's convention uses <code>r10</code> for the fourth argument. Numbers are fixed by the kernel for each architecture: <code>write</code> is 1 on x86-64 but 64 on ARM64 and RISC-V. Module 13 covers system calls fully.</p></div></div>
+<h2 id="1-6-three-instruction-sets-one-function"><a class="anchor" href="#1-6-three-instruction-sets-one-function">#</a>1.6 Three instruction sets, one function</h2>
+<p>Here is <code>long add3(long a, long b, long c)</code>, returning <code>a + b + c</code>, in the three ISAs of this course:</p>
+<table>
+<thead>
+<tr>
+<th>x86-64</th>
+<th>ARM64 (AArch64)</th>
+<th>RISC-V (RV64)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>lea rax, [rdi + rsi]</code></td>
+<td><code>add x0, x0, x1</code></td>
+<td><code>add a0, a0, a1</code></td>
+</tr>
+<tr>
+<td><code>add rax, rdx</code></td>
+<td><code>add x0, x0, x2</code></td>
+<td><code>add a0, a0, a2</code></td>
+</tr>
+<tr>
+<td><code>ret</code></td>
+<td><code>ret</code></td>
+<td><code>ret</code></td>
+</tr>
+</tbody>
+</table>
+<p>Arguments arrive in <code>rdi, rsi, rdx</code> (x86-64), <code>x0, x1, x2</code> (ARM64) and <code>a0, a1, a2</code> (RISC-V); the result goes back in <code>rax</code>, <code>x0</code> and <code>a0</code>. The ARM64 and RISC-V versions look almost the same: both are <strong>RISC</strong> (reduced instruction set computer) designs. x86-64 is a <strong>CISC</strong> (complex instruction set computer) design with a long history. The differences you will meet:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>x86-64</th>
+<th>ARM64</th>
+<th>RISC-V</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Instruction length</td>
+<td>1 to 15 bytes</td>
+<td>always 4 bytes</td>
+<td>4 bytes (2 with the compressed extension)</td>
+</tr>
+<tr>
+<td>General-purpose registers</td>
+<td>16</td>
+<td>31 (+ zero register / stack pointer)</td>
+<td>31 + <code>x0</code>, which is always zero</td>
+</tr>
+<tr>
+<td>Operands</td>
+<td>2 (destination is also a source)</td>
+<td>3 (<code>add x0, x1, x2</code>)</td>
+<td>3 (<code>add a0, a1, a2</code>)</td>
+</tr>
+<tr>
+<td>Arithmetic on memory</td>
+<td>yes (<code>add [rdi], rax</code>)</td>
+<td>no: load/store architecture</td>
+<td>no: load/store architecture</td>
+</tr>
+<tr>
+<td>Condition flags</td>
+<td>yes, set by most arithmetic</td>
+<td>yes, set only by <code>cmp</code>, <code>adds</code>, …</td>
+<td><strong>none</strong>: branches compare registers</td>
+</tr>
+<tr>
+<td>Return address</td>
+<td>pushed on the stack by <code>call</code></td>
+<td>stored in register <code>x30</code> by <code>bl</code></td>
+<td>stored in register <code>ra</code> by <code>call</code>/<code>jal</code></td>
+</tr>
+<tr>
+<td>System call</td>
+<td><code>syscall</code>, number in <code>rax</code></td>
+<td><code>svc 0</code>, number in <code>x8</code></td>
+<td><code>ecall</code>, number in <code>a7</code></td>
+</tr>
+</tbody>
+</table>
+<p>Both RISC designs are <strong>load/store</strong> architectures: only load and store instructions touch memory, everything else works on registers. That makes the hardware simpler and the instruction encoding regular, at the price of more instructions for some tasks. x86-64 can, for example, add a register to a memory location in one instruction. Modern x86 processors internally split such instructions into RISC-like <em>micro-operations</em>, so the difference is mostly in the encoding and the programming model.</p>
+<p>The same "hello" program on ARM64, assembled and run on a real ARM server:</p>
+<div class="code runnable" data-lang="arm64" data-mode=""><div class="code-head"><span class="code-label">ARM64 (AArch64) assembly</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.section</span><span class="w"> </span><span class="no">.rodata</span>
+</span><span class="ln"><span class="nl">msg:</span><span class="w"> </span><span class="na">.asciz</span><span class="w"> </span><span class="s">"Hello from ARM64! 6 * 7 = %ld\n"</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">main</span>
+</span><span class="ln"><span class="nl">main:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">stp</span><span class="w"> </span><span class="no">x29</span><span class="p">,</span><span class="w"> </span><span class="no">x30</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">-16</span><span class="p">]!</span><span class="w">   </span><span class="c1">// save the frame pointer and the return address (x30)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">x29</span><span class="p">,</span><span class="w"> </span><span class="no">sp</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">x1</span><span class="p">,</span><span class="w"> </span><span class="mi">6</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">x2</span><span class="p">,</span><span class="w"> </span><span class="mi">7</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mul</span><span class="w"> </span><span class="no">x1</span><span class="p">,</span><span class="w"> </span><span class="no">x1</span><span class="p">,</span><span class="w"> </span><span class="no">x2</span><span class="w">             </span><span class="c1">// three operands: x1 = x1 * x2</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">adrp</span><span class="w"> </span><span class="no">x0</span><span class="p">,</span><span class="w"> </span><span class="no">msg</span><span class="w">               </span><span class="c1">// address of msg: the 4 KiB page ...</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">x0</span><span class="p">,</span><span class="w"> </span><span class="no">x0</span><span class="p">,</span><span class="w"> </span><span class="p">:</span><span class="no">lo12</span><span class="p">:</span><span class="no">msg</span><span class="w">      </span><span class="c1">// ... plus the low 12 bits</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">bl</span><span class="w"> </span><span class="no">printf</span><span class="w">                  </span><span class="c1">// "branch with link": x30 = return address</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">w0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="w">                  </span><span class="c1">// return 0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ldp</span><span class="w"> </span><span class="no">x29</span><span class="p">,</span><span class="w"> </span><span class="no">x30</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">sp</span><span class="p">],</span><span class="w"> </span><span class="mi">16</span><span class="w">     </span><span class="c1">// restore x29 and x30</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span><span class="w">                        </span><span class="c1">// jump to the address in x30</span>
+</span></code></pre><textarea class="raw" hidden>    .section .rodata
+msg: .asciz &quot;Hello from ARM64! 6 * 7 = %ld\n&quot;
+    .text
+    .globl main
+main:
+    stp x29, x30, [sp, -16]!   // save the frame pointer and the return address (x30)
+    mov x29, sp
+    mov x1, 6
+    mov x2, 7
+    mul x1, x1, x2             // three operands: x1 = x1 * x2
+    adrp x0, msg               // address of msg: the 4 KiB page ...
+    add x0, x0, :lo12:msg      // ... plus the low 12 bits
+    bl printf                  // &quot;branch with link&quot;: x30 = return address
+    mov w0, 0                  // return 0
+    ldp x29, x30, [sp], 16     // restore x29 and x30
+    ret                        // jump to the address in x30</textarea></div>
+<p>And on RISC-V, without a C library (the simulator in this page runs it; try <strong>⏯ Step</strong> to open the debugger):</p>
+<div class="code runnable" data-lang="riscv" data-mode=""><div class="code-head"><span class="code-label">RISC-V (RV64) assembly</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">_start</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="nl">_start:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="w">                   </span><span class="c1"># fd 1 = standard output</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">la</span><span class="w"> </span><span class="no">a1</span><span class="p">,</span><span class="w"> </span><span class="no">msg</span><span class="w">                 </span><span class="c1"># address of the message (a pseudo-instruction: auipc + addi)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a2</span><span class="p">,</span><span class="w"> </span><span class="mi">18</span><span class="w">                  </span><span class="c1"># length in bytes</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a7</span><span class="p">,</span><span class="w"> </span><span class="mi">64</span><span class="w">                  </span><span class="c1"># system call 64 = write (RISC-V numbering)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ecall</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="w">                   </span><span class="c1"># exit status 0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a7</span><span class="p">,</span><span class="w"> </span><span class="mi">93</span><span class="w">                  </span><span class="c1"># system call 93 = exit</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ecall</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.section</span><span class="w"> </span><span class="no">.rodata</span>
+</span><span class="ln"><span class="nl">msg:</span><span class="w"> </span><span class="na">.ascii</span><span class="w"> </span><span class="s">"Hello from RISC-V\n"</span>
+</span></code></pre><textarea class="raw" hidden>    .globl _start
+    .text
+_start:
+    li a0, 1                   # fd 1 = standard output
+    la a1, msg                 # address of the message (a pseudo-instruction: auipc + addi)
+    li a2, 18                  # length in bytes
+    li a7, 64                  # system call 64 = write (RISC-V numbering)
+    ecall
+    li a0, 0                   # exit status 0
+    li a7, 93                  # system call 93 = exit
+    ecall
+    .section .rodata
+msg: .ascii &quot;Hello from RISC-V\n&quot;</textarea></div>
+<p>Notice <code>bl</code>/<code>x30</code> (ARM64) and the fact that the ARM64 <code>main</code> must save <code>x30</code> before calling <code>printf</code>: <code>bl</code> overwrites it, so without the save, <code>main</code> would no longer know where to return. On x86-64, <code>call</code> pushes the return address on the stack instead, so there's nothing to save.</p>
+<div class="quiz" data-qid="01-why-assembly-q10" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which of these differences between x86-64 and RISC-V are real?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="01-why-assembly-q10"><span class="opt-text">RISC-V has no condition flags; its branches compare two registers directly (<code>blt a0, a1, label</code>)</span></label><label class="opt" data-correct="1"><input type="checkbox" name="01-why-assembly-q10"><span class="opt-text">x86-64 instructions can read or write memory as part of an arithmetic operation; RISC-V arithmetic only uses registers</span></label><label class="opt" data-correct="0"><input type="checkbox" name="01-why-assembly-q10"><span class="opt-text">RISC-V has fewer general-purpose registers than x86-64</span></label><label class="opt" data-correct="1"><input type="checkbox" name="01-why-assembly-q10"><span class="opt-text">Register <code>x0</code> (<code>zero</code>) in RISC-V always reads as 0, and writes to it are discarded</span></label><label class="opt" data-correct="1"><input type="checkbox" name="01-why-assembly-q10"><span class="opt-text">x86-64 <code>call</code> stores the return address on the stack; RISC-V <code>call</code> stores it in register <code>ra</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>RISC-V has 32 integer registers (31 usable plus <code>zero</code>), x86-64 has 16. A hard-wired zero register gives many instructions for free: <code>mv a0, a1</code> is really <code>addi a0, a1, 0</code>, <code>j label</code> is <code>jal zero, label</code> (discard the return address).</p></div></div>
+<div class="exercise" data-eid="01-why-assembly-ex3" data-lang="arm64"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">ARM64: twice plus</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>long twice_plus(long x, long y)</code> in ARM64 assembly, returning <code>2*x + y</code>. Arguments arrive in <code>x0</code> and <code>x1</code>; return the result in <code>x0</code>. ARM64 instructions have three operands: <code>add xd, xn, xm</code> computes <code>xd = xn + xm</code>.</p></div><textarea class="ex-starter" hidden>    .text
+    .globl twice_plus
+twice_plus:
+    add x0, x0, x1
+    ret</textarea><textarea class="ex-tests" hidden>long twice_plus(long x, long y);
+int main(void) {
+    CHECK_INT(twice_plus(5, 1), 11);
+    CHECK_INT(twice_plus(-3, 10), 4);
+    CHECK_INT(twice_plus(0, -7), -7);
+    CHECK_INT(twice_plus(4000000000L, 5), 8000000005L);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by an AArch64 gcc and run on Compiler Explorer's ARM runner · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 4 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(twice_plus(5, 1), 11);</code></li><li><code>CHECK_INT(twice_plus(-3, 10), 4);</code></li><li><code>CHECK_INT(twice_plus(0, -7), -7);</code></li><li><code>CHECK_INT(twice_plus(4000000000L, 5), 8000000005L);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">long</span><span class="w"> </span><span class="nf">twice_plus</span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">y</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">twice_plus</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="mi">11</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">twice_plus</span><span class="p">(</span><span class="mi">-3</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">),</span><span class="w"> </span><span class="mi">4</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">twice_plus</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">-7</span><span class="p">),</span><span class="w"> </span><span class="mi">-7</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">twice_plus</span><span class="p">(</span><span class="mf">4000000000L</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">),</span><span class="w"> </span><span class="mf">8000000005L</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>long twice_plus(long x, long y);
+int main(void) {
+    CHECK_INT(twice_plus(5, 1), 11);
+    CHECK_INT(twice_plus(-3, 10), 4);
+    CHECK_INT(twice_plus(0, -7), -7);
+    CHECK_INT(twice_plus(4000000000L, 5), 8000000005L);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="arm64" data-mode="norun"><div class="code-head"><span class="code-label">ARM64 (AArch64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">twice_plus</span>
+</span><span class="ln"><span class="nl">twice_plus:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">x0</span><span class="p">,</span><span class="w"> </span><span class="no">x0</span><span class="p">,</span><span class="w"> </span><span class="no">x0</span><span class="w">      </span><span class="c1">// x0 = 2 * x</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">x0</span><span class="p">,</span><span class="w"> </span><span class="no">x0</span><span class="p">,</span><span class="w"> </span><span class="no">x1</span><span class="w">      </span><span class="c1">// x0 = 2 * x + y</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span><span class="w">                 </span><span class="c1">// return to the address in x30</span>
+</span></code></pre><textarea class="raw" hidden>    .text
+    .globl twice_plus
+twice_plus:
+    add x0, x0, x0      // x0 = 2 * x
+    add x0, x0, x1      // x0 = 2 * x + y
+    ret                 // return to the address in x30</textarea></div><ul>
+<li><strong>L4</strong> With three operands, a register can be both sources: <code>x0 + x0</code> doubles <code>x</code>.</li>
+<li><strong>L5</strong> Then add <code>y</code>. (ARM64 can also do it in one instruction with a shifted operand: <code>add x0, x1, x0, lsl 1</code> computes <code>x1 + (x0 &lt;&lt; 1)</code>; Module 25.)</li>
+<li><strong>L6</strong> <code>ret</code> jumps to the return address the caller's <code>bl</code> left in <code>x30</code>. This function calls nothing, so it never touches <code>x30</code> and doesn't need to save it.</li>
+</ul></div></details></div>
+<div class="exercise" data-eid="01-why-assembly-ex4" data-lang="riscv"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">RISC-V: sum of three</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>sum3(a, b, c)</code> in RISC-V assembly: return <code>a + b + c</code>. Arguments arrive in <code>a0</code>, <code>a1</code>, <code>a2</code>; return the result in <code>a0</code>. The tests are RISC-V code too: they call your function and check <code>a0</code> with <code>CHECK_EQ</code>.</p></div><textarea class="ex-starter" hidden>    .globl sum3
+    .text
+sum3:
+    add a0, a0, a1
+    ret</textarea><textarea class="ex-tests" hidden>    .globl tests
+    .text
+tests:
+    addi sp, sp, -16
+    sd ra, 8(sp)                # tests calls other functions: save its own return address
+    li a0, 1
+    li a1, 2
+    li a2, 3
+    call sum3
+    CHECK_EQ a0, 6, &quot;sum3(1, 2, 3) == 6&quot;
+    li a0, -10
+    li a1, 4
+    li a2, 6
+    call sum3
+    CHECK_EQ a0, 0, &quot;sum3(-10, 4, 6) == 0&quot;
+    li a0, 5000000000
+    li a1, 1
+    li a2, 1
+    call sum3
+    CHECK_EQ a0, 5000000002, &quot;sum3(5000000000, 1, 1) == 5000000002&quot;
+    ld ra, 8(sp)
+    addi sp, sp, 16
+    ret</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · assembled and run in this page by the course's RISC-V simulator · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 3 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_EQ a0, 6, &quot;sum3(1, 2, 3) == 6&quot;</code></li><li><code>CHECK_EQ a0, 0, &quot;sum3(-10, 4, 6) == 0&quot;</code></li><li><code>CHECK_EQ a0, 5000000002, &quot;sum3(5000000000, 1, 1) == 5000000002&quot;</code></li></ul><div class="code" data-lang="riscv" data-mode="norun"><div class="code-head"><span class="code-label">RISC-V (RV64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">tests</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="nl">tests:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">-16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sd</span><span class="w"> </span><span class="no">ra</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span><span class="w">                </span><span class="c1"># tests calls other functions: save its own return address</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a2</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">sum3</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">CHECK_EQ</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">6</span><span class="p">,</span><span class="w"> </span><span class="err">"</span><span class="no">sum3</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">)</span><span class="w"> </span><span class="err">==</span><span class="w"> </span><span class="mi">6</span><span class="err">"</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">-10</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a1</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a2</span><span class="p">,</span><span class="w"> </span><span class="mi">6</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">sum3</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">CHECK_EQ</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="err">"</span><span class="no">sum3</span><span class="p">(-</span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mi">6</span><span class="p">)</span><span class="w"> </span><span class="err">==</span><span class="w"> </span><span class="mi">0</span><span class="err">"</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">5000000000</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a1</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a2</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">sum3</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">CHECK_EQ</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">5000000002</span><span class="p">,</span><span class="w"> </span><span class="err">"</span><span class="no">sum3</span><span class="p">(</span><span class="mi">5000000000</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="err">==</span><span class="w"> </span><span class="mi">5000000002</span><span class="err">"</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ld</span><span class="w"> </span><span class="no">ra</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .globl tests
+    .text
+tests:
+    addi sp, sp, -16
+    sd ra, 8(sp)                # tests calls other functions: save its own return address
+    li a0, 1
+    li a1, 2
+    li a2, 3
+    call sum3
+    CHECK_EQ a0, 6, &quot;sum3(1, 2, 3) == 6&quot;
+    li a0, -10
+    li a1, 4
+    li a2, 6
+    call sum3
+    CHECK_EQ a0, 0, &quot;sum3(-10, 4, 6) == 0&quot;
+    li a0, 5000000000
+    li a1, 1
+    li a2, 1
+    call sum3
+    CHECK_EQ a0, 5000000002, &quot;sum3(5000000000, 1, 1) == 5000000002&quot;
+    ld ra, 8(sp)
+    addi sp, sp, 16
+    ret</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="riscv" data-mode="norun"><div class="code-head"><span class="code-label">RISC-V (RV64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">sum3</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="nl">sum3:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a1</span><span class="w">      </span><span class="c1"># a0 = a + b</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a2</span><span class="w">      </span><span class="c1"># a0 = a + b + c</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span><span class="w">                 </span><span class="c1"># jalr zero, 0(ra): jump to the return address</span>
+</span></code></pre><textarea class="raw" hidden>    .globl sum3
+    .text
+sum3:
+    add a0, a0, a1      # a0 = a + b
+    add a0, a0, a2      # a0 = a + b + c
+    ret                 # jalr zero, 0(ra): jump to the return address</textarea></div><ul>
+<li><strong>L4</strong> RISC-V arithmetic has three register operands; destination first.</li>
+<li><strong>L5</strong> The starter stopped after two additions, so it returned <code>a + b</code>.</li>
+<li><strong>L6</strong> <code>ret</code> is a pseudo-instruction for <code>jalr zero, 0(ra)</code>: jump to the address in <code>ra</code> and throw away the new return address by writing it to <code>zero</code>. Use the <strong>Machine code</strong> button on any RISC-V example to see what each pseudo-instruction expands to.</li>
+</ul></div></details></div>
+<h2 id="1-7-assembly-and-c-reading-compiler-output"><a class="anchor" href="#1-7-assembly-and-c-reading-compiler-output">#</a>1.7 Assembly and C: reading compiler output</h2>
+<p>Compilers are the biggest producers of assembly. The C code block below has a <strong>Compiler output</strong> button: it shows the x86-64 assembly gcc generates (in Intel syntax). Press it:</p>
+<div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">long</span><span class="w"> </span><span class="nf">add3</span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">c</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">c</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">long</span><span class="w"> </span><span class="nf">scale</span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">9</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">4</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"%ld %ld</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">add3</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">),</span><span class="w"> </span><span class="n">scale</span><span class="p">(</span><span class="mi">5</span><span class="p">));</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+
+long add3(long a, long b, long c) {
+    return a + b + c;
+}
+
+long scale(long x) {
+    return 9 * x + 4;
+}
+
+int main(void) {
+    printf(&quot;%ld %ld\n&quot;, add3(1, 2, 3), scale(5));
+    return 0;
+}</textarea></div>
+<p>With optimization (<code>-O2</code>) gcc produces, for the two functions:</p>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">add3:
+</span><span class="ln">        add     rdi, rsi
+</span><span class="ln">        lea     rax, [rdi+rdx]
+</span><span class="ln">        ret
+</span><span class="ln">scale:
+</span><span class="ln">        lea     rax, [rdi+4+rdi*8]
+</span><span class="ln">        ret
+</span></code></pre><textarea class="raw" hidden>add3:
+        add     rdi, rsi
+        lea     rax, [rdi+rdx]
+        ret
+scale:
+        lea     rax, [rdi+4+rdi*8]
+        ret</textarea></div>
+<p>(Depending on the gcc version the last line may be printed as <code>lea rax, 4[rdi+rdi*8]</code>: the same instruction, with the displacement written in front of the brackets.) <code>scale</code> computes <code>9x + 4</code> with a single <code>lea</code>: the address-calculation hardware can compute <code>base + index*scale + displacement</code> with a scale of 1, 2, 4 or 8, so <code>rdi + rdi*8 + 4</code> is exactly <code>9x + 4</code>, without a multiplication. Compilers use tricks like this everywhere. Recognising them is a big part of reading compiler output (Module 18). (Also notice that <code>main</code> probably contains no calls to <code>add3</code> and <code>scale</code> at all: gcc computes <code>6</code> and <code>49</code> at compile time.)</p>
+<div class="quiz" data-qid="01-why-assembly-q11" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Which single x86-64 instruction computes <code>rax = 5 * rdi</code>?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="radio" name="01-why-assembly-q11"><span class="opt-text"><code>lea rax, [rdi + rdi*4]</code></span></label><label class="opt" data-correct="0"><input type="radio" name="01-why-assembly-q11"><span class="opt-text"><code>lea rax, [rdi*5]</code></span></label><label class="opt" data-correct="0"><input type="radio" name="01-why-assembly-q11"><span class="opt-text"><code>mov rax, [rdi + rdi*4]</code></span></label><label class="opt" data-correct="0"><input type="radio" name="01-why-assembly-q11"><span class="opt-text"><code>add rax, rdi*5</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>The scale factor can only be 1, 2, 4 or 8, so <code>rdi*5</code> is not encodable; <code>rdi + rdi*4</code> is. <code>mov</code> with brackets would <em>read memory</em> at that address instead of computing it.</p></div></div>
+<h2 id="1-8-how-this-course-runs-your-code-and-your-own-set-up"><a class="anchor" href="#1-8-how-this-course-runs-your-code-and-your-own-set-up">#</a>1.8 How this course runs your code, and your own set-up</h2>
+<p>Every runnable example on these pages runs for real:</p>
+<table>
+<thead>
+<tr>
+<th>Language block</th>
+<th>What happens when you press ▶ Run</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>x86-64 assembly</td>
+<td>gcc assembles it with GNU <code>as</code>, links it (with the C library unless you ask for <code>-nostdlib</code>) and runs it on a real x86-64 Linux machine at Compiler Explorer</td>
+</tr>
+<tr>
+<td>ARM64 assembly</td>
+<td>the same with an AArch64 gcc, run on a real ARM64 machine</td>
+</tr>
+<tr>
+<td>RISC-V assembly</td>
+<td>assembled and run by the course's RISC-V simulator in your browser; <strong>⏯ Step</strong> opens a debugger with breakpoints</td>
+</tr>
+<tr>
+<td>C</td>
+<td>compiled with gcc <code>-O2</code> and run; <strong>Compiler output</strong> shows the generated assembly</td>
+</tr>
+</tbody>
+</table>
+<p>The <strong>Machine code</strong> button on assembly blocks shows the bytes the assembler produced for each instruction. <strong>✎ Edit</strong> lets you change any example; your edits are saved in this browser.</p>
+<p>For exercises, your assembly is linked with C (or RISC-V) test code that calls your function and checks the results. Every exercise has a worked solution with a line-by-line explanation, but try first: the error messages and failing checks are part of the learning.</p>
+<p>To work on your own machine (recommended from Module 4 on):</p>
+<ul>
+<li><strong>Linux (x86-64)</strong>: install <code>gcc</code>, <code>binutils</code> and <code>gdb</code> (<code>sudo apt install build-essential gdb</code>). Build with <code>gcc prog.s -o prog</code> (with C library) or <code>gcc -nostdlib -static prog.s -o prog</code>.</li>
+<li><strong>Other architectures on Linux</strong>: <code>sudo apt install gcc-aarch64-linux-gnu gcc-riscv64-linux-gnu qemu-user</code>, then <code>aarch64-linux-gnu-gcc -static prog.s -o prog &amp;&amp; qemu-aarch64 ./prog</code> (RISC-V: <code>riscv64-linux-gnu-gcc -nostdlib -static prog.s -o prog &amp;&amp; qemu-riscv64 ./prog</code>).</li>
+<li><strong>Windows</strong>: use WSL (Windows Subsystem for Linux) with Ubuntu and follow the Linux instructions. The Windows x64 calling convention is different from Linux's; this course uses Linux's.</li>
+<li><strong>macOS</strong>: Apple Silicon Macs are ARM64, but macOS uses its own conventions (symbols with a leading underscore, different system calls and assembler syntax for some details). The simplest route is a Linux virtual machine or a container (<code>docker run -it ubuntu</code>).</li>
+</ul>
+<aside class="callout tip"><div class="callout-title">Learning advice</div><p>Type the examples rather than copying them, change one thing at a time and predict the result before you run. When something crashes, step through it in the tracer or in a debugger. Assembly rewards patience: after a few modules, reading it becomes as natural as reading C.</p></aside>
+<h2 id="challenge-questions"><a class="anchor" href="#challenge-questions">#</a>Challenge questions</h2>
+<ol>
+<li><strong>Counting bytes.</strong> Without assembling, estimate how many bytes the first five instructions of <code>_start</code> in section 1.5 occupy, using the encodings in section 1.1 as a guide. Then press <strong>Machine code</strong> on that example and compare. Which instruction surprised you, and why are x86 instructions variable in length at all?</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p><code>mov eax, 1</code> is 5 bytes (<code>b8</code> + a 4-byte immediate), like <code>mov eax, 42</code> in the table. <code>mov edi, 1</code> is also 5 bytes (<code>bf 01 00 00 00</code>). <code>lea rsi, [rip + msg]</code> is 7 bytes: a REX prefix (<code>48</code>) for the 64-bit register, the opcode <code>8d</code>, a ModRM byte and a 4-byte displacement. <code>mov edx, len</code> is 5 bytes, and <code>syscall</code> is 2 (<code>0f 05</code>). Total: 24 bytes.</p>
+<p>The surprise is usually <code>lea</code>: the 64-bit register needs an extra prefix byte, and RIP-relative addresses always use a 4-byte offset. x86 is variable-length for historical reasons: the 8086 (1978) was designed when memory was expensive, so common instructions got short encodings, and every extension since (32-bit, 64-bit, SSE, AVX) added prefixes rather than breaking old programs. The cost is complex decoding hardware; the benefit is compact code and 45 years of backward compatibility. Module 18 decodes the format in detail.</p></div></details>
+<ol start="2">
+<li><strong>Why <code>xor eax, eax</code>?</strong> Compilers write <code>xor eax, eax</code> instead of <code>mov eax, 0</code>. Give two reasons, and say what the two do differently.</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>(1) <strong>Size</strong>: <code>xor eax, eax</code> is 2 bytes (<code>31 c0</code>); <code>mov eax, 0</code> is 5 bytes. Smaller code means more code fits in the instruction cache. (2) <strong>Speed</strong>: modern x86 processors recognise <code>xor reg, reg</code> as a <em>zeroing idiom</em>. They know the result is zero regardless of the old value, so the instruction doesn't wait for whatever was last written to <code>eax</code> (no dependency). On many cores it isn't even executed: the register renamer just points <code>rax</code> at a zero.</p>
+<p>The difference: <code>xor</code> sets the flags (ZF = 1, CF = OF = SF = 0), while <code>mov</code> doesn't change them. So if you need to clear a register <em>between</em> a <code>cmp</code> and the conditional jump that reads its flags, you must use <code>mov reg, 0</code>. Like <code>mov eax, 0</code>, <code>xor eax, eax</code> clears all 64 bits of <code>rax</code>.</p></div></details>
+<ol start="3">
+<li><strong>Portable assembly?</strong> A friend proposes to "write the program in assembly once and run it on both x86-64 and ARM64 servers". Explain why that doesn't work, and name two ways to get portability <em>and</em> the performance of hand-tuned code.</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>Assembly is a textual form of one ISA's machine code: x86-64 and ARM64 have different instructions, registers, encodings, calling conventions and system-call numbers, so no single assembly source can produce both (each assembler rejects the other's instructions). Even within one ISA, programs depend on the OS (Linux vs Windows conventions).</p>
+<p>Ways to get portability with performance: (a) write the program in C, C++ or Rust and only the hot kernels in assembly, <strong>once per ISA</strong>, selected at build time (<code>#ifdef __x86_64__</code> / <code>__aarch64__</code>) or at run time according to the CPU's features (Module 31); (b) use <strong>intrinsics</strong> (C functions that map onto specific SIMD instructions, Modules 15, 16, 30) or portable SIMD libraries that wrap them; (c) rely on the compiler's auto-vectorization, checked by reading its output. This is how real libraries (OpenSSL, FFmpeg, the C library's <code>memcpy</code>) do it.</p></div></details>
+<h2 id="plan-your-project-a-multiplication-table-twice"><a class="anchor" href="#plan-your-project-a-multiplication-table-twice">#</a>Plan your project: a multiplication table, twice</h2>
+<p>Write two programs that print a 9 × 9 multiplication table:</p>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln"> 1  2  3  4  5  6  7  8  9
+</span><span class="ln"> 2  4  6  8 10 12 14 16 18
+</span><span class="ln">...
+</span><span class="ln"> 9 18 27 36 45 54 63 72 81
+</span></code></pre><textarea class="raw" hidden> 1  2  3  4  5  6  7  8  9
+ 2  4  6  8 10 12 14 16 18
+...
+ 9 18 27 36 45 54 63 72 81</textarea></div>
+<ol>
+<li><strong>x86-64 with the C library</strong>: <code>main</code> with two nested loops, calling <code>printf("%3ld", i * j)</code> for each entry and <code>putchar('\n')</code> (or <code>printf("\n")</code>) after each row.</li>
+<li><strong>RISC-V without any library</strong>: <code>_start</code>, the same nested loops, and your own routine that converts a number to decimal characters and prints it with the <code>write</code> system call.</li>
+</ol>
+<p><strong>Design decisions to make before coding</strong></p>
+<ul>
+<li><em>Which registers hold <code>i</code> and <code>j</code>?</em> On x86-64 they must survive <code>printf</code>, so use callee-saved registers (<code>rbx</code>, <code>r12</code>–<code>r15</code>) and save them at the start of <code>main</code>. How many pushes do you need for the stack to stay 16-byte aligned at each <code>call</code>? (At entry to <code>main</code>, <code>rsp</code> is 8 bytes below a 16-byte boundary because of the return address; each push moves it by 8.)</li>
+<li><em>How do you print a number without printf?</em> Repeatedly divide by 10: the remainders are the digits, from the last to the first. Write them into a small buffer from right to left, then write the buffer. On RISC-V, <code>remu</code> gives the remainder and <code>divu</code> the quotient. Pad to width 3 with spaces so the columns line up.</li>
+<li><em>Where does the buffer live?</em> On the stack (reserve space by subtracting from <code>sp</code>) or in <code>.bss</code>. Since the program is a single thread, either works.</li>
+</ul>
+<p><strong>Milestones</strong>: (1) print one row with fixed numbers; (2) the inner loop over <code>j</code>; (3) the outer loop over <code>i</code> and the newlines; (4) the RISC-V number printer, tested alone on 0, 7, 42 and 81; (5) the full RISC-V table; (6) compare the instruction counts in the RISC-V debugger's status line.</p>
+<p><strong>Extensions</strong>: make the size a constant defined with <code>.equ N, 12</code> and check both programs adapt; print a header row and column; port the x86-64 version to ARM64 (<code>bl printf</code>, save <code>x30</code> and the callee-saved <code>x19</code>, <code>x20</code>).</p>
+<details class="answer"><summary>Full solution with line-by-line explanation</summary><div class="answer-body"><p>The x86-64 version:</p>
+<div class="code runnable" data-lang="asm" data-mode=""><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.section</span><span class="w"> </span><span class="no">.rodata</span>
+</span><span class="ln"><span class="nl">fmt:</span><span class="w"> </span><span class="na">.asciz</span><span class="w"> </span><span class="s">"%3ld"</span><span class="w">                  </span><span class="c1"># each entry right-aligned in 3 characters</span>
+</span><span class="ln">
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">main</span>
+</span><span class="ln"><span class="nl">main:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">push</span><span class="w"> </span><span class="no">rbx</span><span class="w">                        </span><span class="c1"># rbx = i  (callee-saved: survives printf)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">push</span><span class="w"> </span><span class="no">r12</span><span class="w">                        </span><span class="c1"># r12 = j</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">push</span><span class="w"> </span><span class="no">r13</span><span class="w">                        </span><span class="c1"># third push keeps rsp 16-byte aligned for the calls</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">ebx</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="w">                      </span><span class="c1"># i = 1</span>
+</span><span class="ln"><span class="nl">.Lrow:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">r12d</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="w">                     </span><span class="c1"># j = 1</span>
+</span><span class="ln"><span class="nl">.Lcol:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rsi</span><span class="p">,</span><span class="w"> </span><span class="no">rbx</span><span class="w">                    </span><span class="c1"># second argument: i ...</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">imul</span><span class="w"> </span><span class="no">rsi</span><span class="p">,</span><span class="w"> </span><span class="no">r12</span><span class="w">                   </span><span class="c1"># ... times j</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span class="err">+</span><span class="w"> </span><span class="no">fmt</span><span class="p">]</span><span class="w">            </span><span class="c1"># first argument: "%3ld"</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">eax</span><span class="w">                    </span><span class="c1"># no vector arguments</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">printf@PLT</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">inc</span><span class="w"> </span><span class="no">r12</span><span class="w">                         </span><span class="c1"># j++</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">r12</span><span class="p">,</span><span class="w"> </span><span class="mi">9</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jle</span><span class="w"> </span><span class="no">.Lcol</span><span class="w">                       </span><span class="c1"># while j &lt;= 9</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">edi</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="w">                     </span><span class="c1"># '\n'</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">putchar@PLT</span><span class="w">                </span><span class="c1"># end of the row</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">inc</span><span class="w"> </span><span class="no">rbx</span><span class="w">                         </span><span class="c1"># i++</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">rbx</span><span class="p">,</span><span class="w"> </span><span class="mi">9</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jle</span><span class="w"> </span><span class="no">.Lrow</span><span class="w">                       </span><span class="c1"># while i &lt;= 9</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">eax</span><span class="w">                    </span><span class="c1"># return 0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">pop</span><span class="w"> </span><span class="no">r13</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">pop</span><span class="w"> </span><span class="no">r12</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">pop</span><span class="w"> </span><span class="no">rbx</span><span class="w">                         </span><span class="c1"># restore in the reverse order of the pushes</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .section .rodata
+fmt: .asciz &quot;%3ld&quot;                  # each entry right-aligned in 3 characters
+
+    .text
+    .globl main
+main:
+    push rbx                        # rbx = i  (callee-saved: survives printf)
+    push r12                        # r12 = j
+    push r13                        # third push keeps rsp 16-byte aligned for the calls
+    mov ebx, 1                      # i = 1
+.Lrow:
+    mov r12d, 1                     # j = 1
+.Lcol:
+    mov rsi, rbx                    # second argument: i ...
+    imul rsi, r12                   # ... times j
+    lea rdi, [rip + fmt]            # first argument: &quot;%3ld&quot;
+    xor eax, eax                    # no vector arguments
+    call printf@PLT
+    inc r12                         # j++
+    cmp r12, 9
+    jle .Lcol                       # while j &lt;= 9
+    mov edi, 10                     # &#x27;\n&#x27;
+    call putchar@PLT                # end of the row
+    inc rbx                         # i++
+    cmp rbx, 9
+    jle .Lrow                       # while i &lt;= 9
+    xor eax, eax                    # return 0
+    pop r13
+    pop r12
+    pop rbx                         # restore in the reverse order of the pushes
+    ret</textarea></div>
+<ul>
+<li><strong>L3</strong> <code>%3ld</code> prints a <code>long</code> in a field of 3 characters, right-aligned: that's what lines up the columns.</li>
+<li><strong>L8–L10</strong> Three callee-saved registers are saved. At entry <code>rsp ≡ 8 (mod 16)</code> (the <code>call</code> that entered <code>main</code> pushed 8 bytes onto an aligned stack); three pushes make it <code>8 + 24 = 32 ≡ 0 (mod 16)</code>, aligned for our calls. With only two pushes, <code>printf</code> would be called with a misaligned stack, which can crash inside the library (SSE instructions that need 16-byte alignment). We don't use <code>r13</code>; the third push exists for alignment (<code>sub rsp, 8</code> would do the same).</li>
+<li><strong>L11</strong> <code>ebx</code> rather than <code>rbx</code>: a 32-bit write zero-extends, and the encoding is shorter.</li>
+<li><strong>L12–L14</strong> The outer loop's label, then <code>j = 1</code> at the start of every row.</li>
+<li><strong>L15–L19</strong> <code>printf("%3ld", i * j)</code>: the product is computed directly in the second-argument register <code>rsi</code>. <code>imul rsi, r12</code> is the two-operand signed multiply: <code>rsi = rsi * r12</code>.</li>
+<li><strong>L20–L22</strong> The inner loop: increment <code>j</code>, compare with 9 and jump back while <code>j &lt;= 9</code>.</li>
+<li><strong>L23–L24</strong> <code>putchar('\n')</code>: the character goes in <code>edi</code> as an <code>int</code>.</li>
+<li><strong>L25–L27</strong> The outer loop, the same pattern with <code>i</code>.</li>
+<li><strong>L28–L32</strong> Return 0 and restore the saved registers in the reverse order of the pushes (the stack is last-in, first-out).</li>
+</ul></div></details>
+<details class="answer"><summary>Full solution, part 2: the RISC-V version, line by line</summary><div class="answer-body"><p>The RISC-V version, with its own number printer:</p>
+<div class="code runnable" data-lang="riscv" data-mode=""><div class="code-head"><span class="code-label">RISC-V (RV64) assembly</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.equ</span><span class="w"> </span><span class="no">N</span><span class="p">,</span><span class="w"> </span><span class="mi">9</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">_start</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="nl">_start:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">s0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="w">                        </span><span class="c1"># s0 = i</span>
+</span><span class="ln"><span class="err">1:</span><span class="w">  </span><span class="nf">li</span><span class="w"> </span><span class="no">s1</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="w">                        </span><span class="c1"># s1 = j</span>
+</span><span class="ln"><span class="err">2:</span><span class="w">  </span><span class="nf">mul</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">s0</span><span class="p">,</span><span class="w"> </span><span class="no">s1</span><span class="w">                  </span><span class="c1"># a0 = i * j</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">put3</span><span class="w">                       </span><span class="c1"># print it right-aligned in 3 characters</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">s1</span><span class="p">,</span><span class="w"> </span><span class="no">s1</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="w">                  </span><span class="c1"># j++</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="no">N</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ble</span><span class="w"> </span><span class="no">s1</span><span class="p">,</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="no">b</span><span class="w">                  </span><span class="c1"># while j &lt;= N (2b: the label "2" backwards)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">la</span><span class="w"> </span><span class="no">a1</span><span class="p">,</span><span class="w"> </span><span class="no">newline</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a2</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a7</span><span class="p">,</span><span class="w"> </span><span class="mi">64</span><span class="w">                       </span><span class="c1"># write(1, "\n", 1)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ecall</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">s0</span><span class="p">,</span><span class="w"> </span><span class="no">s0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="w">                  </span><span class="c1"># i++</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="no">N</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ble</span><span class="w"> </span><span class="no">s0</span><span class="p">,</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span><span class="w">                  </span><span class="c1"># while i &lt;= N</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a7</span><span class="p">,</span><span class="w"> </span><span class="mi">93</span><span class="w">                       </span><span class="c1"># exit(0)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ecall</span>
+</span><span class="ln">
+</span><span class="ln"><span class="c1"># put3(a0): print the unsigned number a0 right-aligned in a field of 3</span>
+</span><span class="ln"><span class="nl">put3:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">la</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="no">buf</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="w">                  </span><span class="c1"># t0 = one past the end of the 3-byte buffer</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">t1</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">t3</span><span class="p">,</span><span class="w"> </span><span class="err">'</span><span class="w"> </span><span class="err">'</span>
+</span><span class="ln"><span class="err">3:</span><span class="w">  </span><span class="nf">addi</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="mi">-1</span><span class="w">                 </span><span class="c1"># move left</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">remu</span><span class="w"> </span><span class="no">t2</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">t1</span><span class="w">                 </span><span class="c1"># last decimal digit</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">t2</span><span class="p">,</span><span class="w"> </span><span class="no">t2</span><span class="p">,</span><span class="w"> </span><span class="err">'</span><span class="mi">0</span><span class="err">'</span><span class="w">                </span><span class="c1"># as a character</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sb</span><span class="w"> </span><span class="no">t2</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">(</span><span class="no">t0</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">divu</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">t1</span><span class="w">                 </span><span class="c1"># drop the digit</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">bnez</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="no">b</span><span class="w">                     </span><span class="c1"># until the number is 0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">la</span><span class="w"> </span><span class="no">t4</span><span class="p">,</span><span class="w"> </span><span class="no">buf</span>
+</span><span class="ln"><span class="err">4:</span><span class="w">  </span><span class="nf">beq</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="no">t4</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="no">f</span><span class="w">                  </span><span class="c1"># pad the rest of the field with spaces</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="mi">-1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sb</span><span class="w"> </span><span class="no">t3</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">(</span><span class="no">t0</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">j</span><span class="w"> </span><span class="mi">4</span><span class="no">b</span>
+</span><span class="ln"><span class="err">5:</span><span class="w">  </span><span class="nf">li</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">la</span><span class="w"> </span><span class="no">a1</span><span class="p">,</span><span class="w"> </span><span class="no">buf</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a2</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a7</span><span class="p">,</span><span class="w"> </span><span class="mi">64</span><span class="w">                       </span><span class="c1"># write(1, buf, 3)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ecall</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span><span class="ln">
+</span><span class="ln"><span class="w">    </span><span class="na">.data</span>
+</span><span class="ln"><span class="nl">buf:</span><span class="w"> </span><span class="na">.ascii</span><span class="w"> </span><span class="s">"   "</span>
+</span><span class="ln"><span class="nl">newline:</span><span class="w"> </span><span class="na">.ascii</span><span class="w"> </span><span class="s">"\n"</span>
+</span></code></pre><textarea class="raw" hidden>    .equ N, 9
+    .globl _start
+    .text
+_start:
+    li s0, 1                        # s0 = i
+1:  li s1, 1                        # s1 = j
+2:  mul a0, s0, s1                  # a0 = i * j
+    call put3                       # print it right-aligned in 3 characters
+    addi s1, s1, 1                  # j++
+    li t0, N
+    ble s1, t0, 2b                  # while j &lt;= N (2b: the label &quot;2&quot; backwards)
+    li a0, 1
+    la a1, newline
+    li a2, 1
+    li a7, 64                       # write(1, &quot;\n&quot;, 1)
+    ecall
+    addi s0, s0, 1                  # i++
+    li t0, N
+    ble s0, t0, 1b                  # while i &lt;= N
+    li a0, 0
+    li a7, 93                       # exit(0)
+    ecall
+
+# put3(a0): print the unsigned number a0 right-aligned in a field of 3
+put3:
+    la t0, buf
+    addi t0, t0, 3                  # t0 = one past the end of the 3-byte buffer
+    li t1, 10
+    li t3, &#x27; &#x27;
+3:  addi t0, t0, -1                 # move left
+    remu t2, a0, t1                 # last decimal digit
+    addi t2, t2, &#x27;0&#x27;                # as a character
+    sb t2, 0(t0)
+    divu a0, a0, t1                 # drop the digit
+    bnez a0, 3b                     # until the number is 0
+    la t4, buf
+4:  beq t0, t4, 5f                  # pad the rest of the field with spaces
+    addi t0, t0, -1
+    sb t3, 0(t0)
+    j 4b
+5:  li a0, 1
+    la a1, buf
+    li a2, 3
+    li a7, 64                       # write(1, buf, 3)
+    ecall
+    ret
+
+    .data
+buf: .ascii &quot;   &quot;
+newline: .ascii &quot;\n&quot;</textarea></div>
+<ul>
+<li><strong>L1</strong> <code>.equ N, 9</code> defines an assembly-time constant: change it to 12 and the loops adapt (the field width of 3 still fits 144).</li>
+<li><strong>L5</strong> RISC-V calling convention: <code>s0</code>–<code>s11</code> are callee-saved, so <code>put3</code> must not change them, and the loop counters live there. (<code>put3</code> only uses <code>t</code> and <code>a</code> registers, which are caller-saved.)</li>
+<li><strong>L6–L7</strong> Numeric labels <code>1:</code> and <code>2:</code> are local labels that can be reused; <code>2b</code> means "the nearest label 2 backwards", <code>5f</code> "the nearest label 5 forwards". They are convenient for loops.</li>
+<li><strong>L7–L8</strong> <code>mul</code> computes the low 64 bits of the product, which is passed to <code>put3</code> in <code>a0</code>. <code>call</code> stores the return address in <code>ra</code>. <code>_start</code> itself never returns, so it doesn't need to save <code>ra</code>.</li>
+<li><strong>L10–L11</strong> RISC-V branches compare two registers, so the bound 9 must be in a register first (<code>li t0, N</code>); <code>ble</code> is a pseudo-instruction for <code>bge t0, s1, 2b</code>.</li>
+<li><strong>L12–L16</strong> <code>write(1, newline, 1)</code>: number 64 in <code>a7</code>, arguments in <code>a0</code>–<code>a2</code>, then <code>ecall</code>.</li>
+<li><strong>L17–L19</strong> The outer loop.</li>
+<li><strong>L20–L22</strong> <code>exit(0)</code>: system call 93.</li>
+<li><strong>L26–L27</strong> <code>t0</code> = the address one past the end of the buffer. The digits are written from right to left, so we start at the end. (GNU <code>as</code> doesn't accept <code>la t0, buf + 3</code> when it builds position-independent code, hence the separate <code>addi</code>.)</li>
+<li><strong>L30–L35</strong> The digit loop. <code>remu</code> (unsigned remainder) gives the last digit, adding the character <code>'0'</code> (48) turns 0–9 into the characters <code>'0'</code>–<code>'9'</code>, <code>sb</code> stores one byte, and <code>divu</code> removes the digit. The <code>bnez</code> test comes after the first digit, so the number 0 still prints one <code>0</code>.</li>
+<li><strong>L36–L40</strong> Pad: while <code>t0</code> hasn't reached the start of the buffer, store a space. (<code>beq</code> compares two addresses; <code>5f</code> jumps forward to the write.)</li>
+<li><strong>L41–L46</strong> Write the 3 bytes, then <code>ret</code> returns to the address in <code>ra</code>.</li>
+<li><strong>L48–L50</strong> The buffer is in <code>.data</code> because the program writes to it (<code>.rodata</code> would be read-only: writing to it is a segmentation fault).</li>
+</ul>
+<p>The output of both programs is the 9 × 9 table. In the debugger the RISC-V version executes about 3 000 instructions: roughly 37 per number, most of them in the digit loop. On x86-64 each <code>printf</code> call executes several hundred instructions inside the C library: convenience has a cost, which is one reason system software sometimes avoids <code>printf</code> in hot paths.</p></div></details>
+  <div class="module-done"><button class="btn" id="mark-done" data-mod="01-why-assembly">Mark module as completed ✓</button></div>
+  <nav class="prevnext"><span></span><a class="next" href="../progress.html">See your progress →</a></nav>
+</article></main>
+</div>
+<div id="toast" class="toast" hidden></div>
+<script src="../assets/search-index.js?v=214f8a6dfe" defer></script>
+<script src="../assets/memviz.js?v=214f8a6dfe" defer></script>
+<script src="../assets/rvsim.js?v=214f8a6dfe" defer></script>
+<script src="../assets/x86trace.js?v=214f8a6dfe" defer></script>
+<script src="../assets/widgets.js?v=214f8a6dfe" defer></script>
+<script src="../assets/app.js?v=214f8a6dfe" defer></script>
+</body>
+</html>

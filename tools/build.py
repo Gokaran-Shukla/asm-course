@@ -6,21 +6,24 @@ Reads content/NN-slug.md and produces a self-contained website in docs/ (GitHub 
 Custom syntax on top of Markdown
 --------------------------------
 Code fences
-    ```c             runnable (gcc -fopenmp on Compiler Explorer; MPI programs run as N processes with bmpi);
-                     compiles warning-free and exits 0. `// mpirun -np N` sets the number of processes
-    ```c error       must FAIL to compile (the error is the lesson)
-    ```c warn        compiles WITH warnings on purpose
-    ```c exit        runs and exits with a non-zero status on purpose (an MPI error, an abort, a crash)
-    ```c deadlock    an MPI program that deadlocks on purpose (bmpi reports it)
-    ```c perf        runnable; timing-dependent output (checked only for exit 0)
-    ```c norun       display only (fragments, multi-file layouts, code needing a cluster)
+    ```asm           runnable x86-64 assembly (GNU as, Intel syntax), linked by gcc and run on Compiler Explorer
+    ```arm64         runnable AArch64 assembly (Compiler Explorer's ARM runner)
+    ```riscv         runnable RISC-V assembly (the in-page simulator; programs start at _start)
+    ```c             runnable C (inline assembly, intrinsics), gcc -O2
+    ```LANG error    must FAIL to assemble/compile (the error is the lesson)
+    ```LANG warn     builds WITH warnings on purpose
+    ```LANG exit     runs and exits with a non-zero status on purpose (a crash, exit(3) …)
+    ```LANG perf     runnable; timing-dependent output (checked only for exit 0)
+    ```LANG norun    display only (fragments; also ```att, ```nasm, ```text …)
+    A line "# gcc-flags: -nostdlib -static" (or "// gcc-flags:") adds safe extra flags.
     ```stdin         (directly after a runnable block) default standard input for that block
 
 Blocks
     :::quiz single|multi       - [ ] wrong / - [x] right / > explanation
     :::answer [summary]        collapsible full solution
     :::note|warn|deep|tip [title]
-    :::exercise Title          prompt, ```c starter, ```c solution, ```c tests, then
+    :::trace Title             x86-64 step-through tracer (x86trace.js); "@ rdi=5" lines set registers
+    :::exercise Title          prompt, ```LANG starter, ```LANG solution, ```c tests (```riscv tests), then
                                solution walkthrough (markdown, shown with the solution)
     :::mem Title               step-by-step memory diagram (see parse_mem)
     :::flow [caption]          pipeline diagram: one chain per line, "a -> [tool] -> b"
@@ -531,6 +534,9 @@ class Renderer:
             parts = arg.split(None, 1)
             return (f'<div class="widget" data-widget="{esc(parts[0])}" data-args="{esc(parts[1] if len(parts) > 1 else "")}">'
                     f'<div class="widget-loading muted">Loading interactive widget…</div></div>')
+        if kind == "trace":
+            return (f'<div class="x86trace" data-title="{esc(arg)}"><textarea hidden>{esc(chr(10).join(inner))}</textarea>'
+                    f'<div class="muted">Loading the step-by-step tracer…</div></div>')
         if kind == "mem":
             self.mem_count += 1
             data = parse_mem(f"{self.module_id}-mem{self.mem_count}", inner)
@@ -562,8 +568,8 @@ class Renderer:
             i += 1
         for need in ("starter", "solution", "tests"):
             if need not in parts:
-                raise SyntaxError(f"{eid}: exercise missing ```c {need} block")
-        checks = [l.strip() for l in parts["tests"] if re.search(r"\bCHECK(?:_INT|_DBL)?\s*\(", l)]
+                raise SyntaxError(f"{eid}: exercise missing ```LANG {need} block")
+        checks = [l.strip() for l in parts["tests"] if re.search(r"^\s*CHECK(?:_[A-Z]+)?\b", l) or re.search(r"\bCHECK(?:_[A-Z]+)?\s*\(", l)]
         check_label = "The check your code must pass" if len(checks) == 1 else f"The {len(checks)} checks your code must pass"
         test_list = "".join(f"<li><code>{esc(t[:160])}</code></li>" for t in checks)
         xlang = langs.get("starter", "c")
@@ -797,10 +803,10 @@ def build() -> None:
     n_ex = sum(len(m["exercises"]) for m in manifest)
     index_body = f"""
 <section class="hero">
-  <h1>HPC Mastery: OpenMP and MPI</h1>
+  <h1>Assembly Mastery: x86-64, ARM64 and RISC-V</h1>
   <p class="lede">{SITE_TAGLINE}. {len(modules)} modules, {total_quiz} quizzes, {n_ex} auto-graded exercises,
-  interactive widgets, and an ambitious project with a line-by-line solution after every module.
-  Every example runs in your browser: OpenMP programs on real cores, MPI programs as real processes.</p>
+  step-by-step tracers, and an ambitious project with a line-by-line solution after every module.
+  Every example runs in your browser: x86-64 and ARM64 code on real machines, RISC-V code in a built-in simulator.</p>
   <div class="hero-cta">
     <a class="btn big" id="continue-btn" href="modules/{modules[0]['id']}.html">Start the course →</a>
     <a class="btn ghost big" href="playground.html">Open the playground</a>
@@ -808,10 +814,10 @@ def build() -> None:
   <div class="hero-stats" id="hero-stats"></div>
 </section>
 <section class="features">
-  <div><b>▶ Run it for real</b><span>OpenMP code runs on real cores; MPI code runs as real processes exchanging real messages, with deadlocks detected and explained.</span></div>
-  <div><b>🧠 See the parallelism</b><span>Interactive widgets for loop schedules, false sharing, collectives, domain decomposition, scaling laws and the roofline.</span></div>
+  <div><b>▶ Run real machine code</b><span>Assemble, link and run x86-64 and ARM64 programs on real processors; RISC-V runs in an in-page simulator with a step debugger.</span></div>
+  <div><b>🔬 See every instruction</b><span>Step-by-step tracers show each register, flag, stack slot and memory byte change as an instruction executes.</span></div>
   <div><b>✅ Quiz + exercise per concept</b><span>Single- and multiple-answer quizzes and auto-graded exercises, each with a line-by-line answer.</span></div>
-  <div><b>🛠 Plan and build projects</b><span>After every module: a project brief that guides you through the design, then a full solution explained line by line, with measured results.</span></div>
+  <div><b>🛠 Plan and build projects</b><span>After every module: a project brief that guides your design, then a full solution explained line by line.</span></div>
 </section>
 <h2 class="section-title">The modules</h2>
 <div class="cards">{"".join(cards)}</div>
@@ -819,40 +825,124 @@ def build() -> None:
 """
     (OUT / "index.html").write_text(page("Home", index_body, nav, "", page_id="home"))
 
-    pg = """
+    pg = r"""
 <h1>Playground</h1>
-<p class="lede">Write any C program here and press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> to compile it with gcc
-(<code>-O2 -fopenmp</code>) and run it on Compiler Explorer. Programs that include <code>&lt;mpi.h&gt;</code> run as
-several MPI processes: put <code>// mpirun -np 4</code> (any number from 1 to 16) in the program to choose how many.
-The runner reports 2 CPU cores, but it is a <b>shared, CPU-limited sandbox</b>: results are always correct, while <b>timings and parallel speedups there are unreliable</b> (at busy times two threads can even run slower than one). Measure performance on your own machine or cluster. Your code is saved in this browser.</p>
-<div class="code runnable playground" data-lang="c" data-mode="" id="pg">
+<p class="lede">Choose a language, write any program and press <kbd>Ctrl</kbd>+<kbd>Enter</kbd>.
+x86-64 and ARM64 programs are assembled and linked by gcc and run on real machines through Compiler Explorer
+(add <code># gcc-flags: -nostdlib -static</code> for a program with its own <code>_start</code>);
+RISC-V programs run in the course's simulator inside this page, with a step-by-step debugger.
+Your code for each language is saved in this browser.</p>
+<div class="pg-tabs" id="pg-tabs">
+<button class="btn small" data-lang="asm">x86-64</button><button class="btn small ghost" data-lang="arm64">ARM64</button>
+<button class="btn small ghost" data-lang="riscv">RISC-V</button><button class="btn small ghost" data-lang="c">C + inline asm</button>
+</div>
+<div class="code runnable playground" data-lang="asm" data-mode="" id="pg-asm">
+<div class="code-head"><span class="code-label">x86-64 assembly · playground</span><span class="code-actions"></span></div>
+<pre><code></code></pre>
+<textarea class="raw" hidden># x86-64 Linux, GNU as, Intel syntax. Ctrl+Enter runs it.
+    .intel_syntax noprefix
+    .section .rodata
+fmt: .asciz &quot;%ld squared is %ld\n&quot;
+    .text
+    .globl main
+main:
+    push rbx                    # keep the stack 16-byte aligned for printf
+    mov ebx, 1                  # rbx = i (callee-saved: survives the call)
+.Lloop:
+    mov rdx, rbx
+    imul rdx, rbx               # rdx = i * i  (third printf argument)
+    mov rsi, rbx                # second argument
+    lea rdi, [rip + fmt]        # first argument: the format string
+    xor eax, eax                # no vector registers used by this variadic call
+    call printf@PLT
+    inc rbx
+    cmp rbx, 5
+    jle .Lloop
+    xor eax, eax                # return 0
+    pop rbx
+    ret</textarea>
+</div>
+<div class="code runnable playground" data-lang="arm64" data-mode="" id="pg-arm64" hidden>
+<div class="code-head"><span class="code-label">ARM64 assembly · playground</span><span class="code-actions"></span></div>
+<pre><code></code></pre>
+<textarea class="raw" hidden>// AArch64 Linux, GNU as. Ctrl+Enter runs it.
+    .section .rodata
+fmt: .asciz &quot;%ld squared is %ld\n&quot;
+    .text
+    .globl main
+main:
+    stp x29, x30, [sp, -32]!    // save frame pointer and link register
+    mov x29, sp
+    str x19, [sp, 16]           // x19 is callee-saved
+    mov x19, 1
+1:  mul x2, x19, x19            // third argument: i * i
+    mov x1, x19                 // second argument: i
+    adrp x0, fmt                // first argument: the format string
+    add x0, x0, :lo12:fmt
+    bl printf
+    add x19, x19, 1
+    cmp x19, 5
+    b.le 1b
+    mov w0, 0
+    ldr x19, [sp, 16]
+    ldp x29, x30, [sp], 32
+    ret</textarea>
+</div>
+<div class="code runnable playground" data-lang="riscv" data-mode="" id="pg-riscv" hidden>
+<div class="code-head"><span class="code-label">RISC-V assembly · playground</span><span class="code-actions"></span></div>
+<pre><code></code></pre>
+<textarea class="raw" hidden># RISC-V RV64 Linux (no C library): the program starts at _start
+# and talks to the kernel with ecall. Try the ⏯ Step debugger.
+    .globl _start
+    .text
+_start:
+    li s0, 1                    # i = 1
+1:  addi a0, s0, &#x27;0&#x27;            # the digit for i
+    la t0, buf
+    sb a0, 0(t0)                # buf[0] = digit
+    li a0, 1                    # fd 1 = standard output
+    la a1, buf
+    li a2, 2                    # two bytes: digit and newline
+    li a7, 64                   # system call 64 = write
+    ecall
+    addi s0, s0, 1
+    li t1, 5
+    ble s0, t1, 1b
+    li a0, 0
+    li a7, 93                   # system call 93 = exit
+    ecall
+    .data
+buf: .ascii &quot;?\n&quot;</textarea>
+</div>
+<div class="code runnable playground" data-lang="c" data-mode="" id="pg-c" hidden>
 <div class="code-head"><span class="code-label">C · playground</span><span class="code-actions"></span></div>
 <pre><code></code></pre>
-<textarea class="raw" hidden>// mpirun -np 4
+<textarea class="raw" hidden>// C with inline assembly: gcc compiles it with -O2.
 #include &lt;stdio.h&gt;
-#include &lt;mpi.h&gt;
+#include &lt;stdint.h&gt;
 
-int main(int argc, char **argv) {
-    MPI_Init(&amp;argc, &amp;argv);
-    int rank, size;
-    MPI_Comm_rank(MPI_COMM_WORLD, &amp;rank);       // who am I?
-    MPI_Comm_size(MPI_COMM_WORLD, &amp;size);       // how many of us?
-    int mine = rank * rank, total;
-    MPI_Allreduce(&amp;mine, &amp;total, 1, MPI_INT, MPI_SUM, MPI_COMM_WORLD);
-    printf("rank %d of %d: sum of squares = %d\\n", rank, size, total);
-    MPI_Finalize();
+static inline uint64_t rdtsc(void) {
+    uint32_t lo, hi;
+    __asm__ volatile (&quot;rdtsc&quot; : &quot;=a&quot;(lo), &quot;=d&quot;(hi));   // read the time-stamp counter
+    return ((uint64_t)hi &lt;&lt; 32) | lo;
+}
+
+int main(void) {
+    long a = 6, b = 7, prod;
+    __asm__ (&quot;imul %1, %2\n\tmov %2, %0&quot; : &quot;=r&quot;(prod) : &quot;r&quot;(a), &quot;r&quot;(b));
+    printf(&quot;6 * 7 = %ld\n&quot;, prod);
+    uint64_t t0 = rdtsc(), t1 = rdtsc();
+    printf(&quot;two rdtsc reads differ by %llu cycles\n&quot;, (unsigned long long)(t1 - t0));
     return 0;
 }</textarea>
 </div>
 <h3>Examples to load</h3><div class="examples" id="pg-examples"></div>
 <h3>Interactive tools</h3>
-<div class="widget" data-widget="scaling" data-args=""></div>
-<div class="widget" data-widget="schedule" data-args=""></div>
-<div class="widget" data-widget="falseshare" data-args=""></div>
-<div class="widget" data-widget="collective" data-args=""></div>
-<div class="widget" data-widget="halo" data-args=""></div>
-<div class="widget" data-widget="alphabeta" data-args=""></div>
-<div class="widget" data-widget="roofline" data-args=""></div>
+<div class="widget" data-widget="intbits" data-args=""></div>
+<div class="widget" data-widget="floatbits" data-args=""></div>
+<div class="widget" data-widget="endian" data-args=""></div>
+<div class="widget" data-widget="bitops" data-args=""></div>
+<div class="widget" data-widget="ascii" data-args=""></div>
 """
     (OUT / "playground.html").write_text(page("Playground", pg, nav, "", page_id="playground"))
     arena = """

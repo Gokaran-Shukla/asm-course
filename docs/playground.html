@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Playground · Assembly Mastery</title>
+<meta name="description" content="Learn assembly language from the bits up: how the processor really works, x86-64 in depth, ARM64 and RISC-V, the calling conventions and system interfaces that connect assembly to C and the operating system, SIMD, performance, linking and debugging, and real programs written and run in your browser">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%232f5fb4'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>ASM</text></svg>">
+<script>try{var t=localStorage.getItem('asm-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
+<link rel="stylesheet" href="assets/style.css?v=214f8a6dfe">
+<link rel="stylesheet" href="assets/pygments.css?v=214f8a6dfe">
+
+</head>
+<body data-page="playground" data-root="">
+<div class="progress-bar" id="readbar"></div>
+<header class="topbar">
+  <button class="icon-btn" id="menu-btn" aria-label="Open navigation">☰</button>
+  <a class="brand" href="index.html"><span class="logo">ASM</span> <span>Assembly Mastery</span></a>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Search the course…  ( / )" autocomplete="off" aria-label="Search">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <nav class="top-links">
+    <a href="playground.html">Playground</a>
+    <a href="arena.html">Practice Arena</a>
+    <a href="progress.html">Progress</a>
+  </nav>
+  <button class="icon-btn" id="theme-btn" aria-label="Toggle dark mode">◐</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar"><div class="side-head">Course modules</div><ol class="modlist"><li class="side-part">Part I · Foundations</li><li class=""><a href="modules/01-why-assembly.html" data-mod="01-why-assembly"><span class="mnum">1</span><span class="mtitle">Why Assembly? Your First Programs</span><span class="mprog" data-mod="01-why-assembly"></span></a></li></ol><div class="side-foot"><a href="index.html#plan">Study plan</a> · <a href="cheatsheet.html">Cheat sheet</a></div></aside>
+  <main class="content" id="main">
+<h1>Playground</h1>
+<p class="lede">Choose a language, write any program and press <kbd>Ctrl</kbd>+<kbd>Enter</kbd>.
+x86-64 and ARM64 programs are assembled and linked by gcc and run on real machines through Compiler Explorer
+(add <code># gcc-flags: -nostdlib -static</code> for a program with its own <code>_start</code>);
+RISC-V programs run in the course's simulator inside this page, with a step-by-step debugger.
+Your code for each language is saved in this browser.</p>
+<div class="pg-tabs" id="pg-tabs">
+<button class="btn small" data-lang="asm">x86-64</button><button class="btn small ghost" data-lang="arm64">ARM64</button>
+<button class="btn small ghost" data-lang="riscv">RISC-V</button><button class="btn small ghost" data-lang="c">C + inline asm</button>
+</div>
+<div class="code runnable playground" data-lang="asm" data-mode="" id="pg-asm">
+<div class="code-head"><span class="code-label">x86-64 assembly · playground</span><span class="code-actions"></span></div>
+<pre><code></code></pre>
+<textarea class="raw" hidden># x86-64 Linux, GNU as, Intel syntax. Ctrl+Enter runs it.
+    .intel_syntax noprefix
+    .section .rodata
+fmt: .asciz &quot;%ld squared is %ld\n&quot;
+    .text
+    .globl main
+main:
+    push rbx                    # keep the stack 16-byte aligned for printf
+    mov ebx, 1                  # rbx = i (callee-saved: survives the call)
+.Lloop:
+    mov rdx, rbx
+    imul rdx, rbx               # rdx = i * i  (third printf argument)
+    mov rsi, rbx                # second argument
+    lea rdi, [rip + fmt]        # first argument: the format string
+    xor eax, eax                # no vector registers used by this variadic call
+    call printf@PLT
+    inc rbx
+    cmp rbx, 5
+    jle .Lloop
+    xor eax, eax                # return 0
+    pop rbx
+    ret</textarea>
+</div>
+<div class="code runnable playground" data-lang="arm64" data-mode="" id="pg-arm64" hidden>
+<div class="code-head"><span class="code-label">ARM64 assembly · playground</span><span class="code-actions"></span></div>
+<pre><code></code></pre>
+<textarea class="raw" hidden>// AArch64 Linux, GNU as. Ctrl+Enter runs it.
+    .section .rodata
+fmt: .asciz &quot;%ld squared is %ld\n&quot;
+    .text
+    .globl main
+main:
+    stp x29, x30, [sp, -32]!    // save frame pointer and link register
+    mov x29, sp
+    str x19, [sp, 16]           // x19 is callee-saved
+    mov x19, 1
+1:  mul x2, x19, x19            // third argument: i * i
+    mov x1, x19                 // second argument: i
+    adrp x0, fmt                // first argument: the format string
+    add x0, x0, :lo12:fmt
+    bl printf
+    add x19, x19, 1
+    cmp x19, 5
+    b.le 1b
+    mov w0, 0
+    ldr x19, [sp, 16]
+    ldp x29, x30, [sp], 32
+    ret</textarea>
+</div>
+<div class="code runnable playground" data-lang="riscv" data-mode="" id="pg-riscv" hidden>
+<div class="code-head"><span class="code-label">RISC-V assembly · playground</span><span class="code-actions"></span></div>
+<pre><code></code></pre>
+<textarea class="raw" hidden># RISC-V RV64 Linux (no C library): the program starts at _start
+# and talks to the kernel with ecall. Try the ⏯ Step debugger.
+    .globl _start
+    .text
+_start:
+    li s0, 1                    # i = 1
+1:  addi a0, s0, &#x27;0&#x27;            # the digit for i
+    la t0, buf
+    sb a0, 0(t0)                # buf[0] = digit
+    li a0, 1                    # fd 1 = standard output
+    la a1, buf
+    li a2, 2                    # two bytes: digit and newline
+    li a7, 64                   # system call 64 = write
+    ecall
+    addi s0, s0, 1
+    li t1, 5
+    ble s0, t1, 1b
+    li a0, 0
+    li a7, 93                   # system call 93 = exit
+    ecall
+    .data
+buf: .ascii &quot;?\n&quot;</textarea>
+</div>
+<div class="code runnable playground" data-lang="c" data-mode="" id="pg-c" hidden>
+<div class="code-head"><span class="code-label">C · playground</span><span class="code-actions"></span></div>
+<pre><code></code></pre>
+<textarea class="raw" hidden>// C with inline assembly: gcc compiles it with -O2.
+#include &lt;stdio.h&gt;
+#include &lt;stdint.h&gt;
+
+static inline uint64_t rdtsc(void) {
+    uint32_t lo, hi;
+    __asm__ volatile (&quot;rdtsc&quot; : &quot;=a&quot;(lo), &quot;=d&quot;(hi));   // read the time-stamp counter
+    return ((uint64_t)hi &lt;&lt; 32) | lo;
+}
+
+int main(void) {
+    long a = 6, b = 7, prod;
+    __asm__ (&quot;imul %1, %2\n\tmov %2, %0&quot; : &quot;=r&quot;(prod) : &quot;r&quot;(a), &quot;r&quot;(b));
+    printf(&quot;6 * 7 = %ld\n&quot;, prod);
+    uint64_t t0 = rdtsc(), t1 = rdtsc();
+    printf(&quot;two rdtsc reads differ by %llu cycles\n&quot;, (unsigned long long)(t1 - t0));
+    return 0;
+}</textarea>
+</div>
+<h3>Examples to load</h3><div class="examples" id="pg-examples"></div>
+<h3>Interactive tools</h3>
+<div class="widget" data-widget="intbits" data-args=""></div>
+<div class="widget" data-widget="floatbits" data-args=""></div>
+<div class="widget" data-widget="endian" data-args=""></div>
+<div class="widget" data-widget="bitops" data-args=""></div>
+<div class="widget" data-widget="ascii" data-args=""></div>
+</main>
+</div>
+<div id="toast" class="toast" hidden></div>
+<script src="assets/search-index.js?v=214f8a6dfe" defer></script>
+<script src="assets/memviz.js?v=214f8a6dfe" defer></script>
+<script src="assets/rvsim.js?v=214f8a6dfe" defer></script>
+<script src="assets/x86trace.js?v=214f8a6dfe" defer></script>
+<script src="assets/widgets.js?v=214f8a6dfe" defer></script>
+<script src="assets/app.js?v=214f8a6dfe" defer></script>
+</body>
+</html>

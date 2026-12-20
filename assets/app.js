@@ -162,8 +162,12 @@
       const flags = srcFlags(src);
       const built = lang === "c"
         ? await this.build("c", src, [], flags.concat(["-masm=intel"]), { listing: "asm", timeoutMs: 60000 })
-        : await this.build(lang, asmUnit("program.s", lang), [asFile("program.s", src)], flags.concat(["-c"]), { listing: "binary", timeoutMs: 60000 });
-      const asm = lines(built.j.asm);
+        : await this.build(lang, src.replace(/\s*$/, "\n"), [], ["-x", "assembler"].concat(flags.filter((f) => f !== "-c")), { listing: "binary", timeoutMs: 60000 });
+      const asm = lang === "c" ? lines(built.j.asm) : (built.j.asm || []).map((a) => {
+        if (a.address === undefined || !a.opcodes) return a.text;
+        const bytes = a.opcodes.map((o) => String(o).padStart(2, "0")).join(" ");
+        return `${a.address.toString(16).padStart(6, " ")}:  ${bytes.padEnd(30)} ${a.text.trim()}`;
+      }).join("\n");
       if (!asm.trim()) return tidyDiag(lines((built.j.buildResult || built.j).stderr) || lines(built.j.stderr) || "(nothing produced)");
       return asm;
     },
@@ -217,7 +221,7 @@
     });
     if (!block.classList.contains("runnable")) return;
 
-    const storeKey = PAGE === "playground" ? "playground" : location.pathname.split("/").pop() + "#" + idx;
+    const storeKey = PAGE === "playground" ? "playground-" + (block.dataset.lang || "c") : location.pathname.split("/").pop() + "#" + idx;
     const editBtn = btn("✎ Edit", "", "Edit this code");
     const resetBtn = btn("↺ Reset", "", "Restore the original code"); resetBtn.hidden = true;
     const lang = block.dataset.lang || "c";
@@ -545,25 +549,47 @@
   safe("playground", () => {
     if (PAGE !== "playground") return;
     const ex = {
-      "OpenMP: hello from every thread": "#include <stdio.h>\n#include <omp.h>\n\nint main(void) {\n    #pragma omp parallel                 /* a team of threads runs this block */\n    {\n        int id = omp_get_thread_num(), n = omp_get_num_threads();\n        printf(\"hello from thread %d of %d\\n\", id, n);\n    }\n    return 0;\n}",
-      "OpenMP: parallel sum and speedup": "#include <stdio.h>\n#include <omp.h>\n\nint main(void) {\n    const long n = 200000000;\n    for (int t = 1; t <= omp_get_num_procs(); t++) {\n        double t0 = omp_get_wtime(), s = 0;\n        #pragma omp parallel for reduction(+:s) num_threads(t)\n        for (long i = 1; i <= n; i++) s += 1.0 / ((double)i * i);\n        double dt = omp_get_wtime() - t0;\n        printf(\"%d thread(s): %.3f s, sum = %.12f\\n\", t, dt, s);\n    }\n    return 0;\n}",
-      "OpenMP: a data race (try it)": "#include <stdio.h>\n\nint main(void) {\n    long count = 0;\n    #pragma omp parallel for              /* every thread updates count: a race */\n    for (long i = 0; i < 10000000; i++) count++;\n    printf(\"count = %ld (expected 10000000)\\n\", count);\n    return 0;\n}",
-      "MPI: hello world": "// mpirun -np 4\n#include <stdio.h>\n#include <mpi.h>\n\nint main(int argc, char **argv) {\n    MPI_Init(&argc, &argv);\n    int rank, size, len;\n    char name[MPI_MAX_PROCESSOR_NAME];\n    MPI_Comm_rank(MPI_COMM_WORLD, &rank);\n    MPI_Comm_size(MPI_COMM_WORLD, &size);\n    MPI_Get_processor_name(name, &len);\n    printf(\"hello from rank %d of %d on %s\\n\", rank, size, name);\n    MPI_Finalize();\n    return 0;\n}",
-      "MPI: pass a token around a ring": "// mpirun -np 5\n#include <stdio.h>\n#include <mpi.h>\n\nint main(int argc, char **argv) {\n    MPI_Init(&argc, &argv);\n    int rank, size, token;\n    MPI_Comm_rank(MPI_COMM_WORLD, &rank);\n    MPI_Comm_size(MPI_COMM_WORLD, &size);\n    if (rank == 0) {\n        token = 1;\n        MPI_Send(&token, 1, MPI_INT, 1, 0, MPI_COMM_WORLD);\n        MPI_Recv(&token, 1, MPI_INT, size - 1, 0, MPI_COMM_WORLD, MPI_STATUS_IGNORE);\n        printf(\"token is back at rank 0 with value %d\\n\", token);\n    } else {\n        MPI_Recv(&token, 1, MPI_INT, rank - 1, 0, MPI_COMM_WORLD, MPI_STATUS_IGNORE);\n        token *= 2;                                   /* each rank doubles it */\n        MPI_Send(&token, 1, MPI_INT, (rank + 1) % size, 0, MPI_COMM_WORLD);\n    }\n    MPI_Finalize();\n    return 0;\n}",
-      "MPI: estimate pi with Allreduce": "// mpirun -np 4\n#include <stdio.h>\n#include <mpi.h>\n\nint main(int argc, char **argv) {\n    MPI_Init(&argc, &argv);\n    int rank, size;\n    MPI_Comm_rank(MPI_COMM_WORLD, &rank);\n    MPI_Comm_size(MPI_COMM_WORLD, &size);\n    const long n = 40000000;\n    double h = 1.0 / n, local = 0, pi;\n    for (long i = rank; i < n; i += size) {          /* cyclic distribution of the points */\n        double x = (i + 0.5) * h;\n        local += 4.0 / (1.0 + x * x);\n    }\n    local *= h;\n    MPI_Allreduce(&local, &pi, 1, MPI_DOUBLE, MPI_SUM, MPI_COMM_WORLD);\n    if (rank == 0) printf(\"pi = %.15f (error %.2e)\\n\", pi, pi - 3.141592653589793);\n    MPI_Finalize();\n    return 0;\n}",
-      "MPI: a deadlock (try it)": "// mpirun -np 2\n#include <stdio.h>\n#include <mpi.h>\n\nint main(int argc, char **argv) {\n    MPI_Init(&argc, &argv);\n    int rank;\n    MPI_Comm_rank(MPI_COMM_WORLD, &rank);\n    static double out[100000], in[100000];\n    int other = 1 - rank;\n    /* both processes send first: the messages are too large to be buffered, so neither send can finish */\n    MPI_Send(out, 100000, MPI_DOUBLE, other, 0, MPI_COMM_WORLD);\n    MPI_Recv(in, 100000, MPI_DOUBLE, other, 0, MPI_COMM_WORLD, MPI_STATUS_IGNORE);\n    printf(\"rank %d finished\\n\", rank);\n    MPI_Finalize();\n    return 0;\n}",
-      "Hybrid MPI + OpenMP": "// mpirun -np 2\n#include <stdio.h>\n#include <omp.h>\n#include <mpi.h>\n\nint main(int argc, char **argv) {\n    int provided;\n    MPI_Init_thread(&argc, &argv, MPI_THREAD_FUNNELED, &provided);\n    int rank;\n    MPI_Comm_rank(MPI_COMM_WORLD, &rank);\n    #pragma omp parallel num_threads(2)\n    printf(\"rank %d, thread %d of %d\\n\", rank, omp_get_thread_num(), omp_get_num_threads());\n    MPI_Finalize();\n    return 0;\n}"
+      asm: {
+        "Hello with write (no C library)": "# gcc-flags: -nostdlib -static\n    .intel_syntax noprefix\n    .section .rodata\nmsg: .ascii \"Hello from a bare x86-64 program\\n\"\n    len = . - msg\n    .text\n    .globl _start\n_start:\n    mov eax, 1          # system call 1 = write\n    mov edi, 1          # fd 1 = stdout\n    lea rsi, [rip + msg]\n    mov edx, len\n    syscall\n    mov eax, 60         # system call 60 = exit\n    xor edi, edi\n    syscall",
+        "Factorial, recursive": "    .intel_syntax noprefix\n    .section .rodata\nfmt: .asciz \"%2ld! = %ld\\n\"\n    .text\n# long fact(long n)\nfact:\n    mov eax, 1\n    cmp rdi, 1\n    jle 1f\n    push rdi            # save n across the recursive call\n    dec rdi\n    call fact           # rax = (n-1)!\n    pop rdi\n    imul rax, rdi\n1:  ret\n    .globl main\nmain:\n    push rbx\n    mov ebx, 1\n2:  mov rdi, rbx\n    call fact\n    mov rdx, rax\n    mov rsi, rbx\n    lea rdi, [rip + fmt]\n    xor eax, eax\n    call printf@PLT\n    inc rbx\n    cmp rbx, 20\n    jle 2b\n    xor eax, eax\n    pop rbx\n    ret",
+        "Sum an array with SIMD (SSE2)": "    .intel_syntax noprefix\n    .section .rodata\n    .balign 16\narr: .long 1, 2, 3, 4, 5, 6, 7, 8\nfmt: .asciz \"sum = %d\\n\"\n    .text\n    .globl main\nmain:\n    sub rsp, 8\n    movdqa xmm0, [rip + arr]        # 1 2 3 4\n    paddd xmm0, [rip + arr + 16]    # + 5 6 7 8 = 6 8 10 12\n    pshufd xmm1, xmm0, 0x4e         # swap the 64-bit halves\n    paddd xmm0, xmm1                # 16 20 16 20\n    pshufd xmm1, xmm0, 0xb1         # swap neighbours\n    paddd xmm0, xmm1                # 36 36 36 36\n    movd esi, xmm0\n    lea rdi, [rip + fmt]\n    xor eax, eax\n    call printf@PLT\n    xor eax, eax\n    add rsp, 8\n    ret",
+      },
+      arm64: {
+        "Hello with svc (no C library)": "// gcc-flags: -nostdlib -static\n    .section .rodata\nmsg: .ascii \"Hello from a bare AArch64 program\\n\"\n    len = . - msg\n    .text\n    .globl _start\n_start:\n    mov x0, 1           // fd 1 = stdout\n    adr x1, msg\n    mov x2, len\n    mov x8, 64          // system call 64 = write\n    svc 0\n    mov x0, 0\n    mov x8, 93          // system call 93 = exit\n    svc 0",
+        "Factorial, recursive": "    .section .rodata\nfmt: .asciz \"%2ld! = %ld\\n\"\n    .text\nfact:                   // x0 = n -> x0 = n!\n    cmp x0, 1\n    b.gt 1f\n    mov x0, 1\n    ret\n1:  stp x29, x30, [sp, -32]!\n    mov x29, sp\n    str x0, [sp, 16]\n    sub x0, x0, 1\n    bl fact\n    ldr x1, [sp, 16]\n    mul x0, x0, x1\n    ldp x29, x30, [sp], 32\n    ret\n    .globl main\nmain:\n    stp x29, x30, [sp, -32]!\n    mov x29, sp\n    str x19, [sp, 16]\n    mov x19, 1\n2:  mov x0, x19\n    bl fact\n    mov x2, x0\n    mov x1, x19\n    adrp x0, fmt\n    add x0, x0, :lo12:fmt\n    bl printf\n    add x19, x19, 1\n    cmp x19, 20\n    b.le 2b\n    mov w0, 0\n    ldr x19, [sp, 16]\n    ldp x29, x30, [sp], 32\n    ret",
+      },
+      riscv: {
+        "Print a number in decimal": "    .globl _start\n    .text\n_start:\n    li a0, 1234567\n    call putd\n    li a0, 0\n    li a7, 93\n    ecall\n# putd(a0): print a0 (unsigned) in decimal, then a newline\nputd:\n    addi sp, sp, -32\n    addi t0, sp, 31\n    li t1, '\\n'\n    sb t1, 0(t0)\n    li t2, 10\n1:  remu t1, a0, t2\n    addi t1, t1, '0'\n    addi t0, t0, -1\n    sb t1, 0(t0)\n    divu a0, a0, t2\n    bnez a0, 1b\n    addi a2, sp, 32\n    sub a2, a2, t0\n    mv a1, t0\n    li a0, 1\n    li a7, 64\n    ecall\n    addi sp, sp, 32\n    ret",
+        "Echo standard input": "    .globl _start\n    .text\n_start:\n    li a0, 0            # fd 0 = stdin\n    la a1, buf\n    li a2, 256\n    li a7, 63           # read\n    ecall\n    mv a2, a0           # bytes read\n    li a0, 1\n    la a1, buf\n    li a7, 64           # write\n    ecall\n    li a0, 0\n    li a7, 93\n    ecall\n    .bss\nbuf: .zero 256",
+      },
+      c: {
+        "Count bits with popcnt": "// gcc-flags: -mpopcnt\n#include <stdio.h>\n\nstatic inline long popcount(unsigned long x) {\n    long r;\n    __asm__ (\"popcnt %1, %0\" : \"=r\"(r) : \"r\"(x));\n    return r;\n}\n\nint main(void) {\n    for (unsigned long x = 0; x < 9; x++) printf(\"popcount(%lu) = %ld\\n\", x, popcount(x));\n    return 0;\n}",
+      },
     };
     const box = $("#pg-examples");
-    Object.entries(ex).forEach(([name, code]) => {
-      const b = document.createElement("button"); b.className = "btn ghost small"; b.textContent = name;
-      b.addEventListener("click", () => {
-        const ed = $("#pg .editor"); if (!ed) return;
-        ed.value = code; ed.dispatchEvent(new Event("input"));
-        ed.focus(); window.scrollTo({ top: 0, behavior: "smooth" });
+    let curLang = "asm";
+    function showExamples() {
+      box.innerHTML = "";
+      Object.entries(ex[curLang] || {}).forEach(([name, code]) => {
+        const b = document.createElement("button"); b.className = "btn ghost small"; b.textContent = name;
+        b.addEventListener("click", () => {
+          const ed = $(`#pg-${curLang} .editor`); if (!ed) return;
+          ed.value = code; ed.dispatchEvent(new Event("input"));
+          ed.focus(); window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+        box.appendChild(b);
       });
-      box.appendChild(b);
-    });
+    }
+    document.querySelectorAll("#pg-tabs button").forEach((b) => b.addEventListener("click", () => {
+      curLang = b.dataset.lang;
+      document.querySelectorAll("#pg-tabs button").forEach((x) => x.classList.toggle("ghost", x !== b));
+      document.querySelectorAll(".playground").forEach((p) => { p.hidden = p.dataset.lang !== curLang; });
+      try { localStorage.setItem("asm-pg-lang", curLang); } catch (e) { /* storage unavailable */ }
+      showExamples();
+    }));
+    let saved = null; try { saved = localStorage.getItem("asm-pg-lang"); } catch (e) { /* ignore */ }
+    const first = document.querySelector(`#pg-tabs button[data-lang="${saved || "asm"}"]`);
+    if (first) first.click(); else showExamples();
   });
 
   /* ------------------------------------------------------------ progress page */

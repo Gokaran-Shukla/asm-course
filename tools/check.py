@@ -164,8 +164,8 @@ def check_block(args):
     if lang == "riscv":
         r = rv_sim(code, stdin)
         if mode == "error":
-            return None if r["code"] == 2 else f"{where}: expected an assembly error in the simulator (exit {r['code']})\n{r['err'][-500:]}"
-        if r["code"] == 2:
+            return None if r["code"] == 200 else f"{where}: expected an assembly error in the simulator (exit {r['code']})\n{r['err'][-500:]}"
+        if r["code"] == 200:
             return f"{where}: simulator assembly error\n{r['err'][-1500:]}"
         q = rv_qemu([code], stdin)
         if q["code"] == "build":
@@ -202,9 +202,9 @@ def passes(r: dict) -> bool:
 def run_exercise(lang, d, name, user, tests):
     if lang == "riscv":
         r = rv_sim(user, "", tests)
-        if r["code"] == 2:
+        if r["code"] == 200:
             return {"ok": False, "err": r["err"]}, None
-        q = rv_qemu([user, tests, RVHARNESS.read_text()])
+        q = rv_qemu([user, RVHARNESS.read_text() + "\n" + tests])
         return {"ok": True, "err": ""}, (r, q)
     if lang == "c":
         src = f"{HARNESS}\n#line 1 \"your_code.c\"\n{user}\n#line 1 \"tests.c\"\n{tests}\n"
