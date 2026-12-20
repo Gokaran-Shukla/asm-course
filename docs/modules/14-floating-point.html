@@ -1,0 +1,1082 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Floating Point: SSE Scalar Arithmetic · Assembly Mastery</title>
+<meta name="description" content="Learn assembly language from the bits up: how the processor really works, x86-64 in depth, ARM64 and RISC-V, the calling conventions and system interfaces that connect assembly to C and the operating system, SIMD, performance, linking and debugging, and real programs written and run in your browser">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%232f5fb4'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>ASM</text></svg>">
+<script>try{var t=localStorage.getItem('asm-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
+<link rel="stylesheet" href="../assets/style.css?v=a749b63bff">
+<link rel="stylesheet" href="../assets/pygments.css?v=a749b63bff">
+
+</head>
+<body data-page="module" data-root="../">
+<div class="progress-bar" id="readbar"></div>
+<header class="topbar">
+  <button class="icon-btn" id="menu-btn" aria-label="Open navigation">☰</button>
+  <a class="brand" href="../index.html"><span class="logo">ASM</span> <span>Assembly Mastery</span></a>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Search the course…  ( / )" autocomplete="off" aria-label="Search">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <nav class="top-links">
+    <a href="../playground.html">Playground</a>
+    <a href="../arena.html">Practice Arena</a>
+    <a href="../progress.html">Progress</a>
+  </nav>
+  <button class="icon-btn" id="theme-btn" aria-label="Toggle dark mode">◐</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar"><div class="side-head">Course modules</div><ol class="modlist"><li class="side-part">Part I · Foundations</li><li class=""><a href="../modules/01-why-assembly.html" data-mod="01-why-assembly"><span class="mnum">1</span><span class="mtitle">Why Assembly? Your First Programs</span><span class="mprog" data-mod="01-why-assembly"></span></a></li><li class=""><a href="../modules/02-numbers.html" data-mod="02-numbers"><span class="mnum">2</span><span class="mtitle">Numbers in the Machine: Bits, Integers and Characters</span><span class="mprog" data-mod="02-numbers"></span></a></li><li class=""><a href="../modules/03-computer-organisation.html" data-mod="03-computer-organisation"><span class="mnum">3</span><span class="mtitle">How the Machine Runs Instructions</span><span class="mprog" data-mod="03-computer-organisation"></span></a></li><li class=""><a href="../modules/04-toolchain.html" data-mod="04-toolchain"><span class="mnum">4</span><span class="mtitle">The Toolchain: Assembler, Linker, ELF and Debugger</span><span class="mprog" data-mod="04-toolchain"></span></a></li><li class="side-part">Part II · x86-64 Core</li><li class=""><a href="../modules/05-registers-data-movement.html" data-mod="05-registers-data-movement"><span class="mnum">5</span><span class="mtitle">Registers and Data Movement</span><span class="mprog" data-mod="05-registers-data-movement"></span></a></li><li class=""><a href="../modules/06-addressing-modes.html" data-mod="06-addressing-modes"><span class="mnum">6</span><span class="mtitle">Memory and Addressing Modes</span><span class="mprog" data-mod="06-addressing-modes"></span></a></li><li class=""><a href="../modules/07-arithmetic-flags.html" data-mod="07-arithmetic-flags"><span class="mnum">7</span><span class="mtitle">Integer Arithmetic and the Flags</span><span class="mprog" data-mod="07-arithmetic-flags"></span></a></li><li class=""><a href="../modules/08-bitwise.html" data-mod="08-bitwise"><span class="mnum">8</span><span class="mtitle">Bitwise Operations, Shifts and Bit Manipulation</span><span class="mprog" data-mod="08-bitwise"></span></a></li><li class=""><a href="../modules/09-control-flow.html" data-mod="09-control-flow"><span class="mnum">9</span><span class="mtitle">Control Flow: Branches, Loops and Switches</span><span class="mprog" data-mod="09-control-flow"></span></a></li><li class=""><a href="../modules/10-stack-functions.html" data-mod="10-stack-functions"><span class="mnum">10</span><span class="mtitle">The Stack and Functions: the System V ABI</span><span class="mprog" data-mod="10-stack-functions"></span></a></li><li class=""><a href="../modules/11-interfacing-c.html" data-mod="11-interfacing-c"><span class="mnum">11</span><span class="mtitle">Assembly and C Together</span><span class="mprog" data-mod="11-interfacing-c"></span></a></li><li class=""><a href="../modules/12-strings.html" data-mod="12-strings"><span class="mnum">12</span><span class="mtitle">Strings and Memory Blocks</span><span class="mprog" data-mod="12-strings"></span></a></li><li class=""><a href="../modules/13-system-calls.html" data-mod="13-system-calls"><span class="mnum">13</span><span class="mtitle">System Calls and Programs Without libc</span><span class="mprog" data-mod="13-system-calls"></span></a></li><li class="active"><a href="../modules/14-floating-point.html" data-mod="14-floating-point"><span class="mnum">14</span><span class="mtitle">Floating Point: SSE Scalar Arithmetic</span><span class="mprog" data-mod="14-floating-point"></span></a></li></ol><div class="side-foot"><a href="../index.html#plan">Study plan</a> · <a href="../cheatsheet.html">Cheat sheet</a></div></aside>
+  <main class="content" id="main">
+<article class="module" data-module="14-floating-point">
+  <div class="module-hero">
+    <div class="kicker">Module 14 <span class="pill focus">★★★ Core</span><span class="pill">⏱ 10 h</span><span class="pill">10 quizzes</span><span class="pill">6 exercises</span></div>
+    <h1>Floating Point: SSE Scalar Arithmetic</h1>
+    <p class="lede">Real-number arithmetic in assembly. IEEE 754 in depth (formats, special values, subnormals, rounding, exceptions); the SSE scalar instructions x86-64 uses for float and double (movsd/movss, add/sub/mul/div/sqrt, min/max, ucomisd/comisd and their flags, conversions with truncation and rounding, roundsd); constants from memory, negation and absolute value with bit masks; floating-point arguments and results in the ABI; comparisons, NaN and the parity flag; rounding errors, cancellation and Kahan summation; MXCSR, rounding modes, FTZ/DAZ and FMA; the legacy x87 stack; floating point on ARM64 and RISC-V (F/D extensions). Project - numerical integration of π and Newton&#x27;s square root, compared with the exact values.</p>
+    <div class="mod-score" data-mod="14-floating-point"></div>
+  </div>
+  <details class="toc" open><summary>In this module</summary><ol><li><a href="#14-1-ieee-754-in-depth">14.1 IEEE 754 in depth</a></li><li><a href="#14-2-sse-scalar-instructions">14.2 SSE scalar instructions</a></li><li><a href="#14-3-floating-point-in-the-calling-convention">14.3 Floating point in the calling convention</a></li><li><a href="#14-4-comparisons-nan-and-the-parity-flag">14.4 Comparisons, NaN and the parity flag</a></li><li><a href="#14-5-precision-rounding-errors-and-summation">14.5 Precision, rounding errors and summation</a></li><li><a href="#14-6-mxcsr-fma-and-the-x87-legacy">14.6 MXCSR, FMA and the x87 legacy</a></li><li><a href="#14-7-floating-point-on-arm64-and-risc-v">14.7 Floating point on ARM64 and RISC-V</a></li><li><a href="#challenge-questions">Challenge questions</a></li><li><a href="#plan-your-project-π-by-integration-and-by-newton">Plan your project: π by integration and √ by Newton</a></li></ol></details>
+  <p>Integers are exact; real numbers in a computer are not. Floating-point arithmetic is fast (an addition or multiplication takes about 4 cycles and modern cores do two per cycle, more with SIMD), and it's standardised: every processor in this course implements IEEE 754, so the same operations give bit-identical results everywhere. But its rules (rounding at every step, special values like infinity and NaN, comparisons that can be "unordered") are full of traps. This module teaches the instructions and the traps.</p>
+<h2 id="14-1-ieee-754-in-depth"><a class="anchor" href="#14-1-ieee-754-in-depth">#</a>14.1 IEEE 754 in depth</h2>
+<table>
+<thead>
+<tr>
+<th>Format</th>
+<th>C type</th>
+<th>Bits</th>
+<th>Sign</th>
+<th>Exponent</th>
+<th>Fraction</th>
+<th>Precision</th>
+<th>Largest</th>
+<th>Smallest normal</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>binary32</td>
+<td><code>float</code></td>
+<td>32</td>
+<td>1</td>
+<td>8 (bias 127)</td>
+<td>23</td>
+<td>~7 decimal digits</td>
+<td>3.4 × 10³⁸</td>
+<td>1.2 × 10⁻³⁸</td>
+</tr>
+<tr>
+<td>binary64</td>
+<td><code>double</code></td>
+<td>64</td>
+<td>1</td>
+<td>11 (bias 1023)</td>
+<td>52</td>
+<td>~16 decimal digits</td>
+<td>1.8 × 10³⁰⁸</td>
+<td>2.2 × 10⁻³⁰⁸</td>
+</tr>
+</tbody>
+</table>
+<p>A normal number is (−1)ˢ × 1.fraction × 2^(exponent − bias): the leading 1 is implicit. The exponent field's extreme values encode the special cases:</p>
+<table>
+<thead>
+<tr>
+<th>Exponent field</th>
+<th>Fraction</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>all zeros</td>
+<td>0</td>
+<td>±0 (there are two zeros, which compare equal)</td>
+</tr>
+<tr>
+<td>all zeros</td>
+<td>≠ 0</td>
+<td><strong>subnormal</strong>: 0.fraction × 2^(1 − bias), filling the gap between 0 and the smallest normal number</td>
+</tr>
+<tr>
+<td>all ones</td>
+<td>0</td>
+<td>±∞ (overflow, or 1/0)</td>
+</tr>
+<tr>
+<td>all ones</td>
+<td>≠ 0</td>
+<td><strong>NaN</strong> ("not a number": 0/0, ∞ − ∞, √−1); quiet NaNs propagate through arithmetic</td>
+</tr>
+</tbody>
+</table>
+<p>Every operation is computed <strong>as if exactly, then rounded</strong> to the nearest representable value (by default to nearest, ties to even). So a single operation has at most half a unit in the last place of error, but errors accumulate across operations, and algebra rules fail: <code>(a + b) + c</code> may differ from <code>a + (b + c)</code>.</p>
+<p>Five <strong>exceptions</strong> can be raised (normally just recorded in status flags, not trapped): invalid (NaN produced), division by zero, overflow, underflow, inexact.</p>
+<div class="widget" data-widget="floatbits" data-args="value=0.1"><div class="widget-loading muted">Loading interactive widget…</div></div>
+<div class="quiz" data-qid="14-floating-point-q1" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which statements about IEEE 754 doubles are true?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="14-floating-point-q1"><span class="opt-text">0.1 + 0.2 is not exactly 0.3</span></label><label class="opt" data-correct="1"><input type="checkbox" name="14-floating-point-q1"><span class="opt-text">There are two zeros, +0 and −0, and they compare equal</span></label><label class="opt" data-correct="0"><input type="checkbox" name="14-floating-point-q1"><span class="opt-text">NaN == NaN is true</span></label><label class="opt" data-correct="1"><input type="checkbox" name="14-floating-point-q1"><span class="opt-text">1.0 / 0.0 gives +∞ (and sets the divide-by-zero flag) rather than crashing</span></label><label class="opt" data-correct="0"><input type="checkbox" name="14-floating-point-q1"><span class="opt-text">Every integer up to 2⁶⁴ is exactly representable</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>0.1 + 0.2 = 0.30000000000000004. NaN compares unequal to everything, including itself (that's how <code>x != x</code> detects NaN). Doubles represent every integer exactly only up to 2⁵³; above that, gaps appear (2⁵³ + 1 isn't representable).</p></div></div>
+<div class="quiz" data-qid="14-floating-point-q2" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>What is the double with bits <code>0x7FF0000000000000</code>?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="14-floating-point-q2"><span class="opt-text">The largest finite double</span></label><label class="opt" data-correct="1"><input type="radio" name="14-floating-point-q2"><span class="opt-text">+∞</span></label><label class="opt" data-correct="0"><input type="radio" name="14-floating-point-q2"><span class="opt-text">A NaN</span></label><label class="opt" data-correct="0"><input type="radio" name="14-floating-point-q2"><span class="opt-text">2¹⁰²³</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Exponent all ones (0x7FF) with a zero fraction is infinity; a non-zero fraction would make it a NaN. The largest finite double is <code>0x7FEFFFFFFFFFFFFF</code>.</p></div></div>
+<h2 id="14-2-sse-scalar-instructions"><a class="anchor" href="#14-2-sse-scalar-instructions">#</a>14.2 SSE scalar instructions</h2>
+<p>On x86-64, scalar floating point uses the low element of the 16 <strong>XMM registers</strong> (<code>xmm0</code>–<code>xmm15</code>, 128 bits each) with SSE/SSE2 instructions. The suffix gives the type: <strong><code>sd</code></strong> = scalar double, <strong><code>ss</code></strong> = scalar single (float).</p>
+<table>
+<thead>
+<tr>
+<th>Instruction</th>
+<th>Operation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>movsd xmm0, qword ptr [rdi]</code> / <code>movsd qword ptr [rdi], xmm0</code></td>
+<td>load / store a double</td>
+</tr>
+<tr>
+<td><code>movsd xmm1, xmm0</code></td>
+<td>copy the low double (keeps the upper half of <code>xmm1</code>)</td>
+</tr>
+<tr>
+<td><code>movapd xmm1, xmm0</code></td>
+<td>copy the whole register (the usual register-to-register move)</td>
+</tr>
+<tr>
+<td><code>addsd</code>, <code>subsd</code>, <code>mulsd</code>, <code>divsd</code></td>
+<td>arithmetic: <code>xmm0 = xmm0 op src</code> (src: register or memory)</td>
+</tr>
+<tr>
+<td><code>sqrtsd xmm0, xmm1</code></td>
+<td>square root</td>
+</tr>
+<tr>
+<td><code>minsd</code>, <code>maxsd</code></td>
+<td>minimum / maximum (with a NaN operand, returns the <em>second</em> operand)</td>
+</tr>
+<tr>
+<td><code>ucomisd xmm0, xmm1</code> / <code>comisd</code></td>
+<td>compare, set ZF, PF, CF (see 14.4)</td>
+</tr>
+<tr>
+<td><code>cvtsi2sd xmm0, rax</code></td>
+<td>64-bit integer → double (rounding if needed)</td>
+</tr>
+<tr>
+<td><code>cvttsd2si rax, xmm0</code></td>
+<td>double → 64-bit integer, <strong>truncating</strong> toward zero (C's cast)</td>
+</tr>
+<tr>
+<td><code>cvtsd2si rax, xmm0</code></td>
+<td>double → integer, rounding with the current mode (to nearest, ties to even)</td>
+</tr>
+<tr>
+<td><code>cvtss2sd</code>, <code>cvtsd2ss</code></td>
+<td>float ↔ double</td>
+</tr>
+<tr>
+<td><code>roundsd xmm0, xmm1, imm</code> (SSE4.1)</td>
+<td>round to an integral value: 0 nearest, 1 floor, 2 ceil, 3 truncate</td>
+</tr>
+<tr>
+<td><code>xorpd</code>, <code>andpd</code>, <code>orpd</code>, <code>andnpd</code></td>
+<td>bitwise operations on the whole register</td>
+</tr>
+<tr>
+<td><code>movq rax, xmm0</code> / <code>movq xmm0, rax</code></td>
+<td>move the raw 64 bits between integer and XMM registers</td>
+</tr>
+</tbody>
+</table>
+<p>There are <strong>no floating-point immediates</strong>: constants live in <code>.rodata</code> and are loaded or used as memory operands (<code>mulsd xmm0, qword ptr [rip + two]</code>). Zero is <code>xorpd xmm0, xmm0</code> (or <code>pxor</code>). <strong>Negation</strong> flips the sign bit with <code>xorpd</code> against a mask with only bit 63 set, and <strong>absolute value</strong> clears it with <code>andpd</code>; both are exact and work on NaN and ±0.</p>
+<p>Conversions that can't be represented (NaN, or a value out of the 64-bit range) produce the "integer indefinite" value <code>0x8000000000000000</code>.</p>
+<div class="quiz" data-qid="14-floating-point-q3" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>What do <code>cvttsd2si rax, xmm0</code> and <code>cvtsd2si rax, xmm0</code> give for <code>xmm0</code> = −2.5 (default rounding mode)?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="14-floating-point-q3"><span class="opt-text">−3 and −3</span></label><label class="opt" data-correct="1"><input type="radio" name="14-floating-point-q3"><span class="opt-text">−2 and −2</span></label><label class="opt" data-correct="0"><input type="radio" name="14-floating-point-q3"><span class="opt-text">−2 and −3</span></label><label class="opt" data-correct="0"><input type="radio" name="14-floating-point-q3"><span class="opt-text">−3 and −2</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Truncation gives −2. Round-to-nearest with ties to <em>even</em> rounds −2.5 to −2 as well (2.5 → 2, 3.5 → 4, −2.5 → −2): this "banker's rounding" avoids a systematic upward bias. C's <code>lround</code> rounds ties away from zero instead (−3), so it's implemented differently.</p></div></div>
+<div class="quiz" data-qid="14-floating-point-q4" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which instruction sequences correctly negate the double in <code>xmm0</code>?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="14-floating-point-q4"><span class="opt-text"><code>xorpd xmm0, xmmword ptr [rip + signmask]</code> with a 16-byte constant whose doubles are <code>0x8000000000000000</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="14-floating-point-q4"><span class="opt-text"><code>neg xmm0</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="14-floating-point-q4"><span class="opt-text"><code>movq rax, xmm0</code> / <code>btc rax, 63</code> / <code>movq xmm0, rax</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="14-floating-point-q4"><span class="opt-text"><code>mulsd xmm0, -1</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="14-floating-point-q4"><span class="opt-text">Loading −0.0 into <code>xmm1</code> and computing <code>xorpd xmm0, xmm1</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Flipping the sign bit negates any double, including zeros, infinities and NaN. <code>neg</code> is an integer instruction, and <code>mulsd</code> has no immediate form (multiplying by a −1.0 loaded from memory would work for numbers, but differs from negation for NaN payloads). −0.0 has exactly the sign bit set.</p></div></div>
+<div class="exercise" data-eid="14-floating-point-ex1" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Hypotenuse</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>double hyp(double x, double y)</code> in x86-64 returning √(x² + y²). The arguments arrive in <code>xmm0</code> and <code>xmm1</code>; return the result in <code>xmm0</code>.</p></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .text
+    .globl hyp
+hyp:
+    mulsd xmm0, xmm0
+    addsd xmm0, xmm1
+    sqrtsd xmm0, xmm0
+    ret</textarea><textarea class="ex-tests" hidden>double hyp(double x, double y);
+int main(void) {
+    CHECK_DBL(hyp(3, 4), 5, 0);
+    CHECK_DBL(hyp(-5, 12), 13, 0);
+    CHECK_DBL(hyp(1, 1), 1.4142135623730951, 1e-15);
+    CHECK_DBL(hyp(0, 0), 0, 0);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 4 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_DBL(hyp(3, 4), 5, 0);</code></li><li><code>CHECK_DBL(hyp(-5, 12), 13, 0);</code></li><li><code>CHECK_DBL(hyp(1, 1), 1.4142135623730951, 1e-15);</code></li><li><code>CHECK_DBL(hyp(0, 0), 0, 0);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">double</span><span class="w"> </span><span class="nf">hyp</span><span class="p">(</span><span class="kt">double</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">y</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">hyp</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">),</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">hyp</span><span class="p">(</span><span class="mi">-5</span><span class="p">,</span><span class="w"> </span><span class="mi">12</span><span class="p">),</span><span class="w"> </span><span class="mi">13</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">hyp</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="mf">1.4142135623730951</span><span class="p">,</span><span class="w"> </span><span class="mf">1e-15</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">hyp</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>double hyp(double x, double y);
+int main(void) {
+    CHECK_DBL(hyp(3, 4), 5, 0);
+    CHECK_DBL(hyp(-5, 12), 13, 0);
+    CHECK_DBL(hyp(1, 1), 1.4142135623730951, 1e-15);
+    CHECK_DBL(hyp(0, 0), 0, 0);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">hyp</span>
+</span><span class="ln"><span class="nl">hyp:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mulsd</span><span class="w"> </span><span class="no">xmm0</span><span class="p">,</span><span class="w"> </span><span class="no">xmm0</span><span class="w">       </span><span class="c1"># x * x</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mulsd</span><span class="w"> </span><span class="no">xmm1</span><span class="p">,</span><span class="w"> </span><span class="no">xmm1</span><span class="w">       </span><span class="c1"># y * y</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addsd</span><span class="w"> </span><span class="no">xmm0</span><span class="p">,</span><span class="w"> </span><span class="no">xmm1</span><span class="w">       </span><span class="c1"># x*x + y*y</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sqrtsd</span><span class="w"> </span><span class="no">xmm0</span><span class="p">,</span><span class="w"> </span><span class="no">xmm0</span><span class="w">      </span><span class="c1"># square root, in the return register</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .text
+    .globl hyp
+hyp:
+    mulsd xmm0, xmm0       # x * x
+    mulsd xmm1, xmm1       # y * y
+    addsd xmm0, xmm1       # x*x + y*y
+    sqrtsd xmm0, xmm0      # square root, in the return register
+    ret</textarea></div><ul>
+<li><strong>L5–L6</strong> Square both arguments in place. Double arguments are numbered separately from integer arguments: the first <code>double</code> is in <code>xmm0</code>, the second in <code>xmm1</code>, whatever integer arguments there may be. The starter forgot to square <code>y</code>, computing √(x² + y).</li>
+<li><strong>L7–L8</strong> Sum and square root. All <code>xmm</code> registers are caller-saved, so they can be used freely.</li>
+<li>For huge or tiny inputs, x² can overflow to ∞ or underflow to 0 even when the result is representable. The C library's <code>hypot</code> avoids that by scaling: a reminder that the naive formula isn't the robust one.</li>
+</ul></div></details></div>
+<div class="exercise" data-eid="14-floating-point-ex2" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Constants and Horner&#x27;s rule</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>double poly(double x)</code> returning 3x³ − 2x + 5, using <strong>Horner's rule</strong>: ((3·x + 0)·x − 2)·x + 5. The constants must come from <code>.rodata</code> (<code>.double</code>), because there are no floating-point immediates.</p></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .section .rodata
+c3: .double 3.0
+cm2: .double -2.0
+c5: .double 5.0
+    .text
+    .globl poly
+poly:
+    movsd xmm1, qword ptr [rip + c3]
+    mulsd xmm1, xmm0
+    addsd xmm1, qword ptr [rip + cm2]
+    mulsd xmm1, xmm0
+    addsd xmm1, qword ptr [rip + c5]
+    movapd xmm0, xmm1
+    ret</textarea><textarea class="ex-tests" hidden>double poly(double x);
+int main(void) {
+    CHECK_DBL(poly(0), 5, 0);
+    CHECK_DBL(poly(1), 6, 0);
+    CHECK_DBL(poly(2), 25, 0);
+    CHECK_DBL(poly(-1), 4, 0);
+    CHECK_DBL(poly(0.5), 4.375, 0);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 5 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_DBL(poly(0), 5, 0);</code></li><li><code>CHECK_DBL(poly(1), 6, 0);</code></li><li><code>CHECK_DBL(poly(2), 25, 0);</code></li><li><code>CHECK_DBL(poly(-1), 4, 0);</code></li><li><code>CHECK_DBL(poly(0.5), 4.375, 0);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">double</span><span class="w"> </span><span class="nf">poly</span><span class="p">(</span><span class="kt">double</span><span class="w"> </span><span class="n">x</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">poly</span><span class="p">(</span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">poly</span><span class="p">(</span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="mi">6</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">poly</span><span class="p">(</span><span class="mi">2</span><span class="p">),</span><span class="w"> </span><span class="mi">25</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">poly</span><span class="p">(</span><span class="mi">-1</span><span class="p">),</span><span class="w"> </span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">poly</span><span class="p">(</span><span class="mf">0.5</span><span class="p">),</span><span class="w"> </span><span class="mf">4.375</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>double poly(double x);
+int main(void) {
+    CHECK_DBL(poly(0), 5, 0);
+    CHECK_DBL(poly(1), 6, 0);
+    CHECK_DBL(poly(2), 25, 0);
+    CHECK_DBL(poly(-1), 4, 0);
+    CHECK_DBL(poly(0.5), 4.375, 0);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.section</span><span class="w"> </span><span class="no">.rodata</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.balign</span><span class="w"> </span><span class="mi">8</span>
+</span><span class="ln"><span class="nl">c3:</span><span class="w"> </span><span class="na">.double</span><span class="w"> </span><span class="mi">3</span><span class="no">.0</span>
+</span><span class="ln"><span class="nl">cm2:</span><span class="w"> </span><span class="na">.double</span><span class="w"> </span><span class="mi">-2</span><span class="no">.0</span>
+</span><span class="ln"><span class="nl">c5:</span><span class="w"> </span><span class="na">.double</span><span class="w"> </span><span class="mi">5</span><span class="no">.0</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">poly</span>
+</span><span class="ln"><span class="nl">poly:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">movsd</span><span class="w"> </span><span class="no">xmm1</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">c3</span><span class="p">]</span><span class="w">   </span><span class="c1"># p = 3</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mulsd</span><span class="w"> </span><span class="no">xmm1</span><span class="p">,</span><span class="w"> </span><span class="no">xmm0</span><span class="w">                   </span><span class="c1"># p = 3x</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mulsd</span><span class="w"> </span><span class="no">xmm1</span><span class="p">,</span><span class="w"> </span><span class="no">xmm0</span><span class="w">                   </span><span class="c1"># p = 3x^2 (the x^2 coefficient is 0)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addsd</span><span class="w"> </span><span class="no">xmm1</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">cm2</span><span class="p">]</span><span class="w">  </span><span class="c1"># p = 3x^2 - 2</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mulsd</span><span class="w"> </span><span class="no">xmm1</span><span class="p">,</span><span class="w"> </span><span class="no">xmm0</span><span class="w">                   </span><span class="c1"># p = 3x^3 - 2x</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addsd</span><span class="w"> </span><span class="no">xmm1</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">c5</span><span class="p">]</span><span class="w">   </span><span class="c1"># p = 3x^3 - 2x + 5</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">movapd</span><span class="w"> </span><span class="no">xmm0</span><span class="p">,</span><span class="w"> </span><span class="no">xmm1</span><span class="w">                  </span><span class="c1"># result in xmm0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .section .rodata
+    .balign 8
+c3: .double 3.0
+cm2: .double -2.0
+c5: .double 5.0
+    .text
+    .globl poly
+poly:
+    movsd xmm1, qword ptr [rip + c3]   # p = 3
+    mulsd xmm1, xmm0                   # p = 3x
+    mulsd xmm1, xmm0                   # p = 3x^2 (the x^2 coefficient is 0)
+    addsd xmm1, qword ptr [rip + cm2]  # p = 3x^2 - 2
+    mulsd xmm1, xmm0                   # p = 3x^3 - 2x
+    addsd xmm1, qword ptr [rip + c5]   # p = 3x^3 - 2x + 5
+    movapd xmm0, xmm1                  # result in xmm0
+    ret</textarea></div><ul>
+<li><strong>L3–L6</strong> The coefficients as 8-byte doubles in read-only data, aligned to 8.</li>
+<li><strong>L11–L13</strong> Horner's rule evaluates a degree-n polynomial with n multiplications and n additions, starting from the highest coefficient. The x² coefficient is zero, so its multiply happens without an add. The starter skipped that multiplication, computing 3x² − 2x + 5 (a polynomial one degree too low).</li>
+<li><strong>L14–L16</strong> The remaining steps, with the constants used directly as memory operands.</li>
+<li><strong>L17</strong> <code>movapd</code> copies the whole register; the result must end up in <code>xmm0</code>. Horner's rule is also the most accurate simple way to evaluate polynomials, and every <code>libm</code> function (<code>sin</code>, <code>exp</code>) ends with one.</li>
+</ul></div></details></div>
+<h2 id="14-3-floating-point-in-the-calling-convention"><a class="anchor" href="#14-3-floating-point-in-the-calling-convention">#</a>14.3 Floating point in the calling convention</h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>System V AMD64</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>float</code>/<code>double</code> arguments</td>
+<td><code>xmm0</code>–<code>xmm7</code>, in order, independently of the integer registers</td>
+</tr>
+<tr>
+<td>Return value</td>
+<td><code>xmm0</code> (<code>xmm0</code> + <code>xmm1</code> for some structures)</td>
+</tr>
+<tr>
+<td>Callee-saved</td>
+<td><strong>none</strong>: all XMM registers are caller-saved</td>
+</tr>
+<tr>
+<td>Variadic calls</td>
+<td><code>al</code> = number of XMM registers used; <code>float</code>s are promoted to <code>double</code></td>
+</tr>
+</tbody>
+</table>
+<p>So <code>double f(int n, double x, long *p, double y)</code> receives <code>n</code> in <code>edi</code>, <code>p</code> in <code>rsi</code>, <code>x</code> in <code>xmm0</code> and <code>y</code> in <code>xmm1</code>. Calling <code>printf("%f %d\n", x, n)</code> needs <code>xmm0</code> = x, <code>esi</code> = n, <code>rdi</code> = format, <code>eax</code> = 1. Since no XMM register survives a call, a function that keeps a double across a call must store it on the stack (8 bytes, or 16 if you <code>movapd</code> the whole register).</p>
+<div class="quiz" data-qid="14-floating-point-q5" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p><code>double g(double a, long b, double c, int d)</code> is called. Where are <code>c</code> and <code>d</code>?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="14-floating-point-q5"><span class="opt-text"><code>c</code> in <code>xmm2</code>, <code>d</code> in <code>ecx</code></span></label><label class="opt" data-correct="1"><input type="radio" name="14-floating-point-q5"><span class="opt-text"><code>c</code> in <code>xmm1</code>, <code>d</code> in <code>esi</code></span></label><label class="opt" data-correct="0"><input type="radio" name="14-floating-point-q5"><span class="opt-text"><code>c</code> in <code>rdx</code>, <code>d</code> in <code>rcx</code></span></label><label class="opt" data-correct="0"><input type="radio" name="14-floating-point-q5"><span class="opt-text"><code>c</code> on the stack, <code>d</code> in <code>esi</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Integer and floating-point arguments are counted separately: <code>a</code> → <code>xmm0</code>, <code>b</code> → <code>rdi</code>, <code>c</code> → <code>xmm1</code>, <code>d</code> → <code>esi</code>.</p></div></div>
+<div class="quiz" data-qid="14-floating-point-q6" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>A function keeps a double in <code>xmm6</code> across a call to <code>printf</code>. What happens?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="14-floating-point-q6"><span class="opt-text">Nothing: <code>xmm6</code> is callee-saved</span></label><label class="opt" data-correct="1"><input type="radio" name="14-floating-point-q6"><span class="opt-text">The value may be lost: on System V, every XMM register is caller-saved, so it must be stored to the stack (or kept in an integer register with <code>movq</code>) around the call</span></label><label class="opt" data-correct="0"><input type="radio" name="14-floating-point-q6"><span class="opt-text"><code>printf</code> saves it because <code>al</code> says so</span></label><label class="opt" data-correct="0"><input type="radio" name="14-floating-point-q6"><span class="opt-text">Only <code>xmm0</code> is clobbered</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Unlike Windows x64 (where <code>xmm6</code>–<code>xmm15</code> are callee-saved), the System V ABI preserves no XMM register across calls.</p></div></div>
+<h2 id="14-4-comparisons-nan-and-the-parity-flag"><a class="anchor" href="#14-4-comparisons-nan-and-the-parity-flag">#</a>14.4 Comparisons, NaN and the parity flag</h2>
+<p><code>ucomisd a, b</code> compares two doubles and sets the flags <strong>as an unsigned integer comparison would</strong> (ZF and CF), plus PF for the unordered case:</p>
+<table>
+<thead>
+<tr>
+<th>Result</th>
+<th>ZF</th>
+<th>PF</th>
+<th>CF</th>
+<th>Taken jumps</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>a &gt; b</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><code>ja</code>, <code>jae</code>, <code>jne</code></td>
+</tr>
+<tr>
+<td>a &lt; b</td>
+<td>0</td>
+<td>0</td>
+<td>1</td>
+<td><code>jb</code>, <code>jbe</code>, <code>jne</code></td>
+</tr>
+<tr>
+<td>a = b</td>
+<td>1</td>
+<td>0</td>
+<td>0</td>
+<td><code>je</code>, <code>jae</code>, <code>jbe</code></td>
+</tr>
+<tr>
+<td>unordered (a or b is NaN)</td>
+<td>1</td>
+<td>1</td>
+<td>1</td>
+<td><code>jp</code>, and also <code>je</code>, <code>jb</code>, <code>jbe</code>!</td>
+</tr>
+</tbody>
+</table>
+<p>So floating-point comparisons use the <strong>unsigned</strong> conditions (<code>ja</code>, <code>jb</code>), never <code>jg</code>/<code>jl</code>. And because NaN sets ZF and CF too, a plain <code>je</code> would treat NaN as equal: correct code tests <code>jp</code> first (or uses conditions that are false for unordered: <code>ja</code> and <code>jae</code> are safe for "greater"; for "less", swap the operands and use <code>ja</code>). <code>comisd</code> is identical except that it raises the invalid exception for quiet NaNs too (C's <code>&lt;</code> uses <code>comisd</code>, <code>==</code> uses <code>ucomisd</code>).</p>
+<div class="exercise" data-eid="14-floating-point-ex3" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Compare with NaN awareness</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>int dcompare(double a, double b)</code> in x86-64 returning −1 if a &lt; b, 0 if a = b, 1 if a &gt; b, and 2 if the comparison is unordered (a NaN is involved).</p></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .text
+    .globl dcompare
+dcompare:
+    ucomisd xmm0, xmm1
+    mov eax, 0
+    je 1f
+    mov eax, 1
+    jg 1f
+    mov eax, -1
+1:  ret</textarea><textarea class="ex-tests" hidden>#include &lt;math.h&gt;
+int dcompare(double a, double b);
+int main(void) {
+    CHECK_INT(dcompare(1, 2), -1);
+    CHECK_INT(dcompare(2, 1), 1);
+    CHECK_INT(dcompare(-0.0, 0.0), 0);
+    CHECK_INT(dcompare(-5, -7), 1);
+    CHECK_INT(dcompare(NAN, 1), 2);
+    CHECK_INT(dcompare(1, NAN), 2);
+    CHECK_INT(dcompare(INFINITY, 1e308), 1);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 7 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(dcompare(1, 2), -1);</code></li><li><code>CHECK_INT(dcompare(2, 1), 1);</code></li><li><code>CHECK_INT(dcompare(-0.0, 0.0), 0);</code></li><li><code>CHECK_INT(dcompare(-5, -7), 1);</code></li><li><code>CHECK_INT(dcompare(NAN, 1), 2);</code></li><li><code>CHECK_INT(dcompare(1, NAN), 2);</code></li><li><code>CHECK_INT(dcompare(INFINITY, 1e308), 1);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;math.h&gt;</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">dcompare</span><span class="p">(</span><span class="kt">double</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">b</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">dcompare</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">),</span><span class="w"> </span><span class="mi">-1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">dcompare</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">dcompare</span><span class="p">(</span><span class="mf">-0.0</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">dcompare</span><span class="p">(</span><span class="mi">-5</span><span class="p">,</span><span class="w"> </span><span class="mi">-7</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">dcompare</span><span class="p">(</span><span class="n">NAN</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">dcompare</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">NAN</span><span class="p">),</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">dcompare</span><span class="p">(</span><span class="n">INFINITY</span><span class="p">,</span><span class="w"> </span><span class="mf">1e308</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;math.h&gt;
+int dcompare(double a, double b);
+int main(void) {
+    CHECK_INT(dcompare(1, 2), -1);
+    CHECK_INT(dcompare(2, 1), 1);
+    CHECK_INT(dcompare(-0.0, 0.0), 0);
+    CHECK_INT(dcompare(-5, -7), 1);
+    CHECK_INT(dcompare(NAN, 1), 2);
+    CHECK_INT(dcompare(1, NAN), 2);
+    CHECK_INT(dcompare(INFINITY, 1e308), 1);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">dcompare</span>
+</span><span class="ln"><span class="nl">dcompare:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ucomisd</span><span class="w"> </span><span class="no">xmm0</span><span class="p">,</span><span class="w"> </span><span class="no">xmm1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jp</span><span class="w"> </span><span class="mi">1</span><span class="no">f</span><span class="w">                  </span><span class="c1"># unordered: a NaN is involved</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">je</span><span class="w"> </span><span class="mi">1</span><span class="no">f</span><span class="w">                  </span><span class="c1"># equal (safe now that unordered is excluded)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ja</span><span class="w"> </span><span class="mi">1</span><span class="no">f</span><span class="w">                  </span><span class="c1"># above = greater, for floating point</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">-1</span><span class="w">            </span><span class="c1"># otherwise less</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .text
+    .globl dcompare
+dcompare:
+    mov eax, 2
+    ucomisd xmm0, xmm1
+    jp 1f                  # unordered: a NaN is involved
+    mov eax, 0
+    je 1f                  # equal (safe now that unordered is excluded)
+    mov eax, 1
+    ja 1f                  # above = greater, for floating point
+    mov eax, -1            # otherwise less
+1:  ret</textarea></div><ul>
+<li><strong>L5–L7</strong> Test for unordered first. <code>mov</code> doesn't change the flags, so it can set up the return value before or after the comparison. The starter had no NaN test: NaN sets ZF, so <code>je</code> reported NaN as "equal".</li>
+<li><strong>L8–L9</strong> Equal. −0.0 and +0.0 compare equal.</li>
+<li><strong>L10–L11</strong> <code>ja</code> ("above", CF = 0 and ZF = 0) means greater for floating point. The starter used <code>jg</code>, which tests SF and OF: <code>ucomisd</code> clears them, so <code>jg</code> behaves as <code>jne</code> (ZF = 0), here making every non-equal result "greater", including 1 &lt; 2.</li>
+<li><strong>L12</strong> Otherwise less.</li>
+</ul></div></details></div>
+<div class="quiz" data-qid="14-floating-point-q7" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>After <code>ucomisd xmm0, xmm1</code> with <code>xmm0</code> = NaN, which jump is taken?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="14-floating-point-q7"><span class="opt-text"><code>ja</code></span></label><label class="opt" data-correct="1"><input type="radio" name="14-floating-point-q7"><span class="opt-text"><code>jp</code></span></label><label class="opt" data-correct="0"><input type="radio" name="14-floating-point-q7"><span class="opt-text"><code>jne</code></span></label><label class="opt" data-correct="0"><input type="radio" name="14-floating-point-q7"><span class="opt-text">None</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Unordered sets ZF, PF and CF. So <code>jp</code>, <code>je</code>, <code>jb</code> and <code>jbe</code> are taken; <code>ja</code>, <code>jae</code> (no: CF = 1), <code>jne</code> and <code>jnp</code> aren't. Always handle the parity case first when NaN is possible.</p></div></div>
+<h2 id="14-5-precision-rounding-errors-and-summation"><a class="anchor" href="#14-5-precision-rounding-errors-and-summation">#</a>14.5 Precision, rounding errors and summation</h2>
+<p>Some consequences of rounding at every step:</p>
+<ul>
+<li><strong>Accumulation</strong>: adding 0.1 ten times gives 0.99999999999999989, not 1.</li>
+<li><strong>Cancellation</strong>: subtracting nearly equal numbers loses relative precision: (1 + 10⁻¹⁵) − 1 gives 1.11 × 10⁻¹⁵, an 11% error.</li>
+<li><strong>Absorption</strong>: adding a small number to a large one can lose it entirely: 10¹⁶ + 1 = 10¹⁶ in double precision (the spacing between doubles near 10¹⁶ is 2).</li>
+<li><strong>Non-associativity</strong>: the order of a sum changes its result, which is why compilers don't reorder floating-point arithmetic unless you allow it (<code>-ffast-math</code>), and why parallel and SIMD sums can differ in the last bits from serial ones.</li>
+</ul>
+<p><strong>Kahan summation</strong> compensates: it carries a running correction term <code>c</code> holding the low-order bits lost in each addition:</p>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">sum = 0; c = 0
+</span><span class="ln">for each x:
+</span><span class="ln">    y = x - c          # corrected next term
+</span><span class="ln">    t = sum + y        # big + small: low bits of y are lost ...
+</span><span class="ln">    c = (t - sum) - y  # ... recover them (algebraically 0)
+</span><span class="ln">    sum = t
+</span></code></pre><textarea class="raw" hidden>sum = 0; c = 0
+for each x:
+    y = x - c          # corrected next term
+    t = sum + y        # big + small: low bits of y are lost ...
+    c = (t - sum) - y  # ... recover them (algebraically 0)
+    sum = t</textarea></div>
+<div class="exercise" data-eid="14-floating-point-ex4" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Kahan summation</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>double kahan_sum(const double *a, long n)</code> in x86-64 using the algorithm above. The tests add 10¹⁶ followed by many 1.0s, where naive summation loses every 1.</p></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .text
+    .globl kahan_sum
+kahan_sum:
+    xorpd xmm0, xmm0
+    test rsi, rsi
+    jle 2f
+1:  addsd xmm0, qword ptr [rdi]
+    add rdi, 8
+    dec rsi
+    jnz 1b
+2:  ret</textarea><textarea class="ex-tests" hidden>#include &lt;stdlib.h&gt;
+double kahan_sum(const double *a, long n);
+int main(void) {
+    double a[3] = {1.5, 2.25, -0.75};
+    CHECK_DBL(kahan_sum(a, 3), 3.0, 0);
+    CHECK_DBL(kahan_sum(a, 0), 0.0, 0);
+    long n = 100001;
+    double *b = malloc(n * sizeof(double));
+    b[0] = 1e16;
+    for (long i = 1; i &lt; n; i++) b[i] = 1.0;
+    CHECK_DBL(kahan_sum(b, n), 1e16 + 100000, 0);   /* naive summation gives 1e16 */
+    double t[10];
+    for (int i = 0; i &lt; 10; i++) t[i] = 0.1;
+    CHECK_DBL(kahan_sum(t, 10), 1.0, 0);            /* naive gives 0.9999999999999999 */
+    free(b);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 4 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_DBL(kahan_sum(a, 3), 3.0, 0);</code></li><li><code>CHECK_DBL(kahan_sum(a, 0), 0.0, 0);</code></li><li><code>CHECK_DBL(kahan_sum(b, n), 1e16 + 100000, 0);   /* naive summation gives 1e16 */</code></li><li><code>CHECK_DBL(kahan_sum(t, 10), 1.0, 0);            /* naive gives 0.9999999999999999 */</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdlib.h&gt;</span>
+</span><span class="ln"><span class="kt">double</span><span class="w"> </span><span class="nf">kahan_sum</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mf">1.5</span><span class="p">,</span><span class="w"> </span><span class="mf">2.25</span><span class="p">,</span><span class="w"> </span><span class="mf">-0.75</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">kahan_sum</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">),</span><span class="w"> </span><span class="mf">3.0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">kahan_sum</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">100001</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">malloc</span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">sizeof</span><span class="p">(</span><span class="kt">double</span><span class="p">));</span>
+</span><span class="ln"><span class="w">    </span><span class="n">b</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">1e16</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">b</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">1.0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">kahan_sum</span><span class="p">(</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">),</span><span class="w"> </span><span class="mf">1e16</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">100000</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span><span class="w">   </span><span class="cm">/* naive summation gives 1e16 */</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">t</span><span class="p">[</span><span class="mi">10</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">10</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">t</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">kahan_sum</span><span class="p">(</span><span class="n">t</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">),</span><span class="w"> </span><span class="mf">1.0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span><span class="w">            </span><span class="cm">/* naive gives 0.9999999999999999 */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">free</span><span class="p">(</span><span class="n">b</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdlib.h&gt;
+double kahan_sum(const double *a, long n);
+int main(void) {
+    double a[3] = {1.5, 2.25, -0.75};
+    CHECK_DBL(kahan_sum(a, 3), 3.0, 0);
+    CHECK_DBL(kahan_sum(a, 0), 0.0, 0);
+    long n = 100001;
+    double *b = malloc(n * sizeof(double));
+    b[0] = 1e16;
+    for (long i = 1; i &lt; n; i++) b[i] = 1.0;
+    CHECK_DBL(kahan_sum(b, n), 1e16 + 100000, 0);   /* naive summation gives 1e16 */
+    double t[10];
+    for (int i = 0; i &lt; 10; i++) t[i] = 0.1;
+    CHECK_DBL(kahan_sum(t, 10), 1.0, 0);            /* naive gives 0.9999999999999999 */
+    free(b);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">kahan_sum</span>
+</span><span class="ln"><span class="nl">kahan_sum:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xorpd</span><span class="w"> </span><span class="no">xmm0</span><span class="p">,</span><span class="w"> </span><span class="no">xmm0</span><span class="w">               </span><span class="c1"># sum = 0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xorpd</span><span class="w"> </span><span class="no">xmm1</span><span class="p">,</span><span class="w"> </span><span class="no">xmm1</span><span class="w">               </span><span class="c1"># c = 0 (the lost low bits)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">test</span><span class="w"> </span><span class="no">rsi</span><span class="p">,</span><span class="w"> </span><span class="no">rsi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jle</span><span class="w"> </span><span class="mi">2</span><span class="no">f</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">movsd</span><span class="w"> </span><span class="no">xmm2</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">subsd</span><span class="w"> </span><span class="no">xmm2</span><span class="p">,</span><span class="w"> </span><span class="no">xmm1</span><span class="w">               </span><span class="c1"># y = x - c</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">movapd</span><span class="w"> </span><span class="no">xmm3</span><span class="p">,</span><span class="w"> </span><span class="no">xmm0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addsd</span><span class="w"> </span><span class="no">xmm3</span><span class="p">,</span><span class="w"> </span><span class="no">xmm2</span><span class="w">               </span><span class="c1"># t = sum + y</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">movapd</span><span class="w"> </span><span class="no">xmm1</span><span class="p">,</span><span class="w"> </span><span class="no">xmm3</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">subsd</span><span class="w"> </span><span class="no">xmm1</span><span class="p">,</span><span class="w"> </span><span class="no">xmm0</span><span class="w">               </span><span class="c1"># (t - sum)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">subsd</span><span class="w"> </span><span class="no">xmm1</span><span class="p">,</span><span class="w"> </span><span class="no">xmm2</span><span class="w">               </span><span class="c1"># c = (t - sum) - y</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">movapd</span><span class="w"> </span><span class="no">xmm0</span><span class="p">,</span><span class="w"> </span><span class="no">xmm3</span><span class="w">              </span><span class="c1"># sum = t</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">dec</span><span class="w"> </span><span class="no">rsi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jnz</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span>
+</span><span class="ln"><span>2:</span><span class="w">  </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .text
+    .globl kahan_sum
+kahan_sum:
+    xorpd xmm0, xmm0               # sum = 0
+    xorpd xmm1, xmm1               # c = 0 (the lost low bits)
+    test rsi, rsi
+    jle 2f
+1:  movsd xmm2, qword ptr [rdi]
+    subsd xmm2, xmm1               # y = x - c
+    movapd xmm3, xmm0
+    addsd xmm3, xmm2               # t = sum + y
+    movapd xmm1, xmm3
+    subsd xmm1, xmm0               # (t - sum)
+    subsd xmm1, xmm2               # c = (t - sum) - y
+    movapd xmm0, xmm3              # sum = t
+    add rdi, 8
+    dec rsi
+    jnz 1b
+2:  ret</textarea></div><ul>
+<li><strong>L5–L8</strong> Two accumulators: the sum and the compensation <code>c</code>, both zeroed with <code>xorpd</code>.</li>
+<li><strong>L9–L10</strong> <code>y = x − c</code>: the next term corrected by what was lost last time.</li>
+<li><strong>L11–L12</strong> <code>t = sum + y</code>. When <code>sum</code> is 10¹⁶ and <code>y</code> is 1, the exact result isn't representable and <code>t</code> rounds to 10¹⁶ (or 10¹⁶ + 2).</li>
+<li><strong>L13–L15</strong> <code>(t − sum) − y</code> is exactly the rounding error of that addition, with its sign flipped; it becomes the next <code>c</code>. Algebraically it's 0, which is why a compiler must never simplify floating-point expressions algebraically.</li>
+<li><strong>L16</strong> <code>sum = t</code>. The starter was the naive loop: 10¹⁶ + 1 + 1 + … stayed at 10¹⁶, losing all 100 000 ones, and ten 0.1s summed to 0.9999999999999999.</li>
+</ul></div></details></div>
+<h2 id="14-6-mxcsr-fma-and-the-x87-legacy"><a class="anchor" href="#14-6-mxcsr-fma-and-the-x87-legacy">#</a>14.6 MXCSR, FMA and the x87 legacy</h2>
+<p>The <strong>MXCSR</strong> register controls SSE arithmetic: the rounding mode (nearest, down, up, toward zero), masks for the five exceptions (all masked by default, so they set flags instead of trapping), the sticky exception flags, and two non-IEEE modes, <strong>FTZ</strong> (flush results to zero instead of producing subnormals) and <strong>DAZ</strong> (treat subnormal inputs as zero). Subnormal arithmetic can be 100 times slower on some cores, which is why audio and graphics code often enables FTZ/DAZ (<code>-ffast-math</code> does at program start). <code>stmxcsr</code>/<code>ldmxcsr</code> save and load it; C's <code>&lt;fenv.h&gt;</code> wraps it.</p>
+<p><strong>FMA</strong> (fused multiply-add, with AVX2-era processors): <code>vfmadd231sd xmm0, xmm1, xmm2</code> computes <code>xmm0 + xmm1 × xmm2</code> with a <strong>single</strong> rounding, more accurate and as fast as a multiplication alone. The numbers 1, 2, 3 in the name say which operands are multiplied and which is added. ARM64 and RISC-V have had FMA from the start (<code>fmadd</code>).</p>
+<p><strong>x87</strong> is the original floating-point unit (8087, 1980): eight 80-bit registers used as a stack (<code>st(0)</code>…<code>st(7)</code>), with instructions like <code>fld</code>, <code>fadd</code>, <code>fstp</code>. Its 80-bit extended precision (64-bit significand) survives as C's <code>long double</code> on x86-64 Linux, and 32-bit code used it for everything. In 64-bit code SSE replaced it: SSE registers are directly addressable, compilers generate much better code for them, and results don't depend on when values are spilled from 80-bit registers to 64-bit memory (a notorious source of irreproducible results). You'll meet x87 mainly in <code>long double</code> code and old binaries.</p>
+<div class="quiz" data-qid="14-floating-point-q8" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Why can the same C function compiled with and without <code>-ffast-math</code> give slightly different floating-point results?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="14-floating-point-q8"><span class="opt-text"><code>-ffast-math</code> uses lower-precision instructions</span></label><label class="opt" data-correct="1"><input type="radio" name="14-floating-point-q8"><span class="opt-text">It allows the compiler to reassociate and reorder operations (and to vectorise reductions), which changes how rounding errors accumulate; it also enables FTZ/DAZ and assumes no NaN or infinity</span></label><label class="opt" data-correct="0"><input type="radio" name="14-floating-point-q8"><span class="opt-text">It replaces doubles with floats</span></label><label class="opt" data-correct="0"><input type="radio" name="14-floating-point-q8"><span class="opt-text">It disables the SSE unit and uses x87</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Each individual operation is still correctly rounded, but a different order of operations gives different intermediate roundings. <code>-ffast-math</code> trades bit-reproducibility (and correct NaN/infinity handling) for speed.</p></div></div>
+<div class="quiz" data-qid="14-floating-point-q9" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which statements about rounding errors are true?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="14-floating-point-q9"><span class="opt-text">In double precision, 1e16 + 1.0 == 1e16</span></label><label class="opt" data-correct="1"><input type="checkbox" name="14-floating-point-q9"><span class="opt-text">Summing the same numbers in a different order can give a different double result</span></label><label class="opt" data-correct="0"><input type="checkbox" name="14-floating-point-q9"><span class="opt-text">Kahan summation makes floating-point addition associative</span></label><label class="opt" data-correct="1"><input type="checkbox" name="14-floating-point-q9"><span class="opt-text">Multiplying by 0.5 is exact (barring underflow), while dividing by 3 is not</span></label><label class="opt" data-correct="0"><input type="checkbox" name="14-floating-point-q9"><span class="opt-text">Each operation's rounding error grows with the number of operations before it</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Near 10¹⁶ the gap between doubles is 2, so +1 is absorbed. Kahan summation reduces the <em>accumulated</em> error dramatically but doesn't change the rules of each addition. Each operation's own error is at most half an ulp; it's the <em>accumulated</em> error that grows.</p></div></div>
+<h2 id="14-7-floating-point-on-arm64-and-risc-v"><a class="anchor" href="#14-7-floating-point-on-arm64-and-risc-v">#</a>14.7 Floating point on ARM64 and RISC-V</h2>
+<table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>ARM64</th>
+<th>RISC-V (F/D)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>registers</td>
+<td><code>d0</code>–<code>d31</code> (double), <code>s0</code>–<code>s31</code> (float): views of <code>v0</code>–<code>v31</code></td>
+<td><code>f0</code>–<code>f31</code> (<code>ft</code>, <code>fs</code>, <code>fa</code> ABI names)</td>
+</tr>
+<tr>
+<td>arguments / return</td>
+<td><code>d0</code>–<code>d7</code> / <code>d0</code></td>
+<td><code>fa0</code>–<code>fa7</code> / <code>fa0</code></td>
+</tr>
+<tr>
+<td>callee-saved</td>
+<td>low 64 bits of <code>v8</code>–<code>v15</code></td>
+<td><code>fs0</code>–<code>fs11</code></td>
+</tr>
+<tr>
+<td>load / store</td>
+<td><code>ldr d0, [x0]</code>, <code>str d0, [x0]</code></td>
+<td><code>fld fa0, 0(a0)</code>, <code>fsd</code></td>
+</tr>
+<tr>
+<td>arithmetic</td>
+<td><code>fadd d0, d1, d2</code>, <code>fsub</code>, <code>fmul</code>, <code>fdiv</code>, <code>fsqrt</code>, <code>fmadd d0, d1, d2, d3</code></td>
+<td><code>fadd.d</code>, <code>fsub.d</code>, <code>fmul.d</code>, <code>fdiv.d</code>, <code>fsqrt.d</code>, <code>fmadd.d</code></td>
+</tr>
+<tr>
+<td>compare</td>
+<td><code>fcmp d0, d1</code> + <code>b.mi</code>/<code>b.gt</code>/<code>b.vs</code> (unordered)</td>
+<td><code>feq.d</code>, <code>flt.d</code>, <code>fle.d</code> → 0/1 in an integer register (false for NaN)</td>
+</tr>
+<tr>
+<td>convert</td>
+<td><code>fcvtzs x0, d0</code> (truncate), <code>scvtf d0, x0</code></td>
+<td><code>fcvt.l.d a0, fa0, rtz</code>, <code>fcvt.d.l</code></td>
+</tr>
+<tr>
+<td>move bits</td>
+<td><code>fmov x0, d0</code>, <code>fmov d0, x0</code></td>
+<td><code>fmv.x.d</code>, <code>fmv.d.x</code></td>
+</tr>
+<tr>
+<td>constants</td>
+<td><code>fmov d0, 2.5</code> (a small set of immediates) or a load</td>
+<td>load from memory, or <code>fmv.d.x</code> from integer bits</td>
+</tr>
+</tbody>
+</table>
+<p>ARM64's <code>fmov</code> immediate covers simple values (±(1 + n/16) × 2^k for small k: 0.5, 1.0, 2.5, 10.0 …); others come from a literal pool. RISC-V compares produce an integer 0/1, so NaN handling is explicit and simple: every comparison with NaN is false.</p>
+<div class="exercise" data-eid="14-floating-point-ex5" data-lang="arm64"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">ARM64: dot product of 3-vectors</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>double dot3(const double *a, const double *b)</code> in ARM64 returning a[0]·b[0] + a[1]·b[1] + a[2]·b[2], using <code>fmul</code> for the first product and <code>fmadd</code> (fused multiply-add) for the others.</p></div><textarea class="ex-starter" hidden>    .text
+    .globl dot3
+dot3:
+    ldr d0, [x0]
+    ldr d1, [x1]
+    fmul d0, d0, d1
+    ldr d2, [x0, 8]
+    ldr d3, [x1, 8]
+    fmul d0, d2, d3
+    ret</textarea><textarea class="ex-tests" hidden>double dot3(const double *a, const double *b);
+int main(void) {
+    double a[3] = {1, 2, 3}, b[3] = {4, -5, 6};
+    CHECK_DBL(dot3(a, b), 12, 0);
+    double c[3] = {0.5, 0.25, 0.125}, d[3] = {2, 4, 8};
+    CHECK_DBL(dot3(c, d), 3, 0);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by an AArch64 gcc and run on Compiler Explorer's ARM runner · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 2 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_DBL(dot3(a, b), 12, 0);</code></li><li><code>CHECK_DBL(dot3(c, d), 3, 0);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">double</span><span class="w"> </span><span class="nf">dot3</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">b</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">},</span><span class="w"> </span><span class="n">b</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mi">-5</span><span class="p">,</span><span class="w"> </span><span class="mi">6</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">dot3</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">),</span><span class="w"> </span><span class="mi">12</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">c</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mf">0.5</span><span class="p">,</span><span class="w"> </span><span class="mf">0.25</span><span class="p">,</span><span class="w"> </span><span class="mf">0.125</span><span class="p">},</span><span class="w"> </span><span class="n">d</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">dot3</span><span class="p">(</span><span class="n">c</span><span class="p">,</span><span class="w"> </span><span class="n">d</span><span class="p">),</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>double dot3(const double *a, const double *b);
+int main(void) {
+    double a[3] = {1, 2, 3}, b[3] = {4, -5, 6};
+    CHECK_DBL(dot3(a, b), 12, 0);
+    double c[3] = {0.5, 0.25, 0.125}, d[3] = {2, 4, 8};
+    CHECK_DBL(dot3(c, d), 3, 0);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="arm64" data-mode="norun"><div class="code-head"><span class="code-label">ARM64 (AArch64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">dot3</span>
+</span><span class="ln"><span class="nl">dot3:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ldr</span><span class="w"> </span><span class="no">d0</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">x0</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ldr</span><span class="w"> </span><span class="no">d1</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">x1</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">fmul</span><span class="w"> </span><span class="no">d0</span><span class="p">,</span><span class="w"> </span><span class="no">d0</span><span class="p">,</span><span class="w"> </span><span class="no">d1</span><span class="w">          </span><span class="c1">// a0 * b0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ldr</span><span class="w"> </span><span class="no">d2</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">x0</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ldr</span><span class="w"> </span><span class="no">d3</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">x1</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">fmadd</span><span class="w"> </span><span class="no">d0</span><span class="p">,</span><span class="w"> </span><span class="no">d2</span><span class="p">,</span><span class="w"> </span><span class="no">d3</span><span class="p">,</span><span class="w"> </span><span class="no">d0</span><span class="w">     </span><span class="c1">// + a1 * b1, with one rounding</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ldr</span><span class="w"> </span><span class="no">d2</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">x0</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ldr</span><span class="w"> </span><span class="no">d3</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">x1</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">fmadd</span><span class="w"> </span><span class="no">d0</span><span class="p">,</span><span class="w"> </span><span class="no">d2</span><span class="p">,</span><span class="w"> </span><span class="no">d3</span><span class="p">,</span><span class="w"> </span><span class="no">d0</span><span class="w">     </span><span class="c1">// + a2 * b2</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span><span class="w">                      </span><span class="c1">// result in d0</span>
+</span></code></pre><textarea class="raw" hidden>    .text
+    .globl dot3
+dot3:
+    ldr d0, [x0]
+    ldr d1, [x1]
+    fmul d0, d0, d1          // a0 * b0
+    ldr d2, [x0, 8]
+    ldr d3, [x1, 8]
+    fmadd d0, d2, d3, d0     // + a1 * b1, with one rounding
+    ldr d2, [x0, 16]
+    ldr d3, [x1, 16]
+    fmadd d0, d2, d3, d0     // + a2 * b2
+    ret                      // result in d0</textarea></div><ul>
+<li><strong>L4–L6</strong> Load the first elements (<code>d</code> registers are the 64-bit views of the vector registers) and multiply.</li>
+<li><strong>L7–L9</strong> <code>fmadd d0, d2, d3, d0</code> computes <code>d0 + d2 × d3</code> with a single rounding. The starter overwrote the running sum with the second product instead of adding it, and never used the third elements.</li>
+<li><strong>L10–L12</strong> The third term. The result is returned in <code>d0</code>, the first floating-point argument/return register.</li>
+</ul></div></details></div>
+<div class="exercise" data-eid="14-floating-point-ex6" data-lang="riscv"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">RISC-V: average of two doubles</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>rv_avg(a, b)</code> in RISC-V returning (a + b) / 2 for doubles in <code>fa0</code> and <code>fa1</code>, result in <code>fa0</code>. Multiply by 0.5 (exact) instead of dividing. The tests check the result's bits with <code>fmv.x.d</code>.</p></div><textarea class="ex-starter" hidden>    .globl rv_avg
+    .text
+rv_avg:
+    fadd.d fa0, fa0, fa1
+    ret</textarea><textarea class="ex-tests" hidden>    .globl tests
+    .text
+tests:
+    addi sp, sp, -16
+    sd ra, 8(sp)
+    li t0, 0x3FF0000000000000      # 1.0
+    fmv.d.x fa0, t0
+    li t0, 0x4000000000000000      # 2.0
+    fmv.d.x fa1, t0
+    call rv_avg
+    fmv.x.d t1, fa0
+    CHECK_EQ t1, 0x3FF8000000000000, &quot;avg(1.0, 2.0) == 1.5&quot;
+    li t0, 0xC024000000000000      # -10.0
+    fmv.d.x fa0, t0
+    li t0, 0x4024000000000000      # 10.0
+    fmv.d.x fa1, t0
+    call rv_avg
+    fmv.x.d t1, fa0
+    CHECK_EQ t1, 0, &quot;avg(-10.0, 10.0) == +0.0&quot;
+    ld ra, 8(sp)
+    addi sp, sp, 16
+    ret</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · assembled and run in this page by the course's RISC-V simulator · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 2 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_EQ t1, 0x3FF8000000000000, &quot;avg(1.0, 2.0) == 1.5&quot;</code></li><li><code>CHECK_EQ t1, 0, &quot;avg(-10.0, 10.0) == +0.0&quot;</code></li></ul><div class="code" data-lang="riscv" data-mode="norun"><div class="code-head"><span class="code-label">RISC-V (RV64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">tests</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="nl">tests:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">-16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sd</span><span class="w"> </span><span class="no">ra</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="mi">0x3FF0000000000000</span><span class="w">      </span><span class="c1"># 1.0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">fmv.d.x</span><span class="w"> </span><span class="no">fa0</span><span class="p">,</span><span class="w"> </span><span class="no">t0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="mi">0x4000000000000000</span><span class="w">      </span><span class="c1"># 2.0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">fmv.d.x</span><span class="w"> </span><span class="no">fa1</span><span class="p">,</span><span class="w"> </span><span class="no">t0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">rv_avg</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">fmv.x.d</span><span class="w"> </span><span class="no">t1</span><span class="p">,</span><span class="w"> </span><span class="no">fa0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">CHECK_EQ</span><span class="w"> </span><span class="no">t1</span><span class="p">,</span><span class="w"> </span><span class="mi">0x3FF8000000000000</span><span class="p">,</span><span class="w"> </span><span>"</span><span class="no">avg</span><span class="p">(</span><span class="mi">1</span><span class="no">.0</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="no">.0</span><span class="p">)</span><span class="w"> </span><span>==</span><span class="w"> </span><span class="mi">1</span><span class="no">.5</span><span>"</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="mi">0xC024000000000000</span><span class="w">      </span><span class="c1"># -10.0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">fmv.d.x</span><span class="w"> </span><span class="no">fa0</span><span class="p">,</span><span class="w"> </span><span class="no">t0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="mi">0x4024000000000000</span><span class="w">      </span><span class="c1"># 10.0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">fmv.d.x</span><span class="w"> </span><span class="no">fa1</span><span class="p">,</span><span class="w"> </span><span class="no">t0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">rv_avg</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">fmv.x.d</span><span class="w"> </span><span class="no">t1</span><span class="p">,</span><span class="w"> </span><span class="no">fa0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">CHECK_EQ</span><span class="w"> </span><span class="no">t1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span>"</span><span class="no">avg</span><span class="p">(-</span><span class="mi">10</span><span class="no">.0</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="no">.0</span><span class="p">)</span><span class="w"> </span><span>==</span><span class="w"> </span><span>+</span><span class="mi">0</span><span class="no">.0</span><span>"</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ld</span><span class="w"> </span><span class="no">ra</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .globl tests
+    .text
+tests:
+    addi sp, sp, -16
+    sd ra, 8(sp)
+    li t0, 0x3FF0000000000000      # 1.0
+    fmv.d.x fa0, t0
+    li t0, 0x4000000000000000      # 2.0
+    fmv.d.x fa1, t0
+    call rv_avg
+    fmv.x.d t1, fa0
+    CHECK_EQ t1, 0x3FF8000000000000, &quot;avg(1.0, 2.0) == 1.5&quot;
+    li t0, 0xC024000000000000      # -10.0
+    fmv.d.x fa0, t0
+    li t0, 0x4024000000000000      # 10.0
+    fmv.d.x fa1, t0
+    call rv_avg
+    fmv.x.d t1, fa0
+    CHECK_EQ t1, 0, &quot;avg(-10.0, 10.0) == +0.0&quot;
+    ld ra, 8(sp)
+    addi sp, sp, 16
+    ret</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="riscv" data-mode="norun"><div class="code-head"><span class="code-label">RISC-V (RV64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">rv_avg</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="nl">rv_avg:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">fadd.d</span><span class="w"> </span><span class="no">fa0</span><span class="p">,</span><span class="w"> </span><span class="no">fa0</span><span class="p">,</span><span class="w"> </span><span class="no">fa1</span><span class="w">   </span><span class="c1"># a + b</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">la</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="no">half</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">fld</span><span class="w"> </span><span class="no">ft0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">(</span><span class="no">t0</span><span class="p">)</span><span class="w">         </span><span class="c1"># 0.5 from memory</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">fmul.d</span><span class="w"> </span><span class="no">fa0</span><span class="p">,</span><span class="w"> </span><span class="no">fa0</span><span class="p">,</span><span class="w"> </span><span class="no">ft0</span><span class="w">   </span><span class="c1"># (a + b) * 0.5</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.section</span><span class="w"> </span><span class="no">.rodata</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.balign</span><span class="w"> </span><span class="mi">8</span>
+</span><span class="ln"><span class="nl">half:</span><span class="w"> </span><span class="na">.double</span><span class="w"> </span><span class="mi">0</span><span class="no">.5</span>
+</span></code></pre><textarea class="raw" hidden>    .globl rv_avg
+    .text
+rv_avg:
+    fadd.d fa0, fa0, fa1   # a + b
+    la t0, half
+    fld ft0, 0(t0)         # 0.5 from memory
+    fmul.d fa0, fa0, ft0   # (a + b) * 0.5
+    ret
+    .section .rodata
+    .balign 8
+half: .double 0.5</textarea></div><ul>
+<li><strong>L4</strong> Add the arguments (<code>fa0</code>, <code>fa1</code>, the floating-point argument registers).</li>
+<li><strong>L5–L7</strong> Load the constant 0.5 from <code>.rodata</code> and multiply. Multiplying by a power of two is exact, and faster than dividing by 2. The starter returned the sum without halving it.</li>
+<li><strong>L10</strong> The constant: <code>.double</code> emits the 8 IEEE bytes.</li>
+<li>The tests build doubles from their bit patterns (<code>0x3FF0000000000000</code> is 1.0) with <code>fmv.d.x</code> and compare the result's bits as integers: there's no floating-point <code>CHECK</code> in the RISC-V harness.</li>
+</ul></div></details></div>
+<div class="quiz" data-qid="14-floating-point-q10" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>On RISC-V, what does <code>flt.d a0, fa0, fa1</code> return when <code>fa0</code> is NaN?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="14-floating-point-q10"><span class="opt-text">An exception is raised</span></label><label class="opt" data-correct="1"><input type="radio" name="14-floating-point-q10"><span class="opt-text">0 (every ordered comparison with NaN is false), and the invalid flag is set</span></label><label class="opt" data-correct="0"><input type="radio" name="14-floating-point-q10"><span class="opt-text">1</span></label><label class="opt" data-correct="0"><input type="radio" name="14-floating-point-q10"><span class="opt-text">−1</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>RISC-V comparisons write 0 or 1 to an integer register; <code>flt</code> and <code>fle</code> are "signaling" comparisons that set the invalid-operation flag for NaN, <code>feq</code> is quiet. There's no unordered result to test separately: the program checks for NaN explicitly when it matters (<code>feq.d t0, fa0, fa0</code> is 0 only for NaN).</p></div></div>
+<h2 id="challenge-questions"><a class="anchor" href="#challenge-questions">#</a>Challenge questions</h2>
+<ol>
+<li><strong>Why are float comparisons unsigned?</strong> Explain why <code>ucomisd</code> sets the flags so that <code>ja</code>/<code>jb</code> (unsigned conditions) give the right answers, and why a bit-level trick lets you compare non-negative doubles as integers.</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p><code>ucomisd</code> was designed to report its result through ZF and CF only (with PF for unordered), exactly the pattern of an unsigned integer <code>cmp</code>, so the existing unsigned conditional jumps could be reused; SF and OF are simply cleared. That's a design choice, not a deep property.</p>
+<p>The deep property: for <strong>non-negative</strong> doubles, the bit pattern read as a 64-bit integer increases monotonically with the value, because the exponent is in the high bits (biased so that larger exponents are larger unsigned numbers) and the fraction below it. So comparing two non-negative doubles as unsigned integers gives the same order as comparing them as reals. Negative doubles are sign-magnitude, so their integer patterns go the wrong way; radix sorts of floats flip all the bits of negatives and just the sign bit of positives to make the whole range monotonic. This is also why <code>nextafter</code> can be implemented by adding 1 to the bit pattern.</p></div></details>
+<ol start="2">
+<li><strong>The 0.1 problem in money.</strong> A shop adds prices like 19.99 using doubles and finds totals like 59.970000000000006. Explain, and say what an assembly programmer (or anyone) should use instead.</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>19.99 has no exact binary representation (like 1/3 in decimal), so each price is stored with a tiny error, and each addition rounds again. The errors are around 10⁻¹⁵ relative, invisible to customers until a total is printed with too many digits, compared with <code>==</code>, or summed over millions of transactions.</p>
+<p>Money should be stored as <strong>integers of the smallest unit</strong> (cents, or tenths of a cent): integer addition is exact, and <code>div</code>/<code>mul</code> with explicit rounding rules handle percentages. Alternatives are decimal floating point (IEEE 754 also defines decimal formats; some IBM processors implement them in hardware) or arbitrary-precision decimal libraries. Binary floating point is the right tool for measurements and simulations, where values are approximate anyway, not for exact decimal bookkeeping.</p></div></details>
+<ol start="3">
+<li><strong>Comparing with a tolerance.</strong> Write x86-64 code for <code>int approx_equal(double a, double b, double tol)</code> that returns 1 if |a − b| ≤ tol, using <code>andpd</code> with a mask for the absolute value. What does it return when a or b is NaN?</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.section</span><span class="w"> </span><span class="no">.rodata</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.balign</span><span class="w"> </span><span class="mi">16</span>
+</span><span class="ln"><span class="nl">absmask:</span><span class="w"> </span><span class="na">.quad</span><span class="w"> </span><span class="mi">0x7FFFFFFFFFFFFFFF</span><span class="p">,</span><span class="w"> </span><span class="mi">0x7FFFFFFFFFFFFFFF</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="nl">approx_equal:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">subsd</span><span class="w"> </span><span class="no">xmm0</span><span class="p">,</span><span class="w"> </span><span class="no">xmm1</span><span class="w">                         </span><span class="c1"># a - b</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">andpd</span><span class="w"> </span><span class="no">xmm0</span><span class="p">,</span><span class="w"> </span><span class="no">xmmword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">absmask</span><span class="p">]</span><span class="w">  </span><span class="c1"># clear the sign bit: |a - b|</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">eax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ucomisd</span><span class="w"> </span><span class="no">xmm2</span><span class="p">,</span><span class="w"> </span><span class="no">xmm0</span><span class="w">                       </span><span class="c1"># tol vs |a - b|</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">setae</span><span class="w"> </span><span class="no">al</span><span class="w">                                 </span><span class="c1"># tol &gt;= |a - b|: CF = 0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .section .rodata
+    .balign 16
+absmask: .quad 0x7FFFFFFFFFFFFFFF, 0x7FFFFFFFFFFFFFFF
+    .text
+approx_equal:
+    subsd xmm0, xmm1                         # a - b
+    andpd xmm0, xmmword ptr [rip + absmask]  # clear the sign bit: |a - b|
+    xor eax, eax
+    ucomisd xmm2, xmm0                       # tol vs |a - b|
+    setae al                                 # tol &gt;= |a - b|: CF = 0
+    ret</textarea></div>
+<p><code>andpd</code> takes a 16-byte memory operand that must be 16-byte aligned (it's a packed instruction), hence the two-quadword mask with <code>.balign 16</code>. If a or b is NaN, <code>a − b</code> is NaN and its absolute value is still NaN; <code>ucomisd</code> reports unordered with CF = 1, so <code>setae</code> gives 0: "not equal". That's the right answer for a tolerance test, and it falls out naturally because <code>ae</code> is false on unordered results. A relative tolerance (<code>|a − b| ≤ tol × max(|a|, |b|)</code>) is usually more appropriate for values far from 1.</p></div></details>
+<h2 id="plan-your-project-π-by-integration-and-by-newton"><a class="anchor" href="#plan-your-project-π-by-integration-and-by-newton">#</a>Plan your project: π by integration and √ by Newton</h2>
+<p>Write an x86-64 program that computes:</p>
+<ol>
+<li><strong>π</strong> with the midpoint rule: π = ∫₀¹ 4/(1 + x²) dx ≈ h · Σ 4/(1 + xᵢ²), with xᵢ = (i + 0.5)·h, h = 1/N, for N = 10, 1 000 and 1 000 000; print each estimate and its error relative to the exact value.</li>
+<li><strong>√2</strong> with Newton's method: start from x = 1 and iterate x ← (x + 2/x)/2, printing each iterate until it stops changing; compare with <code>sqrtsd</code>.</li>
+</ol>
+<p><strong>Design decisions</strong></p>
+<ul>
+<li><em>Converting the loop index.</em> <code>cvtsi2sd xmm, rcx</code> converts the integer <code>i</code> to a double each iteration (or keep x in a register and add h each time, which accumulates rounding error: compare both).</li>
+<li><em>Constants</em> (0.5, 1.0, 2.0, 4.0, and π itself for the error) in <code>.rodata</code>.</li>
+<li><em>Printing</em> doubles with <code>printf</code>: arguments in <code>xmm0</code>, <code>xmm1</code>, … and <code>al</code> = the number of XMM registers used; the stack aligned at every call; no XMM value survives the call, so loop state lives in memory or integer registers between <code>printf</code>s.</li>
+<li><em>Stopping Newton</em>: when an iterate equals the previous one exactly (<code>ucomisd</code> + <code>je</code>, which works because no NaN can appear), or after a fixed number of iterations as a safeguard.</li>
+</ul>
+<p><strong>Milestones</strong>: (1) print one double with <code>printf</code>; (2) the integration for one N; (3) the loop over three values of N; (4) Newton's iteration; (5) interpret how the error decreases with N and per Newton step.</p>
+<p><strong>Extensions</strong>: Simpson's rule (error ~ h⁴ instead of h²); single precision (<code>ss</code> instructions) and compare the errors; the SIMD version with two doubles per instruction (Module 15).</p>
+<details class="answer"><summary>Full solution with line-by-line explanation</summary><div class="answer-body"><div class="code runnable" data-lang="asm" data-mode=""><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.section</span><span class="w"> </span><span class="no">.rodata</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.balign</span><span class="w"> </span><span class="mi">8</span>
+</span><span class="ln"><span class="nl">d_half:</span><span class="w"> </span><span class="na">.double</span><span class="w"> </span><span class="mi">0</span><span class="no">.5</span>
+</span><span class="ln"><span class="nl">d_one:</span><span class="w">  </span><span class="na">.double</span><span class="w"> </span><span class="mi">1</span><span class="no">.0</span>
+</span><span class="ln"><span class="nl">d_two:</span><span class="w">  </span><span class="na">.double</span><span class="w"> </span><span class="mi">2</span><span class="no">.0</span>
+</span><span class="ln"><span class="nl">d_four:</span><span class="w"> </span><span class="na">.double</span><span class="w"> </span><span class="mi">4</span><span class="no">.0</span>
+</span><span class="ln"><span class="nl">d_pi:</span><span class="w">   </span><span class="na">.double</span><span class="w"> </span><span class="mi">3</span><span class="no">.141592653589793</span>
+</span><span class="ln"><span class="nl">fmt_pi:</span><span class="w">   </span><span class="na">.asciz</span><span class="w"> </span><span class="s">"N = %8ld   pi ~ %.15f   error % .3e\n"</span>
+</span><span class="ln"><span class="nl">fmt_newt:</span><span class="w"> </span><span class="na">.asciz</span><span class="w"> </span><span class="s">"Newton step %ld: %.17f\n"</span>
+</span><span class="ln"><span class="nl">fmt_sqrt:</span><span class="w"> </span><span class="na">.asciz</span><span class="w"> </span><span class="s">"sqrtsd:        %.17f\n"</span>
+</span><span class="ln"><span class="nl">Ns:</span><span class="w"> </span><span class="na">.quad</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="mi">1000</span><span class="p">,</span><span class="w"> </span><span class="mi">1000000</span>
+</span><span class="ln">
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="c1"># double integrate(long n): midpoint rule for 4/(1+x^2) on [0, 1]</span>
+</span><span class="ln"><span class="nl">integrate:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cvtsi2sd</span><span class="w"> </span><span class="no">xmm2</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span><span class="w">                 </span><span class="c1"># n as a double</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">movsd</span><span class="w"> </span><span class="no">xmm3</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">d_one</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">divsd</span><span class="w"> </span><span class="no">xmm3</span><span class="p">,</span><span class="w"> </span><span class="no">xmm2</span><span class="w">                   </span><span class="c1"># h = 1/n</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xorpd</span><span class="w"> </span><span class="no">xmm0</span><span class="p">,</span><span class="w"> </span><span class="no">xmm0</span><span class="w">                   </span><span class="c1"># sum = 0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">ecx</span><span class="p">,</span><span class="w"> </span><span class="no">ecx</span><span class="w">                       </span><span class="c1"># i = 0</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">cvtsi2sd</span><span class="w"> </span><span class="no">xmm1</span><span class="p">,</span><span class="w"> </span><span class="no">rcx</span><span class="w">                 </span><span class="c1"># (double) i</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addsd</span><span class="w"> </span><span class="no">xmm1</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">d_half</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mulsd</span><span class="w"> </span><span class="no">xmm1</span><span class="p">,</span><span class="w"> </span><span class="no">xmm3</span><span class="w">                   </span><span class="c1"># x = (i + 0.5) * h</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mulsd</span><span class="w"> </span><span class="no">xmm1</span><span class="p">,</span><span class="w"> </span><span class="no">xmm1</span><span class="w">                   </span><span class="c1"># x^2</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addsd</span><span class="w"> </span><span class="no">xmm1</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">d_one</span><span class="p">]</span><span class="w">    </span><span class="c1"># 1 + x^2</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">movsd</span><span class="w"> </span><span class="no">xmm4</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">d_four</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">divsd</span><span class="w"> </span><span class="no">xmm4</span><span class="p">,</span><span class="w"> </span><span class="no">xmm1</span><span class="w">                   </span><span class="c1"># 4 / (1 + x^2)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addsd</span><span class="w"> </span><span class="no">xmm0</span><span class="p">,</span><span class="w"> </span><span class="no">xmm4</span><span class="w">                   </span><span class="c1"># sum += f(x)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">inc</span><span class="w"> </span><span class="no">rcx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">rcx</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jl</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mulsd</span><span class="w"> </span><span class="no">xmm0</span><span class="p">,</span><span class="w"> </span><span class="no">xmm3</span><span class="w">                   </span><span class="c1"># pi ~ h * sum</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span><span class="ln">
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">main</span>
+</span><span class="ln"><span class="nl">main:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">push</span><span class="w"> </span><span class="no">rbx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">push</span><span class="w"> </span><span class="no">r12</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sub</span><span class="w"> </span><span class="no">rsp</span><span class="p">,</span><span class="w"> </span><span class="mi">24</span><span class="w">                        </span><span class="c1"># 8 for alignment + 16 of scratch for a double</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">ebx</span><span class="p">,</span><span class="w"> </span><span class="no">ebx</span><span class="w">                       </span><span class="c1"># index into Ns</span>
+</span><span class="ln"><span>2:</span><span class="w">  </span><span class="nf">lea</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">Ns</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">r12</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rax</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">rbx</span><span class="p">*</span><span class="mi">8</span><span class="p">]</span><span class="w">   </span><span class="c1"># N</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="no">r12</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">integrate</span><span class="w">                     </span><span class="c1"># xmm0 = estimate</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">movapd</span><span class="w"> </span><span class="no">xmm1</span><span class="p">,</span><span class="w"> </span><span class="no">xmm0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">subsd</span><span class="w"> </span><span class="no">xmm1</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">d_pi</span><span class="p">]</span><span class="w"> </span><span class="c1"># error = estimate - pi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">fmt_pi</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rsi</span><span class="p">,</span><span class="w"> </span><span class="no">r12</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="w">                         </span><span class="c1"># two XMM arguments</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">printf@PLT</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">inc</span><span class="w"> </span><span class="no">rbx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">rbx</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jb</span><span class="w"> </span><span class="mi">2</span><span class="no">b</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">movsd</span><span class="w"> </span><span class="no">xmm0</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">d_one</span><span class="p">]</span><span class="w">    </span><span class="c1"># Newton: x = 1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">ebx</span><span class="p">,</span><span class="w"> </span><span class="no">ebx</span><span class="w">                       </span><span class="c1"># step counter</span>
+</span><span class="ln"><span>3:</span><span class="w">  </span><span class="nf">movsd</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rsp</span><span class="p">],</span><span class="w"> </span><span class="no">xmm0</span><span class="w">        </span><span class="c1"># keep x across printf (no XMM register survives)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">fmt_newt</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rsi</span><span class="p">,</span><span class="w"> </span><span class="no">rbx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">printf@PLT</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">movsd</span><span class="w"> </span><span class="no">xmm0</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rsp</span><span class="p">]</span><span class="w">        </span><span class="c1"># x</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">movsd</span><span class="w"> </span><span class="no">xmm1</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">d_two</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">divsd</span><span class="w"> </span><span class="no">xmm1</span><span class="p">,</span><span class="w"> </span><span class="no">xmm0</span><span class="w">                   </span><span class="c1"># 2/x</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addsd</span><span class="w"> </span><span class="no">xmm1</span><span class="p">,</span><span class="w"> </span><span class="no">xmm0</span><span class="w">                   </span><span class="c1"># x + 2/x</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mulsd</span><span class="w"> </span><span class="no">xmm1</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">d_half</span><span class="p">]</span><span class="w">   </span><span class="c1"># new x = (x + 2/x) / 2</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">inc</span><span class="w"> </span><span class="no">rbx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ucomisd</span><span class="w"> </span><span class="no">xmm1</span><span class="p">,</span><span class="w"> </span><span class="no">xmm0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">movapd</span><span class="w"> </span><span class="no">xmm0</span><span class="p">,</span><span class="w"> </span><span class="no">xmm1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">je</span><span class="w"> </span><span class="mi">4</span><span class="no">f</span><span class="w">                              </span><span class="c1"># no change: converged</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">rbx</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jb</span><span class="w"> </span><span class="mi">3</span><span class="no">b</span><span class="w">                              </span><span class="c1"># safeguard: at most 10 steps</span>
+</span><span class="ln"><span>4:</span><span class="w">  </span><span class="nf">movsd</span><span class="w"> </span><span class="no">xmm0</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">d_two</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sqrtsd</span><span class="w"> </span><span class="no">xmm0</span><span class="p">,</span><span class="w"> </span><span class="no">xmm0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">fmt_sqrt</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">printf@PLT</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">eax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">rsp</span><span class="p">,</span><span class="w"> </span><span class="mi">24</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">pop</span><span class="w"> </span><span class="no">r12</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">pop</span><span class="w"> </span><span class="no">rbx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .section .rodata
+    .balign 8
+d_half: .double 0.5
+d_one:  .double 1.0
+d_two:  .double 2.0
+d_four: .double 4.0
+d_pi:   .double 3.141592653589793
+fmt_pi:   .asciz &quot;N = %8ld   pi ~ %.15f   error % .3e\n&quot;
+fmt_newt: .asciz &quot;Newton step %ld: %.17f\n&quot;
+fmt_sqrt: .asciz &quot;sqrtsd:        %.17f\n&quot;
+Ns: .quad 10, 1000, 1000000
+
+    .text
+# double integrate(long n): midpoint rule for 4/(1+x^2) on [0, 1]
+integrate:
+    cvtsi2sd xmm2, rdi                 # n as a double
+    movsd xmm3, qword ptr [rip + d_one]
+    divsd xmm3, xmm2                   # h = 1/n
+    xorpd xmm0, xmm0                   # sum = 0
+    xor ecx, ecx                       # i = 0
+1:  cvtsi2sd xmm1, rcx                 # (double) i
+    addsd xmm1, qword ptr [rip + d_half]
+    mulsd xmm1, xmm3                   # x = (i + 0.5) * h
+    mulsd xmm1, xmm1                   # x^2
+    addsd xmm1, qword ptr [rip + d_one]    # 1 + x^2
+    movsd xmm4, qword ptr [rip + d_four]
+    divsd xmm4, xmm1                   # 4 / (1 + x^2)
+    addsd xmm0, xmm4                   # sum += f(x)
+    inc rcx
+    cmp rcx, rdi
+    jl 1b
+    mulsd xmm0, xmm3                   # pi ~ h * sum
+    ret
+
+    .globl main
+main:
+    push rbx
+    push r12
+    sub rsp, 24                        # 8 for alignment + 16 of scratch for a double
+    xor ebx, ebx                       # index into Ns
+2:  lea rax, [rip + Ns]
+    mov r12, qword ptr [rax + rbx*8]   # N
+    mov rdi, r12
+    call integrate                     # xmm0 = estimate
+    movapd xmm1, xmm0
+    subsd xmm1, qword ptr [rip + d_pi] # error = estimate - pi
+    lea rdi, [rip + fmt_pi]
+    mov rsi, r12
+    mov eax, 2                         # two XMM arguments
+    call printf@PLT
+    inc rbx
+    cmp rbx, 3
+    jb 2b
+    movsd xmm0, qword ptr [rip + d_one]    # Newton: x = 1
+    xor ebx, ebx                       # step counter
+3:  movsd qword ptr [rsp], xmm0        # keep x across printf (no XMM register survives)
+    lea rdi, [rip + fmt_newt]
+    mov rsi, rbx
+    mov eax, 1
+    call printf@PLT
+    movsd xmm0, qword ptr [rsp]        # x
+    movsd xmm1, qword ptr [rip + d_two]
+    divsd xmm1, xmm0                   # 2/x
+    addsd xmm1, xmm0                   # x + 2/x
+    mulsd xmm1, qword ptr [rip + d_half]   # new x = (x + 2/x) / 2
+    inc rbx
+    ucomisd xmm1, xmm0
+    movapd xmm0, xmm1
+    je 4f                              # no change: converged
+    cmp rbx, 10
+    jb 3b                              # safeguard: at most 10 steps
+4:  movsd xmm0, qword ptr [rip + d_two]
+    sqrtsd xmm0, xmm0
+    lea rdi, [rip + fmt_sqrt]
+    mov eax, 1
+    call printf@PLT
+    xor eax, eax
+    add rsp, 24
+    pop r12
+    pop rbx
+    ret</textarea></div>
+<ul>
+<li><strong>L3–L8</strong> The constants, as 8-byte doubles aligned to 8. π itself is there only to measure the error.</li>
+<li><strong>L9–L12</strong> The format strings, and the three values of N.</li>
+<li><strong>L17–L21</strong> <code>integrate</code> converts <code>n</code> to a double, computes h = 1/n, and zeroes the sum. Everything stays in XMM registers: the function calls nothing.</li>
+<li><strong>L22–L24</strong> xᵢ = (i + 0.5)·h, recomputed from the integer <code>i</code> each time (<code>cvtsi2sd</code>), which avoids accumulating rounding errors in x.</li>
+<li><strong>L25–L29</strong> f(x) = 4/(1 + x²), added to the sum. Constants are memory operands of <code>addsd</code>; the 4.0 has to be loaded into a register first because it's the <em>dividend</em>.</li>
+<li><strong>L30–L33</strong> Loop, then multiply by h once at the end.</li>
+<li><strong>L37–L40</strong> <code>main</code> saves two callee-saved registers and reserves 24 bytes: 8 + 16 + 24 = 48 ≡ 0 (mod 16), aligned, with 16 bytes of scratch at <code>[rsp]</code>.</li>
+<li><strong>L41–L54</strong> For each N: call <code>integrate</code>, compute the error, and print N (<code>rsi</code>), the estimate (<code>xmm0</code>) and the error (<code>xmm1</code>); <code>al</code> = 2 XMM arguments.</li>
+<li><strong>L55–L62</strong> Newton's loop: x is stored in the scratch slot before <code>printf</code>, because the call may destroy every XMM register.</li>
+<li><strong>L63–L66</strong> x ← (x + 2/x) · 0.5.</li>
+<li><strong>L67–L72</strong> Stop when the new iterate equals the old one exactly (<code>ucomisd</code> + <code>je</code>; no NaN can appear here), or after 10 steps. <code>movapd</code> between the compare and the jump doesn't affect the flags.</li>
+<li><strong>L73–L82</strong> Print the hardware square root for comparison, and return.</li>
+</ul>
+<p>Output:</p>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">N =       10   pi ~ 3.142425985001099   error  8.333e-04
+</span><span class="ln">N =     1000   pi ~ 3.141592736923123   error  8.333e-08
+</span><span class="ln">N =  1000000   pi ~ 3.141592653589764   error -2.887e-14
+</span><span class="ln">Newton step 0: 1.00000000000000000
+</span><span class="ln">Newton step 1: 1.50000000000000000
+</span><span class="ln">Newton step 2: 1.41666666666666652
+</span><span class="ln">Newton step 3: 1.41421568627450966
+</span><span class="ln">Newton step 4: 1.41421356237468987
+</span><span class="ln">Newton step 5: 1.41421356237309492
+</span><span class="ln">sqrtsd:        1.41421356237309515
+</span></code></pre><textarea class="raw" hidden>N =       10   pi ~ 3.142425985001099   error  8.333e-04
+N =     1000   pi ~ 3.141592736923123   error  8.333e-08
+N =  1000000   pi ~ 3.141592653589764   error -2.887e-14
+Newton step 0: 1.00000000000000000
+Newton step 1: 1.50000000000000000
+Newton step 2: 1.41666666666666652
+Newton step 3: 1.41421568627450966
+Newton step 4: 1.41421356237468987
+Newton step 5: 1.41421356237309492
+sqrtsd:        1.41421356237309515</textarea></div>
+<p>The midpoint rule's error falls as h²: 100 times more points give 10 000 times less error (8.3 × 10⁻⁴ → 8.3 × 10⁻⁸), until at N = 10⁶ the rounding errors of a million additions dominate and the error stops following the formula. Newton's method roughly doubles the number of correct digits at each step (1, 3, 6, 12, 16 digits); step 6 produced the same value as step 5, so the loop stopped without printing it. Its fixed point, 1.41421356237309492, differs from <code>sqrtsd</code>'s correctly rounded 1.41421356237309515 in the last bit: the iteration settles on a value whose own rounding errors balance, one unit in the last place away. Hardware <code>sqrtsd</code> is required by IEEE 754 to be exactly rounded, which is why libraries use it rather than iterating.</p></div></details>
+  <div class="module-done"><button class="btn" id="mark-done" data-mod="14-floating-point">Mark module as completed ✓</button></div>
+  <nav class="prevnext"><a class="prev" href="13-system-calls.html">← 13. System Calls and Programs Without libc</a><a class="next" href="../progress.html">See your progress →</a></nav>
+</article></main>
+</div>
+<div id="toast" class="toast" hidden></div>
+<script src="../assets/search-index.js?v=a749b63bff" defer></script>
+<script src="../assets/memviz.js?v=a749b63bff" defer></script>
+<script src="../assets/rvsim.js?v=a749b63bff" defer></script>
+<script src="../assets/x86trace.js?v=a749b63bff" defer></script>
+<script src="../assets/widgets.js?v=a749b63bff" defer></script>
+<script src="../assets/app.js?v=a749b63bff" defer></script>
+</body>
+</html>
