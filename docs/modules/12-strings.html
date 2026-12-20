@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Strings and Memory Blocks · Assembly Mastery</title>
+<meta name="description" content="Learn assembly language from the bits up: how the processor really works, x86-64 in depth, ARM64 and RISC-V, the calling conventions and system interfaces that connect assembly to C and the operating system, SIMD, performance, linking and debugging, and real programs written and run in your browser">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%232f5fb4'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>ASM</text></svg>">
+<script>try{var t=localStorage.getItem('asm-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
+<link rel="stylesheet" href="../assets/style.css?v=b2424bc820">
+<link rel="stylesheet" href="../assets/pygments.css?v=b2424bc820">
+
+</head>
+<body data-page="module" data-root="../">
+<div class="progress-bar" id="readbar"></div>
+<header class="topbar">
+  <button class="icon-btn" id="menu-btn" aria-label="Open navigation">☰</button>
+  <a class="brand" href="../index.html"><span class="logo">ASM</span> <span>Assembly Mastery</span></a>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Search the course…  ( / )" autocomplete="off" aria-label="Search">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <nav class="top-links">
+    <a href="../playground.html">Playground</a>
+    <a href="../arena.html">Practice Arena</a>
+    <a href="../progress.html">Progress</a>
+  </nav>
+  <button class="icon-btn" id="theme-btn" aria-label="Toggle dark mode">◐</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar"><div class="side-head">Course modules</div><ol class="modlist"><li class="side-part">Part I · Foundations</li><li class=""><a href="../modules/01-why-assembly.html" data-mod="01-why-assembly"><span class="mnum">1</span><span class="mtitle">Why Assembly? Your First Programs</span><span class="mprog" data-mod="01-why-assembly"></span></a></li><li class=""><a href="../modules/02-numbers.html" data-mod="02-numbers"><span class="mnum">2</span><span class="mtitle">Numbers in the Machine: Bits, Integers and Characters</span><span class="mprog" data-mod="02-numbers"></span></a></li><li class=""><a href="../modules/03-computer-organisation.html" data-mod="03-computer-organisation"><span class="mnum">3</span><span class="mtitle">How the Machine Runs Instructions</span><span class="mprog" data-mod="03-computer-organisation"></span></a></li><li class=""><a href="../modules/04-toolchain.html" data-mod="04-toolchain"><span class="mnum">4</span><span class="mtitle">The Toolchain: Assembler, Linker, ELF and Debugger</span><span class="mprog" data-mod="04-toolchain"></span></a></li><li class="side-part">Part II · x86-64 Core</li><li class=""><a href="../modules/05-registers-data-movement.html" data-mod="05-registers-data-movement"><span class="mnum">5</span><span class="mtitle">Registers and Data Movement</span><span class="mprog" data-mod="05-registers-data-movement"></span></a></li><li class=""><a href="../modules/06-addressing-modes.html" data-mod="06-addressing-modes"><span class="mnum">6</span><span class="mtitle">Memory and Addressing Modes</span><span class="mprog" data-mod="06-addressing-modes"></span></a></li><li class=""><a href="../modules/07-arithmetic-flags.html" data-mod="07-arithmetic-flags"><span class="mnum">7</span><span class="mtitle">Integer Arithmetic and the Flags</span><span class="mprog" data-mod="07-arithmetic-flags"></span></a></li><li class=""><a href="../modules/08-bitwise.html" data-mod="08-bitwise"><span class="mnum">8</span><span class="mtitle">Bitwise Operations, Shifts and Bit Manipulation</span><span class="mprog" data-mod="08-bitwise"></span></a></li><li class=""><a href="../modules/09-control-flow.html" data-mod="09-control-flow"><span class="mnum">9</span><span class="mtitle">Control Flow: Branches, Loops and Switches</span><span class="mprog" data-mod="09-control-flow"></span></a></li><li class=""><a href="../modules/10-stack-functions.html" data-mod="10-stack-functions"><span class="mnum">10</span><span class="mtitle">The Stack and Functions: the System V ABI</span><span class="mprog" data-mod="10-stack-functions"></span></a></li><li class=""><a href="../modules/11-interfacing-c.html" data-mod="11-interfacing-c"><span class="mnum">11</span><span class="mtitle">Assembly and C Together</span><span class="mprog" data-mod="11-interfacing-c"></span></a></li><li class="active"><a href="../modules/12-strings.html" data-mod="12-strings"><span class="mnum">12</span><span class="mtitle">Strings and Memory Blocks</span><span class="mprog" data-mod="12-strings"></span></a></li></ol><div class="side-foot"><a href="../index.html#plan">Study plan</a> · <a href="../cheatsheet.html">Cheat sheet</a></div></aside>
+  <main class="content" id="main">
+<article class="module" data-module="12-strings">
+  <div class="module-hero">
+    <div class="kicker">Module 12 <span class="pill focus">★★☆ Important</span><span class="pill">⏱ 9 h</span><span class="pill">8 quizzes</span><span class="pill">6 exercises</span></div>
+    <h1>Strings and Memory Blocks</h1>
+    <p class="lede">Processing bytes, strings and blocks of memory. C strings and their length; the x86 string instructions (movs, stos, lods, scas, cmps) with the rep, repe and repne prefixes and the direction flag; how fast rep movsb and rep stosb really are (ERMS, FSRM); writing memcpy, memset, strlen, strcmp and memchr; word-at-a-time techniques (the has-zero-byte trick) and the alignment rule that makes over-reading safe; overlapping copies (memmove); a preview of SIMD string scanning; byte loops on ARM64 and RISC-V. Project - strlen three ways (byte loop, 8 bytes at a time, 16 bytes with SSE2), checked against the C library and timed on a long string.</p>
+    <div class="mod-score" data-mod="12-strings"></div>
+  </div>
+  <details class="toc" open><summary>In this module</summary><ol><li><a href="#12-1-c-strings-and-byte-loops">12.1 C strings and byte loops</a></li><li><a href="#12-2-the-x86-string-instructions">12.2 The x86 string instructions</a></li><li><a href="#12-3-comparing-and-searching">12.3 Comparing and searching</a></li><li><a href="#12-4-word-at-a-time-the-has-zero-byte-trick">12.4 Word at a time: the has-zero-byte trick</a></li><li><a href="#12-5-overlapping-blocks-memmove">12.5 Overlapping blocks: memmove</a></li><li><a href="#12-6-a-preview-of-simd-scanning">12.6 A preview of SIMD scanning</a></li><li><a href="#12-7-strings-on-arm64-and-risc-v">12.7 Strings on ARM64 and RISC-V</a></li><li><a href="#challenge-questions">Challenge questions</a></li><li><a href="#plan-your-project-strlen-three-ways">Plan your project: strlen three ways</a></li></ol></details>
+  <p>Text and raw memory are processed byte by byte in principle, but never in practice when speed matters: production <code>memcpy</code> and <code>strlen</code> move 16, 32 or 64 bytes per instruction. This module starts from the simple loops, introduces x86's dedicated string instructions, and ends with the word-at-a-time and SIMD techniques that real C libraries use.</p>
+<h2 id="12-1-c-strings-and-byte-loops"><a class="anchor" href="#12-1-c-strings-and-byte-loops">#</a>12.1 C strings and byte loops</h2>
+<p>A C string is a sequence of bytes ending with a <strong>zero byte</strong> (NUL). Its length is not stored anywhere: it has to be found by scanning. The simplest <code>strlen</code> loads one byte per iteration:</p>
+<div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="nl">strlen_bytes:</span><span class="w">                    </span><span class="c1"># rdi = s</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">cmp</span><span class="w"> </span><span class="no">byte</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rax</span><span class="p">],</span><span class="w"> </span><span class="mi">0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">je</span><span class="w"> </span><span class="mi">2</span><span class="no">f</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">inc</span><span class="w"> </span><span class="no">rax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jmp</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span>
+</span><span class="ln"><span>2:</span><span class="w">  </span><span class="nf">sub</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span><span class="w">                 </span><span class="c1"># length = end - start</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>strlen_bytes:                    # rdi = s
+    mov rax, rdi
+1:  cmp byte ptr [rax], 0
+    je 2f
+    inc rax
+    jmp 1b
+2:  sub rax, rdi                 # length = end - start
+    ret</textarea></div>
+<p>Byte loops run at about one byte per cycle at best: fine for short strings, slow for long ones. Two families of faster techniques follow: x86's string instructions, and processing a whole register (8 bytes) or vector (16–64 bytes) at a time.</p>
+<div class="quiz" data-qid="12-strings-q1" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which statements about C strings are true?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="12-strings-q1"><span class="opt-text">The length isn't stored: it's found by scanning for the zero byte</span></label><label class="opt" data-correct="1"><input type="checkbox" name="12-strings-q1"><span class="opt-text"><code>strlen("")</code> is 0, and the empty string occupies one byte</span></label><label class="opt" data-correct="0"><input type="checkbox" name="12-strings-q1"><span class="opt-text">A string can contain zero bytes in the middle</span></label><label class="opt" data-correct="1"><input type="checkbox" name="12-strings-q1"><span class="opt-text"><code>.asciz "abc"</code> emits 4 bytes</span></label><label class="opt" data-correct="0"><input type="checkbox" name="12-strings-q1"><span class="opt-text">Bytes ≥ 0x80 can't appear in a C string</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>A zero byte <em>ends</em> a C string, so it can't occur inside one (raw byte buffers with zeros use pointer + length instead). Any non-zero byte value is allowed, including UTF-8 bytes ≥ 0x80.</p></div></div>
+<h2 id="12-2-the-x86-string-instructions"><a class="anchor" href="#12-2-the-x86-string-instructions">#</a>12.2 The x86 string instructions</h2>
+<table>
+<thead>
+<tr>
+<th>Instruction</th>
+<th>Operation (for the byte form; <code>w</code>, <code>d</code>, <code>q</code> forms move 2, 4, 8 bytes)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>movsb</code></td>
+<td><code>[rdi] = [rsi]</code>; <code>rsi++</code>, <code>rdi++</code> (memory to memory!)</td>
+</tr>
+<tr>
+<td><code>stosb</code></td>
+<td><code>[rdi] = al</code>; <code>rdi++</code></td>
+</tr>
+<tr>
+<td><code>lodsb</code></td>
+<td><code>al = [rsi]</code>; <code>rsi++</code></td>
+</tr>
+<tr>
+<td><code>scasb</code></td>
+<td>compare <code>al</code> with <code>[rdi]</code> (flags as <code>cmp al, [rdi]</code>); <code>rdi++</code></td>
+</tr>
+<tr>
+<td><code>cmpsb</code></td>
+<td>compare <code>[rsi]</code> with <code>[rdi]</code>; <code>rsi++</code>, <code>rdi++</code></td>
+</tr>
+</tbody>
+</table>
+<p>The <strong>direction flag</strong> DF chooses whether the pointers increment (DF = 0, <code>cld</code>) or decrement (DF = 1, <code>std</code>). The ABI guarantees DF = 0 at function boundaries; if you ever <code>std</code>, <code>cld</code> again before calling or returning.</p>
+<p><strong>Repeat prefixes</strong> turn each into a loop on <code>rcx</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Prefix</th>
+<th>Repeats while</th>
+<th>Typical use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>rep</code></td>
+<td><code>rcx ≠ 0</code> (decrementing <code>rcx</code> each time)</td>
+<td><code>rep movsb</code> (copy), <code>rep stosb</code> (fill)</td>
+</tr>
+<tr>
+<td><code>repe</code> / <code>repz</code></td>
+<td><code>rcx ≠ 0</code> and ZF = 1 (equal)</td>
+<td><code>repe cmpsb</code>: compare two blocks until a difference</td>
+</tr>
+<tr>
+<td><code>repne</code> / <code>repnz</code></td>
+<td><code>rcx ≠ 0</code> and ZF = 0 (not equal)</td>
+<td><code>repne scasb</code>: search for the byte in <code>al</code></td>
+</tr>
+</tbody>
+</table>
+<p>Step through a copy and a search:</p>
+<div class="x86trace" data-title="rep movsb copies, repne scasb searches"><textarea hidden>@ mem dst
+    .intel_syntax noprefix
+    .data
+src: .asciz &quot;hello&quot;
+dst: .zero 8
+    .text
+    .globl main
+main:
+    lea rsi, [rip + src]
+    lea rdi, [rip + dst]
+    mov ecx, 6                 # 5 characters + the terminator
+    rep movsb                  # copy rcx bytes from [rsi] to [rdi]
+    lea rdi, [rip + src]
+    xor eax, eax               # search for the byte 0
+    mov rcx, -1                # &quot;unlimited&quot; count
+    repne scasb                # scan until [rdi] == al
+    not rcx                    # rcx = -1 - (bytes scanned) ... becomes bytes scanned
+    dec rcx                    # minus the terminator itself
+    mov rax, rcx               # strlen = 5
+    ret</textarea><div class="muted">Loading the step-by-step tracer…</div></div>
+<p>The <code>repne scasb</code> idiom for <code>strlen</code> is famous but <strong>slow</strong> on modern cores (it processes one byte per cycle or worse). <code>rep movsb</code> and <code>rep stosb</code>, on the other hand, are <strong>fast</strong>: processors with ERMS (enhanced rep movsb/stosb, Intel since Ivy Bridge, AMD Zen) implement them in microcode that moves whole cache lines, and FSRM (fast short rep mov, Ice Lake and later) makes them fast for short copies too. glibc's <code>memcpy</code> uses <code>rep movsb</code> for medium and large sizes on such processors, and SIMD loads and stores for small ones.</p>
+<div class="quiz" data-qid="12-strings-q2" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>After <code>mov rcx, -1</code> / <code>repne scasb</code> scans the string "abc" (stopping at its terminator), what is in <code>rcx</code>?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="12-strings-q2"><span class="opt-text">3</span></label><label class="opt" data-correct="0"><input type="radio" name="12-strings-q2"><span class="opt-text">−4 (i.e. it counted 4 bytes)</span></label><label class="opt" data-correct="1"><input type="radio" name="12-strings-q2"><span class="opt-text">−5: it started at −1 and was decremented once for each of the 4 bytes scanned (a, b, c and the 0)</span></label><label class="opt" data-correct="0"><input type="radio" name="12-strings-q2"><span class="opt-text">0</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Each iteration decrements <code>rcx</code>, including the one that finds the match. −1 − 4 = −5. <code>not rcx</code> gives 4 (bytes scanned, including the terminator) and <code>dec</code> gives the length 3.</p></div></div>
+<div class="quiz" data-qid="12-strings-q3" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Which registers does <code>rep movsb</code> read and modify?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="12-strings-q3"><span class="opt-text"><code>rax</code>, <code>rbx</code>, <code>rcx</code></span></label><label class="opt" data-correct="1"><input type="radio" name="12-strings-q3"><span class="opt-text"><code>rsi</code> (source), <code>rdi</code> (destination) and <code>rcx</code> (count); all three are advanced or decremented</span></label><label class="opt" data-correct="0"><input type="radio" name="12-strings-q3"><span class="opt-text"><code>rdi</code> and <code>rcx</code> only</span></label><label class="opt" data-correct="0"><input type="radio" name="12-strings-q3"><span class="opt-text">It takes explicit operands like <code>rep movsb rdi, rsi, rcx</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>String instructions have implicit operands: the source pointer <code>rsi</code>, the destination pointer <code>rdi</code>, the count <code>rcx</code>, and <code>al</code>/<code>ax</code>/<code>eax</code>/<code>rax</code> for <code>stos</code>, <code>lods</code> and <code>scas</code>. After a <code>rep movsb</code>, <code>rcx</code> = 0 and both pointers point just past the copied blocks.</p></div></div>
+<div class="quiz" data-qid="12-strings-q4" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>What does the System V ABI guarantee about the direction flag?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="12-strings-q4"><span class="opt-text">Nothing: always execute <code>cld</code> before string instructions</span></label><label class="opt" data-correct="1"><input type="radio" name="12-strings-q4"><span class="opt-text">DF = 0 on function entry and must be 0 on return, so string instructions go forward unless a function sets DF and clears it again</span></label><label class="opt" data-correct="0"><input type="radio" name="12-strings-q4"><span class="opt-text">DF = 1 at program start</span></label><label class="opt" data-correct="0"><input type="radio" name="12-strings-q4"><span class="opt-text">DF only affects <code>rep movsb</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Because DF = 0 is guaranteed, functions don't need a <code>cld</code>. A function that uses <code>std</code> (for a backward copy) must <code>cld</code> before calling anything or returning.</p></div></div>
+<div class="exercise" data-eid="12-strings-ex1" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">memset with rep stosb</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>void *my_memset(void *s, int c, unsigned long n)</code> in x86-64 with <code>rep stosb</code>: fill <code>n</code> bytes at <code>s</code> with the byte <code>c</code>, and return <code>s</code>. Mind which registers <code>rep stosb</code> uses: <code>rdi</code> (destination), <code>al</code> (value), <code>rcx</code> (count). The arguments arrive in <code>rdi</code>, <code>esi</code>, <code>rdx</code>.</p></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .text
+    .globl my_memset
+my_memset:
+    mov eax, esi
+    rep stosb
+    ret</textarea><textarea class="ex-tests" hidden>#include &lt;string.h&gt;
+void *my_memset(void *s, int c, unsigned long n);
+int main(void) {
+    char buf[16];
+    memset(buf, &#x27;x&#x27;, 16);
+    CHECK(my_memset(buf + 2, &#x27;A&#x27;, 5) == buf + 2);
+    CHECK_INT(buf[1], &#x27;x&#x27;);
+    CHECK_INT(buf[2], &#x27;A&#x27;);
+    CHECK_INT(buf[6], &#x27;A&#x27;);
+    CHECK_INT(buf[7], &#x27;x&#x27;);
+    my_memset(buf, 0, 0);                    /* n = 0 must write nothing */
+    CHECK_INT(buf[0], &#x27;x&#x27;);
+    my_memset(buf, 0x1FF, 1);                /* only the low byte of c is used */
+    CHECK_INT((unsigned char)buf[0], 0xFF);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 7 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK(my_memset(buf + 2, &#x27;A&#x27;, 5) == buf + 2);</code></li><li><code>CHECK_INT(buf[1], &#x27;x&#x27;);</code></li><li><code>CHECK_INT(buf[2], &#x27;A&#x27;);</code></li><li><code>CHECK_INT(buf[6], &#x27;A&#x27;);</code></li><li><code>CHECK_INT(buf[7], &#x27;x&#x27;);</code></li><li><code>CHECK_INT(buf[0], &#x27;x&#x27;);</code></li><li><code>CHECK_INT((unsigned char)buf[0], 0xFF);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;string.h&gt;</span>
+</span><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="nf">my_memset</span><span class="p">(</span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">s</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">c</span><span class="p">,</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">buf</span><span class="p">[</span><span class="mi">16</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="n">memset</span><span class="p">(</span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="sc">'x'</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">my_memset</span><span class="p">(</span><span class="n">buf</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="sc">'A'</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">buf</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">buf</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span><span class="w"> </span><span class="sc">'x'</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">buf</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span><span class="w"> </span><span class="sc">'A'</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">buf</span><span class="p">[</span><span class="mi">6</span><span class="p">],</span><span class="w"> </span><span class="sc">'A'</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">buf</span><span class="p">[</span><span class="mi">7</span><span class="p">],</span><span class="w"> </span><span class="sc">'x'</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">my_memset</span><span class="p">(</span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span><span class="w">                    </span><span class="cm">/* n = 0 must write nothing */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">buf</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="sc">'x'</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">my_memset</span><span class="p">(</span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="mh">0x1FF</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span><span class="w">                </span><span class="cm">/* only the low byte of c is used */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">((</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="p">)</span><span class="n">buf</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="mh">0xFF</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;string.h&gt;
+void *my_memset(void *s, int c, unsigned long n);
+int main(void) {
+    char buf[16];
+    memset(buf, &#x27;x&#x27;, 16);
+    CHECK(my_memset(buf + 2, &#x27;A&#x27;, 5) == buf + 2);
+    CHECK_INT(buf[1], &#x27;x&#x27;);
+    CHECK_INT(buf[2], &#x27;A&#x27;);
+    CHECK_INT(buf[6], &#x27;A&#x27;);
+    CHECK_INT(buf[7], &#x27;x&#x27;);
+    my_memset(buf, 0, 0);                    /* n = 0 must write nothing */
+    CHECK_INT(buf[0], &#x27;x&#x27;);
+    my_memset(buf, 0x1FF, 1);                /* only the low byte of c is used */
+    CHECK_INT((unsigned char)buf[0], 0xFF);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">my_memset</span>
+</span><span class="ln"><span class="nl">my_memset:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">r8</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span><span class="w">            </span><span class="c1"># remember s: rep stosb advances rdi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">esi</span><span class="w">           </span><span class="c1"># the fill byte in al</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rcx</span><span class="p">,</span><span class="w"> </span><span class="no">rdx</span><span class="w">           </span><span class="c1"># the count in rcx</span>
+</span><span class="ln"><span class="w">    </span><span class="na">rep</span><span class="w"> </span><span class="nf">stosb</span><span class="w">              </span><span class="c1"># store al into rcx bytes at [rdi]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">r8</span><span class="w">            </span><span class="c1"># return s</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .text
+    .globl my_memset
+my_memset:
+    mov r8, rdi            # remember s: rep stosb advances rdi
+    mov eax, esi           # the fill byte in al
+    mov rcx, rdx           # the count in rcx
+    rep stosb              # store al into rcx bytes at [rdi]
+    mov rax, r8            # return s
+    ret</textarea></div><ul>
+<li><strong>L5</strong> <code>rep stosb</code> moves <code>rdi</code> forward, so the original pointer (the return value) is copied first. <code>r8</code> is a free caller-saved register.</li>
+<li><strong>L6</strong> Only <code>al</code> is stored: the upper bits of <code>c</code> are ignored, as the C standard says (<code>c</code> is converted to <code>unsigned char</code>).</li>
+<li><strong>L7</strong> The count must be in <code>rcx</code>. The starter forgot this, so <code>rep stosb</code> used whatever happened to be in <code>rcx</code>: possibly a huge count that overran the buffer, or zero.</li>
+<li><strong>L8–L10</strong> Fill, then return <code>s</code>. With <code>n</code> = 0, <code>rep</code> executes no iteration at all.</li>
+</ul></div></details></div>
+<div class="exercise" data-eid="12-strings-ex2" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">memcpy with rep movsb</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>void *my_memcpy(void *dst, const void *src, unsigned long n)</code> with <code>rep movsb</code>, returning <code>dst</code>. (Like C's <code>memcpy</code>, it may assume the blocks don't overlap.)</p></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .text
+    .globl my_memcpy
+my_memcpy:
+    mov rcx, rdx
+    rep movsb
+    mov rax, rdi
+    ret</textarea><textarea class="ex-tests" hidden>#include &lt;string.h&gt;
+void *my_memcpy(void *dst, const void *src, unsigned long n);
+int main(void) {
+    char a[32] = &quot;The quick brown fox&quot;, b[32];
+    memset(b, &#x27;-&#x27;, 32);
+    CHECK(my_memcpy(b, a, 10) == b);
+    CHECK(memcmp(b, &quot;The quick &quot;, 10) == 0);
+    CHECK_INT(b[10], &#x27;-&#x27;);
+    long big[100], copy[100];
+    for (int i = 0; i &lt; 100; i++) big[i] = i * 1000003L;
+    my_memcpy(copy, big, sizeof big);
+    CHECK_INT(copy[99], 99 * 1000003L);
+    CHECK(my_memcpy(b, a, 0) == b);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 5 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK(my_memcpy(b, a, 10) == b);</code></li><li><code>CHECK(memcmp(b, &quot;The quick &quot;, 10) == 0);</code></li><li><code>CHECK_INT(b[10], &#x27;-&#x27;);</code></li><li><code>CHECK_INT(copy[99], 99 * 1000003L);</code></li><li><code>CHECK(my_memcpy(b, a, 0) == b);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;string.h&gt;</span>
+</span><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="nf">my_memcpy</span><span class="p">(</span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">dst</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">src</span><span class="p">,</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="mi">32</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"The quick brown fox"</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">[</span><span class="mi">32</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="n">memset</span><span class="p">(</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="sc">'-'</span><span class="p">,</span><span class="w"> </span><span class="mi">32</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">my_memcpy</span><span class="p">(</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">b</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">memcmp</span><span class="p">(</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="s">"The quick "</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">b</span><span class="p">[</span><span class="mi">10</span><span class="p">],</span><span class="w"> </span><span class="sc">'-'</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">big</span><span class="p">[</span><span class="mi">100</span><span class="p">],</span><span class="w"> </span><span class="n">copy</span><span class="p">[</span><span class="mi">100</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">100</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">big</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">1000003L</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">my_memcpy</span><span class="p">(</span><span class="n">copy</span><span class="p">,</span><span class="w"> </span><span class="n">big</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="n">big</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">copy</span><span class="p">[</span><span class="mi">99</span><span class="p">],</span><span class="w"> </span><span class="mi">99</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">1000003L</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">my_memcpy</span><span class="p">(</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">b</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;string.h&gt;
+void *my_memcpy(void *dst, const void *src, unsigned long n);
+int main(void) {
+    char a[32] = &quot;The quick brown fox&quot;, b[32];
+    memset(b, &#x27;-&#x27;, 32);
+    CHECK(my_memcpy(b, a, 10) == b);
+    CHECK(memcmp(b, &quot;The quick &quot;, 10) == 0);
+    CHECK_INT(b[10], &#x27;-&#x27;);
+    long big[100], copy[100];
+    for (int i = 0; i &lt; 100; i++) big[i] = i * 1000003L;
+    my_memcpy(copy, big, sizeof big);
+    CHECK_INT(copy[99], 99 * 1000003L);
+    CHECK(my_memcpy(b, a, 0) == b);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">my_memcpy</span>
+</span><span class="ln"><span class="nl">my_memcpy:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span><span class="w">           </span><span class="c1"># return value: the original dst</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rcx</span><span class="p">,</span><span class="w"> </span><span class="no">rdx</span><span class="w">           </span><span class="c1"># count</span>
+</span><span class="ln"><span class="w">    </span><span class="na">rep</span><span class="w"> </span><span class="nf">movsb</span><span class="w">              </span><span class="c1"># copy rcx bytes from [rsi] to [rdi]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .text
+    .globl my_memcpy
+my_memcpy:
+    mov rax, rdi           # return value: the original dst
+    mov rcx, rdx           # count
+    rep movsb              # copy rcx bytes from [rsi] to [rdi]
+    ret</textarea></div><ul>
+<li><strong>L5</strong> Save <code>dst</code> before the copy changes <code>rdi</code>. The starter read <code>rdi</code> <em>after</em> <code>rep movsb</code> had advanced it by <code>n</code>, returning <code>dst + n</code>.</li>
+<li><strong>L6–L7</strong> <code>rsi</code> is already the source and <code>rdi</code> the destination: <code>memcpy</code>'s argument order matches the string instructions'. The count goes in <code>rcx</code>.</li>
+<li>On processors with ERMS this is a respectable <code>memcpy</code> for large blocks; for small, fixed sizes, plain register or SIMD moves are faster (no microcode start-up cost).</li>
+</ul></div></details></div>
+<h2 id="12-3-comparing-and-searching"><a class="anchor" href="#12-3-comparing-and-searching">#</a>12.3 Comparing and searching</h2>
+<p><code>strcmp(a, b)</code> compares bytes until they differ or the first string ends, and returns a negative, zero or positive value according to the first differing byte, compared as <strong>unsigned char</strong>. A byte loop is short:</p>
+<div class="exercise" data-eid="12-strings-ex3" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">strcmp</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>int my_strcmp(const char *a, const char *b)</code> in x86-64: compare byte by byte; at the first difference (or when <code>a</code> ends) return the difference of the two bytes taken as <code>unsigned char</code>. The result only needs the right sign.</p></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .text
+    .globl my_strcmp
+my_strcmp:
+1:  movsx eax, byte ptr [rdi]
+    movsx ecx, byte ptr [rsi]
+    cmp eax, ecx
+    jne 2f
+    inc rdi
+    inc rsi
+    jmp 1b
+2:  sub eax, ecx
+    ret</textarea><textarea class="ex-tests" hidden>int my_strcmp(const char *a, const char *b);
+int main(void) {
+    CHECK(my_strcmp(&quot;abc&quot;, &quot;abc&quot;) == 0);
+    CHECK(my_strcmp(&quot;abc&quot;, &quot;abd&quot;) &lt; 0);
+    CHECK(my_strcmp(&quot;abd&quot;, &quot;abc&quot;) &gt; 0);
+    CHECK(my_strcmp(&quot;ab&quot;, &quot;abc&quot;) &lt; 0);
+    CHECK(my_strcmp(&quot;abc&quot;, &quot;ab&quot;) &gt; 0);
+    CHECK(my_strcmp(&quot;&quot;, &quot;&quot;) == 0);
+    CHECK(my_strcmp(&quot;\xe9t\xe9&quot;, &quot;et&quot;) &gt; 0);        /* bytes &gt;= 0x80 sort after ASCII */
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 7 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK(my_strcmp(&quot;abc&quot;, &quot;abc&quot;) == 0);</code></li><li><code>CHECK(my_strcmp(&quot;abc&quot;, &quot;abd&quot;) &lt; 0);</code></li><li><code>CHECK(my_strcmp(&quot;abd&quot;, &quot;abc&quot;) &gt; 0);</code></li><li><code>CHECK(my_strcmp(&quot;ab&quot;, &quot;abc&quot;) &lt; 0);</code></li><li><code>CHECK(my_strcmp(&quot;abc&quot;, &quot;ab&quot;) &gt; 0);</code></li><li><code>CHECK(my_strcmp(&quot;&quot;, &quot;&quot;) == 0);</code></li><li><code>CHECK(my_strcmp(&quot;\xe9t\xe9&quot;, &quot;et&quot;) &gt; 0);        /* bytes &gt;= 0x80 sort after ASCII */</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">my_strcmp</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">b</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">my_strcmp</span><span class="p">(</span><span class="s">"abc"</span><span class="p">,</span><span class="w"> </span><span class="s">"abc"</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">my_strcmp</span><span class="p">(</span><span class="s">"abc"</span><span class="p">,</span><span class="w"> </span><span class="s">"abd"</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">my_strcmp</span><span class="p">(</span><span class="s">"abd"</span><span class="p">,</span><span class="w"> </span><span class="s">"abc"</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">my_strcmp</span><span class="p">(</span><span class="s">"ab"</span><span class="p">,</span><span class="w"> </span><span class="s">"abc"</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">my_strcmp</span><span class="p">(</span><span class="s">"abc"</span><span class="p">,</span><span class="w"> </span><span class="s">"ab"</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">my_strcmp</span><span class="p">(</span><span class="s">""</span><span class="p">,</span><span class="w"> </span><span class="s">""</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">my_strcmp</span><span class="p">(</span><span class="s">"</span><span class="se">\xe9</span><span class="s">t</span><span class="se">\xe9</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="s">"et"</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span><span class="w">        </span><span class="cm">/* bytes &gt;= 0x80 sort after ASCII */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int my_strcmp(const char *a, const char *b);
+int main(void) {
+    CHECK(my_strcmp(&quot;abc&quot;, &quot;abc&quot;) == 0);
+    CHECK(my_strcmp(&quot;abc&quot;, &quot;abd&quot;) &lt; 0);
+    CHECK(my_strcmp(&quot;abd&quot;, &quot;abc&quot;) &gt; 0);
+    CHECK(my_strcmp(&quot;ab&quot;, &quot;abc&quot;) &lt; 0);
+    CHECK(my_strcmp(&quot;abc&quot;, &quot;ab&quot;) &gt; 0);
+    CHECK(my_strcmp(&quot;&quot;, &quot;&quot;) == 0);
+    CHECK(my_strcmp(&quot;\xe9t\xe9&quot;, &quot;et&quot;) &gt; 0);        /* bytes &gt;= 0x80 sort after ASCII */
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">my_strcmp</span>
+</span><span class="ln"><span class="nl">my_strcmp:</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">movzx</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">byte</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="p">]</span><span class="w">      </span><span class="c1"># unsigned bytes: 0..255</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">movzx</span><span class="w"> </span><span class="no">ecx</span><span class="p">,</span><span class="w"> </span><span class="no">byte</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rsi</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">ecx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jne</span><span class="w"> </span><span class="mi">2</span><span class="no">f</span><span class="w">                         </span><span class="c1"># first difference</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">test</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">eax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jz</span><span class="w"> </span><span class="mi">2</span><span class="no">f</span><span class="w">                          </span><span class="c1"># both strings ended together: equal</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">inc</span><span class="w"> </span><span class="no">rdi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">inc</span><span class="w"> </span><span class="no">rsi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jmp</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span>
+</span><span class="ln"><span>2:</span><span class="w">  </span><span class="nf">sub</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">ecx</span><span class="w">                   </span><span class="c1"># negative, zero or positive</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .text
+    .globl my_strcmp
+my_strcmp:
+1:  movzx eax, byte ptr [rdi]      # unsigned bytes: 0..255
+    movzx ecx, byte ptr [rsi]
+    cmp eax, ecx
+    jne 2f                         # first difference
+    test eax, eax
+    jz 2f                          # both strings ended together: equal
+    inc rdi
+    inc rsi
+    jmp 1b
+2:  sub eax, ecx                   # negative, zero or positive
+    ret</textarea></div><ul>
+<li><strong>L5–L6</strong> Bytes are compared as <code>unsigned char</code>, as the C standard requires, so <code>movzx</code>. The starter's <code>movsx</code> made bytes ≥ 0x80 negative: "été" (in Latin-1) sorted before "et".</li>
+<li><strong>L7–L8</strong> Stop at the first difference.</li>
+<li><strong>L9–L10</strong> If the bytes are equal <em>and</em> zero, both strings ended: equal. The starter had no end test, so for equal strings it ran past the terminators, comparing whatever followed in memory.</li>
+<li><strong>L14</strong> The difference of the two unsigned bytes has the required sign.</li>
+</ul></div></details></div>
+<h2 id="12-4-word-at-a-time-the-has-zero-byte-trick"><a class="anchor" href="#12-4-word-at-a-time-the-has-zero-byte-trick">#</a>12.4 Word at a time: the has-zero-byte trick</h2>
+<p>Loading 8 bytes at once and testing whether <strong>any</strong> of them is zero needs a trick, because there is no "is any byte zero" instruction for general-purpose registers. The classic expression:</p>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">haszero(x) = (x − 0x0101010101010101) &amp; ~x &amp; 0x8080808080808080
+</span></code></pre><textarea class="raw" hidden>haszero(x) = (x − 0x0101010101010101) &amp; ~x &amp; 0x8080808080808080</textarea></div>
+<p>is non-zero exactly when some byte of x is zero. Why: subtracting 1 from a zero byte borrows and sets its top bit (<code>0x00 − 0x01 = 0xFF</code>); <code>&amp; ~x</code> discards bytes whose top bit was already set in x (bytes ≥ 0x80); <code>&amp; 0x80…80</code> keeps only the top bits. Borrows can make bytes <em>above</em> the first zero byte look like zeros too, but the lowest flagged byte is always a real zero, so <code>tzcnt(result) / 8</code> gives the index of the first zero byte (little-endian).</p>
+<div class="exercise" data-eid="12-strings-ex4" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Does a word contain a zero byte?</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>int haszero(unsigned long x)</code> in x86-64: return 1 if any of the 8 bytes of <code>x</code> is zero, else 0, using the formula above (no loops).</p></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .text
+    .globl haszero
+haszero:
+    xor eax, eax
+    test rdi, rdi
+    setz al
+    ret</textarea><textarea class="ex-tests" hidden>int haszero(unsigned long x);
+int main(void) {
+    CHECK_INT(haszero(0x0102030405060708UL), 0);
+    CHECK_INT(haszero(0x0102030405060700UL), 1);
+    CHECK_INT(haszero(0x0002030405060708UL), 1);
+    CHECK_INT(haszero(0x8080808080808080UL), 0);
+    CHECK_INT(haszero(0xFFFFFFFFFFFF00FFUL), 1);
+    CHECK_INT(haszero(0x0101010101010101UL), 0);
+    CHECK_INT(haszero(0), 1);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 7 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(haszero(0x0102030405060708UL), 0);</code></li><li><code>CHECK_INT(haszero(0x0102030405060700UL), 1);</code></li><li><code>CHECK_INT(haszero(0x0002030405060708UL), 1);</code></li><li><code>CHECK_INT(haszero(0x8080808080808080UL), 0);</code></li><li><code>CHECK_INT(haszero(0xFFFFFFFFFFFF00FFUL), 1);</code></li><li><code>CHECK_INT(haszero(0x0101010101010101UL), 0);</code></li><li><code>CHECK_INT(haszero(0), 1);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">haszero</span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">x</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">haszero</span><span class="p">(</span><span class="mh">0x0102030405060708UL</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">haszero</span><span class="p">(</span><span class="mh">0x0102030405060700UL</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">haszero</span><span class="p">(</span><span class="mh">0x0002030405060708UL</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">haszero</span><span class="p">(</span><span class="mh">0x8080808080808080UL</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">haszero</span><span class="p">(</span><span class="mh">0xFFFFFFFFFFFF00FFUL</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">haszero</span><span class="p">(</span><span class="mh">0x0101010101010101UL</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">haszero</span><span class="p">(</span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int haszero(unsigned long x);
+int main(void) {
+    CHECK_INT(haszero(0x0102030405060708UL), 0);
+    CHECK_INT(haszero(0x0102030405060700UL), 1);
+    CHECK_INT(haszero(0x0002030405060708UL), 1);
+    CHECK_INT(haszero(0x8080808080808080UL), 0);
+    CHECK_INT(haszero(0xFFFFFFFFFFFF00FFUL), 1);
+    CHECK_INT(haszero(0x0101010101010101UL), 0);
+    CHECK_INT(haszero(0), 1);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">haszero</span>
+</span><span class="ln"><span class="nl">haszero:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">movabs</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="mi">0x0101010101010101</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rcx</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sub</span><span class="w"> </span><span class="no">rcx</span><span class="p">,</span><span class="w"> </span><span class="no">rax</span><span class="w">               </span><span class="c1"># x - 0x0101...01</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">not</span><span class="w"> </span><span class="no">rax</span><span class="w">                    </span><span class="c1"># ~x</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">and</span><span class="w"> </span><span class="no">rcx</span><span class="p">,</span><span class="w"> </span><span class="no">rax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">movabs</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="mi">0x8080808080808080</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">and</span><span class="w"> </span><span class="no">rcx</span><span class="p">,</span><span class="w"> </span><span class="no">rax</span><span class="w">               </span><span class="c1"># keep the top bit of each byte</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">setnz</span><span class="w"> </span><span class="no">al</span><span class="w">                   </span><span class="c1"># any bit left: some byte was zero</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">movzx</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">al</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .text
+    .globl haszero
+haszero:
+    movabs rax, 0x0101010101010101
+    mov rcx, rdi
+    sub rcx, rax               # x - 0x0101...01
+    mov rax, rdi
+    not rax                    # ~x
+    and rcx, rax
+    movabs rax, 0x8080808080808080
+    and rcx, rax               # keep the top bit of each byte
+    setnz al                   # any bit left: some byte was zero
+    movzx eax, al
+    ret</textarea></div><ul>
+<li><strong>L5–L7</strong> Subtract 1 from every byte at once. A zero byte becomes <code>0xFF</code> (borrowing from the byte above, which can only create false positives <em>above</em> a real zero).</li>
+<li><strong>L8–L10</strong> Mask with <code>~x</code>: a byte whose top bit was already 1 in <code>x</code> (values ≥ 0x80) must not count, and the AND removes it. <code>not</code> doesn't change the flags, which doesn't matter here.</li>
+<li><strong>L11–L12</strong> Keep only the top bit of each byte. The 64-bit constants need <code>movabs</code> into a register first.</li>
+<li><strong>L13–L14</strong> <code>and</code> set ZF: any surviving bit means a zero byte. The starter only detected the case where <em>all</em> bytes are zero.</li>
+</ul></div></details></div>
+<p><strong>The over-read problem.</strong> A word-at-a-time <code>strlen</code> reads 8 bytes even when the string ends in the first one, so it can read past the end of the string. That's only safe if those bytes can't be on an unmapped page. The rule every C library follows: <strong>an aligned load never crosses a page boundary</strong> (pages are 4096 bytes, a multiple of 8, 16, 32 and 64), and if the string's first byte is on a mapped page, the whole aligned word containing it is too. So the fast <code>strlen</code> first rounds the pointer <em>down</em> to an aligned address, masks off the bytes before the string's start in the first word, and then reads aligned words. Tools like Valgrind and AddressSanitizer know about this trick and don't report these reads.</p>
+<div class="quiz" data-qid="12-strings-q5" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>A word-at-a-time <code>strlen</code> reads 8 bytes at a time. Which statements are true?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="12-strings-q5"><span class="opt-text">Reading aligned 8-byte words never crosses a page boundary</span></label><label class="opt" data-correct="1"><input type="checkbox" name="12-strings-q5"><span class="opt-text">It may read up to 7 bytes past the terminator, which is safe if those reads are aligned</span></label><label class="opt" data-correct="0"><input type="checkbox" name="12-strings-q5"><span class="opt-text">It's safe to read 8 unaligned bytes starting at any string position</span></label><label class="opt" data-correct="1"><input type="checkbox" name="12-strings-q5"><span class="opt-text">The bytes before the start of the string in the first aligned word must be masked so they aren't taken for the terminator</span></label><label class="opt" data-correct="0"><input type="checkbox" name="12-strings-q5"><span class="opt-text">The has-zero trick finds the zero byte with a loop over the 8 bytes</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>An unaligned 8-byte read starting near the end of a page can touch the next page, which may be unmapped. Aligned reads stay within one page, and the first word's leading bytes are masked. The position comes from <code>tzcnt</code>, not a loop.</p></div></div>
+<h2 id="12-5-overlapping-blocks-memmove"><a class="anchor" href="#12-5-overlapping-blocks-memmove">#</a>12.5 Overlapping blocks: memmove</h2>
+<p><code>memcpy</code> assumes the source and destination don't overlap. <code>memmove</code> handles overlap: if <code>dst</code> is below <code>src</code>, copy forward; if <code>dst</code> is above <code>src</code> (and within the source block), copy <strong>backward</strong>, from the end, so that each byte is read before it's overwritten. With string instructions, backward copying is <code>std</code> / <code>rep movsb</code> / <code>cld</code>, with <code>rsi</code> and <code>rdi</code> pointing at the <em>last</em> bytes.</p>
+<div class="quiz" data-qid="12-strings-q6" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Shifting a buffer right by one byte in place, <code>memmove(buf + 1, buf, 100)</code>, why does a forward byte copy produce the wrong result?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="12-strings-q6"><span class="opt-text">It doesn't: forward is always correct</span></label><label class="opt" data-correct="1"><input type="radio" name="12-strings-q6"><span class="opt-text">Copying forward overwrites <code>buf[1]</code> with <code>buf[0]</code> before <code>buf[1]</code> has been read, so the first byte gets repeated 101 times</span></label><label class="opt" data-correct="0"><input type="radio" name="12-strings-q6"><span class="opt-text">Forward copies can't handle odd sizes</span></label><label class="opt" data-correct="0"><input type="radio" name="12-strings-q6"><span class="opt-text">The direction flag must be set for all copies</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>With the destination above the source, a forward copy reads bytes it has already overwritten. Copying backward (last byte first) reads each byte before it's overwritten. When the destination is below the source, forward is the safe direction.</p></div></div>
+<h2 id="12-6-a-preview-of-simd-scanning"><a class="anchor" href="#12-6-a-preview-of-simd-scanning">#</a>12.6 A preview of SIMD scanning</h2>
+<p>With SSE2 (part of every x86-64 processor), 16 bytes are compared at once:</p>
+<div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="nf">pxor</span><span class="w"> </span><span class="no">xmm0</span><span class="p">,</span><span class="w"> </span><span class="no">xmm0</span><span class="w">                   </span><span class="c1"># 16 zero bytes</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">movdqa</span><span class="w"> </span><span class="no">xmm1</span><span class="p">,</span><span class="w"> </span><span class="no">xmmword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="p">]</span><span class="w">    </span><span class="c1"># 16 bytes of the string (aligned load)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">pcmpeqb</span><span class="w"> </span><span class="no">xmm1</span><span class="p">,</span><span class="w"> </span><span class="no">xmm0</span><span class="w">                </span><span class="c1"># each byte: 0xFF if it was zero, else 0x00</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">pmovmskb</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">xmm1</span><span class="w">                </span><span class="c1"># gather the top bit of each byte into a 16-bit mask</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">test</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">eax</span><span class="w">                     </span><span class="c1"># any zero byte in these 16?</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jnz</span><span class="w"> </span><span class="no">found</span><span class="w">                         </span><span class="c1"># tzcnt eax gives its position</span>
+</span></code></pre><textarea class="raw" hidden>    pxor xmm0, xmm0                   # 16 zero bytes
+    movdqa xmm1, xmmword ptr [rdi]    # 16 bytes of the string (aligned load)
+    pcmpeqb xmm1, xmm0                # each byte: 0xFF if it was zero, else 0x00
+    pmovmskb eax, xmm1                # gather the top bit of each byte into a 16-bit mask
+    test eax, eax                     # any zero byte in these 16?
+    jnz found                         # tzcnt eax gives its position</textarea></div>
+<p>AVX2 does 32 bytes and AVX-512 64 bytes per instruction. With the alignment rule of 12.4, this is how glibc's <code>strlen</code>, <code>memchr</code> and <code>strchr</code> reach tens of bytes per cycle. Module 15 covers SSE in detail; this module's project uses the five instructions above.</p>
+<div class="quiz" data-qid="12-strings-q7" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>In the SSE2 scan, what does <code>pmovmskb eax, xmm1</code> produce after <code>pcmpeqb xmm1, xmm0</code> (with <code>xmm0</code> = 0)?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="12-strings-q7"><span class="opt-text">The number of zero bytes</span></label><label class="opt" data-correct="1"><input type="radio" name="12-strings-q7"><span class="opt-text">A 16-bit mask in <code>eax</code>: bit k is 1 if byte k of the block was zero</span></label><label class="opt" data-correct="0"><input type="radio" name="12-strings-q7"><span class="opt-text">The index of the first zero byte</span></label><label class="opt" data-correct="0"><input type="radio" name="12-strings-q7"><span class="opt-text">16 copies of the comparison result</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>pcmpeqb</code> turns each zero byte into <code>0xFF</code> and each other byte into <code>0x00</code>; <code>pmovmskb</code> takes the top bit of each of the 16 bytes. <code>tzcnt</code> of the mask gives the first zero's index.</p></div></div>
+<h2 id="12-7-strings-on-arm64-and-risc-v"><a class="anchor" href="#12-7-strings-on-arm64-and-risc-v">#</a>12.7 Strings on ARM64 and RISC-V</h2>
+<p>Neither architecture has string instructions (ARM64 recently added <code>CPYP</code>/<code>SETP</code> "memcpy/memset instructions" in the v8.8/v9.3 extensions). Byte loops use post-indexed loads (<code>ldrb w2, [x0], 1</code>) on ARM64 and <code>lbu</code> + <code>addi</code> on RISC-V, and fast library versions use the vector units (NEON <code>cmeq</code> + <code>umaxv</code>, or RVV's <code>vle8ff</code> "fault-only-first" load, designed precisely for the over-read problem of <code>strlen</code>).</p>
+<div class="exercise" data-eid="12-strings-ex5" data-lang="arm64"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">ARM64: strchr</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>char *my_strchr(const char *s, int c)</code> in ARM64: return a pointer to the first occurrence of the byte <code>c</code> in <code>s</code>, or <code>NULL</code> (0) if it doesn't occur. As in C, the terminator itself can be searched for: <code>my_strchr(s, 0)</code> returns a pointer to it.</p></div><textarea class="ex-starter" hidden>    .text
+    .globl my_strchr
+my_strchr:
+1:  ldrb w2, [x0], 1
+    cmp w2, w1
+    b.eq 2f
+    cbnz w2, 1b
+    mov x0, 0
+    ret
+2:  ret</textarea><textarea class="ex-tests" hidden>#include &lt;stddef.h&gt;
+char *my_strchr(const char *s, int c);
+int main(void) {
+    const char *s = &quot;hello, world&quot;;
+    CHECK(my_strchr(s, &#x27;o&#x27;) == s + 4);
+    CHECK(my_strchr(s, &#x27;h&#x27;) == s);
+    CHECK(my_strchr(s, &#x27;z&#x27;) == NULL);
+    CHECK(my_strchr(s, 0) == s + 12);
+    CHECK(my_strchr(s, &#x27;d&#x27; + 256) == s + 11);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by an AArch64 gcc and run on Compiler Explorer's ARM runner · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 5 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK(my_strchr(s, &#x27;o&#x27;) == s + 4);</code></li><li><code>CHECK(my_strchr(s, &#x27;h&#x27;) == s);</code></li><li><code>CHECK(my_strchr(s, &#x27;z&#x27;) == NULL);</code></li><li><code>CHECK(my_strchr(s, 0) == s + 12);</code></li><li><code>CHECK(my_strchr(s, &#x27;d&#x27; + 256) == s + 11);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stddef.h&gt;</span>
+</span><span class="ln"><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="nf">my_strchr</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">s</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">c</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"hello, world"</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">my_strchr</span><span class="p">(</span><span class="n">s</span><span class="p">,</span><span class="w"> </span><span class="sc">'o'</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">4</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">my_strchr</span><span class="p">(</span><span class="n">s</span><span class="p">,</span><span class="w"> </span><span class="sc">'h'</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">s</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">my_strchr</span><span class="p">(</span><span class="n">s</span><span class="p">,</span><span class="w"> </span><span class="sc">'z'</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="nb">NULL</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">my_strchr</span><span class="p">(</span><span class="n">s</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">12</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">my_strchr</span><span class="p">(</span><span class="n">s</span><span class="p">,</span><span class="w"> </span><span class="sc">'d'</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">256</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">11</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stddef.h&gt;
+char *my_strchr(const char *s, int c);
+int main(void) {
+    const char *s = &quot;hello, world&quot;;
+    CHECK(my_strchr(s, &#x27;o&#x27;) == s + 4);
+    CHECK(my_strchr(s, &#x27;h&#x27;) == s);
+    CHECK(my_strchr(s, &#x27;z&#x27;) == NULL);
+    CHECK(my_strchr(s, 0) == s + 12);
+    CHECK(my_strchr(s, &#x27;d&#x27; + 256) == s + 11);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="arm64" data-mode="norun"><div class="code-head"><span class="code-label">ARM64 (AArch64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">my_strchr</span>
+</span><span class="ln"><span class="nl">my_strchr:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">and</span><span class="w"> </span><span class="no">w1</span><span class="p">,</span><span class="w"> </span><span class="no">w1</span><span class="p">,</span><span class="w"> </span><span class="mi">0xff</span><span class="w">         </span><span class="c1">// c is converted to a byte</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">ldrb</span><span class="w"> </span><span class="no">w2</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">x0</span><span class="p">]</span><span class="w">            </span><span class="c1">// current byte</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">w2</span><span class="p">,</span><span class="w"> </span><span class="no">w1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">b.eq</span><span class="w"> </span><span class="mi">2</span><span class="no">f</span><span class="w">                  </span><span class="c1">// found: x0 points at it</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cbz</span><span class="w"> </span><span class="no">w2</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="no">f</span><span class="w">               </span><span class="c1">// end of string: not found</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">x0</span><span class="p">,</span><span class="w"> </span><span class="no">x0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">b</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span>
+</span><span class="ln"><span>3:</span><span class="w">  </span><span class="nf">mov</span><span class="w"> </span><span class="no">x0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="w">                </span><span class="c1">// NULL</span>
+</span><span class="ln"><span>2:</span><span class="w">  </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .text
+    .globl my_strchr
+my_strchr:
+    and w1, w1, 0xff         // c is converted to a byte
+1:  ldrb w2, [x0]            // current byte
+    cmp w2, w1
+    b.eq 2f                  // found: x0 points at it
+    cbz w2, 3f               // end of string: not found
+    add x0, x0, 1
+    b 1b
+3:  mov x0, 0                // NULL
+2:  ret</textarea></div><ul>
+<li><strong>L4</strong> <code>c</code> arrives as an <code>int</code>; only its low byte counts. The starter compared all 32 bits, so <code>'d' + 256</code> was never found.</li>
+<li><strong>L5</strong> A plain (not post-indexed) load: <code>x0</code> must still point <em>at</em> the matching byte when we return it. The starter's post-indexed load had already advanced <code>x0</code>, so it returned a pointer one byte past the match.</li>
+<li><strong>L6–L8</strong> Found: return the pointer. Otherwise, if this byte is the terminator, the character isn't in the string. Testing for a match first means that searching for 0 finds the terminator.</li>
+<li><strong>L9–L10</strong> Advance and loop.</li>
+</ul></div></details></div>
+<div class="exercise" data-eid="12-strings-ex6" data-lang="riscv"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">RISC-V: strcpy</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>rv_strcpy(dst, src)</code> in RISC-V: copy the string at <code>src</code> (including its terminator) to <code>dst</code> and return <code>dst</code>.</p></div><textarea class="ex-starter" hidden>    .globl rv_strcpy
+    .text
+rv_strcpy:
+1:  lbu t0, 0(a1)
+    beqz t0, 2f
+    sb t0, 0(a0)
+    addi a0, a0, 1
+    addi a1, a1, 1
+    j 1b
+2:  ret</textarea><textarea class="ex-tests" hidden>    .globl tests
+    .text
+tests:
+    addi sp, sp, -16
+    sd ra, 8(sp)
+    la a0, buf
+    la a1, msg
+    call rv_strcpy
+    la t0, buf
+    sub t1, a0, t0
+    CHECK_EQ t1, 0, &quot;returns dst&quot;
+    la t0, buf
+    lbu t1, 0(t0)
+    CHECK_EQ t1, &#x27;h&#x27;, &quot;buf[0] == &#x27;h&#x27;&quot;
+    la t0, buf
+    lbu t1, 4(t0)
+    CHECK_EQ t1, &#x27;o&#x27;, &quot;buf[4] == &#x27;o&#x27;&quot;
+    la t0, buf
+    lbu t1, 5(t0)
+    CHECK_EQ t1, 0, &quot;buf[5] == 0 (terminator copied)&quot;
+    ld ra, 8(sp)
+    addi sp, sp, 16
+    ret
+    .data
+msg: .asciz &quot;hello&quot;
+buf: .ascii &quot;XXXXXXXX&quot;</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · assembled and run in this page by the course's RISC-V simulator · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 4 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_EQ t1, 0, &quot;returns dst&quot;</code></li><li><code>CHECK_EQ t1, &#x27;h&#x27;, &quot;buf[0] == &#x27;h&#x27;&quot;</code></li><li><code>CHECK_EQ t1, &#x27;o&#x27;, &quot;buf[4] == &#x27;o&#x27;&quot;</code></li><li><code>CHECK_EQ t1, 0, &quot;buf[5] == 0 (terminator copied)&quot;</code></li></ul><div class="code" data-lang="riscv" data-mode="norun"><div class="code-head"><span class="code-label">RISC-V (RV64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">tests</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="nl">tests:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">-16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sd</span><span class="w"> </span><span class="no">ra</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">la</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">buf</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">la</span><span class="w"> </span><span class="no">a1</span><span class="p">,</span><span class="w"> </span><span class="no">msg</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">rv_strcpy</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">la</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="no">buf</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sub</span><span class="w"> </span><span class="no">t1</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">t0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">CHECK_EQ</span><span class="w"> </span><span class="no">t1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span>"</span><span class="no">returns</span><span class="w"> </span><span class="no">dst</span><span>"</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">la</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="no">buf</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lbu</span><span class="w"> </span><span class="no">t1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">(</span><span class="no">t0</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">CHECK_EQ</span><span class="w"> </span><span class="no">t1</span><span class="p">,</span><span class="w"> </span><span>'</span><span class="no">h</span><span>'</span><span class="p">,</span><span class="w"> </span><span>"</span><span class="no">buf</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span>==</span><span class="w"> </span><span>'</span><span class="no">h</span><span>'"</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">la</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="no">buf</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lbu</span><span class="w"> </span><span class="no">t1</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">(</span><span class="no">t0</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">CHECK_EQ</span><span class="w"> </span><span class="no">t1</span><span class="p">,</span><span class="w"> </span><span>'</span><span class="no">o</span><span>'</span><span class="p">,</span><span class="w"> </span><span>"</span><span class="no">buf</span><span class="p">[</span><span class="mi">4</span><span class="p">]</span><span class="w"> </span><span>==</span><span class="w"> </span><span>'</span><span class="no">o</span><span>'"</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">la</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="no">buf</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lbu</span><span class="w"> </span><span class="no">t1</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">(</span><span class="no">t0</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">CHECK_EQ</span><span class="w"> </span><span class="no">t1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span>"</span><span class="no">buf</span><span class="p">[</span><span class="mi">5</span><span class="p">]</span><span class="w"> </span><span>==</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="p">(</span><span class="no">terminator</span><span class="w"> </span><span class="no">copied</span><span class="p">)</span><span>"</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ld</span><span class="w"> </span><span class="no">ra</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.data</span>
+</span><span class="ln"><span class="nl">msg:</span><span class="w"> </span><span class="na">.asciz</span><span class="w"> </span><span class="s">"hello"</span>
+</span><span class="ln"><span class="nl">buf:</span><span class="w"> </span><span class="na">.ascii</span><span class="w"> </span><span class="s">"XXXXXXXX"</span>
+</span></code></pre><textarea class="raw" hidden>    .globl tests
+    .text
+tests:
+    addi sp, sp, -16
+    sd ra, 8(sp)
+    la a0, buf
+    la a1, msg
+    call rv_strcpy
+    la t0, buf
+    sub t1, a0, t0
+    CHECK_EQ t1, 0, &quot;returns dst&quot;
+    la t0, buf
+    lbu t1, 0(t0)
+    CHECK_EQ t1, &#x27;h&#x27;, &quot;buf[0] == &#x27;h&#x27;&quot;
+    la t0, buf
+    lbu t1, 4(t0)
+    CHECK_EQ t1, &#x27;o&#x27;, &quot;buf[4] == &#x27;o&#x27;&quot;
+    la t0, buf
+    lbu t1, 5(t0)
+    CHECK_EQ t1, 0, &quot;buf[5] == 0 (terminator copied)&quot;
+    ld ra, 8(sp)
+    addi sp, sp, 16
+    ret
+    .data
+msg: .asciz &quot;hello&quot;
+buf: .ascii &quot;XXXXXXXX&quot;</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="riscv" data-mode="norun"><div class="code-head"><span class="code-label">RISC-V (RV64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">rv_strcpy</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="nl">rv_strcpy:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mv</span><span class="w"> </span><span class="no">t1</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="w">              </span><span class="c1"># keep dst for the return value</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">lbu</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">(</span><span class="no">a1</span><span class="p">)</span><span class="w">          </span><span class="c1"># load a byte</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sb</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">(</span><span class="no">t1</span><span class="p">)</span><span class="w">           </span><span class="c1"># store it (including the final 0)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">a1</span><span class="p">,</span><span class="w"> </span><span class="no">a1</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">t1</span><span class="p">,</span><span class="w"> </span><span class="no">t1</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">bnez</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span><span class="w">            </span><span class="c1"># stop after copying the terminator</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span><span class="w">                    </span><span class="c1"># a0 still holds dst</span>
+</span></code></pre><textarea class="raw" hidden>    .globl rv_strcpy
+    .text
+rv_strcpy:
+    mv t1, a0              # keep dst for the return value
+1:  lbu t0, 0(a1)          # load a byte
+    sb t0, 0(t1)           # store it (including the final 0)
+    addi a1, a1, 1
+    addi t1, t1, 1
+    bnez t0, 1b            # stop after copying the terminator
+    ret                    # a0 still holds dst</textarea></div><ul>
+<li><strong>L4</strong> Work on a copy of the destination pointer so that <code>a0</code> can be returned unchanged. The starter advanced <code>a0</code> itself and returned the end of the string.</li>
+<li><strong>L5–L8</strong> Load, store, advance. The store comes before the test, so the terminating zero is copied too; the starter tested first and stopped <em>before</em> storing it, leaving "helloXXX" without a terminator.</li>
+<li><strong>L9</strong> Loop until the byte just copied was 0.</li>
+</ul></div></details></div>
+<div class="quiz" data-qid="12-strings-q8" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Why does <code>my_strcmp</code> compare the bytes as unsigned?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="12-strings-q8"><span class="opt-text">Signed comparisons are slower</span></label><label class="opt" data-correct="1"><input type="radio" name="12-strings-q8"><span class="opt-text">The C standard defines <code>strcmp</code>'s ordering on <code>unsigned char</code> values; with signed bytes, characters ≥ 0x80 would sort before ASCII</span></label><label class="opt" data-correct="0"><input type="radio" name="12-strings-q8"><span class="opt-text">Strings never contain bytes ≥ 0x80</span></label><label class="opt" data-correct="0"><input type="radio" name="12-strings-q8"><span class="opt-text"><code>cmp</code> only works on unsigned values</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>movsx</code> would turn 0xE9 into −23, smaller than every ASCII letter. <code>movzx</code> keeps it as 233, so it sorts after them, as the standard requires.</p></div></div>
+<h2 id="challenge-questions"><a class="anchor" href="#challenge-questions">#</a>Challenge questions</h2>
+<ol>
+<li><strong>Why is <code>repne scasb</code> slow?</strong> Explain why <code>repne scasb</code> (a single instruction) is slower than a loop of simple instructions, while <code>rep movsb</code> (also a single instruction) can be faster than any loop for large copies.</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>Both are microcoded, but the microcode is optimised very differently. <code>rep movsb</code>/<code>rep stosb</code> were deliberately accelerated (ERMS): for large sizes the microcode copies whole cache lines internally, without per-byte work, approaching the memory bandwidth, and it can avoid reading destination lines that will be completely overwritten. <code>repne scasb</code> and <code>repe cmpsb</code> were never given that treatment: they still process one element per iteration with a data-dependent exit after each one, at roughly 1 byte per 1–2 cycles. That's slower than a simple byte loop on modern cores (which can run more than one iteration per cycle) and far slower than SSE2 (16 bytes per compare). The lesson: an instruction's existence says nothing about its speed; check the optimisation manuals or measure.</p></div></details>
+<ol start="2">
+<li><strong>Finding the zero after haszero.</strong> Once <code>haszero</code> reports a zero byte in the 8 bytes loaded from <code>p</code>, how do you compute the index of the first zero byte, and why is the lowest flagged byte always correct even though higher bytes can be false positives?</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>Compute <code>m = (x − 0x01…01) &amp; ~x &amp; 0x80…80</code>; then <code>tzcnt rax, m</code> / <code>shr rax, 3</code> gives the byte index (each byte contributes its bit 7, so bit 8k + 7 for byte k; dividing the bit index by 8 gives k). On a little-endian machine the byte at the lowest address is the least significant, so the lowest set bit is the first zero byte in memory order.</p>
+<p>False positives arise only from borrows: subtracting <code>0x01</code> from a zero byte borrows from the byte above it, which can turn a <code>0x01</code> byte into <code>0xFF</code> and flag it. A borrow can only propagate <em>upward</em> from a real zero byte, so every false positive lies above (at a higher address than) a true zero byte. Below the first real zero, no borrow can occur, so no byte is flagged. Hence the lowest flagged byte is always a real zero.</p></div></details>
+<ol start="3">
+<li><strong>memmove with string instructions.</strong> Write the x86-64 core of <code>memmove(dst, src, n)</code> using <code>rep movsb</code>, handling both overlap directions.</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="nl">my_memmove:</span><span class="w">                    </span><span class="c1"># rdi = dst, rsi = src, rdx = n</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span><span class="w">               </span><span class="c1"># return value</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rcx</span><span class="p">,</span><span class="w"> </span><span class="no">rdx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="no">rsi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jbe</span><span class="w"> </span><span class="mi">1</span><span class="no">f</span><span class="w">                     </span><span class="c1"># dst &lt;= src: forward is safe</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">r8</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rsi</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">rdx</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="no">r8</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jae</span><span class="w"> </span><span class="mi">1</span><span class="no">f</span><span class="w">                     </span><span class="c1"># dst beyond the end of src: no overlap, forward is fine</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rsi</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rsi</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">rdx</span><span class="w"> </span><span class="p">-</span><span class="w"> </span><span class="mi">1</span><span class="p">]</span><span class="w">   </span><span class="c1"># overlap with dst above src: copy backward</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">rdx</span><span class="w"> </span><span class="p">-</span><span class="w"> </span><span class="mi">1</span><span class="p">]</span><span class="w">   </span><span class="c1"># from the last byte</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">std</span><span class="w">                        </span><span class="c1"># direction flag: decrement</span>
+</span><span class="ln"><span class="w">    </span><span class="na">rep</span><span class="w"> </span><span class="nf">movsb</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cld</span><span class="w">                        </span><span class="c1"># the ABI requires DF = 0 on return</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="na">rep</span><span class="w"> </span><span class="nf">movsb</span><span class="w">                  </span><span class="c1"># forward</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>my_memmove:                    # rdi = dst, rsi = src, rdx = n
+    mov rax, rdi               # return value
+    mov rcx, rdx
+    cmp rdi, rsi
+    jbe 1f                     # dst &lt;= src: forward is safe
+    lea r8, [rsi + rdx]
+    cmp rdi, r8
+    jae 1f                     # dst beyond the end of src: no overlap, forward is fine
+    lea rsi, [rsi + rdx - 1]   # overlap with dst above src: copy backward
+    lea rdi, [rdi + rdx - 1]   # from the last byte
+    std                        # direction flag: decrement
+    rep movsb
+    cld                        # the ABI requires DF = 0 on return
+    ret
+1:  rep movsb                  # forward
+    ret</textarea></div>
+<p>Comparisons are unsigned because they compare addresses. The backward path must restore DF = 0 before returning, or every subsequent string instruction in the program (including inside the C library) would run backward. Backward <code>rep movsb</code> isn't accelerated by ERMS, so real implementations copy backward with SIMD loads and stores instead.</p></div></details>
+<h2 id="plan-your-project-strlen-three-ways"><a class="anchor" href="#plan-your-project-strlen-three-ways">#</a>Plan your project: strlen three ways</h2>
+<p>Implement <code>strlen</code> three ways in x86-64, check them against the C library's <code>strlen</code> on many strings, and time them on a 1 MiB string:</p>
+<ol>
+<li><code>strlen_byte</code>: the byte loop of 12.1.</li>
+<li><code>strlen_word</code>: 8 bytes per iteration with the has-zero-byte trick, reading <strong>aligned</strong> words only (round the start down to a multiple of 8 and mask off the bytes before the string).</li>
+<li><code>strlen_sse2</code>: 16 bytes per iteration with <code>pcmpeqb</code>/<code>pmovmskb</code>, aligned loads, the same masking.</li>
+</ol>
+<p><strong>Design decisions</strong></p>
+<ul>
+<li><em>Alignment and the first word.</em> For <code>p</code> not a multiple of 8, load the aligned word containing <code>p</code> and make the bytes <em>before</em> <code>p</code> non-zero, so they can't be mistaken for the terminator: OR them with <code>0xFF</code> (a mask built by shifting all ones left by 8 × (p mod 8) bits, then inverted).</li>
+<li><em>Finding the position.</em> <code>tzcnt</code> of the has-zero mask (word version) or of the <code>pmovmskb</code> mask (SSE2 version).</li>
+<li><em>Testing.</em> Strings of every length from 0 to 100, starting at every offset from 0 to 31 within a buffer: 3 300 comparisons with glibc's <code>strlen</code>. Include bytes ≥ 0x80 and bytes equal to 0x01 and 0x80, which stress the has-zero trick.</li>
+<li><em>Timing.</em> A 1 MiB string of <code>'a'</code>, <code>rdtsc</code>, best of several runs, reported in bytes per cycle.</li>
+</ul>
+<p><strong>Milestones</strong>: (1) <code>strlen_byte</code> and the test harness; (2) <code>strlen_word</code> on aligned strings; (3) the misaligned start; (4) <code>strlen_sse2</code>; (5) timings.</p>
+<p><strong>Extensions</strong>: an AVX2 version (32 bytes, <code>vpcmpeqb</code>/<code>vpmovmskb</code>); <code>memchr</code> with the same structure; compare with glibc, which also unrolls and uses several vectors per iteration.</p>
+<details class="answer"><summary>Full solution with line-by-line explanation</summary><div class="answer-body"><div class="code runnable" data-lang="c" data-mode="perf"><div class="code-head"><span class="code-label">C with inline assembly</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;string.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdlib.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;x86intrin.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">size_t</span><span class="w"> </span><span class="nf">strlen_byte</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">s</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">size_t</span><span class="w"> </span><span class="nf">strlen_word</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">s</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">size_t</span><span class="w"> </span><span class="nf">strlen_sse2</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">s</span><span class="p">);</span>
+</span><span class="ln">
+</span><span class="ln"><span class="n">__asm__</span><span class="p">(</span>
+</span><span class="ln"><span class="s">".intel_syntax noprefix</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    .text</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    .globl strlen_byte, strlen_word, strlen_sse2</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"strlen_byte:</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    mov rax, rdi</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"1:  cmp byte ptr [rax], 0</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    je 2f</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    inc rax</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    jmp 1b</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"2:  sub rax, rdi</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    ret</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"strlen_word:</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    mov rax, rdi</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    and rax, -8</span><span class="se">\n</span><span class="s">"</span><span class="w">                        </span><span class="cm">/* aligned word containing s[0] */</span>
+</span><span class="ln"><span class="s">"    mov ecx, edi</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    and ecx, 7</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    shl ecx, 3</span><span class="se">\n</span><span class="s">"</span><span class="w">                         </span><span class="cm">/* bits before the string start */</span>
+</span><span class="ln"><span class="s">"    mov rdx, -1</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    shl rdx, cl</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    not rdx</span><span class="se">\n</span><span class="s">"</span><span class="w">                            </span><span class="cm">/* ones in the bytes before s */</span>
+</span><span class="ln"><span class="s">"    mov r8, qword ptr [rax]</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    or r8, rdx</span><span class="se">\n</span><span class="s">"</span><span class="w">                         </span><span class="cm">/* those bytes can't look like a zero */</span>
+</span><span class="ln"><span class="s">"    movabs r9, 0x0101010101010101</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    movabs r10, 0x8080808080808080</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"3:  mov rcx, r8</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    sub rcx, r9</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    not r8</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    and rcx, r8</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    and rcx, r10</span><span class="se">\n</span><span class="s">"</span><span class="w">                       </span><span class="cm">/* haszero mask */</span>
+</span><span class="ln"><span class="s">"    jnz 4f</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    add rax, 8</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    mov r8, qword ptr [rax]</span><span class="se">\n</span><span class="s">"</span><span class="w">            </span><span class="cm">/* next aligned word */</span>
+</span><span class="ln"><span class="s">"    jmp 3b</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"4:  tzcnt rcx, rcx</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    shr ecx, 3</span><span class="se">\n</span><span class="s">"</span><span class="w">                         </span><span class="cm">/* index of the zero byte in the word */</span>
+</span><span class="ln"><span class="s">"    add rax, rcx</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    sub rax, rdi</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    ret</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"strlen_sse2:</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    mov rax, rdi</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    and rax, -16</span><span class="se">\n</span><span class="s">"</span><span class="w">                       </span><span class="cm">/* aligned 16-byte block containing s[0] */</span>
+</span><span class="ln"><span class="s">"    mov ecx, edi</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    and ecx, 15</span><span class="se">\n</span><span class="s">"</span><span class="w">                        </span><span class="cm">/* offset of s in the block */</span>
+</span><span class="ln"><span class="s">"    pxor xmm0, xmm0</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    movdqa xmm1, xmmword ptr [rax]</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    pcmpeqb xmm1, xmm0</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    pmovmskb edx, xmm1</span><span class="se">\n</span><span class="s">"</span><span class="w">                 </span><span class="cm">/* bit k = 1 if byte k is zero */</span>
+</span><span class="ln"><span class="s">"    shr edx, cl</span><span class="se">\n</span><span class="s">"</span><span class="w">                        </span><span class="cm">/* drop the bytes before s ... */</span>
+</span><span class="ln"><span class="s">"    shl edx, cl</span><span class="se">\n</span><span class="s">"</span><span class="w">                        </span><span class="cm">/* ... keeping positions aligned */</span>
+</span><span class="ln"><span class="s">"5:  test edx, edx</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    jnz 6f</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    add rax, 16</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    movdqa xmm1, xmmword ptr [rax]</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    pcmpeqb xmm1, xmm0</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    pmovmskb edx, xmm1</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    jmp 5b</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"6:  tzcnt edx, edx</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    add rax, rdx</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    sub rax, rdi</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">"    ret</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="s">".att_syntax prefix</span><span class="se">\n</span><span class="s">"</span><span class="p">);</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="nf">best_rate</span><span class="p">(</span><span class="kt">size_t</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="n">f</span><span class="p">)(</span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="p">),</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">s</span><span class="p">,</span><span class="w"> </span><span class="kt">size_t</span><span class="w"> </span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">best</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">~</span><span class="mi">0ULL</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">20</span><span class="p">;</span><span class="w"> </span><span class="n">r</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">t0</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">__rdtsc</span><span class="p">();</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">size_t</span><span class="w"> </span><span class="n">len</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">f</span><span class="p">(</span><span class="n">s</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">__rdtsc</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">t0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">len</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">printf</span><span class="p">(</span><span class="s">"wrong length!</span><span class="se">\n</span><span class="s">"</span><span class="p">);</span><span class="w"> </span><span class="n">exit</span><span class="p">(</span><span class="mi">1</span><span class="p">);</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">t</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">best</span><span class="p">)</span><span class="w"> </span><span class="n">best</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">t</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="p">(</span><span class="kt">double</span><span class="p">)</span><span class="n">n</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">best</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">static</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="n">buf</span><span class="p">[</span><span class="mi">256</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">errors</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">off</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">off</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">32</span><span class="p">;</span><span class="w"> </span><span class="n">off</span><span class="o">++</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">len</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">len</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="mi">100</span><span class="p">;</span><span class="w"> </span><span class="n">len</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">            </span><span class="n">memset</span><span class="p">(</span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="mh">0xFF</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="n">buf</span><span class="p">);</span>
+</span><span class="ln"><span class="w">            </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">len</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">buf</span><span class="p">[</span><span class="n">off</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="kt">char</span><span class="p">)(</span><span class="s">"</span><span class="se">\x01\x80</span><span class="s">za</span><span class="se">\xfe</span><span class="s">"</span><span class="p">[</span><span class="n">i</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">5</span><span class="p">]);</span>
+</span><span class="ln"><span class="w">            </span><span class="n">buf</span><span class="p">[</span><span class="n">off</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">len</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">            </span><span class="kt">size_t</span><span class="w"> </span><span class="n">want</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">strlen</span><span class="p">(</span><span class="n">buf</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">off</span><span class="p">);</span>
+</span><span class="ln"><span class="w">            </span><span class="n">errors</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">strlen_byte</span><span class="p">(</span><span class="n">buf</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">off</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">want</span><span class="p">;</span>
+</span><span class="ln"><span class="w">            </span><span class="n">errors</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">strlen_word</span><span class="p">(</span><span class="n">buf</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">off</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">want</span><span class="p">;</span>
+</span><span class="ln"><span class="w">            </span><span class="n">errors</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">strlen_sse2</span><span class="p">(</span><span class="n">buf</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">off</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">want</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"correctness: %ld errors in %d calls</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">errors</span><span class="p">,</span><span class="w"> </span><span class="mi">32</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">101</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">3</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">size_t</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="mi">20</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">big</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">aligned_alloc</span><span class="p">(</span><span class="mi">64</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">64</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">memset</span><span class="p">(</span><span class="n">big</span><span class="p">,</span><span class="w"> </span><span class="sc">'a'</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">big</span><span class="p">[</span><span class="n">n</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"strlen_byte %6.2f bytes/cycle</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">best_rate</span><span class="p">(</span><span class="n">strlen_byte</span><span class="p">,</span><span class="w"> </span><span class="n">big</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">));</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"strlen_word %6.2f bytes/cycle</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">best_rate</span><span class="p">(</span><span class="n">strlen_word</span><span class="p">,</span><span class="w"> </span><span class="n">big</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">));</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"strlen_sse2 %6.2f bytes/cycle</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">best_rate</span><span class="p">(</span><span class="n">strlen_sse2</span><span class="p">,</span><span class="w"> </span><span class="n">big</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">));</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"glibc       %6.2f bytes/cycle</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">best_rate</span><span class="p">(</span><span class="n">strlen</span><span class="p">,</span><span class="w"> </span><span class="n">big</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">));</span>
+</span><span class="ln"><span class="w">    </span><span class="n">free</span><span class="p">(</span><span class="n">big</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+#include &lt;string.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;x86intrin.h&gt;
+
+size_t strlen_byte(const char *s);
+size_t strlen_word(const char *s);
+size_t strlen_sse2(const char *s);
+
+__asm__(
+&quot;.intel_syntax noprefix\n&quot;
+&quot;    .text\n&quot;
+&quot;    .globl strlen_byte, strlen_word, strlen_sse2\n&quot;
+&quot;strlen_byte:\n&quot;
+&quot;    mov rax, rdi\n&quot;
+&quot;1:  cmp byte ptr [rax], 0\n&quot;
+&quot;    je 2f\n&quot;
+&quot;    inc rax\n&quot;
+&quot;    jmp 1b\n&quot;
+&quot;2:  sub rax, rdi\n&quot;
+&quot;    ret\n&quot;
+&quot;strlen_word:\n&quot;
+&quot;    mov rax, rdi\n&quot;
+&quot;    and rax, -8\n&quot;                        /* aligned word containing s[0] */
+&quot;    mov ecx, edi\n&quot;
+&quot;    and ecx, 7\n&quot;
+&quot;    shl ecx, 3\n&quot;                         /* bits before the string start */
+&quot;    mov rdx, -1\n&quot;
+&quot;    shl rdx, cl\n&quot;
+&quot;    not rdx\n&quot;                            /* ones in the bytes before s */
+&quot;    mov r8, qword ptr [rax]\n&quot;
+&quot;    or r8, rdx\n&quot;                         /* those bytes can&#x27;t look like a zero */
+&quot;    movabs r9, 0x0101010101010101\n&quot;
+&quot;    movabs r10, 0x8080808080808080\n&quot;
+&quot;3:  mov rcx, r8\n&quot;
+&quot;    sub rcx, r9\n&quot;
+&quot;    not r8\n&quot;
+&quot;    and rcx, r8\n&quot;
+&quot;    and rcx, r10\n&quot;                       /* haszero mask */
+&quot;    jnz 4f\n&quot;
+&quot;    add rax, 8\n&quot;
+&quot;    mov r8, qword ptr [rax]\n&quot;            /* next aligned word */
+&quot;    jmp 3b\n&quot;
+&quot;4:  tzcnt rcx, rcx\n&quot;
+&quot;    shr ecx, 3\n&quot;                         /* index of the zero byte in the word */
+&quot;    add rax, rcx\n&quot;
+&quot;    sub rax, rdi\n&quot;
+&quot;    ret\n&quot;
+&quot;strlen_sse2:\n&quot;
+&quot;    mov rax, rdi\n&quot;
+&quot;    and rax, -16\n&quot;                       /* aligned 16-byte block containing s[0] */
+&quot;    mov ecx, edi\n&quot;
+&quot;    and ecx, 15\n&quot;                        /* offset of s in the block */
+&quot;    pxor xmm0, xmm0\n&quot;
+&quot;    movdqa xmm1, xmmword ptr [rax]\n&quot;
+&quot;    pcmpeqb xmm1, xmm0\n&quot;
+&quot;    pmovmskb edx, xmm1\n&quot;                 /* bit k = 1 if byte k is zero */
+&quot;    shr edx, cl\n&quot;                        /* drop the bytes before s ... */
+&quot;    shl edx, cl\n&quot;                        /* ... keeping positions aligned */
+&quot;5:  test edx, edx\n&quot;
+&quot;    jnz 6f\n&quot;
+&quot;    add rax, 16\n&quot;
+&quot;    movdqa xmm1, xmmword ptr [rax]\n&quot;
+&quot;    pcmpeqb xmm1, xmm0\n&quot;
+&quot;    pmovmskb edx, xmm1\n&quot;
+&quot;    jmp 5b\n&quot;
+&quot;6:  tzcnt edx, edx\n&quot;
+&quot;    add rax, rdx\n&quot;
+&quot;    sub rax, rdi\n&quot;
+&quot;    ret\n&quot;
+&quot;.att_syntax prefix\n&quot;);
+
+static double best_rate(size_t (*f)(const char *), const char *s, size_t n) {
+    unsigned long long best = ~0ULL;
+    for (int r = 0; r &lt; 20; r++) {
+        unsigned long long t0 = __rdtsc();
+        size_t len = f(s);
+        unsigned long long t = __rdtsc() - t0;
+        if (len != n) { printf(&quot;wrong length!\n&quot;); exit(1); }
+        if (t &lt; best) best = t;
+    }
+    return (double)n / best;
+}
+
+int main(void) {
+    static char buf[256];
+    long errors = 0;
+    for (int off = 0; off &lt; 32; off++)
+        for (int len = 0; len &lt;= 100; len++) {
+            memset(buf, 0xFF, sizeof buf);
+            for (int i = 0; i &lt; len; i++) buf[off + i] = (char)(&quot;\x01\x80za\xfe&quot;[i % 5]);
+            buf[off + len] = 0;
+            size_t want = strlen(buf + off);
+            errors += strlen_byte(buf + off) != want;
+            errors += strlen_word(buf + off) != want;
+            errors += strlen_sse2(buf + off) != want;
+        }
+    printf(&quot;correctness: %ld errors in %d calls\n&quot;, errors, 32 * 101 * 3);
+    size_t n = 1 &lt;&lt; 20;
+    char *big = aligned_alloc(64, n + 64);
+    memset(big, &#x27;a&#x27;, n);
+    big[n] = 0;
+    printf(&quot;strlen_byte %6.2f bytes/cycle\n&quot;, best_rate(strlen_byte, big, n));
+    printf(&quot;strlen_word %6.2f bytes/cycle\n&quot;, best_rate(strlen_word, big, n));
+    printf(&quot;strlen_sse2 %6.2f bytes/cycle\n&quot;, best_rate(strlen_sse2, big, n));
+    printf(&quot;glibc       %6.2f bytes/cycle\n&quot;, best_rate(strlen, big, n));
+    free(big);
+    return 0;
+}</textarea></div>
+<ul>
+<li><strong>L6–L8</strong> The three assembly functions' prototypes.</li>
+<li><strong>L14–L21</strong> <code>strlen_byte</code>: the byte loop of 12.1.</li>
+<li><strong>L22–L24</strong> <code>strlen_word</code> starts at the aligned word containing the first byte (<code>and rax, -8</code> clears the low 3 bits).</li>
+<li><strong>L25–L32</strong> Build a mask of ones over the bytes that precede the string within that word: shift all ones left by 8 × offset bits (that marks the bytes <em>from</em> the string start upward) and invert. ORing it into the first word forces those bytes to <code>0xFF</code>, so they can't be mistaken for a terminator. For an aligned string the shift is 0 and the mask is 0.</li>
+<li><strong>L33–L34</strong> The two magic constants, loaded once.</li>
+<li><strong>L35–L43</strong> The loop: compute the has-zero mask for the current word; if non-zero, stop; otherwise load the next aligned word. Every load is aligned, so none crosses a page boundary.</li>
+<li><strong>L44–L48</strong> The lowest flagged bit is bit 8k + 7 for the first zero byte k: <code>tzcnt</code> / 8 gives k. The length is the address of that byte minus the start.</li>
+<li><strong>L49–L53</strong> <code>strlen_sse2</code> aligns down to 16 bytes and computes the offset of the string within the block.</li>
+<li><strong>L54–L57</strong> Compare 16 bytes with zero: <code>pcmpeqb</code> sets each byte to <code>0xFF</code> where the string byte was 0, and <code>pmovmskb</code> collects the top bit of each byte into a 16-bit mask in <code>edx</code>.</li>
+<li><strong>L58–L59</strong> Shifting right then left by the offset clears the mask bits of the bytes before the string, while keeping the other bits in their positions.</li>
+<li><strong>L60–L66</strong> Loop over aligned 16-byte blocks until a zero byte appears.</li>
+<li><strong>L67–L70</strong> <code>tzcnt</code> gives the position of the first zero within the block.</li>
+<li><strong>L73–L83</strong> <code>best_rate</code> times a function with <code>__rdtsc()</code> (the compiler intrinsic for <code>rdtsc</code>), keeps the best of 20 runs and checks the result.</li>
+<li><strong>L85–L98</strong> The correctness test: every offset 0–31 and length 0–100, with bytes <code>0x01</code>, <code>0x80</code>, <code>0xFE</code> and letters that stress the has-zero trick, and <code>0xFF</code> bytes around the string so a function that reads before the start or past the end in the wrong way would see non-zero garbage.</li>
+<li><strong>L99–L107</strong> Timing on a 1 MiB string of <code>'a'</code>, against glibc's own <code>strlen</code>.</li>
+</ul>
+<p>Output from one run on an x86-64 cloud server (bytes per time-stamp-counter tick, which runs at the processor's nominal frequency, so a value above 1 for the byte loop just means the core ran faster than nominal; your numbers will differ):</p>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">correctness: 0 errors in 9696 calls
+</span><span class="ln">strlen_byte   1.38 bytes/cycle
+</span><span class="ln">strlen_word   8.55 bytes/cycle
+</span><span class="ln">strlen_sse2  17.94 bytes/cycle
+</span><span class="ln">glibc        51.57 bytes/cycle
+</span></code></pre><textarea class="raw" hidden>correctness: 0 errors in 9696 calls
+strlen_byte   1.38 bytes/cycle
+strlen_word   8.55 bytes/cycle
+strlen_sse2  17.94 bytes/cycle
+glibc        51.57 bytes/cycle</textarea></div>
+<p>The word version is about 6 times faster than the byte loop and SSE2 about 13 times. glibc is faster still: it uses AVX2 (32 bytes per compare), processes several vectors per iteration, and combines their masks before branching once. The structure, though, is exactly this one: aligned loads, a mask for the first block, compare, move-mask, <code>tzcnt</code>.</p></div></details>
+  <div class="module-done"><button class="btn" id="mark-done" data-mod="12-strings">Mark module as completed ✓</button></div>
+  <nav class="prevnext"><a class="prev" href="11-interfacing-c.html">← 11. Assembly and C Together</a><a class="next" href="../progress.html">See your progress →</a></nav>
+</article></main>
+</div>
+<div id="toast" class="toast" hidden></div>
+<script src="../assets/search-index.js?v=b2424bc820" defer></script>
+<script src="../assets/memviz.js?v=b2424bc820" defer></script>
+<script src="../assets/rvsim.js?v=b2424bc820" defer></script>
+<script src="../assets/x86trace.js?v=b2424bc820" defer></script>
+<script src="../assets/widgets.js?v=b2424bc820" defer></script>
+<script src="../assets/app.js?v=b2424bc820" defer></script>
+</body>
+</html>

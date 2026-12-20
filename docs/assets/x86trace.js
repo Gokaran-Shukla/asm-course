@@ -147,7 +147,7 @@
       for (const [k, v] of Object.entries(asm.init)) {
         if (REG[k]) this.write(k, v);
       }
-      this.f = { CF: false, ZF: false, SF: false, OF: false, PF: false };
+      this.f = { CF: false, ZF: false, SF: false, OF: false, PF: false, DF: false };
       this.mem = new Map(asm.dataBytes);
       this.pc = asm.labels.main && asm.labels.main.kind === "code" ? asm.labels.main.at : asm.labels._start ? asm.labels._start.at : 0;
       this.out = ""; this.done = false; this.status = ""; this.steps = 0;
@@ -242,6 +242,25 @@
       throw new Error("jump target must be a code label");
     }
 
+    /* movs/stos/lods/scas/cmps with b/w/d/q suffixes; probe = only check whether op is one */
+    stringOp(op, probe) {
+      const m = /^(movs|stos|lods|scas|cmps)([bwdq])$/.exec(op || "");
+      if (!m) return false;
+      if (probe) return true;
+      const n = { b: 1, w: 2, d: 4, q: 8 }[m[2]], w = n * 8, step = BigInt(this.f.DF ? -n : n);
+      const acc = { 1: "al", 2: "ax", 4: "eax", 8: "rax" }[n];
+      const rsi = Number(this.reg.rsi), rdi = Number(this.reg.rdi);
+      switch (m[1]) {
+        case "movs": this.storeN(rdi, n, this.loadN(rsi, n)); break;
+        case "stos": this.storeN(rdi, n, this.read(acc)); break;
+        case "lods": this.write(acc, this.loadN(rsi, n)); break;
+        case "scas": this.addFlags(this.read(acc), this.loadN(rdi, n), 0n, w, true); break;
+        case "cmps": this.addFlags(this.loadN(rsi, n), this.loadN(rdi, n), 0n, w, true); break;
+      }
+      if (m[1] !== "stos" && m[1] !== "scas") { this.reg.rsi = (this.reg.rsi + step) & M64; this.changed.add("rsi"); }
+      if (m[1] !== "lods") { this.reg.rdi = (this.reg.rdi + step) & M64; this.changed.add("rdi"); }
+      return true;
+    }
     step() {
       if (this.done) return;
       this.changed = new Set(); this.memChanged = new Set();
@@ -362,7 +381,22 @@
           break;
         }
         case "hlt": this.done = true; this.status = "hlt"; next = this.pc; break;
+        case "cld": this.f.DF = false; break;
+        case "std": this.f.DF = true; break;
+        case "rep": case "repe": case "repz": case "repne": case "repnz": {
+          const inner = (O[0] || "").trim().toLowerCase().split(/\s+/)[0];
+          if (!this.stringOp(inner, true)) throw new Error(`"${op} ${inner}" is not supported by the tracer`);
+          let guard = 0;
+          while (this.reg.rcx !== 0n) {
+            this.stringOp(inner, false);
+            this.write("rcx", this.reg.rcx - 1n);
+            if (/^(scas|cmps)/.test(inner)) { if ((op === "repe" || op === "repz") && !this.f.ZF) break; if ((op === "repne" || op === "repnz") && this.f.ZF) break; }
+            if (++guard > 1000000) throw new Error("rep ran for more than a million iterations");
+          }
+          break;
+        }
         default:
+          if (this.stringOp(op, true)) { this.stringOp(op, false); break; }
           if ((m = /^j(\w+)$/.exec(op)) && CC[m[1]]) { if (CC[m[1]](this.f)) next = this.jumpTarget(o(0)); }
           else if ((m = /^cmov(\w+)$/.exec(op)) && CC[m[1]]) { const d = o(0), s = o(1); if (CC[m[1]](this.f)) this.put(d, d.w, this.get(s, d.w)); else if (d.w === 32) this.write(d.name, this.read(d.name)); }
           else if ((m = /^set(\w+)$/.exec(op)) && CC[m[1]]) { const d = o(0, 8); this.put(d, 8, CC[m[1]](this.f) ? 1n : 0n); }
