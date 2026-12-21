@@ -1,0 +1,24 @@
+{
+  "title": "Assembly Mastery: x86-64, ARM64 and RISC-V",
+  "upload_type": "lesson",
+  "description": "An exhaustive, interactive, open course on assembly language programming, in 32 modules (~332 hours). It starts from bits and the first mov and works up through:",
+  "creators": [
+    {
+      "name": "Shukla, Gokaran",
+      "orcid": "0000-0001-9332-3332",
+    }
+  ],
+  "license": "cc-by-4.0",
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/Gokaran-Shukla/asm-course",
+      "relation": "isSupplementTo",
+      "scheme": "url"
+    },
+    {
+      "identifier": "https://gokaran-shukla.github.io/asm-course/",
+      "relation": "isDocumentedBy",
+      "scheme": "url"
+    }
+  ]
+}
