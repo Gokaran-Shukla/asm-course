@@ -2,11 +2,21 @@
 title: "Atomics and Concurrency"
 part: Part III · Tools and Techniques
 focus: ★★ Advanced
-time: 10 h
+time: 11 h
 summary: What happens when several cores run your instructions at once. Data races at the instruction level; the lock prefix and the atomic read-modify-write instructions (xchg, lock xadd, lock cmpxchg, lock inc/add/or/and, cmpxchg16b); compare-and-swap loops and the ABA problem; the x86 memory model (TSO) - which reorderings exist, store buffers, mfence, and why a plain store releases a lock; acquire and release semantics and how C11 atomics map to instructions; spinlocks with pause, ticket locks, futexes; cache coherence (MESI), contention and false sharing; ARM64's weak memory model - ldaxr/stlxr exclusive pairs, ldar/stlr, LSE atomics, dmb; RISC-V's A extension - lr/sc, AMOs and fence. Project - measuring racy, atomic and locked counters and false sharing with two threads.
+tag: What several cores see when they touch the same memory, and the few instructions that keep them honest.
+first: 1,2,3,5
 ---
 
 Two threads incrementing the same counter can lose updates even though `inc` is one instruction; a flag set by one core can be seen by another *before* the data it guards. Concurrency bugs live at the level of individual loads and stores, which makes assembly the clearest place to understand them. This module explains what each processor guarantees and which instructions give stronger guarantees.
+
+:::start
+plain: Two people edit the same shopping list at the same moment. Each reads "3 eggs", each adds one, and each writes "4 eggs". One egg is lost. Threads do exactly this to a shared counter. Atomic instructions are a rule that says "whoever holds the pencil finishes the change first".
+can: spot a data race in a short piece of assembly
+can: build a counter, a lock and a queue that work with several threads
+can: explain why ARM64 needs ordering instructions that x86 seems to do without
+words: atomic, data race, compare-and-swap, memory model, memory barrier, store buffer, false sharing, cache line
+:::
 
 ## 21.1 Races at the instruction level
 
@@ -455,6 +465,167 @@ Which statements about the ABA problem are true?
 > The CAS itself is atomic, but it checks only the current value, not the history. Tagging the value with a counter, or delaying reuse of freed memory, avoids it.
 :::
 
+## 21.8 A queue without locks
+
+One thread produces data and one consumes it: audio, network packets, log messages. For exactly one producer and one consumer you need no lock and not even an atomic read-modify-write. A **ring buffer** and two counters are enough:
+
+```text
+        tail (consumer reads here)       head (producer writes here)
+          ▼                                ▼
+ [ . | . | D | E | F | G | H | . ]        count = head − tail
+```
+
+- The producer alone writes `head`, and the consumer alone writes `tail`. Nobody else changes your counter, so there is nothing to race for.
+- The counters only ever grow. The slot is `counter mod size`, a simple AND when the size is a power of two.
+- **Empty** means `head == tail`. **Full** means `head − tail == size`.
+
+The order of the stores is the whole secret. The producer writes the *data* first and `head` second, so that a consumer who sees the new `head` is certain to find the data. On x86, ordinary stores already become visible in order. On ARM64 and RISC-V you must ask for it: `stlr` for the counter's store and `ldar` for its load (or `fence` on RISC-V). In C11 these are `memory_order_release` and `memory_order_acquire`.
+
+:::exercise Push and pop
+The queue is `struct ring { unsigned long head; char pad1[56]; unsigned long tail; char pad2[56]; long slot[8]; }`: `head` at offset 0, `tail` at 64 and the slots at 128. Write `int push(struct ring *r, long v)` and `int pop(struct ring *r, long *out)` in x86-64. They return 1, or 0 if the queue is full or empty.
+:::hint
+The counters are not reduced: use `and reg, 7` only to find the slot. The queue is full if head − tail is 8.
+:::
+```asm starter
+    .intel_syntax noprefix
+    .text
+    .globl push, pop
+push:
+    mov rax, qword ptr [rdi]
+    mov rcx, rax
+    and ecx, 7
+    mov qword ptr [rdi + 128 + rcx*8], rsi
+    inc rax
+    mov qword ptr [rdi], rax
+    mov eax, 1
+    ret
+pop:
+    mov rax, qword ptr [rdi + 64]
+    cmp rax, qword ptr [rdi]
+    je 9f
+    mov rcx, rax
+    and ecx, 7
+    mov rdx, qword ptr [rdi + 128 + rcx*8]
+    mov qword ptr [rsi], rdx
+    inc rax
+    mov qword ptr [rdi + 64], rax
+    mov eax, 1
+    ret
+9:  xor eax, eax
+    ret
+```
+```asm solution
+    .intel_syntax noprefix
+    .text
+    .globl push, pop
+push:
+    mov rax, qword ptr [rdi]                  # head: only we write it
+    mov rcx, rax
+    sub rcx, qword ptr [rdi + 64]             # head - tail = elements inside
+    cmp rcx, 8
+    je 9f                                     # full
+    mov rcx, rax
+    and ecx, 7                                # the slot
+    mov qword ptr [rdi + 128 + rcx*8], rsi    # first the data ...
+    inc rax
+    mov qword ptr [rdi], rax                  # ... then announce it
+    mov eax, 1
+    ret
+pop:
+    mov rax, qword ptr [rdi + 64]             # tail: only we write it
+    cmp rax, qword ptr [rdi]
+    je 9f                                     # empty
+    mov rcx, rax
+    and ecx, 7
+    mov rdx, qword ptr [rdi + 128 + rcx*8]    # first take the data ...
+    mov qword ptr [rsi], rdx
+    inc rax
+    mov qword ptr [rdi + 64], rax             # ... then free the slot
+    mov eax, 1
+    ret
+9:  xor eax, eax
+    ret
+```
+```c tests
+// gcc-flags: -pthread
+#include <pthread.h>
+struct ring { unsigned long head; char pad1[56]; unsigned long tail; char pad2[56]; long slot[8]; };
+int push(struct ring *r, long v);
+int pop(struct ring *r, long *out);
+static struct ring q, z;
+static void *producer(void *arg) {
+    (void)arg;
+    for (long i = 1; i <= 20000; i++)
+        while (!push(&z, i)) __asm__ volatile("pause");
+    return 0;
+}
+int main(void) {
+    long v = -1;
+    CHECK_INT(pop(&q, &v), 0);
+    int ok = 1;
+    for (long i = 0; i < 8; i++) ok &= push(&q, 10 + i);
+    CHECK_INT(ok, 1);
+    CHECK_INT(push(&q, 99), 0);
+    CHECK_INT(pop(&q, &v), 1);
+    CHECK_INT(v, 10);
+    CHECK_INT(push(&q, 18), 1);
+    for (long i = 1; i <= 8; i++) ok &= pop(&q, &v) && v == 10 + i;
+    CHECK_INT(ok, 1);
+    CHECK_INT(pop(&q, &v), 0);
+    pthread_t t;
+    pthread_create(&t, 0, producer, 0);
+    long sum = 0, tries = 0;
+    for (long i = 1; i <= 20000 && tries < 400000000; tries++)
+        if (pop(&z, &v)) { sum += v; i++; }
+    pthread_join(t, 0);
+    CHECK_INT(sum, 200010000);
+    return CM_DONE();
+}
+```
+- **L5–L9** The difference of two ever-growing counters is the number of elements, even after they wrap around at 2⁶⁴. The starter never tested for "full", so it overwrote data that nobody had read.
+- **L12, L14** Data before counter. Swap these two lines, and the consumer can read an empty slot.
+- **L23–L26** The mirror image: copy the value out before you free the slot.
+- `head` and `tail` lie on different cache lines (64 bytes apart), so the two threads don't slow each other down by false sharing.
+:::
+
+## 21.9 Readers that never wait: the sequence lock
+
+Some data is read a million times for each time it is written: the current time, a configuration, a mouse position. A normal lock makes all the readers queue up. A **sequence lock** lets them read freely and *notice* if they were disturbed.
+
+There is one extra counter:
+
+- **Writer:** add 1 (the counter is now odd, meaning "work in progress"), change the data, add 1 again (even).
+- **Reader:** read the counter, read the data, read the counter again. If the counter was odd, or has changed, throw the data away and try again.
+
+Readers write nothing at all, so a hundred cores can read without disturbing each other. The Linux kernel uses exactly this to publish the time to programs through the vDSO (Module 13), which is why `clock_gettime` takes only some 20 nanoseconds.
+
+:::quiz multi
+A reader sees the counter as 6, reads the data, then sees the counter as 8. What does that mean?
+- [x] A writer changed the data in the meantime
+- [x] The reader must throw away what it read and start again
+- [ ] The data is fine, because 8 is even
+- [ ] Two writers are active at the same time
+> Even means that nobody is writing *now*. But the counter moved from 6 to 8, so a complete write happened in between, and the reader may hold a mixture of old and new data.
+:::
+
+## This module on one page
+
+- `inc [mem]` is three steps: load, add, store. Another core can slip in between.
+- `lock` makes it one step. `xchg` with memory is always locked.
+- **CAS loop**: read the old value, work out the new one, `lock cmpxchg`, repeat if someone was faster.
+- x86 keeps stores in order and loads in order. Only "store, then a load from elsewhere" can swap. `mfence` or a locked instruction prevents that.
+- ARM64 and RISC-V reorder much more: use `ldar`/`stlr`, or `fence`.
+- Keep variables of different threads on different cache lines.
+
+**Common mistakes**
+
+| Mistake | Remedy |
+|---|---|
+| "It's one instruction, so it's atomic" | only with `lock` (or `xchg`) |
+| Testing on x86 only | the same C code can fail on ARM64: use C11 atomics |
+| Spinning without `pause` | `pause` saves power and leaves the loop faster |
+| Forgetting that `cmpxchg` changes `rax` on failure | it loads the current value: use that for the next try |
+
 ## Challenge questions
 
 1. **Why does `inc_plain` lose about half of the updates?** In the project, two threads each run 10⁷ unsynchronised `load; inc; store` sequences on the same counter and the total is about 10–11 million. Explain why the loss is so large and why it isn't always exactly half.
@@ -607,4 +778,13 @@ lock inc, padded             total  20000000 of 20000000     7.8 ns per incremen
 - The **spinlock** is correct and ~4× slower still: lock acquisition, the counter update and the release each move cache lines.
 - **Per-thread counters in one cache line** are as slow as the shared counter: false sharing.
 - **Padded per-thread counters** are ~5× faster: each core keeps its own line. The remaining cost is the `lock` itself (~20 cycles), which a design with one writer per counter could drop entirely.
+:::
+
+## Read more in the books
+
+:::books
+bos | Chapters 3, 4 and 7 | Memory ordering, a spin lock, and what the processor really does
+csapp | Chapter 12 | Threads, races and semaphores
+ostep | Chapters 26 to 31 | Locks and condition variables, starting from the problem
+caqa | Chapter 5 | Cache coherence and memory consistency in hardware
 :::

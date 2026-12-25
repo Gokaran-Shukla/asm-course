@@ -22,6 +22,9 @@ Blocks
     :::quiz single|multi       - [ ] wrong / - [x] right / > explanation
     :::answer [summary]        collapsible full solution
     :::note|warn|deep|tip [title]
+    :::start                   the "start here" card of a module: "plain: text", "can: text" (repeatable), "words: a, b, c"
+    :::books                   further reading: one "bookkey | where | why" per line (keys: content/_books.json)
+    :::hint                    inside an exercise prompt: a collapsed hint
     :::trace Title             x86-64 step-through tracer (x86trace.js); "@ rdi=5" lines set registers
     :::exercise Title          prompt, ```LANG starter, ```LANG solution, ```c tests (```riscv tests), then
                                solution walkthrough (markdown, shown with the solution)
@@ -72,6 +75,24 @@ HINTS = {"c": "compiled with gcc and run on Compiler Explorer",
          "arm64": "your assembly is linked with the C tests by an AArch64 gcc and run on Compiler Explorer's ARM runner",
          "riscv": "assembled and run in this page by the course's RISC-V simulator"}
 esc = html.escape
+BOOKS: dict = json.loads((CONTENT / "_books.json").read_text())
+READING: list = []          # (module id, book key, where, why), filled while rendering
+
+
+def load_glossary() -> list[dict]:
+    """content/_glossary.md: one entry per line, "term, alias, alias :: definition"."""
+    out = []
+    for line in (CONTENT / "_glossary.md").read_text().splitlines():
+        if " :: " not in line or line.startswith("#"):
+            continue
+        names, d = line.split(" :: ", 1)
+        names = [n.strip() for n in names.split(",") if n.strip()]
+        out.append({"id": re.sub(r"[^a-z0-9]+", "-", names[0].lower()).strip("-"), "names": names, "def": d.strip()})
+    return out
+
+
+GLOSSARY = load_glossary()
+GLOSS_BY_NAME = {n.lower(): g for g in GLOSSARY for n in g["names"]}
 ALL_EXERCISES: list = []
 
 
@@ -516,6 +537,13 @@ class Renderer:
             titles = {"note": "Note", "warn": "Watch out", "deep": "Under the hood", "tip": "Pro tip"}
             return (f'<aside class="callout {kind}"><div class="callout-title">{esc(arg) if arg else titles[kind]}</div>'
                     f'{self.sub_render(inner)}</aside>')
+        if kind == "start":
+            return self.start_card(inner)
+        if kind == "books":
+            return self.books(inner)
+        if kind == "hint":
+            return (f'<details class="hintbox"><summary>Need a hint?</summary>'
+                    f'<div>{self.sub_render(inner)}</div></details>')
         if kind == "flow":
             return flow_svg(inner, arg)
         if kind == "cells":
@@ -545,6 +573,41 @@ class Renderer:
                     f'{json.dumps(data).replace("</", "<\\/")}</script>'
                     f'<div class="memviz-loading muted">Loading memory diagram…</div></div>')
         raise SyntaxError(f"{self.module_id}: unknown block :::{kind}")
+
+    def start_card(self, lines: list[str]) -> str:
+        plain, can, words = [], [], []
+        for l in lines:
+            k, _, v = l.partition(":")
+            if k == "plain":
+                plain.append(v.strip())
+            elif k == "can":
+                can.append(v.strip())
+            elif k == "words":
+                words += [w.strip() for w in v.split(",") if w.strip()]
+            elif l.strip():
+                raise SyntaxError(f"{self.module_id}: bad :::start line: {l[:60]}")
+        for w in words:
+            if w.lower() not in GLOSS_BY_NAME:
+                raise SyntaxError(f"{self.module_id}: :::start word not in the glossary: {w}")
+        chips = "".join(f'<button type="button" class="gl chip" data-g="{GLOSS_BY_NAME[w.lower()]["id"]}">{esc(w)}</button>' for w in words)
+        return ('<div class="startcard"><div class="sc-h">In plain words</div>' + "".join(f"<p>{md_inline(x)}</p>" for x in plain)
+                + '<div class="sc-h">When you finish, you can</div><ul>' + "".join(f"<li>{md_inline(x)}</li>" for x in can) + "</ul>"
+                + f'<div class="sc-h">Words you will meet <span class="sc-tip">tap one for its meaning</span></div><div class="chips">{chips}</div></div>')
+
+    def books(self, lines: list[str]) -> str:
+        items = []
+        for l in lines:
+            if not l.strip():
+                continue
+            key, where, why = [x.strip() for x in l.split("|")]
+            if key not in BOOKS:
+                raise SyntaxError(f"{self.module_id}: unknown book {key}")
+            b = BOOKS[key]
+            READING.append((self.module_id, key, where, why))
+            free = '<span class="pill free">free online</span>' if b.get("free") else ""
+            items.append(f'<li><a href="../bookshelf.html#{key}"><b>{esc(b["title"])}</b></a> <span class="muted">{esc(b["by"])}</span> {free}'
+                         f'<div>{md_inline(where)}. {md_inline(why)}</div></li>')
+        return f'<ul class="booklist">{"".join(items)}</ul>'
 
     def exercise(self, title: str, lines: list[str]) -> str:
         eid = f"{self.module_id}-ex{len(self.exercises) + 1}"
@@ -665,6 +728,8 @@ def page(title: str, body: str, nav: str, depth: str = "", extra_head: str = "",
     <div id="search-results" class="search-results" hidden></div>
   </div>
   <nav class="top-links">
+    <a href="{depth}bookshelf.html">Bookshelf</a>
+    <a href="{depth}glossary.html">Glossary</a>
     <a href="{depth}playground.html">Playground</a>
     <a href="{depth}arena.html">Practice Arena</a>
     <a href="{depth}progress.html">Progress</a>
@@ -676,6 +741,8 @@ def page(title: str, body: str, nav: str, depth: str = "", extra_head: str = "",
   <main class="content" id="main">{body}</main>
 </div>
 <div id="toast" class="toast" hidden></div>
+<div id="glpop" class="glpop" role="tooltip" hidden></div>
+<script src="{depth}assets/glossary.js?v={ASSET_VER}" defer></script>
 <script src="{depth}assets/search-index.js?v={ASSET_VER}" defer></script>
 <script src="{depth}assets/memviz.js?v={ASSET_VER}" defer></script>
 <script src="{depth}assets/rvsim.js?v={ASSET_VER}" defer></script>
@@ -698,14 +765,16 @@ def sidebar(modules: list[dict], active: str, depth: str) -> str:
                      f'<span class="mprog" data-mod="{m["id"]}"></span></a></li>')
     return (f'<div class="side-head">Course modules</div><ol class="modlist">{"".join(items)}</ol>'
             f'<div class="side-foot"><a href="{depth}index.html#plan">Study plan</a> · '
-            f'<a href="{depth}cheatsheet.html">Cheat sheet</a></div>')
+            f'<a href="{depth}cheatsheet.html">Cheat sheet</a> · <a href="{depth}glossary.html">Glossary</a> · '
+            f'<a href="{depth}bookshelf.html">Bookshelf</a> · <a href="{depth}playground.html">Playground</a> · '
+            f'<a href="{depth}arena.html">Practice Arena</a> · <a href="{depth}progress.html">Progress</a></div>')
 
 
 def card_html(m: dict) -> str:
     focus = f'<span class="pill focus">{esc(m["focus"])}</span>' if m["focus"] else ""
     return (f'<a class="card" href="modules/{m["id"]}.html" data-mod="{m["id"]}">'
             f'<div class="card-top"><span class="cnum">{m["num"]:02d}</span>{focus}</div>'
-            f'<h3>{esc(m["title"])}</h3><p>{esc(m["summary"])}</p>'
+            f'<h3>{esc(m["title"])}</h3><p>{esc(m["tag"] or m["summary"])}</p>'
             f'<div class="card-foot"><span>{len(m["quizzes"])} quizzes · {len(m["exercises"])} exercises · {m["time"]}</span>'
             f'<span class="ring" data-mod="{m["id"]}"></span></div></a>')
 
@@ -715,6 +784,57 @@ def text_of(h: str) -> str:
     t = re.sub(r'<a class="anchor"[^>]*>#</a>', "", t)
     t = re.sub(r"<[^>]+>", " ", t)
     return re.sub(r"\s+", " ", html.unescape(t)).strip()
+
+
+GL_SKIP = {"a", "button", "code", "pre", "textarea", "script", "style", "svg", "h1", "h2", "h3", "h4", "summary", "label", "figure", "th"}
+GL_SKIP_CLASS = re.compile(r'class="[^"]*\b(?:quiz|startcard|widget|x86trace|memviz|code|booklist|ex-head|ex-actions)\b')
+GL_RE = re.compile(r"(?<![\w-])(" + "|".join(re.escape(n) for n in sorted(GLOSS_BY_NAME, key=len, reverse=True)) + r")(?![\w-])", re.I)
+VOID = {"br", "img", "input", "hr", "meta", "link", "source", "wbr", "path", "rect", "line", "circle"}
+
+
+def add_tooltips(h: str) -> str:
+    """Make the first use of each glossary term in a module's prose tappable."""
+    seen: set = set()
+    out, stack, skip = [], [], 0
+    for tok in re.split(r"(<!--.*?-->|<[^>]+>)", h, flags=re.S):
+        if tok.startswith("<"):
+            m = re.match(r"<(/?)([a-zA-Z][\w-]*)", tok)
+            if m and m.group(2).lower() not in VOID and not tok.endswith("/>"):
+                t = m.group(2).lower()
+                if m.group(1):
+                    while stack:
+                        t2, sk = stack.pop()
+                        skip -= sk
+                        if t2 == t:
+                            break
+                else:
+                    sk = int(t in GL_SKIP or bool(GL_SKIP_CLASS.search(tok)))
+                    stack.append((t, sk)); skip += sk
+            out.append(tok)
+            continue
+        if skip or not tok.strip():
+            out.append(tok)
+            continue
+
+        def sub(m):
+            g = GLOSS_BY_NAME[m.group(1).lower()]
+            acronyms = [n for n in g["names"] if n.isupper() or n in ("NaN", "SoA")]
+            if any(n.lower() == m.group(1).lower() for n in acronyms) and m.group(1) not in acronyms:
+                return m.group(0)          # "of" is not the overflow flag OF
+            if g["id"] in seen:
+                return m.group(0)
+            seen.add(g["id"])
+            return f'<button type="button" class="gl" data-g="{g["id"]}">{m.group(0)}</button>'
+        out.append(GL_RE.sub(sub, tok))
+    return "".join(out)
+
+
+def reading_minutes(sec: str) -> int:
+    """Rough reading time: prose at 180 words a minute, plus time for each quiz, exercise and program."""
+    prose = re.sub(r'<div class="(?:quiz|exercise)".*?(?=<h2|<p>|<div class="(?:quiz|exercise)"|$)', " ", sec, flags=re.S)
+    words = len(text_of(prose).split())
+    return max(1, round(words / 180 + 1.0 * sec.count('<div class="quiz"') + 12 * sec.count('<div class="exercise"')
+                        + 1.5 * sec.count('class="code runnable"') + 2 * sec.count('class="x86trace"')))
 
 
 def build() -> None:
@@ -732,7 +852,8 @@ def build() -> None:
         meta, body = parse_frontmatter(f.read_text())
         modules.append({"id": f.stem, "num": int(f.stem[:2]), "title": meta.get("title", f.stem),
                         "summary": meta.get("summary", ""), "focus": meta.get("focus", ""),
-                        "part": meta.get("part", ""), "time": meta.get("time", ""), "body": body})
+                        "part": meta.get("part", ""), "time": meta.get("time", ""), "body": body,
+                        "tag": meta.get("tag", ""), "first": {int(x) for x in re.findall(r"\d+", meta.get("first", ""))}})
 
     search_docs, quizbank, manifest = [], [], []
     total_quiz = total_mem = 0
@@ -749,17 +870,29 @@ def build() -> None:
             return f'<h{level} id="{sid}"><a class="anchor" href="#{sid}">#</a>{inner}</h{level}>'
 
         content_html = re.sub(r"<h([23])>(.*?)</h\1>", add_anchor, content_html)
+        toc_info, parts_html = {}, []
         for sec in re.split(r'(?=<h2 id=")', content_html):
             hm = re.match(r'<h2 id="([^"]+)">.*?</a>(.*?)</h2>', sec, re.S)
             sid, stitle = (hm.group(1), text_of(hm.group(2))) if hm else ("", m["title"])
             search_docs.append({"m": m["id"], "mt": f'{m["num"]:02d}. {m["title"]}', "s": sid, "t": stitle,
                                 "x": text_of(sec)[:2500]})
+            if not hm:
+                parts_html.append(sec)
+                continue
+            nm = re.match(rf"{m['num']}\.(\d+)\b", stitle)
+            second = bool(nm and m["first"] and int(nm.group(1)) not in m["first"])
+            mins = reading_minutes(sec)
+            toc_info[sid] = (mins, second)
+            meta_line = (f'<div class="sec-meta">about {mins} min' + (' · <span class="second">second reading</span>' if second else "") + "</div>")
+            sec = re.sub(r"(</h2>)", lambda _: "</h2>" + meta_line, sec, count=1)
+            parts_html.append(f'<section class="msec" data-second="{int(second)}">{sec}</section>')
+        content_html = add_tooltips("".join(parts_html))
         for q in r.quizzes:
             q["module"], q["moduleTitle"] = m["id"], m["title"]
         quizbank.extend(r.quizzes)
         total_quiz += r.quiz_count
         total_mem += r.mem_count
-        manifest.append({"id": m["id"], "num": m["num"], "title": m["title"], "summary": m["summary"],
+        manifest.append({"id": m["id"], "num": m["num"], "title": m["title"], "summary": m["summary"], "tag": m["tag"],
                          "focus": m["focus"], "time": m["time"], "part": m["part"],
                          "quizzes": [q["id"] for q in r.quizzes], "exercises": r.exercises,
                          "concepts": [{"id": s, "title": t} for s, t in toc]})
@@ -771,7 +904,14 @@ def build() -> None:
         pn += (f'<a class="next" href="{next_m["id"]}.html">{next_m["num"]:02d}. {esc(next_m["title"])} →</a>'
                if next_m else '<a class="next" href="../progress.html">See your progress →</a>')
         pn += "</nav>"
-        toc_html = "".join(f'<li><a href="#{s}">{esc(t)}</a></li>' for s, t in toc)
+        toc_html = "".join(f'<li class="{"t2" if toc_info[s][1] else ""}"><a href="#{s}">{esc(html.unescape(t))}</a>'
+                           f' <span class="muted small">{toc_info[s][0]} min</span></li>' for s, t in toc)
+        lede = (f'<p class="lede">{esc(m["tag"])}</p><details class="covers"><summary>Everything this module covers</summary><p>{esc(m["summary"])}</p></details>'
+                if m["tag"] else f'<p class="lede">{esc(m["summary"])}</p>')
+        pathbar = ('<div class="pathbar" role="group" aria-label="How much to show"><button type="button" data-path="all">Everything</button>'
+                   '<button type="button" data-path="first">First reading only</button></div>'
+                   '<p class="small muted">New to assembly? Choose <b>First reading only</b>: the more advanced sections fold away until you want them.</p>'
+                   if any(v[1] for v in toc_info.values()) else "")
         focus = f'<span class="pill focus">{esc(m["focus"])}</span>' if m["focus"] else ""
         tm = f'<span class="pill">⏱ {esc(m["time"])}</span>' if m["time"] else ""
         body = f"""
@@ -779,10 +919,10 @@ def build() -> None:
   <div class="module-hero">
     <div class="kicker">Module {m['num']:02d} {focus}{tm}<span class="pill">{r.quiz_count} quizzes</span><span class="pill">{len(r.exercises)} exercises</span>{f'<span class="pill">{r.mem_count} memory diagram{"s" if r.mem_count != 1 else ""}</span>' if r.mem_count else ""}</div>
     <h1>{esc(m['title'])}</h1>
-    <p class="lede">{esc(m['summary'])}</p>
+    {lede}
     <div class="mod-score" data-mod="{m['id']}"></div>
   </div>
-  <details class="toc" open><summary>In this module</summary><ol>{toc_html}</ol></details>
+  <details class="toc"><summary>In this module: {len(toc)} sections</summary>{pathbar}<ul class="toclist">{toc_html}</ul></details>
   {content_html}
   <div class="module-done"><button class="btn" id="mark-done" data-mod="{m['id']}">Mark module as completed ✓</button></div>
   {pn}
@@ -793,6 +933,8 @@ def build() -> None:
     (OUT / "assets" / "search-index.js").write_text(
         "window.CM_SEARCH=" + json.dumps(search_docs, ensure_ascii=False) + ";\n"
         "window.CM_MANIFEST=" + json.dumps(manifest, ensure_ascii=False) + ";\n")
+    (OUT / "assets" / "glossary.js").write_text("window.CM_GLOSS=" + json.dumps(
+        {g["id"]: [g["names"][0], md_inline(g["def"])] for g in GLOSSARY}, ensure_ascii=False) + ";\n")
     (OUT / "assets" / "quizbank.js").write_text("window.CM_QUIZBANK=" + json.dumps(quizbank, ensure_ascii=False) + ";\n")
 
     nav = sidebar(modules, "", "")
@@ -808,13 +950,15 @@ def build() -> None:
     index_body = f"""
 <section class="hero">
   <h1>Assembly Mastery: x86-64, ARM64 and RISC-V</h1>
-  <p class="lede">{SITE_TAGLINE}. {len(modules)} modules, {total_quiz} quizzes, {n_ex} auto-graded exercises,
-  step-by-step tracers, and an ambitious project with a line-by-line solution after every module.
-  Every example runs in your browser: x86-64 and ARM64 code on real machines, RISC-V code in a built-in simulator.</p>
+  <p class="lede">Learn how a processor really works by writing programs in its own language, right here in your browser.
+  Start from zero, go as far as you like: {len(modules)} modules, {total_quiz} quizzes, {n_ex} auto-graded exercises, step-by-step tracers,
+  a solved project after every module, and a reading guide to the best books.</p>
   <div class="hero-cta">
     <a class="btn big" id="continue-btn" href="modules/{modules[0]['id']}.html">Start the course →</a>
     <a class="btn ghost big" href="playground.html">Open the playground</a>
   </div>
+  <p class="small muted">Never seen assembly before? That's fine. Module 1 starts from zero, and every module begins in plain words.
+  <a href="#plan">See the study plan</a> · <a href="glossary.html">Glossary</a> · <a href="bookshelf.html">Bookshelf</a></p>
   <div class="hero-stats" id="hero-stats"></div>
 </section>
 <section class="features">
@@ -974,6 +1118,25 @@ Wrong answers go into your <b>review deck</b>.</p>
         (OUT / "cheatsheet.html").write_text(page("Cheat sheet", '<article class="module">' +
                                                   Renderer("cheatsheet").render(cs.read_text()) + "</article>",
                                                   nav, "", page_id="cheatsheet"))
+    gl = "".join(f'<div class="gl-row" id="{g["id"]}" data-t="{esc(" ".join(g["names"]).lower())}"><dt>{esc(g["names"][0])}'
+                 + (f' <span class="muted small">also: {esc(", ".join(g["names"][1:]))}</span>' if len(g["names"]) > 1 else "")
+                 + f'</dt><dd>{md_inline(g["def"])}</dd></div>' for g in sorted(GLOSSARY, key=lambda g: g["names"][0].lower()))
+    (OUT / "glossary.html").write_text(page("Glossary", f"""
+<h1>Glossary</h1>
+<p class="lede">{len(GLOSSARY)} words, each explained in a sentence or two. In the modules, tap any word with a dotted underline to see its meaning without leaving the page.</p>
+<input id="gl-filter" class="gl-filter" type="search" placeholder="Filter the words" aria-label="Filter the glossary">
+<dl class="glossary">{gl}</dl>""", nav, "", page_id="glossary"))
+    mt = {m["id"]: m for m in manifest}
+    shelf = []
+    for key, b in BOOKS.items():
+        rows = "".join(f'<li><a href="modules/{mid}.html">Module {mt[mid]["num"]}: {esc(mt[mid]["title"])}</a>. {md_inline(where)}</li>'
+                       for mid, k, where, _ in READING if k == key)
+        link = f' · <a href="{esc(b["url"])}" rel="noopener">{"read it free" if b.get("free") else "book page"}</a>' if b.get("url") else ""
+        shelf.append(f'<section class="shelfbook" id="{key}"><h3>{esc(b["title"])}</h3>'
+                     f'<p class="muted">{esc(b["by"])}, {esc(b["ed"])}{link}</p><p><b>Best for:</b> {md_inline(b["best"])}</p>'
+                     + (f'<details><summary>Where it fits in this course</summary><ul>{rows}</ul></details>' if rows else "") + "</section>")
+    shelf_md = Renderer("bookshelf").render((CONTENT / "_bookshelf.md").read_text())
+    (OUT / "bookshelf.html").write_text(page("Bookshelf", f'<h1>Bookshelf</h1>{shelf_md}<h2>The books</h2>{"".join(shelf)}', nav, "", page_id="bookshelf"))
     st = """<!DOCTYPE html><html><head><meta charset="utf-8"><title>Self-test</title><meta name="robots" content="noindex">
 </head>
 <body data-root="" data-page="selftest"><h1>Exercise self-test</h1><p>Grades every exercise's solution (must pass) and starter (must fail) with the live runners. ?only=01 restricts to a module.</p>

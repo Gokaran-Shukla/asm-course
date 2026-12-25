@@ -1,23 +1,25 @@
 ## Study plan and how the course is weighted
 
-The course runs to about **332 hours** and is deliberately **unequal**. Assembly is learned on one architecture in depth, then carried to others. Part II (the x86-64 core) is the heaviest part, close to 40 % of the course: registers, addressing, flags, control flow, the stack and the ABI, strings, system calls, floating point and SIMD. Everything later builds on it: tools and performance (Part III), the systems view (Part IV), ARM64 and RISC-V (Part V), and real algorithms, kernels and a virtual machine (Part VI). Every module asks the same three questions: **what does the machine actually do, what does it cost, and how do I know it's correct?**
+The course runs to about **364 hours** and is deliberately **unequal**. Assembly is learned on one architecture in depth, then carried to others. Part II (the x86-64 core) is the heaviest part, close to 40 % of the course: registers, addressing, flags, control flow, the stack and the ABI, strings, system calls, floating point and SIMD. Everything later builds on it: tools and performance (Part III), the systems view (Part IV), ARM64 and RISC-V (Part V), and real algorithms, kernels and a virtual machine (Part VI). Every module asks the same three questions: **what does the machine actually do, what does it cost, and how do I know it's correct?**
 
 | Part | Modules | Level | Hours | Share |
 |---|---|---|---|---|
-| I · Foundations | 01–04 | Beginner | 35 h | 11% |
-| II · x86-64 Core ★ | 05–16 | Core | 125 h | 38% |
-| III · Tools and Techniques | 17–22 | Core / Advanced | 60 h | 18% |
-| IV · Systems | 23–24 | Advanced | 19 h | 6% |
-| V · Other Architectures | 25–28 | Core / Advanced | 44 h | 13% |
-| VI · Putting It Together | 29–32 | Advanced / Expert | 49 h | 15% |
+| I · Foundations | 01–04 | Beginner | 39 h | 11% |
+| II · x86-64 Core ★ | 05–16 | Core | 137 h | 38% |
+| III · Tools and Techniques | 17–22 | Core / Advanced | 66 h | 18% |
+| IV · Systems | 23–24 | Advanced | 21 h | 6% |
+| V · Other Architectures | 25–28 | Core / Advanced | 48 h | 13% |
+| VI · Putting It Together | 29–32 | Advanced / Expert | 53 h | 15% |
+
+**New to all this? Take two trips.** On the first trip, open each module's contents list and choose *First reading only*. The advanced sections fold away, and you get the ideas and the essential skills. Come back for the second trip when you want the depth. Nobody learns assembly in a single pass.
 
 **Choose a pace**
 
 | Pace | Daily time | Finishes in | Suggested rhythm |
 |---|---|---|---|
-| Steady | 1 h/day | about 11 months | one section a day, the module project at the weekend |
+| Steady | 1 h/day | about 12 months | one section a day, the module project at the weekend |
 | Focused | 2 h/day | about 6 months | one module a week |
-| Intensive | 5 h/day | about 10 weeks | one module every 2 days, project included |
+| Intensive | 5 h/day | about 11 weeks | one module every 2 days, project included |
 
 **Shorter routes**
 
@@ -25,6 +27,14 @@ The course runs to about **332 hours** and is deliberately **unequal**. Assembly
 - **Performance and SIMD**: Modules 1–11, 14–16, 18, 20, 29, 30, 31.
 - **Systems and security**: Modules 1–13, 19, 21–24, 31.
 - **ARM64 or RISC-V first** (you know another assembly language): Modules 1–4, then 25–26 (ARM64) or 27–28 (RISC-V), dipping into 5–16 for the concepts they reference.
+
+**When you are stuck**
+
+1. Tap the underlined words. Often it's just one term.
+2. Fill in a trace table (section 1.9) for the smallest input that fails.
+3. Look at the "common mistakes" table on the module's last page.
+4. Open the hint, if the exercise has one. Then read *one line* of the solution, close it, and try again.
+5. Open the book chapter listed at the end of the module. A second explanation in other words often does it.
 
 **The method that works**
 

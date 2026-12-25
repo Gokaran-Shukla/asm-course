@@ -2,11 +2,21 @@
 title: "Bitwise Operations, Shifts and Bit Manipulation"
 part: Part II · x86-64 Core
 focus: ★★★ Core
-time: 10 h
+time: 11 h
 summary: Working with individual bits. AND, OR, XOR and NOT with masks (set, clear, toggle, test a bit; bt, bts, btr, btc); logical and arithmetic shifts, how the count is masked, shifting as multiplication and division (and why sar rounds toward minus infinity), double shifts (shld, shrd) and rotates (rol, ror, rcl, rcr); bit fields (extract and insert with shifts and masks, BMI2's bextr, bzhi, pdep, pext, shlx); counting bits (popcnt, lzcnt, tzcnt, bsr, bsf) and the classic bit tricks; the ARM64 bitfield instructions (ubfx, sbfx, bfi, bic, clz, rbit) and RISC-V's shifts and Zbb extension. Project - a Sieve of Eratosthenes on a bit array: count the primes below one million with bt/bts and popcnt.
+tag: Turn single bits on and off, pack several values into one number, and count bits in one instruction.
+first: 1,2,3,4
 ---
 
 Bit manipulation is where assembly feels most natural: the instructions map directly onto the operations, and a few of them do in one cycle what takes a loop in a high-level language. Compression, cryptography, hashing, graphics, network protocols, chess engines and bitmap indexes all live on these instructions.
+
+:::start
+plain: A 64-bit register is a row of 64 light switches. Bitwise instructions flip many switches in one move. A **mask** is a stencil that you lay over the row, so that only the switches you care about are touched.
+can: set, clear, flip and test any bit
+can: pack several small fields into one register, and unpack them
+can: replace small loops by one bit trick, and explain why it works
+words: mask, hexadecimal, sign extension, carry flag, SWAR, idiom, two's complement
+:::
 
 ## 8.1 AND, OR, XOR, NOT and masks
 
@@ -566,6 +576,175 @@ Which RISC-V instruction sequences compute `a0 = ~a0` (bitwise NOT)?
 > XOR with all ones inverts every bit; `not` is the assembler's name for `xori rd, rs, -1`. `sub a0, zero, a0` is negation (two's complement), which is NOT plus one. `xnor` with zero is NOT of (a0 XOR 0).
 :::
 
+## 8.7 The lowest set bit, and its whole family
+
+One observation explains half of all bit tricks. Subtracting 1 from a number flips its lowest 1 and all the zeros below it, and touches nothing above:
+
+```text
+x         = 0 1 0 1 1 0 0 0
+x - 1     = 0 1 0 1 0 1 1 1      the lowest 1 became 0, and the zeros below it became 1
+x & (x-1) = 0 1 0 1 0 0 0 0      the lowest 1 is gone
+```
+
+Combine `x` with `x - 1`, `x + 1` or `−x`, and you get a small family. The instructions in the last column (BMI1) do it in one step:
+
+| Expression | What it gives for `01011000` | Used for | x86 |
+|---|---|---|---|
+| `x & (x − 1)` | `01010000` | remove the lowest 1; is x a power of two? | `blsr` |
+| `x & −x` | `00001000` | keep only the lowest 1 | `blsi` |
+| `x ^ (x − 1)` | `00001111` | mask up to and including the lowest 1 | `blsmsk` |
+| `x \| (x − 1)` | `01011111` | fill the zeros below the lowest 1 | — |
+| `x \| (x + 1)` | `01011001` | set the lowest 0 | — |
+| `~x & (x − 1)` | `00000111` | mask of the trailing zeros | — |
+
+**Visiting every set bit.** This is the pattern behind bitmap indexes, chess engines and the SIMD string code of Module 16. The loop runs once per 1, not once per bit:
+
+```asm norun
+1:  tzcnt rcx, rdi          # the position of the lowest 1
+    ...                     # use rcx
+    blsr rdi, rdi           # remove that 1 (sets ZF when nothing is left)
+    jnz 1b
+```
+
+:::quiz single
+What does `x & −x` give for x = 40 (binary `101000`)?
+- [ ] 32
+- [x] 8
+- [ ] 3
+- [ ] 39
+> Forty is 32 + 8. The lowest 1 is the 8. −x is the complement plus one, which agrees with x only at the lowest 1.
+:::
+
+:::exercise The next number with the same number of ones
+Write `unsigned long next_same(unsigned long x)` in x86-64: the smallest number above `x` that has just as many 1 bits. For example, `0011` → `0101` → `0110` → `1001`. Stepping through these numbers lists all ways to choose k things out of n. Assume x ≠ 0 and that the answer fits.
+:::hint
+Let `low = x & −x` and `r = x + low`. The addition moves the lowest block of ones up by one place, and `(x ^ r) >> 2 >> tz(x)` rebuilds the ones that must fall to the bottom. The answer is `r` OR that.
+:::
+```asm starter
+    .intel_syntax noprefix
+    .text
+    .globl next_same
+next_same:
+    mov rax, rdi
+    neg rax
+    and rax, rdi
+    add rax, rdi
+    ret
+```
+```asm solution
+    .intel_syntax noprefix
+    .text
+    .globl next_same
+next_same:
+    mov rax, rdi
+    neg rax
+    and rax, rdi            # low = x & -x
+    add rax, rdi            # r = x + low: the block of ones carries upwards
+    bsf rcx, rdi            # tz = position of the lowest 1
+    xor rdi, rax            # the bits that changed: (ones in the block) + 1 ones
+    shr rdi, 2              # two of them are accounted for in r
+    shr rdi, cl             # move the rest down to bit 0
+    or rax, rdi
+    ret
+```
+```c tests
+unsigned long next_same(unsigned long x);
+int main(void) {
+    CHECK_UINT(next_same(3), 5);
+    CHECK_UINT(next_same(5), 6);
+    CHECK_UINT(next_same(6), 9);
+    CHECK_UINT(next_same(0x58), 0x61);
+    int n = 1;
+    unsigned long x = 0x1F;
+    while ((x = next_same(x)) < (1UL << 10)) n++;
+    CHECK_INT(n, 252);
+    return CM_DONE();
+}
+```
+- **L5–L7** `x & −x` isolates the lowest 1.
+- **L8** Adding it makes the lowest block of ones carry into the zero above: `01011000` + `00001000` = `01100000`. One 1 has moved up, but the others of that block are now missing.
+- **L9–L12** `x ^ r` marks every position that changed. For a block of k ones that is k + 1 bits. We need k − 1 of them at the bottom, so shift out two more than the block's position.
+- **L13** Combine. The starter forgot to put the missing ones back.
+- The last test counts all 10-bit numbers with five ones: 252, which is "10 choose 5". The trick is known as *Gosper's hack*.
+:::
+
+## 8.8 Gray code: change one bit at a time
+
+Counting from 3 (`011`) to 4 (`100`) changes three bits at once. If a sensor on a turning shaft is read in the middle of that change, it can report almost anything. **Gray code** orders the numbers so that neighbours differ in exactly one bit:
+
+| n | binary | Gray |
+|---|---|---|
+| 0 | `000` | `000` |
+| 1 | `001` | `001` |
+| 2 | `010` | `011` |
+| 3 | `011` | `010` |
+| 4 | `100` | `110` |
+| 5 | `101` | `111` |
+
+Encoding takes one shift and one XOR: **gray = n ^ (n >> 1)**. Every bit is compared with its left neighbour.
+
+Decoding goes the other way: each binary bit is the XOR of *all* Gray bits at its position and above. A loop would need 63 steps, but **doubling** does it in 6. XOR with the value shifted by 32, then by 16, 8, 4, 2 and 1. After each step every bit has collected twice as many neighbours. This halving idea returns in population counts, bit reversal and SIMD reductions.
+
+:::exercise Decode a Gray code
+Write `unsigned long ungray(unsigned long g)` in x86-64, using the doubling method.
+```asm starter
+    .intel_syntax noprefix
+    .text
+    .globl ungray
+ungray:
+    mov rax, rdi
+    shr rax, 1
+    xor rax, rdi
+    ret
+```
+```asm solution
+    .intel_syntax noprefix
+    .text
+    .globl ungray
+ungray:
+    mov rax, rdi
+    .irp k, 32, 16, 8, 4, 2, 1
+    mov rcx, rax
+    shr rcx, \k             # the bits k places further up
+    xor rax, rcx            # every bit now covers twice as many positions
+    .endr
+    ret
+```
+```c tests
+unsigned long ungray(unsigned long g);
+int main(void) {
+    CHECK_UINT(ungray(6), 4);
+    CHECK_UINT(ungray(7), 5);
+    int ok = 1;
+    for (unsigned long n = 0; n < 100000; n++) if (ungray(n ^ (n >> 1)) != n) ok = 0;
+    CHECK(ok);
+    unsigned long big = 0xDEADBEEF12345678UL;
+    CHECK_HEX(ungray(big ^ (big >> 1)), big);
+    return CM_DONE();
+}
+```
+- **L6** `.irp` is an assembler loop: it writes the next three lines six times, once per value of `k` (Module 17).
+- **L7–L9** After the steps 32, 16 and so on, bit *i* holds the XOR of all bits from *i* up to 63.
+- The starter *encoded* the number again instead of decoding it.
+:::
+
+## This module on one page
+
+- **AND** with a mask clears bits, **OR** sets them, **XOR** flips them, `test` looks without changing.
+- `shr` fills with zeros (unsigned), `sar` repeats the sign (signed).
+- Extract a field: shift right, then mask. Insert a field: clear the place, shift the value left, then OR.
+- `x & (x − 1)` removes the lowest 1. If the result is 0, x was a power of two (or 0).
+- `popcnt` counts ones, `tzcnt` finds the lowest 1, `lzcnt` counts the zeros at the top.
+
+**Common mistakes**
+
+| Mistake | Remedy |
+|---|---|
+| Shifting by 64 to get 0 | the count is taken modulo 64: treat that case separately |
+| `sar` on unsigned data | `shr` |
+| `bsf` of 0 | the result is not defined: test first, or use `tzcnt`, which gives 64 |
+| Shift count in a register other than `cl` | x86 needs `cl`, or BMI2's `shlx` |
+
 ## Challenge questions
 
 1. **Swap with XOR.** Explain why `xor a, b; xor b, a; xor a, b` swaps two registers, why it fails when `a` and `b` are the same memory location, and why compilers never use it.
@@ -739,4 +918,13 @@ primes below 1000000: 78498
 ```
 
 The whole sieve touches a 122 KiB array (it fits in L2) and runs in a few milliseconds. The bit layout uses 8 times less memory than a byte per number, and counting with `popcnt` processes 64 numbers per instruction. Storing only odd numbers would halve both again.
+:::
+
+## Read more in the books
+
+:::books
+hackers | Chapters 2, 5, 7 and 13 | Where these tricks come from, with proofs and many relatives
+hyde | Chapter 12 | Bit fields, bit arrays and packed data
+duntemann | Chapter 9 | Bits, masks and shifts at a beginner's pace
+csapp | Section 2.1 and the Data Lab on its website | A famous set of bit puzzles to test yourself
 :::

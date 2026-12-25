@@ -1,6 +1,6 @@
 # Assembly Mastery: x86-64, ARM64 and RISC-V
 
-An exhaustive, interactive, open course on assembly language programming, in **32 modules (~332 hours)**. It starts from bits and the first `mov` and works up through:
+An exhaustive, interactive, open course on assembly language programming, in **32 modules (~364 hours)**. It starts from bits and the first `mov` and works up through:
 
 - **foundations**: numbers in the machine, how a processor runs instructions, and the toolchain (assembler, linker, ELF, debugger);
 - **the x86-64 core in depth**: registers and data movement, addressing modes, arithmetic and flags, bit manipulation, control flow, the stack and the System V ABI, interfacing with C, strings, system calls without libc, floating point, and SIMD with SSE, AVX, AVX2 and AVX-512;
@@ -13,10 +13,12 @@ An exhaustive, interactive, open course on assembly language programming, in **3
 
 ## What makes it different
 
+- **Friendly to beginners.** Every module opens with an explanation in plain words, a list of what you will be able to do, and the words you will meet. Tap any underlined word for its meaning. *First reading only* folds the advanced sections away. Every module ends with a one-page summary and a table of common mistakes.
+- **Guided by the best books.** A [bookshelf](https://gokaran-shukla.github.io/asm-course/bookshelf.html) of 20 books and manuals, 7 of them free online, and a "read more" list in every module that says which chapter to open and why. The topics were chosen with these books in mind, and the text and code are original.
 - **Run real machine code in your browser.** x86-64 and ARM64 programs are assembled, linked and run on real processors through Compiler Explorer; **Machine code** shows the bytes of every instruction, and **Compiler output** shows what gcc makes of C. RISC-V programs run in a built-in simulator (RV64IMAFD with Zba and Zbb) with a **⏯ Step** debugger, cross-checked against GNU tools and QEMU.
 - **Step-by-step tracers** show every register, flag, stack slot and memory byte change as x86-64 instructions execute.
-- **Quizzes after every concept**: 305 questions, single-answer and multiple-answer (98), each with an explanation.
-- **185 auto-graded exercises** in x86-64, ARM64, RISC-V and C. Every starter contains a classic bug (a wrong condition code, a lost carry, a clobbered callee-saved register, a missing `vzeroupper`, a wrong scale factor, inverted operand order), and every exercise is followed by a **full line-by-line explanation** of the solution.
+- **Quizzes after every concept**: 336 questions, single-answer and multiple-answer (107), each with an explanation.
+- **225 auto-graded exercises** in x86-64, ARM64, RISC-V and C. Every starter contains a classic bug (a wrong condition code, a lost carry, a clobbered callee-saved register, a missing `vzeroupper`, a wrong scale factor, inverted operand order), and every exercise is followed by a **full line-by-line explanation** of the solution.
 - **A project after every module**, with a planning guide (design decisions, milestones, extensions) and a complete solution explained line by line, with **real output from real runs**. Some examples:
   - a 64-bit number inspector and a bignum 50! without libc;
   - a branch-prediction lab and a pointer-chasing memory benchmark;
@@ -33,7 +35,7 @@ An exhaustive, interactive, open course on assembly language programming, in **3
   - a tested multi-architecture checksum library with IFUNC dispatch;
   - a complete bytecode virtual machine.
 - **Every exercise passes a live self-test** in the browser: each solution must pass and each starter must fail, on the same runners learners use.
-- **A study plan and a cheat sheet** covering all three architectures.
+- **A study plan, a glossary and a cheat sheet** covering all three architectures.
 
 ## Using it
 
@@ -46,6 +48,8 @@ python3 tools/build.py          # content/*.md -> docs/
 python3 tools/check.py          # runs every example, exercise (solution and starter) and tracer locally
 python3 tools/refs.py "15-*"    # shows each line reference of a module's explanations next to its code line
 ```
+
+Files in `content/`: the modules (`NN-*.md`), the glossary (`_glossary.md`, one term per line), the book list (`_books.json`), the bookshelf introduction, the study plan and the cheat sheet. The block syntax (`:::start`, `:::quiz`, `:::exercise`, `:::hint`, `:::books` …) is described at the top of `tools/build.py`.
 
 ## Licence
 

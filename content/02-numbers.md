@@ -2,11 +2,21 @@
 title: "Numbers in the Machine: Bits, Integers and Characters"
 part: Part I · Foundations
 focus: ★★★ Core
-time: 9 h
+time: 10 h
 summary: How processors represent data. Bits, bytes and the names of 16-, 32- and 64-bit quantities on each architecture; binary and hexadecimal by hand; unsigned integers and wrap-around arithmetic; two's complement, why it works and its asymmetric range; zero and sign extension (movzx, movsx, movsxd, the 32-bit zero-extension rule, sxtw, lw/lwu); carry versus overflow and the flags that report them; byte order (little- and big-endian, bswap); characters, ASCII tricks and UTF-8; a first look at floating point. Project - a no-libc x86-64 program that prints any 64-bit value in hexadecimal, binary, unsigned and signed decimal.
+tag: Everything is bits. Learn how the same bits can be a positive number, a negative one, a letter or a colour.
+first: 1,2,3,4,5,6,7
 ---
 
 To the processor everything is bits. A register holding `0xFFFFFFFFFFFFFFFF` holds neither 18 446 744 073 709 551 615 nor −1: it holds 64 ones. Which *number* it is depends on the instructions you use on it: `ja` treats it as unsigned, `jg` as signed, `movsd` would treat a similar pattern as a floating-point number. In assembly there are no types, so **you** keep track of what each bit pattern means. This module gives you the tools to do it without mistakes.
+
+:::start
+plain: Think of a car's odometer that shows 99999 and then rolls over to 00000. Computer numbers work the same way: they have a fixed number of digits, and they wrap. Negative numbers are nothing more than the odometer turned backwards from zero.
+can: convert between binary, hexadecimal and decimal by hand
+can: explain why 255 and −1 can be the same byte
+can: widen a small number to a bigger register without damaging it
+words: hexadecimal, two's complement, sign extension, zero extension, carry flag, overflow flag, little-endian, big-endian, fixed-point
+:::
 
 ## 2.1 Bits, bytes and words
 
@@ -597,6 +607,154 @@ The 64 bits `0x3FF0000000000000` are loaded into `rax` and also into `xmm0`. Wha
 > The bits are the same; the instruction decides the meaning. Integer addition doubles the bit pattern; floating-point addition interprets it as 1.0 and produces 2.0 (`0x4000000000000000`). Nothing stops you from adding a double as if it were an integer, which is why assembly bugs can be so strange.
 :::
 
+## 2.9 Fixed-point: fractions without floating point
+
+Suppose you need 3.25 but only have integers. Store 325 and agree that everybody divides by 100. That is **fixed-point**: an integer plus an agreed scale. Banks count cents this way, and small processors, audio code and game engines do it with a power of two, because then scaling is a shift.
+
+In the common **Q16.16** format, a 32-bit integer counts units of 1/65536. The upper 16 bits are the whole part and the lower 16 bits are the fraction:
+
+| Real value | Stored integer | In hex |
+|---|---|---|
+| 1.0 | 65 536 | `0x00010000` |
+| 0.5 | 32 768 | `0x00008000` |
+| 3.25 | 212 992 | `0x00034000` |
+| −1.0 | −65 536 | `0xffff0000` |
+
+The hex column shows why the format is pleasant to debug: `0003` is the 3, and `4000` is a quarter of `10000`.
+
+**Adding** needs nothing special: 3 cents plus 4 cents is 7 cents. **Multiplying** does. If *a* is stored as a·2¹⁶ and *b* as b·2¹⁶, the product is ab·2³², which is one scale factor too many. So multiply in 64 bits, then shift right by 16:
+
+```asm
+    .intel_syntax noprefix
+    .section .rodata
+fmt: .asciz "3.25 * 1.5 = %d / 65536 (hex %#x)\n"
+    .text
+    .globl main
+main:
+    sub rsp, 8                  # keep the stack aligned for printf
+    mov eax, 0x00034000         # 3.25 in Q16.16
+    mov ecx, 0x00018000         # 1.5
+    movsxd rax, eax             # widen both: the product needs 64 bits
+    movsxd rcx, ecx
+    imul rax, rcx               # scaled by 2^32 now
+    sar rax, 16                 # back to a scale of 2^16
+    mov esi, eax
+    mov edx, eax
+    lea rdi, [rip + fmt]
+    xor eax, eax
+    call printf@PLT
+    xor eax, eax
+    add rsp, 8
+    ret
+```
+
+The result is `0x4e000`: 4 whole units and `0xe000`/`0x10000` = 0.875, so 4.875.
+
+:::quiz single
+In Q16.16, what does the integer `0x00028000` stand for?
+- [ ] 2.8
+- [x] 2.5
+- [ ] 163 840
+- [ ] 2.08
+> The upper half is 2. The lower half, `0x8000`, is 32 768 of 65 536, which is one half. The digits after the "point" are sixteenths, not tenths, so `.8` means 8/16.
+:::
+
+:::exercise Multiply two Q16.16 numbers
+Write `int qmul(int a, int b)` in x86-64: the product of two signed Q16.16 numbers, again in Q16.16. The arguments are in `edi` and `esi`.
+:::hint
+The full product can need 64 bits. Sign-extend both inputs with `movsxd` before you multiply.
+:::
+```asm starter
+    .intel_syntax noprefix
+    .text
+    .globl qmul
+qmul:
+    mov eax, edi
+    imul eax, esi
+    sar eax, 16
+    ret
+```
+```asm solution
+    .intel_syntax noprefix
+    .text
+    .globl qmul
+qmul:
+    movsxd rax, edi        # widen a, keeping its sign
+    movsxd rcx, esi        # widen b
+    imul rax, rcx          # the full product, scaled by 2^32
+    sar rax, 16            # remove one factor of 2^16
+    ret                    # the low 32 bits (eax) are the result
+```
+```c tests
+int qmul(int a, int b);
+int main(void) {
+    CHECK_HEX((unsigned)qmul(0x00034000, 0x00018000), 0x0004E000);
+    CHECK_INT(qmul(65536, 65536), 65536);
+    CHECK_INT(qmul(-65536, 32768), -32768);
+    CHECK_INT(qmul(100 * 65536, 100 * 65536), 10000 * 65536);
+    CHECK_INT(qmul(-3 * 65536, -2 * 65536), 6 * 65536);
+    return CM_DONE();
+}
+```
+- **L5–L6** `movsxd` copies a 32-bit value into a 64-bit register and repeats its sign bit, so −1.0 stays −1.0.
+- **L7** The product of two 32-bit numbers always fits in 64 bits. The starter multiplied in 32 bits, so 1.0 × 1.0 = 2³² wrapped to 0.
+- **L8** An *arithmetic* shift keeps the sign. It rounds towards minus infinity, a tiny bias that audio code often removes by adding `0x8000` before the shift.
+- **L9** The caller reads only `eax`, since the return type is `int`.
+:::
+
+## 2.10 When C mixes signed and unsigned
+
+A register has no sign, but C types do, and C has a rule that surprises everyone once: when a signed and an unsigned value of the same size meet in one expression, **the signed one is treated as unsigned**. The bits don't change. Only the instruction that compares them does.
+
+| C expression | Result | Why |
+|---|---|---|
+| `-1 < 0` | true | both signed: the compiler uses `setl` |
+| `-1 < 0u` | **false** | both unsigned: −1 becomes 4 294 967 295, and the compiler uses `setb` |
+| `(int)-1 < (long)0` | true | widened with sign extension first |
+| `sizeof(int) > -1` | **false** | `sizeof` is unsigned |
+
+```c
+#include <stdio.h>
+int less_signed(int a, int b)             { return a < b; }
+int less_unsigned(unsigned a, unsigned b) { return a < b; }
+int main(void) {
+    printf("signed:   -1 < 0 is %d\n", less_signed(-1, 0));
+    printf("unsigned: -1 < 0 is %d\n", less_unsigned(-1, 0));
+    return 0;
+}
+```
+
+Press **Compiler output** on this program: the two functions differ in one letter, `setl` against `setb`. When you write assembly *you* choose that letter, so decide what your numbers mean before you write the comparison.
+
+A classic bug follows from this rule: a loop such as `for (unsigned i = n - 1; i >= 0; i--)` never ends, because an unsigned number is never below zero.
+
+:::quiz single
+A function gets a length `n` as a signed `int` and rejects it with `cmp edi, 100` / `ja too_big`. What happens for `n` = −1?
+- [ ] −1 is smaller than 100, so it is accepted
+- [x] It is rejected, because `ja` compares unsigned and −1 looks like 4 294 967 295
+- [ ] The comparison raises an exception
+- [ ] It depends on the previous flags
+> This is a well-known trick: one unsigned comparison checks 0 ≤ n ≤ 100, since every negative number looks huge. With `jg` instead, −1 would slip through.
+:::
+
+## This module on one page
+
+- n bits hold 2ⁿ patterns. **You** decide what they mean, by choosing the instruction.
+- Negative numbers: flip every bit and add 1.
+- Widen unsigned values with **zero extension** (`movzx`) and signed values with **sign extension** (`movsx`, `movsxd`).
+- **Carry** means the unsigned result didn't fit. **Overflow** means the signed result didn't fit.
+- Writing a 32-bit register on x86-64 or ARM64 clears the upper 32 bits.
+- All three architectures store the lowest byte first.
+
+**Common mistakes**
+
+| Mistake | Remedy |
+|---|---|
+| Using `jl` for sizes or addresses | they are unsigned: use `jb` |
+| Reading 255 when you expected −1 | you zero-extended a signed byte: use `movsx` |
+| Reading a memory dump "backwards" | little-endian: `78 56 34 12` is `0x12345678` |
+| Losing the top half of a product | widen before you multiply |
+
 ## Challenge questions
 
 1. **abs and the asymmetric range.** Write, in x86-64, a branch-free `long abs64(long x)` using the identity |x| = (x XOR m) − m where m = x >> 63 (arithmetic shift). Explain why it works, and what it returns for LONG_MIN.
@@ -827,4 +985,13 @@ hex 0x0123456789abcdef  bin 0000000100100011010001010110011110001001101010111100
 ```
 
 The same 64 bits, four readings: in assembly, a value's meaning is in the code that uses it.
+:::
+
+## Read more in the books
+
+:::books
+csapp | Chapter 2 | The best treatment of integer representation anywhere, with many small puzzles
+duntemann | Chapter 2 | Hexadecimal from zero, for readers who find number bases strange
+hyde | Chapters 2 and 9 | Number formats, and converting between numbers and text
+hackers | Chapter 2 | Overflow detection and sign tricks, once the basics feel easy
 :::

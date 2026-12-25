@@ -58,7 +58,7 @@ def build(lang: str, d: str, name: str, main_src: str, files: dict, flags: list[
 def run(lang: str, exe: str, stdin: str = "", timeout: int = 30) -> dict:
     cmd = TOOLS[lang][1] + [exe]
     try:
-        cp = subprocess.run(cmd, input=stdin, capture_output=True, text=True, timeout=timeout, env=ENV)
+        cp = subprocess.run(cmd, input=stdin, capture_output=True, text=True, errors="replace", timeout=timeout, env=ENV)
         return {"code": cp.returncode, "out": cp.stdout, "err": cp.stderr}
     except subprocess.TimeoutExpired:
         return {"code": "timeout", "out": "", "err": "timeout"}
@@ -107,8 +107,12 @@ def blocks(text: str):
     while i < len(lines):
         l = lines[i]
         if l.startswith(":::exercise"):
-            j = i + 1; parts = {}
-            while lines[j].strip() != ":::":
+            j = i + 1; parts = {}; depth = 0          # :::hint blocks may be nested in the prompt
+            while depth or lines[j].strip() != ":::":
+                if re.match(r"^:::\w+", lines[j]):
+                    depth += 1
+                elif lines[j].strip() == ":::":
+                    depth -= 1
                 m = re.match(r"^```(c|asm|arm64|riscv)\s+(starter|solution|tests)\s*$", lines[j])
                 if m:
                     k = j + 1; body = []
@@ -138,6 +142,7 @@ def blocks(text: str):
 
 def check_refs(fname: str, text: str) -> list[str]:
     warns = []
+    text = re.sub(r"^:::hint[^\n]*\n.*?^:::[ ]*\n", "", text, flags=re.S | re.M)
     for m in re.finditer(r"^:::(answer|exercise)[^\n]*\n(.*?)^:::\s*$", text, re.S | re.M):
         body = m.group(2)
         if m.group(1) == "exercise":

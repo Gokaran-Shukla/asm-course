@@ -2,11 +2,21 @@
 title: "Assembly and C Together"
 part: Part II · x86-64 Core
 focus: ★★★ Core
-time: 10 h
+time: 11 h
 summary: Mixing assembly with C in both directions, which is how assembly is used in practice. Calling C library functions from assembly (printf, malloc, strlen, qsort, snprintf), variadic calls and al; writing assembly functions that C calls (prototypes, how C types map to registers, globals shared both ways, extern "C"); callbacks in both directions; GNU extended inline assembly in detail (templates, outputs, inputs, constraints, clobbers, early clobbers, volatile, the memory clobber, Intel syntax with -masm=intel) and its pitfalls; top-level asm blocks; when to prefer intrinsics. Project - a growable vector library written in assembly (new, push with realloc, get, sum, free) and used from a C program.
+tag: Use C from assembly and assembly from C, which is how nearly all real assembly is written.
+first: 1,2,3
 ---
 
 Almost nobody writes whole programs in assembly. Real assembly lives inside C, C++ or Rust programs: a hot function written by hand, a few instructions the compiler can't express, start-up code. That requires following the calling convention exactly in both directions, and knowing how to embed assembly inside C. This module covers both.
+
+:::start
+plain: C and assembly are two colleagues who speak different languages and share one form to fill in: the calling convention. If both fill it in properly, neither can tell which language the other speaks.
+can: call `printf`, `malloc` and `qsort` from assembly
+can: write an assembly function and use it from a C program
+can: put two instructions inside a C function, and describe them honestly to the compiler
+words: calling convention, ABI, inline assembly, intrinsic, callee, caller, callee-saved, variadic, context switch, symbol
+:::
 
 ## 11.1 Calling C from assembly
 
@@ -608,6 +618,160 @@ A RISC-V function calls a callback with `jalr s2` in a loop. Which register must
 > `jalr s2` (= `jalr ra, 0(s2)`) writes the return address into `ra`, destroying the function's own return address. It must save `ra` on entry and restore it before `ret` (it must also save `s2` if it uses it, since `s2` is callee-saved, but that's for its caller's sake, not for the `ret`).
 :::
 
+## 11.6 Jumping out of a function: setjmp and longjmp
+
+Sometimes an error is found ten calls deep, and you want to go straight back to the top. C++ has exceptions. C has `setjmp` and `longjmp`, and they look like magic until you see that they are about thirty simple instructions.
+
+What does "being at this place in the program" consist of? By the calling convention, a caller may rely on eight things after a call: the six callee-saved registers, `rsp`, and the address to continue at. (The control bits of the floating-point unit are preserved too, but few programs ever change them.) So:
+
+- **`setjmp(buf)`** stores those eight values in `buf` and returns 0.
+- **`longjmp(buf, v)`** loads them back and jumps to the saved address, with `v` in `eax`. To the program it looks as if `setjmp` had returned *a second time*, now with `v`.
+
+The function that called `setjmp` must still be running. If it has returned, its stack frame is gone and the saved `rsp` points at rubbish.
+
+:::exercise Write your own setjmp
+Write `int save_point(long buf[8])` and `void go_back(long buf[8], int v)` in x86-64. They work as described above. If `v` is 0, `save_point` must appear to return 1, so that the caller can tell the two cases apart (the C library does the same).
+:::hint
+On entry to `save_point`, the return address is at `[rsp]`. After its `ret`, the caller's `rsp` will be `rsp + 8`, so that is the value to save.
+:::
+```asm starter
+    .intel_syntax noprefix
+    .text
+    .globl save_point, go_back
+save_point:
+    mov qword ptr [rdi], rbx
+    mov qword ptr [rdi + 8], rbp
+    mov qword ptr [rdi + 48], rsp
+    mov rax, qword ptr [rsp]
+    mov qword ptr [rdi + 56], rax
+    xor eax, eax
+    ret
+go_back:
+    mov rbx, qword ptr [rdi]
+    mov rbp, qword ptr [rdi + 8]
+    mov eax, esi
+    mov rsp, qword ptr [rdi + 48]
+    ret
+```
+```asm solution
+    .intel_syntax noprefix
+    .text
+    .globl save_point, go_back
+save_point:
+    mov qword ptr [rdi], rbx            # the six callee-saved registers
+    mov qword ptr [rdi + 8], rbp
+    mov qword ptr [rdi + 16], r12
+    mov qword ptr [rdi + 24], r13
+    mov qword ptr [rdi + 32], r14
+    mov qword ptr [rdi + 40], r15
+    lea rax, [rsp + 8]                  # rsp as the caller will see it
+    mov qword ptr [rdi + 48], rax
+    mov rax, qword ptr [rsp]            # where to continue
+    mov qword ptr [rdi + 56], rax
+    xor eax, eax                        # the first return gives 0
+    ret
+go_back:
+    mov eax, esi
+    test eax, eax
+    jnz 1f
+    inc eax                             # never return 0 the second time
+1:  mov rbx, qword ptr [rdi]
+    mov rbp, qword ptr [rdi + 8]
+    mov r12, qword ptr [rdi + 16]
+    mov r13, qword ptr [rdi + 24]
+    mov r14, qword ptr [rdi + 32]
+    mov r15, qword ptr [rdi + 40]
+    mov rsp, qword ptr [rdi + 48]       # drop every frame in between
+    jmp qword ptr [rdi + 56]            # "return" from save_point again
+```
+```c tests
+int save_point(long buf[8]) __attribute__((returns_twice));
+void go_back(long buf[8], int v);
+static long buf[8];
+static __attribute__((noinline)) void deep(int n, int v) {
+    if (n == 0) { go_back(buf, v); return; }
+    deep(n - 1, v);
+    __asm__ volatile("" ::: "memory");
+}
+static __attribute__((noinline)) int attempt(int v) {
+    volatile int visits = 0;
+    int r = save_point(buf);
+    visits++;
+    if (r == 0) deep(10, v);
+    return r * 10 + visits;
+}
+int main(void) {
+    CHECK_INT(attempt(4), 42);
+    CHECK_INT(attempt(0), 12);
+    CHECK_INT(attempt(-1), -8);
+    long total = 0;
+    for (int i = 1; i <= 100; i++) total += attempt(i);
+    CHECK_INT(total, 50700);
+    return CM_DONE();
+}
+```
+- **L5–L10** Everything a function must preserve is exactly what has to be saved. The caller-saved registers may be lost across any call, so nobody misses them.
+- **L11–L14** `[rsp]` holds the return address now. After `ret`, `rsp` is 8 higher, and `go_back` has to recreate that state.
+- **L18–L21** `inc` turns a 0 into 1.
+- **L28–L29** Setting `rsp` abandons all the frames above in one move, and `jmp` completes the second return. The starter forgot 0 → 1 and `r12`–`r15`, which is the dangerous kind of bug: it works until a caller happens to use them.
+:::
+
+## 11.7 Two functions that take turns: coroutines
+
+Go one step further. If saving eight values lets you return to a place, then *swapping* two such sets lets two functions take turns, each with its own stack. That is a **coroutine**. Python generators, Go's goroutines and the kernel's own thread switch all rest on this idea.
+
+Pushing the callee-saved registers makes the switch very short, since the return address is already on the stack:
+
+```asm norun
+# void switch_to(void **save_rsp, void *load_rsp)
+switch_to:
+    push rbx
+    push rbp
+    push r12
+    push r13
+    push r14
+    push r15
+    mov qword ptr [rdi], rsp      # leave my stack here
+    mov rsp, rsi                  # continue on the other stack
+    pop r15
+    pop r14
+    pop r13
+    pop r12
+    pop rbp
+    pop rbx
+    ret                           # returns into the OTHER function
+```
+
+Read the last line twice. The function was called by A and returns to B, because `ret` pops whatever stack `rsp` points to. B once called `switch_to` too, and for B that call returns now.
+
+To start a new coroutine, prepare a stack that looks as if it had just called `switch_to`: six dummy register values, with the address of the start function above them.
+
+:::quiz multi
+Why does `switch_to` save only six registers, and not all sixteen?
+- [x] To the compiler it is an ordinary call, so the caller has already given up the caller-saved registers
+- [ ] The processor saves the others automatically
+- [x] `rsp` is saved as well, through the pointer in `rdi`
+- [ ] The other registers are always zero at that point
+> An interrupt can strike between any two instructions, so a kernel must save everything. A coroutine switch happens only at a call, where the convention has already done half the work. That is why it takes a few nanoseconds.
+:::
+
+## This module on one page
+
+- Assembly that calls C: arguments in registers, `al` = number of vector arguments for variadic functions, stack aligned, `call name@PLT`.
+- C that calls assembly: `.globl name`, a prototype in C, and keep the callee-saved registers.
+- **Inline assembly** is a contract: outputs, inputs, and everything else you change (the clobbers).
+- If you can use an **intrinsic**, do. The compiler understands it and can optimise around it.
+- `setjmp`, coroutines and threads all come down to saving the callee-saved registers and `rsp`.
+
+**Common mistakes**
+
+| Mistake | Remedy |
+|---|---|
+| The compiler "removes" your inline assembly | it has no used output: add `volatile`, or give it an output |
+| Wrong results only with `-O2` | a missing clobber: `"memory"`, `"cc"` or a register |
+| A crash in a C callback | `rsp` wasn't aligned when you called it |
+| `int` arguments with rubbish in the upper half | only the low 32 bits are defined: sign-extend yourself |
+
 ## Challenge questions
 
 1. **A wrong prototype.** C declares `int checksum(const char *buf, long n);` but the assembly returns a 64-bit sum in `rax` (for example 5 000 000 000). What does the caller see, and what if the declaration says `long` but the assembly only writes `eax` with `mov eax, …` (and the sum is negative)?
@@ -781,4 +945,13 @@ sum = 500500
 ```
 
 The capacity went 4 → 8 → … → 1024 in 8 doublings, so 1000 pushes caused only 8 `realloc` calls: amortised constant time per push, the same strategy as C++'s `std::vector` and Python's lists.
+:::
+
+## Read more in the books
+
+:::books
+csapp | Sections 3.7 and 8.6 | Procedures, and nonlocal jumps
+duntemann | Chapter 12 | Heading out to C: the C library from NASM
+kusswurm | Chapters 5 and 6 | Assembly functions called from C++, with both calling conventions
+agner | Manual 2, the chapters on inline assembly and intrinsics | When to use which
 :::

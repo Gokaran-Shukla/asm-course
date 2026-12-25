@@ -2,11 +2,21 @@
 title: "Security-Aware Assembly"
 part: Part IV · Systems
 focus: ★★ Advanced
-time: 9 h
+time: 10 h
 summary: Writing and reading assembly with the defences of modern systems in mind. Memory-safety failures at the machine level and why they matter; the protections the toolchain and the OS add - stack canaries (fs:40 and __stack_chk_fail), _FORTIFY_SOURCE, non-executable memory (NX, W^X), ASLR and PIE, RELRO; control-flow integrity - Intel CET shadow stacks and endbr64, ARM64 pointer authentication (paciasp/autiasp) and BTI; keeping hand-written assembly compatible with all of them; side channels - constant-time code without secret-dependent branches or addresses, branch-free selection, and measuring a timing leak; wiping secrets so the compiler can't remove it; speculative execution in brief - bounds-check bypass and index masking, lfence, retpolines. Project - a timing-leak lab comparing an early-exit comparison with a constant-time one.
+tag: Write assembly that cooperates with modern defences, and doesn't leak secrets through its timing.
+first: 1,2,3,5,9
 ---
 
 Assembly gives you full control, including the control to break every safety property a system relies on. This module looks at security from the defender's side: what the compiler, the linker, the kernel and the processor do to contain memory-safety bugs, how hand-written assembly must cooperate with those defences, and how to write code whose timing doesn't reveal secrets. (How attacks work in detail is deliberately out of scope; the references at the end of the module point to the defensive literature.)
+
+:::start
+plain: Compilers and processors put many locks on the doors of a modern program: guarded return addresses, memory that can't be executed, random addresses. Hand-written assembly can leave a window open next to all those locks. This module shows how to close it.
+can: name the standard protections and what each one stops
+can: check sizes and offsets so that no input can fool the check
+can: write a comparison whose timing says nothing about the secret
+words: canary, ASLR, position-independent code, speculative execution, branch-free, mask, return address, carry flag
+:::
 
 ## 24.1 Why memory-safety bugs are dangerous
 
@@ -420,6 +430,115 @@ A hand-written assembly file lacks the `.note.GNU-stack` section. What happens w
 > The absence of the note is interpreted as "may need an executable stack" for compatibility with old code. Always add `.section .note.GNU-stack,"",@progbits`.
 :::
 
+## 24.9 Checks that can't be tricked
+
+Many security holes are not missing checks but *wrong* ones. Suppose a file says "there are `len` bytes of data at offset `off`", and your buffer has `size` bytes. The obvious test is
+
+```asm norun
+    lea rax, [rdi + rsi]        # off + len
+    cmp rax, rdx                # <= size ?
+    ja reject
+```
+
+Now an attacker writes `off` = 16 and `len` = 2⁶⁴ − 8. The sum wraps around to 8, the check passes, and the copy that follows runs far beyond the buffer.
+
+There are two sound ways to do it:
+
+- **Look at the carry.** Use a real `add`, and reject if CF is set.
+- **Rearrange so that nothing can wrap.** First `off <= size`. Then `len <= size − off`, where the subtraction is safe because of the first test.
+
+Three rules cover most cases:
+
+1. Treat sizes and offsets as **unsigned** (`ja`, `jb`). With `jg`, a "negative" length slips through.
+2. Never add numbers from outside without looking at the carry.
+3. Check, then use **the same copy** of the value. If you load it from shared memory a second time, someone may have changed it in between.
+
+:::exercise Is the range inside the buffer?
+Write `int range_ok(unsigned long off, unsigned long len, unsigned long size)` in x86-64: return 1 if the bytes `off` … `off + len − 1` all lie inside a buffer of `size` bytes, otherwise 0. An empty range at the very end (`off` = `size`, `len` = 0) is allowed.
+:::hint
+`sub rdx, rdi` sets the carry flag if `off > size`. Otherwise `rdx` now holds the space that is left.
+:::
+```asm starter
+    .intel_syntax noprefix
+    .text
+    .globl range_ok
+range_ok:
+    add rdi, rsi
+    xor eax, eax
+    cmp rdi, rdx
+    setbe al
+    ret
+```
+```asm solution
+    .intel_syntax noprefix
+    .text
+    .globl range_ok
+range_ok:
+    xor eax, eax            # first assume "no"
+    sub rdx, rdi            # the space after off
+    jb 1f                   # borrowed: off > size
+    cmp rsi, rdx
+    setbe al                # does len fit into that space?
+1:  ret
+```
+```c tests
+int range_ok(unsigned long off, unsigned long len, unsigned long size);
+int main(void) {
+    CHECK_INT(range_ok(0, 100, 100), 1);
+    CHECK_INT(range_ok(50, 50, 100), 1);
+    CHECK_INT(range_ok(50, 51, 100), 0);
+    CHECK_INT(range_ok(100, 0, 100), 1);
+    CHECK_INT(range_ok(101, 0, 100), 0);
+    CHECK_INT(range_ok(16, -8UL, 100), 0);
+    CHECK_INT(range_ok(-8UL, 16, 100), 0);
+    CHECK_INT(range_ok(0, 0, 0), 1);
+    return CM_DONE();
+}
+```
+- **L5** The safe default is "reject", and it is set before the flags matter.
+- **L6–L7** `size − off` with the borrow checked. From here on, `rdx` is an honest number.
+- **L8–L9** Nothing is added, so nothing can wrap. The starter's sum wrapped to 8 and accepted a range of almost 2⁶⁴ bytes.
+:::
+
+## 24.10 A review list for assembly that handles outside data
+
+Go through this list before hand-written assembly meets data from a file or a network. Each line corresponds to a mistake that has really happened.
+
+- **Lengths.** Is every length checked, as an unsigned number, before the first access? What happens for 0?
+- **Reading ahead.** Can a 16- or 32-byte load run past the end into an unmapped page?
+- **Registers.** Are the callee-saved ones restored on *every* exit, including the error exits?
+- **Stack marking.** Does the file end with `.section .note.GNU-stack,"",@progbits`? Without it, the linker may make the whole program's stack executable.
+- **Landing pads.** With CET or BTI, do functions that are called through pointers start with `endbr64` or `bti c`?
+- **Secrets.** Do any branches, memory addresses or divisions depend on secret values? Are the secrets wiped at the end?
+- **Tests.** Is there a plain C version to compare with, on random inputs and on the edge cases?
+
+:::quiz single
+You link one assembly file without a `.note.GNU-stack` section into a large C program. What is the risk?
+- [ ] The program won't link
+- [ ] Only that file runs without protection
+- [x] The stack of the *whole program* may become executable
+- [ ] The assembly functions become slower
+> The linker combines the markings of all the files. One file that doesn't say "I need no executable stack" can weaken the protection for everything. Newer linkers print a warning, and it is easy to miss.
+:::
+
+## This module on one page
+
+- **Canary**: detects an overflow before the return. **NX**: data can't run. **ASLR**: addresses can't be guessed. **CET/PAC/BTI**: jumps and returns must go where they should.
+- Always add `.section .note.GNU-stack,"",@progbits`.
+- Check ranges without adding: `off <= size`, then `len <= size − off`.
+- Constant time means: no secret decides a branch, an address, or an instruction with variable speed.
+- Compare secrets by collecting XOR differences with OR, and decide once at the end.
+- Wipe secrets with a function that the compiler can't remove.
+
+**Common mistakes**
+
+| Mistake | Remedy |
+|---|---|
+| `memcmp` on passwords or tags | it stops at the first difference: use a constant-time comparison |
+| A table lookup with a secret index | the cache reveals the index: read the whole table, or calculate |
+| `cmp off + len, size` | rearrange, or test the carry |
+| Testing security by trying | absence of a crash proves nothing: review, and test edge cases |
+
 ## Challenge questions
 
 1. **Canary placement.** Why does gcc place the canary *above* the local buffer (at a higher address) rather than below it?
@@ -569,4 +688,13 @@ results: leaky 1, ct 1 (equal); leaky 0, ct 0 (different)
 ```
 
 The leaky comparison's time grows steadily with the length of the matching prefix, about 1 tick per matching byte: an observer who can time it learns how many leading bytes of a guess are right, and can recover the secret one byte at a time with 256 guesses per byte instead of 256⁶⁴ guesses in total. The constant-time version takes the same ~100 ticks for every guess (within ±2 ticks of noise), so its timing reveals nothing about where the difference is. It's slower than the leaky version for early mismatches, and that cost is the price of not leaking. Both return the same results.
+:::
+
+## Read more in the books
+
+:::books
+csapp | Section 3.10 | Out-of-bounds memory references, and the standard protections
+andriesse | Chapter 1 and the parts on instrumentation | Tools that analyse and harden programs
+ostep | Chapters 13 to 16 | Memory protection from the point of view of the system
+agner | Manual 5 | The details of the ABI that protections rely on
 :::

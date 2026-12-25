@@ -2,11 +2,21 @@
 title: "Capstone: A Bytecode Virtual Machine"
 part: Part VI · Putting It Together
 focus: ★★★ Core
-time: 15 h
+time: 16 h
 summary: The final project brings the course together - designing and implementing a stack-based bytecode virtual machine in x86-64 assembly. Instruction-set design for an interpreter (opcodes, operands, encodings, relative jumps); the fetch-decode-dispatch loop with a position-independent jump table; the operand stack in memory and register allocation for the interpreter state; calling back into C from the interpreter while keeping the ABI; variable-length immediates (LEB128); a tiny assembler in C with labels and back-patching; testing the VM against a reference interpreter; performance - dispatch cost, branch prediction of indirect jumps, threaded code, top-of-stack caching, superinstructions, and how JIT compilers go further by emitting machine code; ports to ARM64 and RISC-V. Project - the complete VM running a prime-counting program, compared with a C switch interpreter and native code.
+tag: The grand finale: build a small computer in software, with its own instruction set.
+first: 1,2,3,6,8
 ---
 
 Interpreters are everywhere: Python, Lua, the JVM and WebAssembly runtimes (before and alongside their JITs), regular-expression engines, eBPF, game scripting, emulators. An interpreter's core is a loop of a few dozen instructions executed billions of times, exactly the kind of code where assembly knowledge pays: register allocation, branch prediction and memory layout decide its speed. This capstone builds one.
+
+:::start
+plain: Java, Python and many games run on an imaginary processor, a **virtual machine**. A small, fast loop reads its instructions, called **bytecode**, and carries them out. Building one uses everything you've learned: fetch and decode, jump tables, the stack, registers, performance. When it runs, you've written a processor.
+can: design a small instruction set and write its interpreter
+can: turn a formula such as 1+2*3 into code for your machine
+can: explain what a JIT compiler does
+words: bytecode, jump table, JIT, opcode, stack, misprediction, instruction set, callee-saved
+:::
 
 ## 32.1 Designing the virtual instruction set
 
@@ -571,6 +581,168 @@ The VM's JZ handler uses `cmovz rbx, rdx` instead of a conditional branch to upd
 > Branch-free selection avoids one misprediction source; the indirect dispatch jump must still guess the next handler. Both versions are correct.
 :::
 
+## 32.8 A tiny compiler: from 1+2*3 to instructions
+
+Your virtual machine has a stack, so it wants its instructions in this order: *push 1, push 2, push 3, multiply, add*. People write `1+2*3`. A **compiler** bridges the gap, and for formulas it is surprisingly short.
+
+The key is to describe the formula as a grammar with one rule for each level of precedence:
+
+```text
+expression  =  term   { ("+" | "-") term }
+term        =  factor { ("*" | "/") factor }
+factor      =  digit  |  "(" expression ")"
+```
+
+Read it aloud: an expression is one or more terms with plus or minus between them. A term is one or more factors, multiplied or divided. Because a *term* is finished before the plus is applied, multiplication binds more tightly, without any special rule.
+
+Now write **one function per rule**. Each one reads its part of the text, and emits the instructions for it. This is called *recursive descent*, and many production compilers work this way.
+
+The trick for a stack machine: emit the operator **after** both operands.
+
+:::exercise Compile a formula to stack code
+Write `char *expression(const char **s, char *out)` in C. It reads a formula made of single digits, `+ - * /` and brackets, and writes the stack order as text: a digit means "push", an operator means "take two, calculate, push". For example, `1+2*3` becomes `123*+`. Each function returns the new end of the output. The starter treats all operators alike.
+:::hint
+You need three functions that call each other: `expression` calls `term`, `term` calls `factor`, and `factor` calls `expression` for brackets. Declare `expression` first.
+:::
+```c starter
+static char *factor(const char **s, char *out) {
+    *out++ = *(*s)++;
+    return out;
+}
+char *expression(const char **s, char *out) {
+    out = factor(s, out);
+    while (**s == '+' || **s == '-' || **s == '*' || **s == '/') {
+        char op = *(*s)++;
+        out = factor(s, out);
+        *out++ = op;
+    }
+    return out;
+}
+```
+```c solution
+char *expression(const char **s, char *out);
+static char *factor(const char **s, char *out) {
+    if (**s == '(') {
+        (*s)++;                              // skip "("
+        out = expression(s, out);
+        (*s)++;                              // skip ")"
+        return out;
+    }
+    *out++ = *(*s)++;                        // a digit: push it
+    return out;
+}
+static char *term(const char **s, char *out) {
+    out = factor(s, out);
+    while (**s == '*' || **s == '/') {
+        char op = *(*s)++;
+        out = factor(s, out);
+        *out++ = op;                         // the operator comes after its operands
+    }
+    return out;
+}
+char *expression(const char **s, char *out) {
+    out = term(s, out);
+    while (**s == '+' || **s == '-') {
+        char op = *(*s)++;
+        out = term(s, out);
+        *out++ = op;
+    }
+    return out;
+}
+```
+```c tests
+char *expression(const char **s, char *out);
+static const char *comp(const char *src) {
+    static char buf[64];
+    memset(buf, 0, sizeof buf);
+    *expression(&src, buf) = 0;
+    return buf;
+}
+int main(void) {
+    CHECK_STR(comp("7"), "7");
+    CHECK_STR(comp("1+2"), "12+");
+    CHECK_STR(comp("1+2*3"), "123*+");
+    CHECK_STR(comp("(1+2)*3"), "12+3*");
+    CHECK_STR(comp("9-4-3"), "94-3-");
+    CHECK_STR(comp("2*(3+4)*5"), "234+*5*");
+    return CM_DONE();
+}
+```
+- **L2–L8** An opening bracket starts a complete new expression. The recursion does all the bookkeeping, on the ordinary call stack.
+- **L12–L20** `term` handles `*` and `/`. It returns only when the whole product has been emitted.
+- **L21–L29** `expression` has the same shape, one level lower in precedence. The starter had only one level, so `1+2*3` became (1+2)·3.
+- **L23–L27** `9-4-3` must mean (9−4)−3. The loop emits each operator as soon as its right operand is complete, which gives exactly this left-to-right order.
+- Replace the characters by your real opcodes, and you have a compiler for the machine in this module's project.
+:::
+
+## 32.9 The last step: a program that writes machine code
+
+An interpreter reads each bytecode instruction again and again. A **just-in-time compiler** (JIT) translates it once into real machine code, then runs that at full speed. JavaScript engines, the Java virtual machine and the Linux kernel's packet filters all do this.
+
+You already have every piece. Instructions are bytes (Module 1), `mmap` gives you memory (Module 13), and a function is just an address (Module 10). This program builds the function "multiply by k, then add c", with the constants written *into the instructions*:
+
+```c
+#include <stdio.h>
+#include <string.h>
+#include <sys/mman.h>
+
+int main(void) {
+    int k = 7, c = 100;
+    unsigned char code[] = {
+        0x48, 0x69, 0xc7, 0, 0, 0, 0,     // imul rax, rdi, k     (bytes 3-6 = k)
+        0x48, 0x05, 0, 0, 0, 0,           // add  rax, c          (bytes 9-12 = c)
+        0xc3 };                           // ret
+    memcpy(code + 3, &k, 4);              // patch in the constants
+    memcpy(code + 9, &c, 4);
+
+    void *page = mmap(0, 4096, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    if (page == MAP_FAILED) { puts("no memory"); return 1; }
+    memcpy(page, code, sizeof code);
+    if (mprotect(page, 4096, PROT_READ | PROT_EXEC)) { puts("not allowed to run generated code here"); return 0; }
+
+    long (*f)(long);
+    memcpy(&f, &page, sizeof f);          // the address of the page is the function
+    printf("f(6) = %ld\n", f(6));         // 6 * 7 + 100
+    munmap(page, 4096);
+    return 0;
+}
+```
+
+It prints `f(6) = 142`. Two details matter:
+
+- **Never writable and executable at the same time.** Fill the page first, and then swap the write permission for the execute permission. This rule is called W^X.
+- **On ARM64 and RISC-V you must also flush the instruction cache** (`__builtin___clear_cache`), because those processors may still hold the old bytes. x86-64 keeps the two caches in step by itself.
+
+For a stack machine, a simple JIT copies a small template of machine code for each bytecode instruction and patches in the constants. Even this "template JIT" is typically several times faster than an interpreter, because all the fetching, decoding and dispatching has disappeared.
+
+:::quiz multi
+Why is JIT-compiled code faster than interpreting the same bytecode?
+- [x] No instruction has to be fetched and decoded in software while it runs
+- [x] The unpredictable indirect jump after every bytecode instruction is gone
+- [ ] Machine code in `mmap` memory runs faster than normal code
+- [x] Constants can be written directly into the instructions
+> The generated code is ordinary machine code at ordinary speed. The gain is everything that *isn't* there any more. In return, compiling costs time, so real systems interpret first and compile only the parts that run often.
+:::
+
+## This module on one page
+
+- An interpreter is a loop: fetch the opcode, jump to its handler, and repeat.
+- Keep the hot state (instruction pointer, stack top) in callee-saved registers.
+- Dispatch at the end of *each* handler gives the branch predictor more to work with than one shared jump.
+- Check the bytecode once, before running it, instead of at every instruction.
+- A compiler for formulas is one function per level of precedence.
+- A JIT writes real machine code into memory, then makes it executable.
+
+**Where to go from here**
+
+| If you enjoyed … | Try next |
+|---|---|
+| the interpreter | add functions and local variables to your machine |
+| the compiler | *Crafting Interpreters*, from start to finish |
+| the JIT | compile your loop to x86-64, and compare the speed |
+| the low-level side | a small RISC-V kernel in QEMU |
+| performance | take one kernel from your own work, and bring it to 80 % of peak |
+
 ## Challenge questions
 
 1. **Count the work.** The prime-counting program runs about 10× slower in the interpreter than as native code. Estimate how many bytecode instructions it executes and the time per instruction, and say where that time goes.
@@ -874,4 +1046,13 @@ native C        : 2262 primes,              1.2 ms
 ```
 
 The two `vm:` lines come from the PRINT instruction in each interpreter. All three implementations agree on 2 262, the number of primes below 20 000. The assembly interpreter is about 20 % faster than the C switch version and about 9–10× slower than native code; challenges 1 and 2 explain both ratios, and the extensions list the next steps an interpreter designer would take.
+:::
+
+## Read more in the books
+
+:::books
+nystrom | Part III, A Bytecode Virtual Machine | Builds a complete language in C, with the same dispatch loop as yours
+nystrom | Chapter 6, Parsing Expressions | Recursive descent, explained with patience
+agner | Manual 3, the parts on indirect branches | Why dispatch costs what it costs
+csapp | Chapter 4 | The hardware twin of this module: designing a real processor
 :::

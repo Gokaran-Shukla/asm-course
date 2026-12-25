@@ -2,11 +2,21 @@
 title: "Memory and Addressing Modes"
 part: Part II · x86-64 Core
 focus: ★★★ Core
-time: 10 h
+time: 11 h
 summary: How instructions name memory. The x86-64 effective address base + index×scale + displacement and its special cases (RIP-relative, rsp as base, no rsp index); arrays, two-dimensional arrays, structures with padding, arrays of structures, pointers and end pointers; lea as an arithmetic instruction (multiply by 3, 5, 9, three-operand add); stack-relative and thread-local addressing; ARM64 addressing (offset, register offset with shift and extend, pre- and post-index, literal and PC-relative) and RISC-V's single register-plus-offset mode with Zba helpers; the cost of addressing modes. Project - matrix transpose and matrix-vector product with every element reached through addressing modes.
+tag: How an instruction says "where": arrays, structures and pointers in one line of code.
+first: 1,2,3,4,8,9
 ---
 
 An instruction that touches memory must say *where*. The ways it can describe an address are its **addressing modes**. x86-64 has one very general mode that covers arrays, structures and pointers in a single instruction; ARM64 has a handful of more specialised ones; RISC-V has exactly one. Knowing them well is the difference between three instructions and one, and is the key to reading compiler output.
+
+:::start
+plain: A memory address is a house number. Addressing modes are ways of giving directions: "number 40", "three doors after the baker", "row 5, seat 12". x86-64 can express all of these inside a single instruction.
+can: turn `a[i]`, `m[i][j]` and `p->field` into an address
+can: use `lea` as a small calculator
+can: walk through a linked list in assembly
+words: addressing mode, effective address, base register, index register, displacement, alignment, stack pointer, SoA
+:::
 
 ## 6.1 The x86-64 effective address
 
@@ -567,6 +577,126 @@ An array of `struct s { long a; long b; long c; }` (24 bytes) starts at `rdi`, w
 > 24 isn't a legal scale. `rsi + rsi*2` = 3i, and scaling that by 8 gives 24i; the field `c` is at offset 16. `[rsi*3]` isn't encodable either.
 :::
 
+## 6.9 Following pointers: linked lists and trees
+
+An array element is found by arithmetic. In a **linked list**, each element holds the address of the next one, so you find it by *following*:
+
+```c norun
+struct node { long value; struct node *next; };   // value at offset 0, next at offset 8
+```
+
+```text
+rdi ─► [ value: 10 | next ●─]─► [ value: 20 | next ●─]─► [ value: 30 | next: 0 ]
+```
+
+One instruction moves you along the list: `mov rdi, qword ptr [rdi + 8]`. It loads the new pointer into the very register that held the old one. The list ends when the pointer is 0, so test it **before** you use it.
+
+The bad news is speed. The processor can't start loading node 3 before it knows where node 3 is, and that address is inside node 2. Each step waits for the previous load: about 5 cycles if the nodes are in the L1 cache, and more than 200 if each one is somewhere in main memory. An array has no such chain, which is one reason it usually wins.
+
+A **binary tree** works in the same way with two pointers per node. Going left or right is a choice between two offsets.
+
+:::exercise Search a binary tree
+Each node is `struct tree { long key; struct tree *left, *right; }`. Smaller keys are on the left and larger ones on the right. Write `const struct tree *find(const struct tree *t, long key)` in x86-64: return the node with that key, or 0 if there isn't one. `t` is in `rdi` and `key` in `rsi`.
+:::hint
+`key` is at offset 0, `left` at 8 and `right` at 16. Compare once, then use both `je` and `jl` on the same flags.
+:::
+```asm starter
+    .intel_syntax noprefix
+    .text
+    .globl find
+find:
+    test rdi, rdi
+    jz 3f
+    cmp rsi, qword ptr [rdi]
+    je 3f
+    mov rdi, qword ptr [rdi + 8]
+    jmp find
+3:  mov rax, rdi
+    ret
+```
+```asm solution
+    .intel_syntax noprefix
+    .text
+    .globl find
+find:
+    test rdi, rdi                    # an empty tree?
+    jz 3f
+    cmp rsi, qword ptr [rdi]         # key against t->key
+    je 3f                            # found it
+    jl 1f                            # smaller: go left
+    mov rdi, qword ptr [rdi + 16]    # t = t->right
+    jmp find
+1:  mov rdi, qword ptr [rdi + 8]     # t = t->left
+    jmp find
+3:  mov rax, rdi                     # the node, or 0
+    ret
+```
+```c tests
+struct tree { long key; struct tree *left, *right; };
+const struct tree *find(const struct tree *t, long key);
+int main(void) {
+    struct tree a = {1, 0, 0}, c = {5, 0, 0}, b = {3, &a, &c}, e = {12, 0, 0}, root = {8, &b, &e};
+    CHECK(find(&root, 8) == &root);
+    CHECK(find(&root, 1) == &a);
+    CHECK(find(&root, 5) == &c);
+    CHECK(find(&root, 12) == &e);
+    CHECK(find(&root, 7) == 0);
+    CHECK(find(0, 7) == 0);
+    return CM_DONE();
+}
+```
+- **L5–L6** The null test comes first, on every step, because reading `[rdi]` with `rdi` = 0 crashes.
+- **L7–L9** One comparison, two decisions. `je` doesn't change the flags, so `jl` still sees the result of `cmp`.
+- **L10, L12** The two children are at offsets 16 and 8. The starter always went left, so it never found 5 or 12.
+- **L14** When the search ends at an empty place, `rdi` is 0, which is exactly the value to return.
+:::
+
+## 6.10 Reading array sizes out of the code
+
+The size of an array dimension doesn't appear in the machine code as a number called "columns". It is hidden in the arithmetic, and you can dig it out. Suppose a compiler produced this for `return a[i][j];`, with `i` in `rdi` and `j` in `rsi`:
+
+```asm norun
+    lea rax, [rdi + rdi*4]             # rax = 5*i
+    lea rax, [rsi + rax*2]             # rax = j + 10*i
+    lea rdx, [rip + a]
+    mov eax, dword ptr [rdx + rax*4]
+```
+
+Work backwards:
+
+1. The load is a `dword` with a scale of 4, so the elements are `int`s.
+2. The element number is `j + 10*i`.
+3. Row-major order says element number = `i × columns + j`. So there are **10 columns**.
+
+The number of *rows* can't be recovered, because it never takes part in the address. That is also why C lets you leave out the first dimension of an array parameter, and no other.
+
+:::quiz single
+For `b[i][j]` a compiler computes `[rdx + r]` with `r = 56*i + 8*j`, and loads a `qword`. How is `b` declared?
+- [ ] `long b[56][8]`
+- [ ] `long b[8][7]`
+- [x] `long b[?][7]`, where the number of rows is unknown
+- [ ] `int b[?][14]`
+> Elements are 8 bytes, so 56*i means 7 elements per row. The row count isn't in the code. `b[8][7]` is possible, but nothing here proves it.
+:::
+
+## This module on one page
+
+- x86-64 address = **base + index × scale + displacement**, with a scale of 1, 2, 4 or 8.
+- `a[i]` for a type of size *s* is at `a + i·s`. `m[i][j]` is at `m + (i·columns + j)·s`.
+- A structure field is a constant displacement. Watch for padding.
+- `lea` calculates an address and **doesn't touch memory**.
+- A list step is `mov rdi, [rdi + 8]`. Test for 0 first.
+- RISC-V has one mode, register + constant. ARM64 is in between.
+
+**Common mistakes**
+
+| Mistake | Remedy |
+|---|---|
+| Forgetting the scale: `[rdi + rcx]` for a `long` array | `[rdi + rcx*8]` |
+| `mov` where you wanted the address | `lea` |
+| A scale such as 24 | not possible: multiply first, or keep a running pointer |
+| Assuming that fields are packed | work out the padding, or check with `offsetof` in C |
+
 ## Challenge questions
 
 1. **Decoding compiler output.** gcc compiles a function to `movsx rdx, esi` / `lea rax, [rdx + rdx*2]` / `mov eax, dword ptr [rdi + rax*4 + 8]` / `ret`. Reconstruct a plausible C source: what are the argument types, and what is being accessed?
@@ -794,4 +924,13 @@ y = M x (x = 1, 2, 3):
 ```
 
 Check: 2·1 + 0·2 + 1·3 = 5; −1·1 + 3·2 + 2·3 = 11; 4·1 + 4·2 − 2·3 = 6. ✓ Note how different the two functions' memory access patterns are: `matvec` reads `A` in memory order (cache-friendly), while `transpose` writes `dst` down columns, jumping `rows*8` bytes at every step. For large matrices that's the cache-unfriendly pattern of Module 3's widget, which the blocked-transpose extension fixes.
+:::
+
+## Read more in the books
+
+:::books
+csapp | Sections 3.8 and 3.9 | Arrays, nested arrays, structures and unions, with "find the dimensions" puzzles
+duntemann | Chapter 9 | Long-mode memory addressing in detail, and tables
+hyde | Chapter 4 | Arrays, structures and pointers from the assembly side
+armsmith | Chapter 5 | ARM64 loads and stores, including pre- and post-indexing
 :::

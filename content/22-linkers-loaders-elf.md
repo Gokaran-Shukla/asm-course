@@ -2,11 +2,21 @@
 title: "Linkers, Loaders and ELF"
 part: Part III · Tools and Techniques
 focus: ★★ Advanced
-time: 10 h
+time: 11 h
 summary: From object files to a running process. Object files - sections, symbols, relocations (R_X86_64_PC32, PLT32, GOTPCREL, 64) and what the assembler leaves for the linker; static linking - symbol resolution, strong, weak and common symbols, section merging, relocation; ELF executables - program headers, segments and permissions, the entry point; what execve and the dynamic loader do, the auxiliary vector, constructors in .init_array; position-independent code and ASLR; dynamic linking - the GOT, the PLT, lazy and immediate binding, RELRO, copy relocations, symbol interposition and visibility; thread-local storage through fs; linker-generated symbols such as __start_section and linker scripts. Project - a shared library written in assembly, with its relocations, PLT stubs and GOT entries examined before and after the first call.
+tag: How separate files become one program, and how that program finds its libraries when it starts.
+first: 1,2,3,4,5
 ---
 
 Every program in this course went through an assembler, a linker and a loader before its first instruction ran. This module opens those boxes. Knowing them explains error messages ("undefined reference", "relocation R_X86_64_32 against … can not be used when making a PIE object"), the `@PLT` and `@GOTPCREL` suffixes you've been writing, how shared libraries share code, and what a program's memory looks like when it starts.
+
+:::start
+plain: An object file is a letter with blanks: "please call ______". The linker knows all the addresses and fills in the blanks. For shared libraries, some blanks stay empty until the program starts, and the dynamic linker completes them then.
+can: explain every "undefined reference" and "multiple definition"
+can: follow a call from your code through the PLT and the GOT
+can: read the main parts of an ELF file
+words: object file, symbol, relocation, linker, loader, dynamic linker, ELF, GOT, PLT, position-independent code, ASLR
+:::
 
 ## 22.1 Object files and relocations
 
@@ -470,6 +480,119 @@ Which `readelf` option lists the segments with their permissions?
 > `-l` (program headers) shows segments; `-S` sections, `-s` symbols, `-r` relocations, `-d` the dynamic section.
 :::
 
+## 22.9 Libraries, and why the order on the command line matters
+
+A static library (`libm.a`) is just a bag of object files. The linker doesn't take the whole bag, and its rule explains a famous annoyance. It reads the command line **from left to right** and keeps a list of names that are still missing:
+
+- An object file (`.o`) is always added. Its definitions are taken off the list, and its missing names are put on it.
+- For a library (`.a`), the linker looks at the list *as it is at that moment*. It takes only the members that define something on the list.
+
+So `gcc -lm main.o` can fail where `gcc main.o -lm` works. When the library comes first, nothing is missing yet, nothing is taken, and the linker never looks back. The rule of thumb is: **libraries go last**, and a library goes after everything that uses it.
+
+**Putting your own function in between.** Sometimes you want to catch every call to a library function, for instance to log each `malloc`. There are three moments at which you can step in:
+
+| When | How | Needs |
+|---|---|---|
+| compile time | a header with `#define malloc(n) mymalloc(n)` | the source code |
+| link time | `-Wl,--wrap,malloc`: calls go to `__wrap_malloc`, and the original is `__real_malloc` | the object files |
+| run time | `LD_PRELOAD=./mylib.so ./prog` | only the program |
+
+The third one works because the dynamic linker searches the libraries in order and takes the first definition it finds. Memory checkers and profilers are built this way. It has no effect on static programs, and the system ignores it for programs with special privileges.
+
+:::quiz single
+`libb.a` uses functions from `liba.a`, and `main.o` uses only `libb.a`. Which command works?
+- [ ] `gcc liba.a libb.a main.o`
+- [ ] `gcc main.o liba.a libb.a`
+- [x] `gcc main.o libb.a liba.a`
+- [ ] All of them
+> `main.o` puts b's functions on the list, then `libb.a` supplies them and adds a's functions, and then `liba.a` supplies those. In the second command the linker visits `liba.a` before anyone has asked for it.
+:::
+
+## 22.10 Read an ELF header with your own code
+
+Tools like `file` and `readelf` aren't magic. An ELF file starts with a 64-byte header at fixed offsets:
+
+| Offset | Size | Field | Typical value |
+|---|---|---|---|
+| 0 | 4 | magic number | `7f 45 4c 46`, which is `\x7fELF` |
+| 4 | 1 | class | 1 = 32-bit, 2 = 64-bit |
+| 5 | 1 | byte order | 1 = little-endian |
+| 16 | 2 | type | 1 = object file, 2 = executable, 3 = shared or PIE |
+| 18 | 2 | machine | 62 = x86-64, 183 = AArch64, 243 = RISC-V |
+| 24 | 8 | entry point | the address of `_start` |
+| 32 | 8 | offset of the program headers | usually 64 |
+
+:::exercise Which processor is this file for?
+Write `int elf_machine(const unsigned char *p, long n)` in x86-64. If the `n` bytes at `p` begin with a complete 64-byte header of a 64-bit little-endian ELF file, return its machine number. Otherwise return −1.
+:::hint
+Check the length before you read anything. The magic number can be compared in one go as a 32-bit little-endian value: `0x464c457f`.
+:::
+```asm starter
+    .intel_syntax noprefix
+    .text
+    .globl elf_machine
+elf_machine:
+    mov eax, -1
+    cmp dword ptr [rdi], 0x7f454c46
+    jne 1f
+    movzx eax, word ptr [rdi + 18]
+1:  ret
+```
+```asm solution
+    .intel_syntax noprefix
+    .text
+    .globl elf_machine
+elf_machine:
+    mov eax, -1
+    cmp rsi, 64                          # is the header complete?
+    jl 1f
+    cmp dword ptr [rdi], 0x464c457f      # 7f 'E' 'L' 'F', little-endian
+    jne 1f
+    cmp word ptr [rdi + 4], 0x0102       # class 2, byte order 1
+    jne 1f
+    movzx eax, word ptr [rdi + 18]       # the machine
+1:  ret
+```
+```c tests
+int elf_machine(const unsigned char *p, long n);
+int main(void) {
+    unsigned char h[64] = {0x7f, 'E', 'L', 'F', 2, 1, 1};
+    h[16] = 3; h[18] = 62;
+    CHECK_INT(elf_machine(h, 64), 62);
+    h[18] = 183;
+    CHECK_INT(elf_machine(h, 64), 183);
+    CHECK_INT(elf_machine(h, 63), -1);
+    h[4] = 1;
+    CHECK_INT(elf_machine(h, 64), -1);
+    h[4] = 2; h[1] = 'e';
+    CHECK_INT(elf_machine(h, 64), -1);
+    return CM_DONE();
+}
+```
+- **L6–L7** Never trust a file. A length check comes before the first read.
+- **L8** In memory the bytes are `7f 45 4c 46`. As a little-endian number, the *last* byte is the most significant one, so the constant looks reversed. The starter wrote it in reading order, and it never matched.
+- **L10** Two one-byte checks in a single 16-bit comparison: class 2 at the lower address, order 1 above it.
+- **L12** 62 is `EM_X86_64`. The number is only 16 bits wide, hence `movzx`.
+:::
+
+## This module on one page
+
+- **Section** = the linker's view (`.text`, `.data`). **Segment** = the loader's view (what to map, and with which rights).
+- A **relocation** says: put the address of symbol S here, calculated in this way.
+- Strong beats weak, and two strong definitions are an error.
+- Libraries come last on the command line.
+- A call to a shared library goes through the **PLT**, which jumps to the address in the **GOT**.
+- ASLR works because position-independent code uses only distances, not absolute addresses.
+
+**Which command answers it?**
+
+| Question | Command |
+|---|---|
+| Which symbols are missing? | `nm -u file.o` |
+| Which libraries does it need? | `readelf -d prog`, lines marked NEEDED |
+| What will be patched? | `readelf -r file.o` |
+| What gets mapped where? | `readelf -l prog` |
+
 ## Challenge questions
 
 1. **Undefined reference.** `gcc -lm main.c` fails with "undefined reference to `sqrt`", but `gcc main.c -lm` works. Why?
@@ -633,4 +756,13 @@ greet_count in section .bss of /tmp/q22/main
 ```
 
 The last two lines confirm the copy relocation: the one `greet_count` both modules use is in the executable's `.bss`, and the library reaches it through its GOT slot, which the loader pointed there.
+:::
+
+## Read more in the books
+
+:::books
+csapp | Chapter 7 | The clearest short account of linking there is
+levine | Chapters 3 to 10 | The complete story: formats, symbols, relocation, shared libraries
+andriesse | Chapter 2 | ELF, field by field
+ostep | Chapter 13 | What an address space is, before you fill one
 :::

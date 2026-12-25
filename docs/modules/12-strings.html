@@ -7,8 +7,8 @@
 <meta name="description" content="Learn assembly language from the bits up: how the processor really works, x86-64 in depth, ARM64 and RISC-V, the calling conventions and system interfaces that connect assembly to C and the operating system, SIMD, performance, linking and debugging, and real programs written and run in your browser">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%232f5fb4'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>ASM</text></svg>">
 <script>try{var t=localStorage.getItem('asm-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
-<link rel="stylesheet" href="../assets/style.css?v=eb93d1e43b">
-<link rel="stylesheet" href="../assets/pygments.css?v=eb93d1e43b">
+<link rel="stylesheet" href="../assets/style.css?v=c4b06cda39">
+<link rel="stylesheet" href="../assets/pygments.css?v=c4b06cda39">
 
 </head>
 <body data-page="module" data-root="../">
@@ -21,6 +21,8 @@
     <div id="search-results" class="search-results" hidden></div>
   </div>
   <nav class="top-links">
+    <a href="../bookshelf.html">Bookshelf</a>
+    <a href="../glossary.html">Glossary</a>
     <a href="../playground.html">Playground</a>
     <a href="../arena.html">Practice Arena</a>
     <a href="../progress.html">Progress</a>
@@ -28,18 +30,19 @@
   <button class="icon-btn" id="theme-btn" aria-label="Toggle dark mode">◐</button>
 </header>
 <div class="layout">
-  <aside class="sidebar" id="sidebar"><div class="side-head">Course modules</div><ol class="modlist"><li class="side-part">Part I · Foundations</li><li class=""><a href="../modules/01-why-assembly.html" data-mod="01-why-assembly"><span class="mnum">1</span><span class="mtitle">Why Assembly? Your First Programs</span><span class="mprog" data-mod="01-why-assembly"></span></a></li><li class=""><a href="../modules/02-numbers.html" data-mod="02-numbers"><span class="mnum">2</span><span class="mtitle">Numbers in the Machine: Bits, Integers and Characters</span><span class="mprog" data-mod="02-numbers"></span></a></li><li class=""><a href="../modules/03-computer-organisation.html" data-mod="03-computer-organisation"><span class="mnum">3</span><span class="mtitle">How the Machine Runs Instructions</span><span class="mprog" data-mod="03-computer-organisation"></span></a></li><li class=""><a href="../modules/04-toolchain.html" data-mod="04-toolchain"><span class="mnum">4</span><span class="mtitle">The Toolchain: Assembler, Linker, ELF and Debugger</span><span class="mprog" data-mod="04-toolchain"></span></a></li><li class="side-part">Part II · x86-64 Core</li><li class=""><a href="../modules/05-registers-data-movement.html" data-mod="05-registers-data-movement"><span class="mnum">5</span><span class="mtitle">Registers and Data Movement</span><span class="mprog" data-mod="05-registers-data-movement"></span></a></li><li class=""><a href="../modules/06-addressing-modes.html" data-mod="06-addressing-modes"><span class="mnum">6</span><span class="mtitle">Memory and Addressing Modes</span><span class="mprog" data-mod="06-addressing-modes"></span></a></li><li class=""><a href="../modules/07-arithmetic-flags.html" data-mod="07-arithmetic-flags"><span class="mnum">7</span><span class="mtitle">Integer Arithmetic and the Flags</span><span class="mprog" data-mod="07-arithmetic-flags"></span></a></li><li class=""><a href="../modules/08-bitwise.html" data-mod="08-bitwise"><span class="mnum">8</span><span class="mtitle">Bitwise Operations, Shifts and Bit Manipulation</span><span class="mprog" data-mod="08-bitwise"></span></a></li><li class=""><a href="../modules/09-control-flow.html" data-mod="09-control-flow"><span class="mnum">9</span><span class="mtitle">Control Flow: Branches, Loops and Switches</span><span class="mprog" data-mod="09-control-flow"></span></a></li><li class=""><a href="../modules/10-stack-functions.html" data-mod="10-stack-functions"><span class="mnum">10</span><span class="mtitle">The Stack and Functions: the System V ABI</span><span class="mprog" data-mod="10-stack-functions"></span></a></li><li class=""><a href="../modules/11-interfacing-c.html" data-mod="11-interfacing-c"><span class="mnum">11</span><span class="mtitle">Assembly and C Together</span><span class="mprog" data-mod="11-interfacing-c"></span></a></li><li class="active"><a href="../modules/12-strings.html" data-mod="12-strings"><span class="mnum">12</span><span class="mtitle">Strings and Memory Blocks</span><span class="mprog" data-mod="12-strings"></span></a></li><li class=""><a href="../modules/13-system-calls.html" data-mod="13-system-calls"><span class="mnum">13</span><span class="mtitle">System Calls and Programs Without libc</span><span class="mprog" data-mod="13-system-calls"></span></a></li><li class=""><a href="../modules/14-floating-point.html" data-mod="14-floating-point"><span class="mnum">14</span><span class="mtitle">Floating Point: SSE Scalar Arithmetic</span><span class="mprog" data-mod="14-floating-point"></span></a></li><li class=""><a href="../modules/15-simd-sse-avx.html" data-mod="15-simd-sse-avx"><span class="mnum">15</span><span class="mtitle">SIMD I: SSE and AVX</span><span class="mprog" data-mod="15-simd-sse-avx"></span></a></li><li class=""><a href="../modules/16-simd-avx2-avx512.html" data-mod="16-simd-avx2-avx512"><span class="mnum">16</span><span class="mtitle">SIMD II: AVX2 and AVX-512</span><span class="mprog" data-mod="16-simd-avx2-avx512"></span></a></li><li class="side-part">Part III · Tools and Techniques</li><li class=""><a href="../modules/17-macros-directives-syntax.html" data-mod="17-macros-directives-syntax"><span class="mnum">17</span><span class="mtitle">Macros, Directives, AT&amp;T Syntax and NASM</span><span class="mprog" data-mod="17-macros-directives-syntax"></span></a></li><li class=""><a href="../modules/18-reading-compiler-output.html" data-mod="18-reading-compiler-output"><span class="mnum">18</span><span class="mtitle">Reading Compiler Output</span><span class="mprog" data-mod="18-reading-compiler-output"></span></a></li><li class=""><a href="../modules/19-debugging-reverse-engineering.html" data-mod="19-debugging-reverse-engineering"><span class="mnum">19</span><span class="mtitle">Debugging and Reverse Engineering Your Own Programs</span><span class="mprog" data-mod="19-debugging-reverse-engineering"></span></a></li><li class=""><a href="../modules/20-performance.html" data-mod="20-performance"><span class="mnum">20</span><span class="mtitle">Performance: Pipelines, Latency and Measurement</span><span class="mprog" data-mod="20-performance"></span></a></li><li class=""><a href="../modules/21-atomics-concurrency.html" data-mod="21-atomics-concurrency"><span class="mnum">21</span><span class="mtitle">Atomics and Concurrency</span><span class="mprog" data-mod="21-atomics-concurrency"></span></a></li><li class=""><a href="../modules/22-linkers-loaders-elf.html" data-mod="22-linkers-loaders-elf"><span class="mnum">22</span><span class="mtitle">Linkers, Loaders and ELF</span><span class="mprog" data-mod="22-linkers-loaders-elf"></span></a></li><li class="side-part">Part IV · Systems</li><li class=""><a href="../modules/23-privilege-interrupts-paging.html" data-mod="23-privilege-interrupts-paging"><span class="mnum">23</span><span class="mtitle">Privilege, Interrupts, Paging and Booting</span><span class="mprog" data-mod="23-privilege-interrupts-paging"></span></a></li><li class=""><a href="../modules/24-security-aware-assembly.html" data-mod="24-security-aware-assembly"><span class="mnum">24</span><span class="mtitle">Security-Aware Assembly</span><span class="mprog" data-mod="24-security-aware-assembly"></span></a></li><li class="side-part">Part V · Other Architectures</li><li class=""><a href="../modules/25-arm64-fundamentals.html" data-mod="25-arm64-fundamentals"><span class="mnum">25</span><span class="mtitle">ARM64 I: Registers, Instructions and the Calling Convention</span><span class="mprog" data-mod="25-arm64-fundamentals"></span></a></li><li class=""><a href="../modules/26-arm64-advanced.html" data-mod="26-arm64-advanced"><span class="mnum">26</span><span class="mtitle">ARM64 II: Floating Point, NEON and the Memory Model</span><span class="mprog" data-mod="26-arm64-advanced"></span></a></li><li class=""><a href="../modules/27-riscv-fundamentals.html" data-mod="27-riscv-fundamentals"><span class="mnum">27</span><span class="mtitle">RISC-V I: The Base ISA and the Calling Convention</span><span class="mprog" data-mod="27-riscv-fundamentals"></span></a></li><li class=""><a href="../modules/28-riscv-advanced.html" data-mod="28-riscv-advanced"><span class="mnum">28</span><span class="mtitle">RISC-V II: Floating Point, Extensions and Multi-Precision</span><span class="mprog" data-mod="28-riscv-advanced"></span></a></li><li class="side-part">Part VI · Putting It Together</li><li class=""><a href="../modules/29-algorithms.html" data-mod="29-algorithms"><span class="mnum">29</span><span class="mtitle">Algorithms in Assembly</span><span class="mprog" data-mod="29-algorithms"></span></a></li><li class=""><a href="../modules/30-numerical-kernels.html" data-mod="30-numerical-kernels"><span class="mnum">30</span><span class="mtitle">Numerical Kernels with AVX2 and FMA</span><span class="mprog" data-mod="30-numerical-kernels"></span></a></li><li class=""><a href="../modules/31-assembly-in-practice.html" data-mod="31-assembly-in-practice"><span class="mnum">31</span><span class="mtitle">Assembly in Practice: Inline Assembly, Intrinsics, Dispatch and Testing</span><span class="mprog" data-mod="31-assembly-in-practice"></span></a></li><li class=""><a href="../modules/32-capstone-vm.html" data-mod="32-capstone-vm"><span class="mnum">32</span><span class="mtitle">Capstone: A Bytecode Virtual Machine</span><span class="mprog" data-mod="32-capstone-vm"></span></a></li></ol><div class="side-foot"><a href="../index.html#plan">Study plan</a> · <a href="../cheatsheet.html">Cheat sheet</a></div></aside>
+  <aside class="sidebar" id="sidebar"><div class="side-head">Course modules</div><ol class="modlist"><li class="side-part">Part I · Foundations</li><li class=""><a href="../modules/01-why-assembly.html" data-mod="01-why-assembly"><span class="mnum">1</span><span class="mtitle">Why Assembly? Your First Programs</span><span class="mprog" data-mod="01-why-assembly"></span></a></li><li class=""><a href="../modules/02-numbers.html" data-mod="02-numbers"><span class="mnum">2</span><span class="mtitle">Numbers in the Machine: Bits, Integers and Characters</span><span class="mprog" data-mod="02-numbers"></span></a></li><li class=""><a href="../modules/03-computer-organisation.html" data-mod="03-computer-organisation"><span class="mnum">3</span><span class="mtitle">How the Machine Runs Instructions</span><span class="mprog" data-mod="03-computer-organisation"></span></a></li><li class=""><a href="../modules/04-toolchain.html" data-mod="04-toolchain"><span class="mnum">4</span><span class="mtitle">The Toolchain: Assembler, Linker, ELF and Debugger</span><span class="mprog" data-mod="04-toolchain"></span></a></li><li class="side-part">Part II · x86-64 Core</li><li class=""><a href="../modules/05-registers-data-movement.html" data-mod="05-registers-data-movement"><span class="mnum">5</span><span class="mtitle">Registers and Data Movement</span><span class="mprog" data-mod="05-registers-data-movement"></span></a></li><li class=""><a href="../modules/06-addressing-modes.html" data-mod="06-addressing-modes"><span class="mnum">6</span><span class="mtitle">Memory and Addressing Modes</span><span class="mprog" data-mod="06-addressing-modes"></span></a></li><li class=""><a href="../modules/07-arithmetic-flags.html" data-mod="07-arithmetic-flags"><span class="mnum">7</span><span class="mtitle">Integer Arithmetic and the Flags</span><span class="mprog" data-mod="07-arithmetic-flags"></span></a></li><li class=""><a href="../modules/08-bitwise.html" data-mod="08-bitwise"><span class="mnum">8</span><span class="mtitle">Bitwise Operations, Shifts and Bit Manipulation</span><span class="mprog" data-mod="08-bitwise"></span></a></li><li class=""><a href="../modules/09-control-flow.html" data-mod="09-control-flow"><span class="mnum">9</span><span class="mtitle">Control Flow: Branches, Loops and Switches</span><span class="mprog" data-mod="09-control-flow"></span></a></li><li class=""><a href="../modules/10-stack-functions.html" data-mod="10-stack-functions"><span class="mnum">10</span><span class="mtitle">The Stack and Functions: the System V ABI</span><span class="mprog" data-mod="10-stack-functions"></span></a></li><li class=""><a href="../modules/11-interfacing-c.html" data-mod="11-interfacing-c"><span class="mnum">11</span><span class="mtitle">Assembly and C Together</span><span class="mprog" data-mod="11-interfacing-c"></span></a></li><li class="active"><a href="../modules/12-strings.html" data-mod="12-strings"><span class="mnum">12</span><span class="mtitle">Strings and Memory Blocks</span><span class="mprog" data-mod="12-strings"></span></a></li><li class=""><a href="../modules/13-system-calls.html" data-mod="13-system-calls"><span class="mnum">13</span><span class="mtitle">System Calls and Programs Without libc</span><span class="mprog" data-mod="13-system-calls"></span></a></li><li class=""><a href="../modules/14-floating-point.html" data-mod="14-floating-point"><span class="mnum">14</span><span class="mtitle">Floating Point: SSE Scalar Arithmetic</span><span class="mprog" data-mod="14-floating-point"></span></a></li><li class=""><a href="../modules/15-simd-sse-avx.html" data-mod="15-simd-sse-avx"><span class="mnum">15</span><span class="mtitle">SIMD I: SSE and AVX</span><span class="mprog" data-mod="15-simd-sse-avx"></span></a></li><li class=""><a href="../modules/16-simd-avx2-avx512.html" data-mod="16-simd-avx2-avx512"><span class="mnum">16</span><span class="mtitle">SIMD II: AVX2 and AVX-512</span><span class="mprog" data-mod="16-simd-avx2-avx512"></span></a></li><li class="side-part">Part III · Tools and Techniques</li><li class=""><a href="../modules/17-macros-directives-syntax.html" data-mod="17-macros-directives-syntax"><span class="mnum">17</span><span class="mtitle">Macros, Directives, AT&amp;T Syntax and NASM</span><span class="mprog" data-mod="17-macros-directives-syntax"></span></a></li><li class=""><a href="../modules/18-reading-compiler-output.html" data-mod="18-reading-compiler-output"><span class="mnum">18</span><span class="mtitle">Reading Compiler Output</span><span class="mprog" data-mod="18-reading-compiler-output"></span></a></li><li class=""><a href="../modules/19-debugging-reverse-engineering.html" data-mod="19-debugging-reverse-engineering"><span class="mnum">19</span><span class="mtitle">Debugging and Reverse Engineering Your Own Programs</span><span class="mprog" data-mod="19-debugging-reverse-engineering"></span></a></li><li class=""><a href="../modules/20-performance.html" data-mod="20-performance"><span class="mnum">20</span><span class="mtitle">Performance: Pipelines, Latency and Measurement</span><span class="mprog" data-mod="20-performance"></span></a></li><li class=""><a href="../modules/21-atomics-concurrency.html" data-mod="21-atomics-concurrency"><span class="mnum">21</span><span class="mtitle">Atomics and Concurrency</span><span class="mprog" data-mod="21-atomics-concurrency"></span></a></li><li class=""><a href="../modules/22-linkers-loaders-elf.html" data-mod="22-linkers-loaders-elf"><span class="mnum">22</span><span class="mtitle">Linkers, Loaders and ELF</span><span class="mprog" data-mod="22-linkers-loaders-elf"></span></a></li><li class="side-part">Part IV · Systems</li><li class=""><a href="../modules/23-privilege-interrupts-paging.html" data-mod="23-privilege-interrupts-paging"><span class="mnum">23</span><span class="mtitle">Privilege, Interrupts, Paging and Booting</span><span class="mprog" data-mod="23-privilege-interrupts-paging"></span></a></li><li class=""><a href="../modules/24-security-aware-assembly.html" data-mod="24-security-aware-assembly"><span class="mnum">24</span><span class="mtitle">Security-Aware Assembly</span><span class="mprog" data-mod="24-security-aware-assembly"></span></a></li><li class="side-part">Part V · Other Architectures</li><li class=""><a href="../modules/25-arm64-fundamentals.html" data-mod="25-arm64-fundamentals"><span class="mnum">25</span><span class="mtitle">ARM64 I: Registers, Instructions and the Calling Convention</span><span class="mprog" data-mod="25-arm64-fundamentals"></span></a></li><li class=""><a href="../modules/26-arm64-advanced.html" data-mod="26-arm64-advanced"><span class="mnum">26</span><span class="mtitle">ARM64 II: Floating Point, NEON and the Memory Model</span><span class="mprog" data-mod="26-arm64-advanced"></span></a></li><li class=""><a href="../modules/27-riscv-fundamentals.html" data-mod="27-riscv-fundamentals"><span class="mnum">27</span><span class="mtitle">RISC-V I: The Base ISA and the Calling Convention</span><span class="mprog" data-mod="27-riscv-fundamentals"></span></a></li><li class=""><a href="../modules/28-riscv-advanced.html" data-mod="28-riscv-advanced"><span class="mnum">28</span><span class="mtitle">RISC-V II: Floating Point, Extensions and Multi-Precision</span><span class="mprog" data-mod="28-riscv-advanced"></span></a></li><li class="side-part">Part VI · Putting It Together</li><li class=""><a href="../modules/29-algorithms.html" data-mod="29-algorithms"><span class="mnum">29</span><span class="mtitle">Algorithms in Assembly</span><span class="mprog" data-mod="29-algorithms"></span></a></li><li class=""><a href="../modules/30-numerical-kernels.html" data-mod="30-numerical-kernels"><span class="mnum">30</span><span class="mtitle">Numerical Kernels with AVX2 and FMA</span><span class="mprog" data-mod="30-numerical-kernels"></span></a></li><li class=""><a href="../modules/31-assembly-in-practice.html" data-mod="31-assembly-in-practice"><span class="mnum">31</span><span class="mtitle">Assembly in Practice: Inline Assembly, Intrinsics, Dispatch and Testing</span><span class="mprog" data-mod="31-assembly-in-practice"></span></a></li><li class=""><a href="../modules/32-capstone-vm.html" data-mod="32-capstone-vm"><span class="mnum">32</span><span class="mtitle">Capstone: A Bytecode Virtual Machine</span><span class="mprog" data-mod="32-capstone-vm"></span></a></li></ol><div class="side-foot"><a href="../index.html#plan">Study plan</a> · <a href="../cheatsheet.html">Cheat sheet</a> · <a href="../glossary.html">Glossary</a> · <a href="../bookshelf.html">Bookshelf</a> · <a href="../playground.html">Playground</a> · <a href="../arena.html">Practice Arena</a> · <a href="../progress.html">Progress</a></div></aside>
   <main class="content" id="main">
 <article class="module" data-module="12-strings">
   <div class="module-hero">
-    <div class="kicker">Module 12 <span class="pill focus">★★☆ Important</span><span class="pill">⏱ 9 h</span><span class="pill">8 quizzes</span><span class="pill">6 exercises</span></div>
+    <div class="kicker">Module 12 <span class="pill focus">★★☆ Important</span><span class="pill">⏱ 10 h</span><span class="pill">8 quizzes</span><span class="pill">8 exercises</span></div>
     <h1>Strings and Memory Blocks</h1>
-    <p class="lede">Processing bytes, strings and blocks of memory. C strings and their length; the x86 string instructions (movs, stos, lods, scas, cmps) with the rep, repe and repne prefixes and the direction flag; how fast rep movsb and rep stosb really are (ERMS, FSRM); writing memcpy, memset, strlen, strcmp and memchr; word-at-a-time techniques (the has-zero-byte trick) and the alignment rule that makes over-reading safe; overlapping copies (memmove); a preview of SIMD string scanning; byte loops on ARM64 and RISC-V. Project - strlen three ways (byte loop, 8 bytes at a time, 16 bytes with SSE2), checked against the C library and timed on a long string.</p>
+    <p class="lede">Work with text and blocks of memory, first one byte at a time, then eight, then sixteen.</p><details class="covers"><summary>Everything this module covers</summary><p>Processing bytes, strings and blocks of memory. C strings and their length; the x86 string instructions (movs, stos, lods, scas, cmps) with the rep, repe and repne prefixes and the direction flag; how fast rep movsb and rep stosb really are (ERMS, FSRM); writing memcpy, memset, strlen, strcmp and memchr; word-at-a-time techniques (the has-zero-byte trick) and the alignment rule that makes over-reading safe; overlapping copies (memmove); a preview of SIMD string scanning; byte loops on ARM64 and RISC-V. Project - strlen three ways (byte loop, 8 bytes at a time, 16 bytes with SSE2), checked against the C library and timed on a long string.</p></details>
     <div class="mod-score" data-mod="12-strings"></div>
   </div>
-  <details class="toc" open><summary>In this module</summary><ol><li><a href="#12-1-c-strings-and-byte-loops">12.1 C strings and byte loops</a></li><li><a href="#12-2-the-x86-string-instructions">12.2 The x86 string instructions</a></li><li><a href="#12-3-comparing-and-searching">12.3 Comparing and searching</a></li><li><a href="#12-4-word-at-a-time-the-has-zero-byte-trick">12.4 Word at a time: the has-zero-byte trick</a></li><li><a href="#12-5-overlapping-blocks-memmove">12.5 Overlapping blocks: memmove</a></li><li><a href="#12-6-a-preview-of-simd-scanning">12.6 A preview of SIMD scanning</a></li><li><a href="#12-7-strings-on-arm64-and-risc-v">12.7 Strings on ARM64 and RISC-V</a></li><li><a href="#challenge-questions">Challenge questions</a></li><li><a href="#plan-your-project-strlen-three-ways">Plan your project: strlen three ways</a></li></ol></details>
-  <p>Text and raw memory are processed byte by byte in principle, but never in practice when speed matters: production <code>memcpy</code> and <code>strlen</code> move 16, 32 or 64 bytes per instruction. This module starts from the simple loops, introduces x86's dedicated string instructions, and ends with the word-at-a-time and SIMD techniques that real C libraries use.</p>
-<h2 id="12-1-c-strings-and-byte-loops"><a class="anchor" href="#12-1-c-strings-and-byte-loops">#</a>12.1 C strings and byte loops</h2>
+  <details class="toc"><summary>In this module: 13 sections</summary><div class="pathbar" role="group" aria-label="How much to show"><button type="button" data-path="all">Everything</button><button type="button" data-path="first">First reading only</button></div><p class="small muted">New to assembly? Choose <b>First reading only</b>: the more advanced sections fold away until you want them.</p><ul class="toclist"><li class=""><a href="#12-1-c-strings-and-byte-loops">12.1 C strings and byte loops</a> <span class="muted small">2 min</span></li><li class=""><a href="#12-2-the-x86-string-instructions">12.2 The x86 string instructions</a> <span class="muted small">37 min</span></li><li class=""><a href="#12-3-comparing-and-searching">12.3 Comparing and searching</a> <span class="muted small">14 min</span></li><li class="t2"><a href="#12-4-word-at-a-time-the-has-zero-byte-trick">12.4 Word at a time: the has-zero-byte trick</a> <span class="muted small">17 min</span></li><li class="t2"><a href="#12-5-overlapping-blocks-memmove">12.5 Overlapping blocks: memmove</a> <span class="muted small">2 min</span></li><li class="t2"><a href="#12-6-a-preview-of-simd-scanning">12.6 A preview of SIMD scanning</a> <span class="muted small">2 min</span></li><li class="t2"><a href="#12-7-strings-on-arm64-and-risc-v">12.7 Strings on ARM64 and RISC-V</a> <span class="muted small">30 min</span></li><li class=""><a href="#12-8-the-hex-dump-see-what-is-really-there">12.8 The hex dump: see what is really there</a> <span class="muted small">15 min</span></li><li class=""><a href="#12-9-text-that-isnt-english">12.9 Text that isn&#x27;t English</a> <span class="muted small">14 min</span></li><li class=""><a href="#this-module-on-one-page">This module on one page</a> <span class="muted small">1 min</span></li><li class=""><a href="#challenge-questions">Challenge questions</a> <span class="muted small">3 min</span></li><li class=""><a href="#plan-your-project-strlen-three-ways">Plan your project: strlen three ways</a> <span class="muted small">10 min</span></li><li class=""><a href="#read-more-in-the-books">Read more in the books</a> <span class="muted small">1 min</span></li></ul></details>
+  <p>Text and raw memory are processed byte by byte in principle, but never in practice when speed matters: production <code>memcpy</code> and <code>strlen</code> move 16, 32 or 64 bytes per instruction. This module starts from the simple loops, introduces x86's dedicated string instructions, and ends with the word-at-a-time and <button type="button" class="gl" data-g="simd">SIMD</button> techniques that real C libraries use.</p>
+<div class="startcard"><div class="sc-h">In plain words</div><p>A string in memory is a row of numbered boxes with one character in each, and a 0 in the last box to say "stop". Almost every string function is a walk along that row. The craft lies in walking fast without falling off the end.</p><div class="sc-h">When you finish, you can</div><ul><li>write <code>strlen</code>, <code>strcmp</code> and <code>memcpy</code> yourself</li><li>print any memory as a hex dump</li><li>explain why reading eight bytes at once can be safe, and when it isn't</li></ul><div class="sc-h">Words you will meet <span class="sc-tip">tap one for its meaning</span></div><div class="chips"><button type="button" class="gl chip" data-g="swar">SWAR</button><button type="button" class="gl chip" data-g="simd">SIMD</button><button type="button" class="gl chip" data-g="alignment">alignment</button><button type="button" class="gl chip" data-g="cache-line">cache line</button><button type="button" class="gl chip" data-g="page-fault">page fault</button><button type="button" class="gl chip" data-g="segmentation-fault">segmentation fault</button><button type="button" class="gl chip" data-g="flag">flags</button><button type="button" class="gl chip" data-g="mask">mask</button></div></div>
+<section class="msec" data-second="0"><h2 id="12-1-c-strings-and-byte-loops"><a class="anchor" href="#12-1-c-strings-and-byte-loops">#</a>12.1 C strings and byte loops</h2><div class="sec-meta">about 2 min</div>
 <p>A C string is a sequence of bytes ending with a <strong>zero byte</strong> (NUL). Its length is not stored anywhere: it has to be found by scanning. The simplest <code>strlen</code> loads one byte per iteration:</p>
 <div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="nl">strlen_bytes:</span><span class="w">                    </span><span class="c1"># rdi = s</span>
 </span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span>
@@ -57,9 +60,9 @@
     jmp 1b
 2:  sub rax, rdi                 # length = end - start
     ret</textarea></div>
-<p>Byte loops run at about one byte per cycle at best: fine for short strings, slow for long ones. Two families of faster techniques follow: x86's string instructions, and processing a whole register (8 bytes) or vector (16–64 bytes) at a time.</p>
+<p>Byte loops run at about one byte per <button type="button" class="gl" data-g="cycle">cycle</button> at best: fine for short strings, slow for long ones. Two families of faster techniques follow: x86's string instructions, and processing a whole <button type="button" class="gl" data-g="register">register</button> (8 bytes) or vector (16–64 bytes) at a time.</p>
 <div class="quiz" data-qid="12-strings-q1" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which statements about C strings are true?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="12-strings-q1"><span class="opt-text">The length isn't stored: it's found by scanning for the zero byte</span></label><label class="opt" data-correct="1"><input type="checkbox" name="12-strings-q1"><span class="opt-text"><code>strlen("")</code> is 0, and the empty string occupies one byte</span></label><label class="opt" data-correct="0"><input type="checkbox" name="12-strings-q1"><span class="opt-text">A string can contain zero bytes in the middle</span></label><label class="opt" data-correct="1"><input type="checkbox" name="12-strings-q1"><span class="opt-text"><code>.asciz "abc"</code> emits 4 bytes</span></label><label class="opt" data-correct="0"><input type="checkbox" name="12-strings-q1"><span class="opt-text">Bytes ≥ 0x80 can't appear in a C string</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>A zero byte <em>ends</em> a C string, so it can't occur inside one (raw byte buffers with zeros use pointer + length instead). Any non-zero byte value is allowed, including UTF-8 bytes ≥ 0x80.</p></div></div>
-<h2 id="12-2-the-x86-string-instructions"><a class="anchor" href="#12-2-the-x86-string-instructions">#</a>12.2 The x86 string instructions</h2>
+</section><section class="msec" data-second="0"><h2 id="12-2-the-x86-string-instructions"><a class="anchor" href="#12-2-the-x86-string-instructions">#</a>12.2 The x86 string instructions</h2><div class="sec-meta">about 37 min</div>
 <table>
 <thead>
 <tr>
@@ -82,7 +85,7 @@
 </tr>
 <tr>
 <td><code>scasb</code></td>
-<td>compare <code>al</code> with <code>[rdi]</code> (flags as <code>cmp al, [rdi]</code>); <code>rdi++</code></td>
+<td>compare <code>al</code> with <code>[rdi]</code> (<button type="button" class="gl" data-g="flag">flags</button> as <code>cmp al, [rdi]</code>); <code>rdi++</code></td>
 </tr>
 <tr>
 <td><code>cmpsb</code></td>
@@ -90,7 +93,7 @@
 </tr>
 </tbody>
 </table>
-<p>The <strong>direction flag</strong> DF chooses whether the pointers increment (DF = 0, <code>cld</code>) or decrement (DF = 1, <code>std</code>). The ABI guarantees DF = 0 at function boundaries; if you ever <code>std</code>, <code>cld</code> again before calling or returning.</p>
+<p>The <strong>direction flag</strong> DF chooses whether the pointers increment (DF = 0, <code>cld</code>) or decrement (DF = 1, <code>std</code>). The <button type="button" class="gl" data-g="abi">ABI</button> guarantees DF = 0 at function boundaries; if you ever <code>std</code>, <code>cld</code> again before calling or returning.</p>
 <p><strong>Repeat prefixes</strong> turn each into a loop on <code>rcx</code>:</p>
 <table>
 <thead>
@@ -139,7 +142,7 @@ main:
     dec rcx                    # minus the terminator itself
     mov rax, rcx               # strlen = 5
     ret</textarea><div class="muted">Loading the step-by-step tracer…</div></div>
-<p>The <code>repne scasb</code> idiom for <code>strlen</code> is famous but <strong>slow</strong> on modern cores (it processes one byte per cycle or worse). <code>rep movsb</code> and <code>rep stosb</code>, on the other hand, are <strong>fast</strong>: processors with ERMS (enhanced rep movsb/stosb, Intel since Ivy Bridge, AMD Zen) implement them in microcode that moves whole cache lines, and FSRM (fast short rep mov, Ice Lake and later) makes them fast for short copies too. glibc's <code>memcpy</code> uses <code>rep movsb</code> for medium and large sizes on such processors, and SIMD loads and stores for small ones.</p>
+<p>The <code>repne scasb</code> <button type="button" class="gl" data-g="idiom">idiom</button> for <code>strlen</code> is famous but <strong>slow</strong> on modern cores (it processes one byte per cycle or worse). <code>rep movsb</code> and <code>rep stosb</code>, on the other hand, are <strong>fast</strong>: processors with ERMS (enhanced rep movsb/stosb, Intel since Ivy Bridge, AMD Zen) implement them in microcode that moves whole <button type="button" class="gl" data-g="cache-line">cache lines</button>, and FSRM (fast short rep mov, Ice Lake and later) makes them fast for short copies too. glibc's <code>memcpy</code> uses <code>rep movsb</code> for medium and large sizes on such processors, and SIMD loads and stores for small ones.</p>
 <div class="quiz" data-qid="12-strings-q2" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>After <code>mov rcx, -1</code> / <code>repne scasb</code> scans the string "abc" (stopping at its terminator), what is in <code>rcx</code>?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="12-strings-q2"><span class="opt-text">3</span></label><label class="opt" data-correct="0"><input type="radio" name="12-strings-q2"><span class="opt-text">−4 (i.e. it counted 4 bytes)</span></label><label class="opt" data-correct="1"><input type="radio" name="12-strings-q2"><span class="opt-text">−5: it started at −1 and was decremented once for each of the 4 bytes scanned (a, b, c and the 0)</span></label><label class="opt" data-correct="0"><input type="radio" name="12-strings-q2"><span class="opt-text">0</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Each iteration decrements <code>rcx</code>, including the one that finds the match. −1 − 4 = −5. <code>not rcx</code> gives 4 (bytes scanned, including the terminator) and <code>dec</code> gives the length 3.</p></div></div>
 <div class="quiz" data-qid="12-strings-q3" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Which registers does <code>rep movsb</code> read and modify?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="12-strings-q3"><span class="opt-text"><code>rax</code>, <code>rbx</code>, <code>rcx</code></span></label><label class="opt" data-correct="1"><input type="radio" name="12-strings-q3"><span class="opt-text"><code>rsi</code> (source), <code>rdi</code> (destination) and <code>rcx</code> (count); all three are advanced or decremented</span></label><label class="opt" data-correct="0"><input type="radio" name="12-strings-q3"><span class="opt-text"><code>rdi</code> and <code>rcx</code> only</span></label><label class="opt" data-correct="0"><input type="radio" name="12-strings-q3"><span class="opt-text">It takes explicit operands like <code>rep movsb rdi, rsi, rcx</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>String instructions have implicit operands: the source pointer <code>rsi</code>, the destination pointer <code>rdi</code>, the count <code>rcx</code>, and <code>al</code>/<code>ax</code>/<code>eax</code>/<code>rax</code> for <code>stos</code>, <code>lods</code> and <code>scas</code>. After a <code>rep movsb</code>, <code>rcx</code> = 0 and both pointers point just past the copied blocks.</p></div></div>
 <div class="quiz" data-qid="12-strings-q4" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>What does the System V ABI guarantee about the direction flag?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="12-strings-q4"><span class="opt-text">Nothing: always execute <code>cld</code> before string instructions</span></label><label class="opt" data-correct="1"><input type="radio" name="12-strings-q4"><span class="opt-text">DF = 0 on function entry and must be 0 on return, so string instructions go forward unless a function sets DF and clears it again</span></label><label class="opt" data-correct="0"><input type="radio" name="12-strings-q4"><span class="opt-text">DF = 1 at program start</span></label><label class="opt" data-correct="0"><input type="radio" name="12-strings-q4"><span class="opt-text">DF only affects <code>rep movsb</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Because DF = 0 is guaranteed, functions don't need a <code>cld</code>. A function that uses <code>std</code> (for a backward copy) must <code>cld</code> before calling anything or returning.</p></div></div>
@@ -215,7 +218,7 @@ my_memset:
     rep stosb              # store al into rcx bytes at [rdi]
     mov rax, r8            # return s
     ret</textarea></div><ul>
-<li><strong>L5</strong> <code>rep stosb</code> moves <code>rdi</code> forward, so the original pointer (the return value) is copied first. <code>r8</code> is a free caller-saved register.</li>
+<li><strong>L5</strong> <code>rep stosb</code> moves <code>rdi</code> forward, so the original pointer (the return value) is copied first. <code>r8</code> is a free <button type="button" class="gl" data-g="caller-saved">caller-saved</button> register.</li>
 <li><strong>L6</strong> Only <code>al</code> is stored: the upper bits of <code>c</code> are ignored, as the C standard says (<code>c</code> is converted to <code>unsigned char</code>).</li>
 <li><strong>L7</strong> The count must be in <code>rcx</code>. The starter forgot this, so <code>rep stosb</code> used whatever happened to be in <code>rcx</code>: possibly a huge count that overran the buffer, or zero.</li>
 <li><strong>L8–L10</strong> Fill, then return <code>s</code>. With <code>n</code> = 0, <code>rep</code> executes no iteration at all.</li>
@@ -290,7 +293,7 @@ my_memcpy:
 <li><strong>L6–L7</strong> <code>rsi</code> is already the source and <code>rdi</code> the destination: <code>memcpy</code>'s argument order matches the string instructions'. The count goes in <code>rcx</code>.</li>
 <li>On processors with ERMS this is a respectable <code>memcpy</code> for large blocks; for small, fixed sizes, plain register or SIMD moves are faster (no microcode start-up cost).</li>
 </ul></div></details></div>
-<h2 id="12-3-comparing-and-searching"><a class="anchor" href="#12-3-comparing-and-searching">#</a>12.3 Comparing and searching</h2>
+</section><section class="msec" data-second="0"><h2 id="12-3-comparing-and-searching"><a class="anchor" href="#12-3-comparing-and-searching">#</a>12.3 Comparing and searching</h2><div class="sec-meta">about 14 min</div>
 <p><code>strcmp(a, b)</code> compares bytes until they differ or the first string ends, and returns a negative, zero or positive value according to the first differing byte, compared as <strong>unsigned char</strong>. A byte loop is short:</p>
 <div class="exercise" data-eid="12-strings-ex3" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">strcmp</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>int my_strcmp(const char *a, const char *b)</code> in x86-64: compare byte by byte; at the first difference (or when <code>a</code> ends) return the difference of the two bytes taken as <code>unsigned char</code>. The result only needs the right sign.</p></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
     .text
@@ -370,11 +373,11 @@ my_strcmp:
 <li><strong>L9–L10</strong> If the bytes are equal <em>and</em> zero, both strings ended: equal. The starter had no end test, so for equal strings it ran past the terminators, comparing whatever followed in memory.</li>
 <li><strong>L14</strong> The difference of the two unsigned bytes has the required sign.</li>
 </ul></div></details></div>
-<h2 id="12-4-word-at-a-time-the-has-zero-byte-trick"><a class="anchor" href="#12-4-word-at-a-time-the-has-zero-byte-trick">#</a>12.4 Word at a time: the has-zero-byte trick</h2>
+</section><section class="msec" data-second="1"><h2 id="12-4-word-at-a-time-the-has-zero-byte-trick"><a class="anchor" href="#12-4-word-at-a-time-the-has-zero-byte-trick">#</a>12.4 Word at a time: the has-zero-byte trick</h2><div class="sec-meta">about 17 min · <span class="second">second reading</span></div>
 <p>Loading 8 bytes at once and testing whether <strong>any</strong> of them is zero needs a trick, because there is no "is any byte zero" instruction for general-purpose registers. The classic expression:</p>
 <div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">haszero(x) = (x − 0x0101010101010101) &amp; ~x &amp; 0x8080808080808080
 </span></code></pre><textarea class="raw" hidden>haszero(x) = (x − 0x0101010101010101) &amp; ~x &amp; 0x8080808080808080</textarea></div>
-<p>is non-zero exactly when some byte of x is zero. Why: subtracting 1 from a zero byte borrows and sets its top bit (<code>0x00 − 0x01 = 0xFF</code>); <code>&amp; ~x</code> discards bytes whose top bit was already set in x (bytes ≥ 0x80); <code>&amp; 0x80…80</code> keeps only the top bits. Borrows can make bytes <em>above</em> the first zero byte look like zeros too, but the lowest flagged byte is always a real zero, so <code>tzcnt(result) / 8</code> gives the index of the first zero byte (little-endian).</p>
+<p>is non-zero exactly when some byte of x is zero. Why: subtracting 1 from a zero byte borrows and sets its top bit (<code>0x00 − 0x01 = 0xFF</code>); <code>&amp; ~x</code> discards bytes whose top bit was already set in x (bytes ≥ 0x80); <code>&amp; 0x80…80</code> keeps only the top bits. Borrows can make bytes <em>above</em> the first zero byte look like zeros too, but the lowest flagged byte is always a real zero, so <code>tzcnt(result) / 8</code> gives the index of the first zero byte (<button type="button" class="gl" data-g="little-endian">little-endian</button>).</p>
 <div class="exercise" data-eid="12-strings-ex4" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Does a word contain a zero byte?</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>int haszero(unsigned long x)</code> in x86-64: return 1 if any of the 8 bytes of <code>x</code> is zero, else 0, using the formula above (no loops).</p></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
     .text
     .globl haszero
@@ -444,16 +447,16 @@ haszero:
     movzx eax, al
     ret</textarea></div><ul>
 <li><strong>L5–L7</strong> Subtract 1 from every byte at once. A zero byte becomes <code>0xFF</code> (borrowing from the byte above, which can only create false positives <em>above</em> a real zero).</li>
-<li><strong>L8–L10</strong> Mask with <code>~x</code>: a byte whose top bit was already 1 in <code>x</code> (values ≥ 0x80) must not count, and the AND removes it. <code>not</code> doesn't change the flags, which doesn't matter here.</li>
+<li><strong>L8–L10</strong> <button type="button" class="gl" data-g="mask">Mask</button> with <code>~x</code>: a byte whose top bit was already 1 in <code>x</code> (values ≥ 0x80) must not count, and the AND removes it. <code>not</code> doesn't change the flags, which doesn't matter here.</li>
 <li><strong>L11–L12</strong> Keep only the top bit of each byte. The 64-bit constants need <code>movabs</code> into a register first.</li>
 <li><strong>L13–L14</strong> <code>and</code> set ZF: any surviving bit means a zero byte. The starter only detected the case where <em>all</em> bytes are zero.</li>
 </ul></div></details></div>
 <p><strong>The over-read problem.</strong> A word-at-a-time <code>strlen</code> reads 8 bytes even when the string ends in the first one, so it can read past the end of the string. That's only safe if those bytes can't be on an unmapped page. The rule every C library follows: <strong>an aligned load never crosses a page boundary</strong> (pages are 4096 bytes, a multiple of 8, 16, 32 and 64), and if the string's first byte is on a mapped page, the whole aligned word containing it is too. So the fast <code>strlen</code> first rounds the pointer <em>down</em> to an aligned address, masks off the bytes before the string's start in the first word, and then reads aligned words. Tools like Valgrind and AddressSanitizer know about this trick and don't report these reads.</p>
 <div class="quiz" data-qid="12-strings-q5" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>A word-at-a-time <code>strlen</code> reads 8 bytes at a time. Which statements are true?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="12-strings-q5"><span class="opt-text">Reading aligned 8-byte words never crosses a page boundary</span></label><label class="opt" data-correct="1"><input type="checkbox" name="12-strings-q5"><span class="opt-text">It may read up to 7 bytes past the terminator, which is safe if those reads are aligned</span></label><label class="opt" data-correct="0"><input type="checkbox" name="12-strings-q5"><span class="opt-text">It's safe to read 8 unaligned bytes starting at any string position</span></label><label class="opt" data-correct="1"><input type="checkbox" name="12-strings-q5"><span class="opt-text">The bytes before the start of the string in the first aligned word must be masked so they aren't taken for the terminator</span></label><label class="opt" data-correct="0"><input type="checkbox" name="12-strings-q5"><span class="opt-text">The has-zero trick finds the zero byte with a loop over the 8 bytes</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>An unaligned 8-byte read starting near the end of a page can touch the next page, which may be unmapped. Aligned reads stay within one page, and the first word's leading bytes are masked. The position comes from <code>tzcnt</code>, not a loop.</p></div></div>
-<h2 id="12-5-overlapping-blocks-memmove"><a class="anchor" href="#12-5-overlapping-blocks-memmove">#</a>12.5 Overlapping blocks: memmove</h2>
+</section><section class="msec" data-second="1"><h2 id="12-5-overlapping-blocks-memmove"><a class="anchor" href="#12-5-overlapping-blocks-memmove">#</a>12.5 Overlapping blocks: memmove</h2><div class="sec-meta">about 2 min · <span class="second">second reading</span></div>
 <p><code>memcpy</code> assumes the source and destination don't overlap. <code>memmove</code> handles overlap: if <code>dst</code> is below <code>src</code>, copy forward; if <code>dst</code> is above <code>src</code> (and within the source block), copy <strong>backward</strong>, from the end, so that each byte is read before it's overwritten. With string instructions, backward copying is <code>std</code> / <code>rep movsb</code> / <code>cld</code>, with <code>rsi</code> and <code>rdi</code> pointing at the <em>last</em> bytes.</p>
 <div class="quiz" data-qid="12-strings-q6" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Shifting a buffer right by one byte in place, <code>memmove(buf + 1, buf, 100)</code>, why does a forward byte copy produce the wrong result?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="12-strings-q6"><span class="opt-text">It doesn't: forward is always correct</span></label><label class="opt" data-correct="1"><input type="radio" name="12-strings-q6"><span class="opt-text">Copying forward overwrites <code>buf[1]</code> with <code>buf[0]</code> before <code>buf[1]</code> has been read, so the first byte gets repeated 101 times</span></label><label class="opt" data-correct="0"><input type="radio" name="12-strings-q6"><span class="opt-text">Forward copies can't handle odd sizes</span></label><label class="opt" data-correct="0"><input type="radio" name="12-strings-q6"><span class="opt-text">The direction flag must be set for all copies</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>With the destination above the source, a forward copy reads bytes it has already overwritten. Copying backward (last byte first) reads each byte before it's overwritten. When the destination is below the source, forward is the safe direction.</p></div></div>
-<h2 id="12-6-a-preview-of-simd-scanning"><a class="anchor" href="#12-6-a-preview-of-simd-scanning">#</a>12.6 A preview of SIMD scanning</h2>
+</section><section class="msec" data-second="1"><h2 id="12-6-a-preview-of-simd-scanning"><a class="anchor" href="#12-6-a-preview-of-simd-scanning">#</a>12.6 A preview of SIMD scanning</h2><div class="sec-meta">about 2 min · <span class="second">second reading</span></div>
 <p>With SSE2 (part of every x86-64 processor), 16 bytes are compared at once:</p>
 <div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="nf">pxor</span><span class="w"> </span><span class="no">xmm0</span><span class="p">,</span><span class="w"> </span><span class="no">xmm0</span><span class="w">                   </span><span class="c1"># 16 zero bytes</span>
 </span><span class="ln"><span class="w">    </span><span class="nf">movdqa</span><span class="w"> </span><span class="no">xmm1</span><span class="p">,</span><span class="w"> </span><span class="no">xmmword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="p">]</span><span class="w">    </span><span class="c1"># 16 bytes of the string (aligned load)</span>
@@ -467,9 +470,9 @@ haszero:
     pmovmskb eax, xmm1                # gather the top bit of each byte into a 16-bit mask
     test eax, eax                     # any zero byte in these 16?
     jnz found                         # tzcnt eax gives its position</textarea></div>
-<p>AVX2 does 32 bytes and AVX-512 64 bytes per instruction. With the alignment rule of 12.4, this is how glibc's <code>strlen</code>, <code>memchr</code> and <code>strchr</code> reach tens of bytes per cycle. Module 15 covers SSE in detail; this module's project uses the five instructions above.</p>
+<p>AVX2 does 32 bytes and AVX-512 64 bytes per instruction. With the <button type="button" class="gl" data-g="alignment">alignment</button> rule of 12.4, this is how glibc's <code>strlen</code>, <code>memchr</code> and <code>strchr</code> reach tens of bytes per cycle. Module 15 covers SSE in detail; this module's project uses the five instructions above.</p>
 <div class="quiz" data-qid="12-strings-q7" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>In the SSE2 scan, what does <code>pmovmskb eax, xmm1</code> produce after <code>pcmpeqb xmm1, xmm0</code> (with <code>xmm0</code> = 0)?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="12-strings-q7"><span class="opt-text">The number of zero bytes</span></label><label class="opt" data-correct="1"><input type="radio" name="12-strings-q7"><span class="opt-text">A 16-bit mask in <code>eax</code>: bit k is 1 if byte k of the block was zero</span></label><label class="opt" data-correct="0"><input type="radio" name="12-strings-q7"><span class="opt-text">The index of the first zero byte</span></label><label class="opt" data-correct="0"><input type="radio" name="12-strings-q7"><span class="opt-text">16 copies of the comparison result</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>pcmpeqb</code> turns each zero byte into <code>0xFF</code> and each other byte into <code>0x00</code>; <code>pmovmskb</code> takes the top bit of each of the 16 bytes. <code>tzcnt</code> of the mask gives the first zero's index.</p></div></div>
-<h2 id="12-7-strings-on-arm64-and-risc-v"><a class="anchor" href="#12-7-strings-on-arm64-and-risc-v">#</a>12.7 Strings on ARM64 and RISC-V</h2>
+</section><section class="msec" data-second="1"><h2 id="12-7-strings-on-arm64-and-risc-v"><a class="anchor" href="#12-7-strings-on-arm64-and-risc-v">#</a>12.7 Strings on ARM64 and RISC-V</h2><div class="sec-meta">about 30 min · <span class="second">second reading</span></div>
 <p>Neither architecture has string instructions (ARM64 recently added <code>CPYP</code>/<code>SETP</code> "memcpy/memset instructions" in the v8.8/v9.3 extensions). Byte loops use post-indexed loads (<code>ldrb w2, [x0], 1</code>) on ARM64 and <code>lbu</code> + <code>addi</code> on RISC-V, and fast library versions use the vector units (NEON <code>cmeq</code> + <code>umaxv</code>, or RVV's <code>vle8ff</code> "fault-only-first" load, designed precisely for the over-read problem of <code>strlen</code>).</p>
 <div class="exercise" data-eid="12-strings-ex5" data-lang="arm64"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">ARM64: strchr</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>char *my_strchr(const char *s, int c)</code> in ARM64: return a pointer to the first occurrence of the byte <code>c</code> in <code>s</code>, or <code>NULL</code> (0) if it doesn't occur. As in C, the terminator itself can be searched for: <code>my_strchr(s, 0)</code> returns a pointer to it.</p></div><textarea class="ex-starter" hidden>    .text
     .globl my_strchr
@@ -650,7 +653,268 @@ rv_strcpy:
 <li><strong>L9</strong> Loop until the byte just copied was 0.</li>
 </ul></div></details></div>
 <div class="quiz" data-qid="12-strings-q8" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Why does <code>my_strcmp</code> compare the bytes as unsigned?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="12-strings-q8"><span class="opt-text">Signed comparisons are slower</span></label><label class="opt" data-correct="1"><input type="radio" name="12-strings-q8"><span class="opt-text">The C standard defines <code>strcmp</code>'s ordering on <code>unsigned char</code> values; with signed bytes, characters ≥ 0x80 would sort before ASCII</span></label><label class="opt" data-correct="0"><input type="radio" name="12-strings-q8"><span class="opt-text">Strings never contain bytes ≥ 0x80</span></label><label class="opt" data-correct="0"><input type="radio" name="12-strings-q8"><span class="opt-text"><code>cmp</code> only works on unsigned values</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>movsx</code> would turn 0xE9 into −23, smaller than every ASCII letter. <code>movzx</code> keeps it as 233, so it sorts after them, as the standard requires.</p></div></div>
-<h2 id="challenge-questions"><a class="anchor" href="#challenge-questions">#</a>Challenge questions</h2>
+</section><section class="msec" data-second="0"><h2 id="12-8-the-hex-dump-see-what-is-really-there"><a class="anchor" href="#12-8-the-hex-dump-see-what-is-really-there">#</a>12.8 The hex dump: see what is really there</h2><div class="sec-meta">about 15 min</div>
+<p>When text looks right but behaves wrongly, look at the bytes. A <button type="button" class="gl" data-g="hexadecimal">hex</button> dump shows an invisible carriage return, a missing terminator or a wrong encoding at once:</p>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">00000000  48 65 6c 6c 6f 2c 20 77  6f 72 6c 64 0d 0a 00     |Hello, world...|
+</span></code></pre><textarea class="raw" hidden>00000000  48 65 6c 6c 6f 2c 20 77  6f 72 6c 64 0d 0a 00     |Hello, world...|</textarea></div>
+<p>The <code>0d 0a</code> is a Windows line ending, which you'd never notice on the screen. On Linux you can get this picture from <code>hexdump -C file</code> or <code>xxd file</code>, and writing your own is a classic exercise.</p>
+<p>The heart of it is turning one byte into two characters:</p>
+<ol>
+<li>The <strong>high digit</strong> is <code>byte &gt;&gt; 4</code>, and the <strong>low digit</strong> is <code>byte &amp; 15</code>.</li>
+<li>A digit from 0 to 15 becomes a character through a 16-entry table, <code>"0123456789abcdef"</code>.</li>
+</ol>
+<div class="exercise" data-eid="12-strings-ex7" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Bytes to hex text</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>void to_hex(char *out, const unsigned char *p, long n)</code> in x86-64: write two lower-case hex digits for each of the <code>n</code> bytes at <code>p</code>, then a terminating 0. <code>out</code> has room for <code>2n + 1</code> characters.</p>
+<details class="hintbox"><summary>Need a hint?</summary><div><p>Load the byte into two registers. Shift one right by 4, and AND the other with 15. Use both as indexes into the table.</p></div></details></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .section .rodata
+digits: .ascii &quot;0123456789abcdef&quot;
+    .text
+    .globl to_hex
+to_hex:
+    lea r8, [rip + digits]
+    jmp 2f
+1:  movzx eax, byte ptr [rsi]
+    inc rsi
+    mov ecx, eax
+    shr eax, 4
+    and ecx, 15
+    mov al, byte ptr [r8 + rax]
+    mov cl, byte ptr [r8 + rcx]
+    mov byte ptr [rdi], cl
+    mov byte ptr [rdi + 1], al
+    add rdi, 2
+2:  dec rdx
+    jns 1b
+    ret</textarea><textarea class="ex-tests" hidden>void to_hex(char *out, const unsigned char *p, long n);
+int main(void) {
+    char b[20];
+    memset(b, &#x27;#&#x27;, 19); b[19] = 0;
+    to_hex(b, (const unsigned char *)&quot;Hi!&quot;, 3);
+    CHECK_STR(b, &quot;486921&quot;);
+    unsigned char v[] = {0x00, 0x0f, 0xf0, 0xff};
+    to_hex(b, v, 4);
+    CHECK_STR(b, &quot;000ff0ff&quot;);
+    to_hex(b, v, 0);
+    CHECK_STR(b, &quot;&quot;);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 3 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_STR(b, &quot;486921&quot;);</code></li><li><code>CHECK_STR(b, &quot;000ff0ff&quot;);</code></li><li><code>CHECK_STR(b, &quot;&quot;);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="nf">to_hex</span><span class="p">(</span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">out</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">b</span><span class="p">[</span><span class="mi">20</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="n">memset</span><span class="p">(</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="sc">'#'</span><span class="p">,</span><span class="w"> </span><span class="mi">19</span><span class="p">);</span><span class="w"> </span><span class="n">b</span><span class="p">[</span><span class="mi">19</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">to_hex</span><span class="p">(</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="s">"Hi!"</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_STR</span><span class="p">(</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="s">"486921"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="n">v</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mh">0x00</span><span class="p">,</span><span class="w"> </span><span class="mh">0x0f</span><span class="p">,</span><span class="w"> </span><span class="mh">0xf0</span><span class="p">,</span><span class="w"> </span><span class="mh">0xff</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="n">to_hex</span><span class="p">(</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="n">v</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_STR</span><span class="p">(</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="s">"000ff0ff"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">to_hex</span><span class="p">(</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="n">v</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_STR</span><span class="p">(</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="s">""</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>void to_hex(char *out, const unsigned char *p, long n);
+int main(void) {
+    char b[20];
+    memset(b, &#x27;#&#x27;, 19); b[19] = 0;
+    to_hex(b, (const unsigned char *)&quot;Hi!&quot;, 3);
+    CHECK_STR(b, &quot;486921&quot;);
+    unsigned char v[] = {0x00, 0x0f, 0xf0, 0xff};
+    to_hex(b, v, 4);
+    CHECK_STR(b, &quot;000ff0ff&quot;);
+    to_hex(b, v, 0);
+    CHECK_STR(b, &quot;&quot;);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.section</span><span class="w"> </span><span class="no">.rodata</span>
+</span><span class="ln"><span class="nl">digits:</span><span class="w"> </span><span class="na">.ascii</span><span class="w"> </span><span class="s">"0123456789abcdef"</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">to_hex</span>
+</span><span class="ln"><span class="nl">to_hex:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">r8</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">digits</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jmp</span><span class="w"> </span><span class="mi">2</span><span class="no">f</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">movzx</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">byte</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rsi</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">inc</span><span class="w"> </span><span class="no">rsi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">ecx</span><span class="p">,</span><span class="w"> </span><span class="no">eax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">shr</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="w">                      </span><span class="c1"># the high digit</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">and</span><span class="w"> </span><span class="no">ecx</span><span class="p">,</span><span class="w"> </span><span class="mi">15</span><span class="w">                     </span><span class="c1"># the low digit</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">al</span><span class="p">,</span><span class="w"> </span><span class="no">byte</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">r8</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">rax</span><span class="p">]</span><span class="w">     </span><span class="c1"># as characters</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">cl</span><span class="p">,</span><span class="w"> </span><span class="no">byte</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">r8</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">rcx</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">byte</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="p">],</span><span class="w"> </span><span class="no">al</span><span class="w">          </span><span class="c1"># the high digit comes first</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">byte</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">1</span><span class="p">],</span><span class="w"> </span><span class="no">cl</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span>
+</span><span class="ln"><span>2:</span><span class="w">  </span><span class="nf">dec</span><span class="w"> </span><span class="no">rdx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jns</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span><span class="w">                          </span><span class="c1"># while --n &gt;= 0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">byte</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="p">],</span><span class="w"> </span><span class="mi">0</span><span class="w">           </span><span class="c1"># end the string</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .section .rodata
+digits: .ascii &quot;0123456789abcdef&quot;
+    .text
+    .globl to_hex
+to_hex:
+    lea r8, [rip + digits]
+    jmp 2f
+1:  movzx eax, byte ptr [rsi]
+    inc rsi
+    mov ecx, eax
+    shr eax, 4                      # the high digit
+    and ecx, 15                     # the low digit
+    mov al, byte ptr [r8 + rax]     # as characters
+    mov cl, byte ptr [r8 + rcx]
+    mov byte ptr [rdi], al          # the high digit comes first
+    mov byte ptr [rdi + 1], cl
+    add rdi, 2
+2:  dec rdx
+    jns 1b                          # while --n &gt;= 0
+    mov byte ptr [rdi], 0           # end the string
+    ret</textarea></div><ul>
+<li><strong>L8, L19–L20</strong> The loop starts at its test, so <code>n</code> = 0 writes only the terminator.</li>
+<li><strong>L9</strong> <code>movzx</code> gives a clean index.</li>
+<li><strong>L12–L13</strong> Splitting a byte into two 4-bit halves: one shift, one mask.</li>
+<li><strong>L16–L17</strong> People write the most significant digit first, so it goes to the lower address. The starter swapped them, a mistake that <code>0x00</code> and <code>0xff</code> never reveal.</li>
+<li><strong>L21</strong> The terminator is easy to forget, because the first test often passes by luck.</li>
+</ul></div></details></div>
+</section><section class="msec" data-second="0"><h2 id="12-9-text-that-isnt-english"><a class="anchor" href="#12-9-text-that-isnt-english">#</a>12.9 Text that isn't English</h2><div class="sec-meta">about 14 min</div>
+<p>In UTF-8, <code>A</code> takes 1 byte, <code>é</code> takes 2, <code>₹</code> takes 3 and <code>😀</code> takes 4. So the number of bytes is not the number of characters, and <code>strlen("₹5")</code> is 4.</p>
+<p>The design makes counting easy. Look at the top bits of each byte:</p>
+<table>
+<thead>
+<tr>
+<th>First bits</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0xxxxxxx</code></td>
+<td>a complete 1-byte character (plain ASCII)</td>
+</tr>
+<tr>
+<td><code>110xxxxx</code></td>
+<td>the start of a 2-byte character</td>
+</tr>
+<tr>
+<td><code>1110xxxx</code></td>
+<td>the start of a 3-byte character</td>
+</tr>
+<tr>
+<td><code>11110xxx</code></td>
+<td>the start of a 4-byte character</td>
+</tr>
+<tr>
+<td><code>10xxxxxx</code></td>
+<td>a <strong>continuation</strong>: never the start of anything</td>
+</tr>
+</tbody>
+</table>
+<p>Every character has exactly one byte that <em>isn't</em> a continuation. To count characters, count those bytes. As signed numbers, continuation bytes run from −128 to −65, so a single comparison decides: a byte starts a character if it is <strong>greater than −65</strong>.</p>
+<div class="exercise" data-eid="12-strings-ex8" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Count characters, not bytes</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>long utf8_len(const char *s)</code> in x86-64: the number of characters in a valid, zero-terminated UTF-8 string.</p>
+<details class="hintbox"><summary>Need a hint?</summary><div><p><code>cmp cl, -65</code> followed by <code>setg al</code>, or add the condition to a counter in any way you like.</p></div></details></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .text
+    .globl utf8_len
+utf8_len:
+    xor eax, eax
+1:  mov cl, byte ptr [rdi]
+    inc rdi
+    test cl, cl
+    jz 2f
+    cmp cl, 0
+    jl 1b
+    inc rax
+    jmp 1b
+2:  ret</textarea><textarea class="ex-tests" hidden>long utf8_len(const char *s);
+int main(void) {
+    CHECK_INT(utf8_len(&quot;&quot;), 0);
+    CHECK_INT(utf8_len(&quot;hello&quot;), 5);
+    CHECK_INT(utf8_len(&quot;caf\xc3\xa9&quot;), 4);
+    CHECK_INT(utf8_len(&quot;\xe2\x82\xb9&quot; &quot;5&quot;), 2);
+    CHECK_INT(utf8_len(&quot;\xf0\x9f\x98\x80\xf0\x9f\x98\x80&quot;), 2);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 5 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(utf8_len(&quot;&quot;), 0);</code></li><li><code>CHECK_INT(utf8_len(&quot;hello&quot;), 5);</code></li><li><code>CHECK_INT(utf8_len(&quot;caf\xc3\xa9&quot;), 4);</code></li><li><code>CHECK_INT(utf8_len(&quot;\xe2\x82\xb9&quot; &quot;5&quot;), 2);</code></li><li><code>CHECK_INT(utf8_len(&quot;\xf0\x9f\x98\x80\xf0\x9f\x98\x80&quot;), 2);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">long</span><span class="w"> </span><span class="nf">utf8_len</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">s</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">utf8_len</span><span class="p">(</span><span class="s">""</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">utf8_len</span><span class="p">(</span><span class="s">"hello"</span><span class="p">),</span><span class="w"> </span><span class="mi">5</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">utf8_len</span><span class="p">(</span><span class="s">"caf</span><span class="se">\xc3\xa9</span><span class="s">"</span><span class="p">),</span><span class="w"> </span><span class="mi">4</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">utf8_len</span><span class="p">(</span><span class="s">"</span><span class="se">\xe2\x82\xb9</span><span class="s">"</span><span class="w"> </span><span class="s">"5"</span><span class="p">),</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">utf8_len</span><span class="p">(</span><span class="s">"</span><span class="se">\xf0\x9f\x98\x80\xf0\x9f\x98\x80</span><span class="s">"</span><span class="p">),</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>long utf8_len(const char *s);
+int main(void) {
+    CHECK_INT(utf8_len(&quot;&quot;), 0);
+    CHECK_INT(utf8_len(&quot;hello&quot;), 5);
+    CHECK_INT(utf8_len(&quot;caf\xc3\xa9&quot;), 4);
+    CHECK_INT(utf8_len(&quot;\xe2\x82\xb9&quot; &quot;5&quot;), 2);
+    CHECK_INT(utf8_len(&quot;\xf0\x9f\x98\x80\xf0\x9f\x98\x80&quot;), 2);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">utf8_len</span>
+</span><span class="ln"><span class="nl">utf8_len:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">eax</span><span class="w">                 </span><span class="c1"># characters so far</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">movzx</span><span class="w"> </span><span class="no">ecx</span><span class="p">,</span><span class="w"> </span><span class="no">byte</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">inc</span><span class="w"> </span><span class="no">rdi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">test</span><span class="w"> </span><span class="no">ecx</span><span class="p">,</span><span class="w"> </span><span class="no">ecx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jz</span><span class="w"> </span><span class="mi">2</span><span class="no">f</span><span class="w">                        </span><span class="c1"># the terminator</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">edx</span><span class="p">,</span><span class="w"> </span><span class="no">edx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">cl</span><span class="p">,</span><span class="w"> </span><span class="mi">-65</span><span class="w">                  </span><span class="c1"># signed: 10xxxxxx is -128 ... -65</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">setg</span><span class="w"> </span><span class="no">dl</span><span class="w">                      </span><span class="c1"># 1 for every byte that starts a character</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jmp</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span>
+</span><span class="ln"><span>2:</span><span class="w">  </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .text
+    .globl utf8_len
+utf8_len:
+    xor eax, eax                 # characters so far
+1:  movzx ecx, byte ptr [rdi]
+    inc rdi
+    test ecx, ecx
+    jz 2f                        # the terminator
+    xor edx, edx
+    cmp cl, -65                  # signed: 10xxxxxx is -128 ... -65
+    setg dl                      # 1 for every byte that starts a character
+    add rax, rdx
+    jmp 1b
+2:  ret</textarea></div><ul>
+<li><strong>L10</strong> <code>edx</code> is cleared before <code>cmp</code>, because <code>xor</code> changes the flags.</li>
+<li><strong>L11–L12</strong> One signed comparison sorts all 256 byte values into "starts a character" and "doesn't". The starter skipped every byte above 127, so it lost the <em>starting</em> bytes of accented letters as well.</li>
+<li><strong>L13</strong> Adding 0 or 1 avoids a second branch, so mixed text causes no <button type="button" class="gl" data-g="misprediction">mispredictions</button>.</li>
+</ul></div></details></div>
+</section><section class="msec" data-second="0"><h2 id="this-module-on-one-page"><a class="anchor" href="#this-module-on-one-page">#</a>This module on one page</h2><div class="sec-meta">about 1 min</div>
+<ul>
+<li>A C string ends with a 0 byte. Its length isn't stored anywhere.</li>
+<li><code>rep movsb</code> copies and <code>rep stosb</code> fills. <code>rcx</code> holds the count, <code>rdi</code> the destination, <code>rsi</code> the source.</li>
+<li>Compare characters as <strong>unsigned</strong> bytes in <code>strcmp</code>.</li>
+<li>Reading beyond the end is safe only inside the same 4 KiB page. Aligned 8- or 16-byte reads never cross one.</li>
+<li>If the blocks overlap, copy backwards when the destination is above the source.</li>
+<li>In UTF-8, count the bytes that are not <code>10xxxxxx</code>.</li>
+</ul>
+<p><strong>Common mistakes</strong></p>
+<table>
+<thead>
+<tr>
+<th>Mistake</th>
+<th>Remedy</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A buffer without room for the final 0</td>
+<td>reserve length + 1</td>
+</tr>
+<tr>
+<td><code>repne scasb</code> leaves <code>rdi</code> one too far</td>
+<td>it points <em>after</em> the match</td>
+</tr>
+<tr>
+<td>Using <code>rep</code> with the direction flag set</td>
+<td>leave DF clear (<code>cld</code>): the ABI expects that</td>
+</tr>
+<tr>
+<td>Printing garbage after the text</td>
+<td>the terminator is missing</td>
+</tr>
+</tbody>
+</table>
+</section><section class="msec" data-second="0"><h2 id="challenge-questions"><a class="anchor" href="#challenge-questions">#</a>Challenge questions</h2><div class="sec-meta">about 3 min</div>
 <ol>
 <li><strong>Why is <code>repne scasb</code> slow?</strong> Explain why <code>repne scasb</code> (a single instruction) is slower than a loop of simple instructions, while <code>rep movsb</code> (also a single instruction) can be faster than any loop for large copies.</li>
 </ol>
@@ -696,7 +960,7 @@ rv_strcpy:
 1:  rep movsb                  # forward
     ret</textarea></div>
 <p>Comparisons are unsigned because they compare addresses. The backward path must restore DF = 0 before returning, or every subsequent string instruction in the program (including inside the C library) would run backward. Backward <code>rep movsb</code> isn't accelerated by ERMS, so real implementations copy backward with SIMD loads and stores instead.</p></div></details>
-<h2 id="plan-your-project-strlen-three-ways"><a class="anchor" href="#plan-your-project-strlen-three-ways">#</a>Plan your project: strlen three ways</h2>
+</section><section class="msec" data-second="0"><h2 id="plan-your-project-strlen-three-ways"><a class="anchor" href="#plan-your-project-strlen-three-ways">#</a>Plan your project: strlen three ways</h2><div class="sec-meta">about 10 min</div>
 <p>Implement <code>strlen</code> three ways in x86-64, check them against the C library's <code>strlen</code> on many strings, and time them on a 1 MiB string:</p>
 <ol>
 <li><code>strlen_byte</code>: the byte loop of 12.1.</li>
@@ -943,7 +1207,7 @@ int main(void) {
 <li><strong>L58–L59</strong> Shifting right then left by the offset clears the mask bits of the bytes before the string, while keeping the other bits in their positions.</li>
 <li><strong>L60–L66</strong> Loop over aligned 16-byte blocks until a zero byte appears.</li>
 <li><strong>L67–L70</strong> <code>tzcnt</code> gives the position of the first zero within the block.</li>
-<li><strong>L73–L83</strong> <code>best_rate</code> times a function with <code>__rdtsc()</code> (the compiler intrinsic for <code>rdtsc</code>), keeps the best of 20 runs and checks the result.</li>
+<li><strong>L73–L83</strong> <code>best_rate</code> times a function with <code>__rdtsc()</code> (the compiler <button type="button" class="gl" data-g="intrinsic">intrinsic</button> for <code>rdtsc</code>), keeps the best of 20 runs and checks the result.</li>
 <li><strong>L85–L98</strong> The correctness test: every offset 0–31 and length 0–100, with bytes <code>0x01</code>, <code>0x80</code>, <code>0xFE</code> and letters that stress the has-zero trick, and <code>0xFF</code> bytes around the string so a function that reads before the start or past the end in the wrong way would see non-zero garbage.</li>
 <li><strong>L99–L107</strong> Timing on a 1 MiB string of <code>'a'</code>, against glibc's own <code>strlen</code>.</li>
 </ul>
@@ -959,16 +1223,20 @@ strlen_word   8.55 bytes/cycle
 strlen_sse2  17.94 bytes/cycle
 glibc        51.57 bytes/cycle</textarea></div>
 <p>The word version is about 6 times faster than the byte loop and SSE2 about 13 times. glibc is faster still: it uses AVX2 (32 bytes per compare), processes several vectors per iteration, and combines their masks before branching once. The structure, though, is exactly this one: aligned loads, a mask for the first block, compare, move-mask, <code>tzcnt</code>.</p></div></details>
+</section><section class="msec" data-second="0"><h2 id="read-more-in-the-books"><a class="anchor" href="#read-more-in-the-books">#</a>Read more in the books</h2><div class="sec-meta">about 1 min</div>
+<ul class="booklist"><li><a href="../bookshelf.html#duntemann"><b>x64 Assembly Language Step-by-Step</b></a> <span class="muted">Jeff Duntemann</span> <div>Chapters 9 and 11. Builds a hex-dump program step by step, then covers the string instructions</div></li><li><a href="../bookshelf.html#hyde"><b>The Art of 64-Bit Assembly, Volume 1</b></a> <span class="muted">Randall Hyde</span> <div>Chapter 14. The string instructions in full detail</div></li><li><a href="../bookshelf.html#hackers"><b>Hacker&#x27;s Delight</b></a> <span class="muted">Henry S. Warren, Jr.</span> <div>Chapter 6. Finding a zero byte in a word, and similar searches</div></li><li><a href="../bookshelf.html#csapp"><b>Computer Systems: A Programmer&#x27;s Perspective</b></a> <span class="muted">Randal E. Bryant and David R. O&#x27;Hallaron</span> <div>Section 2.1. How text and numbers share the same bytes</div></li></ul></section>
   <div class="module-done"><button class="btn" id="mark-done" data-mod="12-strings">Mark module as completed ✓</button></div>
   <nav class="prevnext"><a class="prev" href="11-interfacing-c.html">← 11. Assembly and C Together</a><a class="next" href="13-system-calls.html">13. System Calls and Programs Without libc →</a></nav>
 </article></main>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script src="../assets/search-index.js?v=eb93d1e43b" defer></script>
-<script src="../assets/memviz.js?v=eb93d1e43b" defer></script>
-<script src="../assets/rvsim.js?v=eb93d1e43b" defer></script>
-<script src="../assets/x86trace.js?v=eb93d1e43b" defer></script>
-<script src="../assets/widgets.js?v=eb93d1e43b" defer></script>
-<script src="../assets/app.js?v=eb93d1e43b" defer></script>
+<div id="glpop" class="glpop" role="tooltip" hidden></div>
+<script src="../assets/glossary.js?v=c4b06cda39" defer></script>
+<script src="../assets/search-index.js?v=c4b06cda39" defer></script>
+<script src="../assets/memviz.js?v=c4b06cda39" defer></script>
+<script src="../assets/rvsim.js?v=c4b06cda39" defer></script>
+<script src="../assets/x86trace.js?v=c4b06cda39" defer></script>
+<script src="../assets/widgets.js?v=c4b06cda39" defer></script>
+<script src="../assets/app.js?v=c4b06cda39" defer></script>
 </body>
 </html>

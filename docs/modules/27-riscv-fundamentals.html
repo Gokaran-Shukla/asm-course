@@ -7,8 +7,8 @@
 <meta name="description" content="Learn assembly language from the bits up: how the processor really works, x86-64 in depth, ARM64 and RISC-V, the calling conventions and system interfaces that connect assembly to C and the operating system, SIMD, performance, linking and debugging, and real programs written and run in your browser">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%232f5fb4'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>ASM</text></svg>">
 <script>try{var t=localStorage.getItem('asm-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
-<link rel="stylesheet" href="../assets/style.css?v=eb93d1e43b">
-<link rel="stylesheet" href="../assets/pygments.css?v=eb93d1e43b">
+<link rel="stylesheet" href="../assets/style.css?v=c4b06cda39">
+<link rel="stylesheet" href="../assets/pygments.css?v=c4b06cda39">
 
 </head>
 <body data-page="module" data-root="../">
@@ -21,6 +21,8 @@
     <div id="search-results" class="search-results" hidden></div>
   </div>
   <nav class="top-links">
+    <a href="../bookshelf.html">Bookshelf</a>
+    <a href="../glossary.html">Glossary</a>
     <a href="../playground.html">Playground</a>
     <a href="../arena.html">Practice Arena</a>
     <a href="../progress.html">Progress</a>
@@ -28,18 +30,19 @@
   <button class="icon-btn" id="theme-btn" aria-label="Toggle dark mode">◐</button>
 </header>
 <div class="layout">
-  <aside class="sidebar" id="sidebar"><div class="side-head">Course modules</div><ol class="modlist"><li class="side-part">Part I · Foundations</li><li class=""><a href="../modules/01-why-assembly.html" data-mod="01-why-assembly"><span class="mnum">1</span><span class="mtitle">Why Assembly? Your First Programs</span><span class="mprog" data-mod="01-why-assembly"></span></a></li><li class=""><a href="../modules/02-numbers.html" data-mod="02-numbers"><span class="mnum">2</span><span class="mtitle">Numbers in the Machine: Bits, Integers and Characters</span><span class="mprog" data-mod="02-numbers"></span></a></li><li class=""><a href="../modules/03-computer-organisation.html" data-mod="03-computer-organisation"><span class="mnum">3</span><span class="mtitle">How the Machine Runs Instructions</span><span class="mprog" data-mod="03-computer-organisation"></span></a></li><li class=""><a href="../modules/04-toolchain.html" data-mod="04-toolchain"><span class="mnum">4</span><span class="mtitle">The Toolchain: Assembler, Linker, ELF and Debugger</span><span class="mprog" data-mod="04-toolchain"></span></a></li><li class="side-part">Part II · x86-64 Core</li><li class=""><a href="../modules/05-registers-data-movement.html" data-mod="05-registers-data-movement"><span class="mnum">5</span><span class="mtitle">Registers and Data Movement</span><span class="mprog" data-mod="05-registers-data-movement"></span></a></li><li class=""><a href="../modules/06-addressing-modes.html" data-mod="06-addressing-modes"><span class="mnum">6</span><span class="mtitle">Memory and Addressing Modes</span><span class="mprog" data-mod="06-addressing-modes"></span></a></li><li class=""><a href="../modules/07-arithmetic-flags.html" data-mod="07-arithmetic-flags"><span class="mnum">7</span><span class="mtitle">Integer Arithmetic and the Flags</span><span class="mprog" data-mod="07-arithmetic-flags"></span></a></li><li class=""><a href="../modules/08-bitwise.html" data-mod="08-bitwise"><span class="mnum">8</span><span class="mtitle">Bitwise Operations, Shifts and Bit Manipulation</span><span class="mprog" data-mod="08-bitwise"></span></a></li><li class=""><a href="../modules/09-control-flow.html" data-mod="09-control-flow"><span class="mnum">9</span><span class="mtitle">Control Flow: Branches, Loops and Switches</span><span class="mprog" data-mod="09-control-flow"></span></a></li><li class=""><a href="../modules/10-stack-functions.html" data-mod="10-stack-functions"><span class="mnum">10</span><span class="mtitle">The Stack and Functions: the System V ABI</span><span class="mprog" data-mod="10-stack-functions"></span></a></li><li class=""><a href="../modules/11-interfacing-c.html" data-mod="11-interfacing-c"><span class="mnum">11</span><span class="mtitle">Assembly and C Together</span><span class="mprog" data-mod="11-interfacing-c"></span></a></li><li class=""><a href="../modules/12-strings.html" data-mod="12-strings"><span class="mnum">12</span><span class="mtitle">Strings and Memory Blocks</span><span class="mprog" data-mod="12-strings"></span></a></li><li class=""><a href="../modules/13-system-calls.html" data-mod="13-system-calls"><span class="mnum">13</span><span class="mtitle">System Calls and Programs Without libc</span><span class="mprog" data-mod="13-system-calls"></span></a></li><li class=""><a href="../modules/14-floating-point.html" data-mod="14-floating-point"><span class="mnum">14</span><span class="mtitle">Floating Point: SSE Scalar Arithmetic</span><span class="mprog" data-mod="14-floating-point"></span></a></li><li class=""><a href="../modules/15-simd-sse-avx.html" data-mod="15-simd-sse-avx"><span class="mnum">15</span><span class="mtitle">SIMD I: SSE and AVX</span><span class="mprog" data-mod="15-simd-sse-avx"></span></a></li><li class=""><a href="../modules/16-simd-avx2-avx512.html" data-mod="16-simd-avx2-avx512"><span class="mnum">16</span><span class="mtitle">SIMD II: AVX2 and AVX-512</span><span class="mprog" data-mod="16-simd-avx2-avx512"></span></a></li><li class="side-part">Part III · Tools and Techniques</li><li class=""><a href="../modules/17-macros-directives-syntax.html" data-mod="17-macros-directives-syntax"><span class="mnum">17</span><span class="mtitle">Macros, Directives, AT&amp;T Syntax and NASM</span><span class="mprog" data-mod="17-macros-directives-syntax"></span></a></li><li class=""><a href="../modules/18-reading-compiler-output.html" data-mod="18-reading-compiler-output"><span class="mnum">18</span><span class="mtitle">Reading Compiler Output</span><span class="mprog" data-mod="18-reading-compiler-output"></span></a></li><li class=""><a href="../modules/19-debugging-reverse-engineering.html" data-mod="19-debugging-reverse-engineering"><span class="mnum">19</span><span class="mtitle">Debugging and Reverse Engineering Your Own Programs</span><span class="mprog" data-mod="19-debugging-reverse-engineering"></span></a></li><li class=""><a href="../modules/20-performance.html" data-mod="20-performance"><span class="mnum">20</span><span class="mtitle">Performance: Pipelines, Latency and Measurement</span><span class="mprog" data-mod="20-performance"></span></a></li><li class=""><a href="../modules/21-atomics-concurrency.html" data-mod="21-atomics-concurrency"><span class="mnum">21</span><span class="mtitle">Atomics and Concurrency</span><span class="mprog" data-mod="21-atomics-concurrency"></span></a></li><li class=""><a href="../modules/22-linkers-loaders-elf.html" data-mod="22-linkers-loaders-elf"><span class="mnum">22</span><span class="mtitle">Linkers, Loaders and ELF</span><span class="mprog" data-mod="22-linkers-loaders-elf"></span></a></li><li class="side-part">Part IV · Systems</li><li class=""><a href="../modules/23-privilege-interrupts-paging.html" data-mod="23-privilege-interrupts-paging"><span class="mnum">23</span><span class="mtitle">Privilege, Interrupts, Paging and Booting</span><span class="mprog" data-mod="23-privilege-interrupts-paging"></span></a></li><li class=""><a href="../modules/24-security-aware-assembly.html" data-mod="24-security-aware-assembly"><span class="mnum">24</span><span class="mtitle">Security-Aware Assembly</span><span class="mprog" data-mod="24-security-aware-assembly"></span></a></li><li class="side-part">Part V · Other Architectures</li><li class=""><a href="../modules/25-arm64-fundamentals.html" data-mod="25-arm64-fundamentals"><span class="mnum">25</span><span class="mtitle">ARM64 I: Registers, Instructions and the Calling Convention</span><span class="mprog" data-mod="25-arm64-fundamentals"></span></a></li><li class=""><a href="../modules/26-arm64-advanced.html" data-mod="26-arm64-advanced"><span class="mnum">26</span><span class="mtitle">ARM64 II: Floating Point, NEON and the Memory Model</span><span class="mprog" data-mod="26-arm64-advanced"></span></a></li><li class="active"><a href="../modules/27-riscv-fundamentals.html" data-mod="27-riscv-fundamentals"><span class="mnum">27</span><span class="mtitle">RISC-V I: The Base ISA and the Calling Convention</span><span class="mprog" data-mod="27-riscv-fundamentals"></span></a></li><li class=""><a href="../modules/28-riscv-advanced.html" data-mod="28-riscv-advanced"><span class="mnum">28</span><span class="mtitle">RISC-V II: Floating Point, Extensions and Multi-Precision</span><span class="mprog" data-mod="28-riscv-advanced"></span></a></li><li class="side-part">Part VI · Putting It Together</li><li class=""><a href="../modules/29-algorithms.html" data-mod="29-algorithms"><span class="mnum">29</span><span class="mtitle">Algorithms in Assembly</span><span class="mprog" data-mod="29-algorithms"></span></a></li><li class=""><a href="../modules/30-numerical-kernels.html" data-mod="30-numerical-kernels"><span class="mnum">30</span><span class="mtitle">Numerical Kernels with AVX2 and FMA</span><span class="mprog" data-mod="30-numerical-kernels"></span></a></li><li class=""><a href="../modules/31-assembly-in-practice.html" data-mod="31-assembly-in-practice"><span class="mnum">31</span><span class="mtitle">Assembly in Practice: Inline Assembly, Intrinsics, Dispatch and Testing</span><span class="mprog" data-mod="31-assembly-in-practice"></span></a></li><li class=""><a href="../modules/32-capstone-vm.html" data-mod="32-capstone-vm"><span class="mnum">32</span><span class="mtitle">Capstone: A Bytecode Virtual Machine</span><span class="mprog" data-mod="32-capstone-vm"></span></a></li></ol><div class="side-foot"><a href="../index.html#plan">Study plan</a> · <a href="../cheatsheet.html">Cheat sheet</a></div></aside>
+  <aside class="sidebar" id="sidebar"><div class="side-head">Course modules</div><ol class="modlist"><li class="side-part">Part I · Foundations</li><li class=""><a href="../modules/01-why-assembly.html" data-mod="01-why-assembly"><span class="mnum">1</span><span class="mtitle">Why Assembly? Your First Programs</span><span class="mprog" data-mod="01-why-assembly"></span></a></li><li class=""><a href="../modules/02-numbers.html" data-mod="02-numbers"><span class="mnum">2</span><span class="mtitle">Numbers in the Machine: Bits, Integers and Characters</span><span class="mprog" data-mod="02-numbers"></span></a></li><li class=""><a href="../modules/03-computer-organisation.html" data-mod="03-computer-organisation"><span class="mnum">3</span><span class="mtitle">How the Machine Runs Instructions</span><span class="mprog" data-mod="03-computer-organisation"></span></a></li><li class=""><a href="../modules/04-toolchain.html" data-mod="04-toolchain"><span class="mnum">4</span><span class="mtitle">The Toolchain: Assembler, Linker, ELF and Debugger</span><span class="mprog" data-mod="04-toolchain"></span></a></li><li class="side-part">Part II · x86-64 Core</li><li class=""><a href="../modules/05-registers-data-movement.html" data-mod="05-registers-data-movement"><span class="mnum">5</span><span class="mtitle">Registers and Data Movement</span><span class="mprog" data-mod="05-registers-data-movement"></span></a></li><li class=""><a href="../modules/06-addressing-modes.html" data-mod="06-addressing-modes"><span class="mnum">6</span><span class="mtitle">Memory and Addressing Modes</span><span class="mprog" data-mod="06-addressing-modes"></span></a></li><li class=""><a href="../modules/07-arithmetic-flags.html" data-mod="07-arithmetic-flags"><span class="mnum">7</span><span class="mtitle">Integer Arithmetic and the Flags</span><span class="mprog" data-mod="07-arithmetic-flags"></span></a></li><li class=""><a href="../modules/08-bitwise.html" data-mod="08-bitwise"><span class="mnum">8</span><span class="mtitle">Bitwise Operations, Shifts and Bit Manipulation</span><span class="mprog" data-mod="08-bitwise"></span></a></li><li class=""><a href="../modules/09-control-flow.html" data-mod="09-control-flow"><span class="mnum">9</span><span class="mtitle">Control Flow: Branches, Loops and Switches</span><span class="mprog" data-mod="09-control-flow"></span></a></li><li class=""><a href="../modules/10-stack-functions.html" data-mod="10-stack-functions"><span class="mnum">10</span><span class="mtitle">The Stack and Functions: the System V ABI</span><span class="mprog" data-mod="10-stack-functions"></span></a></li><li class=""><a href="../modules/11-interfacing-c.html" data-mod="11-interfacing-c"><span class="mnum">11</span><span class="mtitle">Assembly and C Together</span><span class="mprog" data-mod="11-interfacing-c"></span></a></li><li class=""><a href="../modules/12-strings.html" data-mod="12-strings"><span class="mnum">12</span><span class="mtitle">Strings and Memory Blocks</span><span class="mprog" data-mod="12-strings"></span></a></li><li class=""><a href="../modules/13-system-calls.html" data-mod="13-system-calls"><span class="mnum">13</span><span class="mtitle">System Calls and Programs Without libc</span><span class="mprog" data-mod="13-system-calls"></span></a></li><li class=""><a href="../modules/14-floating-point.html" data-mod="14-floating-point"><span class="mnum">14</span><span class="mtitle">Floating Point: SSE Scalar Arithmetic</span><span class="mprog" data-mod="14-floating-point"></span></a></li><li class=""><a href="../modules/15-simd-sse-avx.html" data-mod="15-simd-sse-avx"><span class="mnum">15</span><span class="mtitle">SIMD I: SSE and AVX</span><span class="mprog" data-mod="15-simd-sse-avx"></span></a></li><li class=""><a href="../modules/16-simd-avx2-avx512.html" data-mod="16-simd-avx2-avx512"><span class="mnum">16</span><span class="mtitle">SIMD II: AVX2 and AVX-512</span><span class="mprog" data-mod="16-simd-avx2-avx512"></span></a></li><li class="side-part">Part III · Tools and Techniques</li><li class=""><a href="../modules/17-macros-directives-syntax.html" data-mod="17-macros-directives-syntax"><span class="mnum">17</span><span class="mtitle">Macros, Directives, AT&amp;T Syntax and NASM</span><span class="mprog" data-mod="17-macros-directives-syntax"></span></a></li><li class=""><a href="../modules/18-reading-compiler-output.html" data-mod="18-reading-compiler-output"><span class="mnum">18</span><span class="mtitle">Reading Compiler Output</span><span class="mprog" data-mod="18-reading-compiler-output"></span></a></li><li class=""><a href="../modules/19-debugging-reverse-engineering.html" data-mod="19-debugging-reverse-engineering"><span class="mnum">19</span><span class="mtitle">Debugging and Reverse Engineering Your Own Programs</span><span class="mprog" data-mod="19-debugging-reverse-engineering"></span></a></li><li class=""><a href="../modules/20-performance.html" data-mod="20-performance"><span class="mnum">20</span><span class="mtitle">Performance: Pipelines, Latency and Measurement</span><span class="mprog" data-mod="20-performance"></span></a></li><li class=""><a href="../modules/21-atomics-concurrency.html" data-mod="21-atomics-concurrency"><span class="mnum">21</span><span class="mtitle">Atomics and Concurrency</span><span class="mprog" data-mod="21-atomics-concurrency"></span></a></li><li class=""><a href="../modules/22-linkers-loaders-elf.html" data-mod="22-linkers-loaders-elf"><span class="mnum">22</span><span class="mtitle">Linkers, Loaders and ELF</span><span class="mprog" data-mod="22-linkers-loaders-elf"></span></a></li><li class="side-part">Part IV · Systems</li><li class=""><a href="../modules/23-privilege-interrupts-paging.html" data-mod="23-privilege-interrupts-paging"><span class="mnum">23</span><span class="mtitle">Privilege, Interrupts, Paging and Booting</span><span class="mprog" data-mod="23-privilege-interrupts-paging"></span></a></li><li class=""><a href="../modules/24-security-aware-assembly.html" data-mod="24-security-aware-assembly"><span class="mnum">24</span><span class="mtitle">Security-Aware Assembly</span><span class="mprog" data-mod="24-security-aware-assembly"></span></a></li><li class="side-part">Part V · Other Architectures</li><li class=""><a href="../modules/25-arm64-fundamentals.html" data-mod="25-arm64-fundamentals"><span class="mnum">25</span><span class="mtitle">ARM64 I: Registers, Instructions and the Calling Convention</span><span class="mprog" data-mod="25-arm64-fundamentals"></span></a></li><li class=""><a href="../modules/26-arm64-advanced.html" data-mod="26-arm64-advanced"><span class="mnum">26</span><span class="mtitle">ARM64 II: Floating Point, NEON and the Memory Model</span><span class="mprog" data-mod="26-arm64-advanced"></span></a></li><li class="active"><a href="../modules/27-riscv-fundamentals.html" data-mod="27-riscv-fundamentals"><span class="mnum">27</span><span class="mtitle">RISC-V I: The Base ISA and the Calling Convention</span><span class="mprog" data-mod="27-riscv-fundamentals"></span></a></li><li class=""><a href="../modules/28-riscv-advanced.html" data-mod="28-riscv-advanced"><span class="mnum">28</span><span class="mtitle">RISC-V II: Floating Point, Extensions and Multi-Precision</span><span class="mprog" data-mod="28-riscv-advanced"></span></a></li><li class="side-part">Part VI · Putting It Together</li><li class=""><a href="../modules/29-algorithms.html" data-mod="29-algorithms"><span class="mnum">29</span><span class="mtitle">Algorithms in Assembly</span><span class="mprog" data-mod="29-algorithms"></span></a></li><li class=""><a href="../modules/30-numerical-kernels.html" data-mod="30-numerical-kernels"><span class="mnum">30</span><span class="mtitle">Numerical Kernels with AVX2 and FMA</span><span class="mprog" data-mod="30-numerical-kernels"></span></a></li><li class=""><a href="../modules/31-assembly-in-practice.html" data-mod="31-assembly-in-practice"><span class="mnum">31</span><span class="mtitle">Assembly in Practice: Inline Assembly, Intrinsics, Dispatch and Testing</span><span class="mprog" data-mod="31-assembly-in-practice"></span></a></li><li class=""><a href="../modules/32-capstone-vm.html" data-mod="32-capstone-vm"><span class="mnum">32</span><span class="mtitle">Capstone: A Bytecode Virtual Machine</span><span class="mprog" data-mod="32-capstone-vm"></span></a></li></ol><div class="side-foot"><a href="../index.html#plan">Study plan</a> · <a href="../cheatsheet.html">Cheat sheet</a> · <a href="../glossary.html">Glossary</a> · <a href="../bookshelf.html">Bookshelf</a> · <a href="../playground.html">Playground</a> · <a href="../arena.html">Practice Arena</a> · <a href="../progress.html">Progress</a></div></aside>
   <main class="content" id="main">
 <article class="module" data-module="27-riscv-fundamentals">
   <div class="module-hero">
-    <div class="kicker">Module 27 <span class="pill focus">★★★ Core</span><span class="pill">⏱ 10 h</span><span class="pill">7 quizzes</span><span class="pill">6 exercises</span></div>
+    <div class="kicker">Module 27 <span class="pill focus">★★★ Core</span><span class="pill">⏱ 11 h</span><span class="pill">8 quizzes</span><span class="pill">7 exercises</span></div>
     <h1>RISC-V I: The Base ISA and the Calling Convention</h1>
-    <p class="lede">RISC-V as a complete instruction set. The design philosophy - a small base ISA plus named extensions, no flags, no condition codes; RV64I registers and ABI names; the six instruction formats and their immediates; building constants with lui/addi (and why 0x800 matters), auipc for addresses; loads and stores with sign and zero extension; branches that compare registers, slt/sltu for boolean values; 32-bit W instructions and sign-extension of 32-bit values in 64-bit registers; the M extension; pseudo-instructions and what they expand to; the calling convention (a0–a7, s0–s11, t0–t6, ra, sp), prologues and epilogues; Linux system calls with ecall; the compressed extension (C) and extension naming (RV64GC, RVA23). Project - a libc-free Collatz search, run in the course&#x27;s simulator and on QEMU.</p>
+    <p class="lede">The youngest and smallest of the three: a complete instruction set that you can hold in your head.</p><details class="covers"><summary>Everything this module covers</summary><p>RISC-V as a complete instruction set. The design philosophy - a small base ISA plus named extensions, no flags, no condition codes; RV64I registers and ABI names; the six instruction formats and their immediates; building constants with lui/addi (and why 0x800 matters), auipc for addresses; loads and stores with sign and zero extension; branches that compare registers, slt/sltu for boolean values; 32-bit W instructions and sign-extension of 32-bit values in 64-bit registers; the M extension; pseudo-instructions and what they expand to; the calling convention (a0–a7, s0–s11, t0–t6, ra, sp), prologues and epilogues; Linux system calls with ecall; the compressed extension (C) and extension naming (RV64GC, RVA23). Project - a libc-free Collatz search, run in the course&#x27;s simulator and on QEMU.</p></details>
     <div class="mod-score" data-mod="27-riscv-fundamentals"></div>
   </div>
-  <details class="toc" open><summary>In this module</summary><ol><li><a href="#27-1-design-a-base-plus-extensions">27.1 Design: a base plus extensions</a></li><li><a href="#27-2-registers">27.2 Registers</a></li><li><a href="#27-3-instruction-formats-and-immediates">27.3 Instruction formats and immediates</a></li><li><a href="#27-4-arithmetic-loads-and-stores">27.4 Arithmetic, loads and stores</a></li><li><a href="#27-5-branches-and-comparisons-without-flags">27.5 Branches and comparisons without flags</a></li><li><a href="#27-6-the-calling-convention-and-the-stack">27.6 The calling convention and the stack</a></li><li><a href="#27-7-system-calls-and-the-c-extension">27.7 System calls and the C extension</a></li><li><a href="#challenge-questions">Challenge questions</a></li><li><a href="#plan-your-project-a-collatz-search-without-libc">Plan your project: a Collatz search without libc</a></li></ol></details>
-  <p>RISC-V is the open instruction set: anyone may implement it without a licence, which has made it the standard for teaching, research, embedded controllers (most new microcontroller cores), and increasingly application processors. Its base instruction set is small enough to learn completely in one module, and the course's in-page simulator runs it instruction by instruction (with the <strong>⏯ Step</strong> debugger).</p>
-<h2 id="27-1-design-a-base-plus-extensions"><a class="anchor" href="#27-1-design-a-base-plus-extensions">#</a>27.1 Design: a base plus extensions</h2>
+  <details class="toc"><summary>In this module: 13 sections</summary><div class="pathbar" role="group" aria-label="How much to show"><button type="button" data-path="all">Everything</button><button type="button" data-path="first">First reading only</button></div><p class="small muted">New to assembly? Choose <b>First reading only</b>: the more advanced sections fold away until you want them.</p><ul class="toclist"><li class=""><a href="#27-1-design-a-base-plus-extensions">27.1 Design: a base plus extensions</a> <span class="muted small">1 min</span></li><li class=""><a href="#27-2-registers">27.2 Registers</a> <span class="muted small">2 min</span></li><li class="t2"><a href="#27-3-instruction-formats-and-immediates">27.3 Instruction formats and immediates</a> <span class="muted small">14 min</span></li><li class=""><a href="#27-4-arithmetic-loads-and-stores">27.4 Arithmetic, loads and stores</a> <span class="muted small">29 min</span></li><li class=""><a href="#27-5-branches-and-comparisons-without-flags">27.5 Branches and comparisons without flags</a> <span class="muted small">16 min</span></li><li class=""><a href="#27-6-the-calling-convention-and-the-stack">27.6 The calling convention and the stack</a> <span class="muted small">15 min</span></li><li class="t2"><a href="#27-7-system-calls-and-the-c-extension">27.7 System calls and the C extension</a> <span class="muted small">21 min</span></li><li class="t2"><a href="#27-8-be-the-assembler-encode-an-instruction-by-hand">27.8 Be the assembler: encode an instruction by hand</a> <span class="muted small">15 min</span></li><li class="t2"><a href="#27-9-three-designs-three-sets-of-choices">27.9 Three designs, three sets of choices</a> <span class="muted small">3 min</span></li><li class=""><a href="#this-module-on-one-page">This module on one page</a> <span class="muted small">1 min</span></li><li class=""><a href="#challenge-questions">Challenge questions</a> <span class="muted small">2 min</span></li><li class=""><a href="#plan-your-project-a-collatz-search-without-libc">Plan your project: a Collatz search without libc</a> <span class="muted small">6 min</span></li><li class=""><a href="#read-more-in-the-books">Read more in the books</a> <span class="muted small">1 min</span></li></ul></details>
+  <p>RISC-V is the open <button type="button" class="gl" data-g="instruction-set">instruction set</button>: anyone may implement it without a licence, which has made it the standard for teaching, research, embedded controllers (most new microcontroller cores), and increasingly application processors. Its base instruction set is small enough to learn completely in one module, and the course's in-page simulator runs it instruction by instruction (with the <strong>⏯ Step</strong> debugger).</p>
+<div class="startcard"><div class="sc-h">In plain words</div><p>RISC-V was designed with 30 years of other people's mistakes on the table. Its core has about 50 instructions, no flags, and one way to address memory. Learning it feels like learning chess: few rules, and everything else follows from them. Best of all, it runs directly in this page.</p><div class="sc-h">When you finish, you can</div><ul><li>write complete RISC-V programs with loops, calls and output</li><li>compare numbers without any flags</li><li>encode an instruction by hand</li></ul><div class="sc-h">Words you will meet <span class="sc-tip">tap one for its meaning</span></div><div class="chips"><button type="button" class="gl chip" data-g="load-store-architecture">load/store architecture</button><button type="button" class="gl chip" data-g="pseudo-instruction">pseudo-instruction</button><button type="button" class="gl chip" data-g="immediate">immediate</button><button type="button" class="gl chip" data-g="link-register">link register</button><button type="button" class="gl chip" data-g="stack-pointer">stack pointer</button><button type="button" class="gl chip" data-g="calling-convention">calling convention</button><button type="button" class="gl chip" data-g="opcode">opcode</button><button type="button" class="gl chip" data-g="sign-extension">sign extension</button></div></div>
+<section class="msec" data-second="0"><h2 id="27-1-design-a-base-plus-extensions"><a class="anchor" href="#27-1-design-a-base-plus-extensions">#</a>27.1 Design: a base plus extensions</h2><div class="sec-meta">about 1 min</div>
 <table>
 <thead>
 <tr>
@@ -50,7 +53,7 @@
 <tbody>
 <tr>
 <td>RV64I</td>
-<td>the base: 64-bit integer registers, arithmetic, loads/stores, branches, jumps, <code>ecall</code> (≈ 50 instructions)</td>
+<td>the base: 64-bit integer <button type="button" class="gl" data-g="register">registers</button>, arithmetic, loads/stores, branches, jumps, <code>ecall</code> (≈ 50 instructions)</td>
 </tr>
 <tr>
 <td>M</td>
@@ -70,7 +73,7 @@
 </tr>
 <tr>
 <td>Zicsr, Zifencei</td>
-<td>CSR access, instruction-fetch fence</td>
+<td>CSR access, instruction-fetch <button type="button" class="gl" data-g="memory-barrier">fence</button></td>
 </tr>
 <tr>
 <td>Zba, Zbb, Zbs</td>
@@ -83,8 +86,8 @@
 </tbody>
 </table>
 <p>"RV64GC" is RV64IMAFD + Zicsr + Zifencei ("G", general) + C: what Linux distributions require. Newer <strong>profiles</strong> (RVA22, RVA23) bundle the extensions application processors must have (RVA23 includes V).</p>
-<p>Design choices that differ from x86 and ARM: <strong>no flags</strong> (branches compare two registers directly; carries are computed with <code>sltu</code>), <strong>no complex addressing</strong> (base register + 12-bit offset only), one fixed instruction length in the base (32 bits; 16 bits with C), and the zero register <code>x0</code>.</p>
-<h2 id="27-2-registers"><a class="anchor" href="#27-2-registers">#</a>27.2 Registers</h2>
+<p>Design choices that differ from x86 and ARM: <strong>no <button type="button" class="gl" data-g="flag">flags</button></strong> (branches compare two registers directly; carries are computed with <code>sltu</code>), <strong>no complex addressing</strong> (<button type="button" class="gl" data-g="base-register">base register</button> + 12-bit offset only), one fixed instruction length in the base (32 bits; 16 bits with C), and the zero register <code>x0</code>.</p>
+</section><section class="msec" data-second="0"><h2 id="27-2-registers"><a class="anchor" href="#27-2-registers">#</a>27.2 Registers</h2><div class="sec-meta">about 2 min</div>
 <table>
 <thead>
 <tr>
@@ -104,13 +107,13 @@
 <tr>
 <td><code>x1</code></td>
 <td><code>ra</code></td>
-<td>return address</td>
+<td><button type="button" class="gl" data-g="return-address">return address</button></td>
 <td>no</td>
 </tr>
 <tr>
 <td><code>x2</code></td>
 <td><code>sp</code></td>
-<td>stack pointer (16-byte aligned)</td>
+<td><button type="button" class="gl" data-g="stack-pointer">stack pointer</button> (16-byte aligned)</td>
 <td>yes</td>
 </tr>
 <tr>
@@ -128,7 +131,7 @@
 <tr>
 <td><code>x8</code></td>
 <td><code>s0</code> / <code>fp</code></td>
-<td>saved register / frame pointer</td>
+<td>saved register / <button type="button" class="gl" data-g="frame-pointer">frame pointer</button></td>
 <td>yes</td>
 </tr>
 <tr>
@@ -158,7 +161,7 @@
 </tbody>
 </table>
 <div class="quiz" data-qid="27-riscv-fundamentals-q1" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which of these are real RISC-V instructions rather than pseudo-instructions?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="27-riscv-fundamentals-q1"><span class="opt-text"><code>addi</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="27-riscv-fundamentals-q1"><span class="opt-text"><code>mv</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="27-riscv-fundamentals-q1"><span class="opt-text"><code>li</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="27-riscv-fundamentals-q1"><span class="opt-text"><code>jalr</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="27-riscv-fundamentals-q1"><span class="opt-text"><code>ret</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>mv</code> is <code>addi rd, rs, 0</code>; <code>li</code> expands to <code>addi</code>, <code>lui</code>, shifts as needed; <code>ret</code> is <code>jalr zero, 0(ra)</code>. Pseudo-instructions keep the base ISA tiny while assembly stays readable.</p></div></div>
-<h2 id="27-3-instruction-formats-and-immediates"><a class="anchor" href="#27-3-instruction-formats-and-immediates">#</a>27.3 Instruction formats and immediates</h2>
+</section><section class="msec" data-second="1"><h2 id="27-3-instruction-formats-and-immediates"><a class="anchor" href="#27-3-instruction-formats-and-immediates">#</a>27.3 Instruction formats and immediates</h2><div class="sec-meta">about 14 min · <span class="second">second reading</span></div>
 <p>All base instructions are 32 bits, in six formats that keep the register fields in the same positions:</p>
 <table>
 <thead>
@@ -201,7 +204,7 @@
 </tr>
 </tbody>
 </table>
-<p><strong>Constants</strong>: <code>lui rd, imm20</code> sets bits 31–12 (sign-extending bit 31 into the upper 32 bits on RV64) and clears the low 12; <code>addi</code> adds a <strong>signed</strong> 12-bit value. Because <code>addi</code> sign-extends, when the low 12 bits of the target are ≥ 0x800 the upper part must be incremented by one: 0x12345FFF = (0x12346 &lt;&lt; 12) + (−1). The <code>li</code> pseudo-instruction does this automatically (and builds 64-bit constants with longer sequences); <code>%hi(sym)</code> / <code>%lo(sym)</code> do it for addresses. <strong><code>auipc rd, imm20</code></strong> adds the immediate (shifted by 12) to the pc: the basis of position-independent addressing (<code>la</code>, <code>call</code>).</p>
+<p><strong>Constants</strong>: <code>lui rd, imm20</code> sets bits 31–12 (sign-extending bit 31 into the upper 32 bits on RV64) and clears the low 12; <code>addi</code> adds a <strong>signed</strong> 12-bit value. Because <code>addi</code> <button type="button" class="gl" data-g="sign-extension">sign-extends</button>, when the low 12 bits of the target are ≥ 0x800 the upper part must be incremented by one: 0x12345FFF = (0x12346 &lt;&lt; 12) + (−1). The <code>li</code> <button type="button" class="gl" data-g="pseudo-instruction">pseudo-instruction</button> does this automatically (and builds 64-bit constants with longer sequences); <code>%hi(sym)</code> / <code>%lo(sym)</code> do it for addresses. <strong><code>auipc rd, imm20</code></strong> adds the <button type="button" class="gl" data-g="immediate">immediate</button> (shifted by 12) to the pc: the basis of position-independent addressing (<code>la</code>, <code>call</code>).</p>
 <div class="exercise" data-eid="27-riscv-fundamentals-ex1" data-lang="riscv"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">A constant from lui and addi</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>const_val()</code> in RISC-V returning 0x12345FFF using exactly <code>lui</code> followed by <code>addi</code> (no <code>li</code>).</p></div><textarea class="ex-starter" hidden>    .globl const_val
     .text
 const_val:
@@ -253,12 +256,12 @@ const_val:
 <li><strong>L4–L5</strong> The low 12 bits are 0xFFF, which as a signed 12-bit immediate is −1. Adding −1 means the upper part must be one more than 0x12345. The starter used 0x12345 and got 0x12344FFF. (<code>addi a0, a0, 0xFFF</code> is rejected: 4095 doesn't fit in a signed 12-bit field.)</li>
 <li>Press <strong>⏯ Step</strong> to watch <code>a0</code> after each instruction.</li>
 </ul></div></details></div>
-<h2 id="27-4-arithmetic-loads-and-stores"><a class="anchor" href="#27-4-arithmetic-loads-and-stores">#</a>27.4 Arithmetic, loads and stores</h2>
+</section><section class="msec" data-second="0"><h2 id="27-4-arithmetic-loads-and-stores"><a class="anchor" href="#27-4-arithmetic-loads-and-stores">#</a>27.4 Arithmetic, loads and stores</h2><div class="sec-meta">about 29 min</div>
 <p>Register–register: <code>add</code>, <code>sub</code>, <code>and</code>, <code>or</code>, <code>xor</code>, <code>sll</code>, <code>srl</code>, <code>sra</code>, <code>slt</code>, <code>sltu</code>; register–immediate: <code>addi</code>, <code>andi</code>, <code>ori</code>, <code>xori</code>, <code>slli</code>, <code>srli</code>, <code>srai</code>, <code>slti</code>, <code>sltiu</code>. There's no <code>subi</code> (use <code>addi</code> with a negative value), no <code>not</code> (it's <code>xori rd, rs, -1</code>), no <code>mov</code> (it's <code>addi rd, rs, 0</code>).</p>
 <p><strong>32-bit operations</strong> on RV64: <code>addw</code>, <code>subw</code>, <code>sllw</code>, <code>srlw</code>, <code>sraw</code>, <code>addiw</code>, <code>mulw</code>, <code>divw</code>, <code>remw</code> compute on the low 32 bits and <strong>sign-extend</strong> the 32-bit result into the 64-bit register. That's RV64's convention for <code>int</code>: 32-bit values are kept sign-extended in registers (even <code>unsigned int</code>), so comparisons work on the full register.</p>
 <p><strong>M extension</strong>: <code>mul</code>, <code>mulh</code> (high 64 bits signed), <code>mulhu</code>, <code>mulhsu</code>, <code>div</code>, <code>divu</code>, <code>rem</code>, <code>remu</code> (and W forms). Division by zero returns −1 (all ones) for the quotient and the dividend for the remainder, without trapping.</p>
-<p><strong>Loads and stores</strong>: <code>ld</code>/<code>sd</code> (8 bytes), <code>lw</code>/<code>sw</code>, <code>lh</code>/<code>sh</code>, <code>lb</code>/<code>sb</code>; loads of narrow values sign-extend unless the <code>u</code> form is used (<code>lwu</code>, <code>lhu</code>, <code>lbu</code>). The only addressing mode is <code>offset(base)</code> with a 12-bit offset.</p>
-<div class="exercise" data-eid="27-riscv-fundamentals-ex2" data-lang="riscv"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">32-bit addition</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>add32(a, b)</code> in RISC-V computing the C expression <code>(int)a + (int)b</code> (32-bit signed wrap-around), returning it sign-extended to 64 bits as the RV64 ABI requires for <code>int</code> results.</p></div><textarea class="ex-starter" hidden>    .globl add32
+<p><strong>Loads and stores</strong>: <code>ld</code>/<code>sd</code> (8 bytes), <code>lw</code>/<code>sw</code>, <code>lh</code>/<code>sh</code>, <code>lb</code>/<code>sb</code>; loads of narrow values sign-extend unless the <code>u</code> form is used (<code>lwu</code>, <code>lhu</code>, <code>lbu</code>). The only <button type="button" class="gl" data-g="addressing-mode">addressing mode</button> is <code>offset(base)</code> with a 12-bit offset.</p>
+<div class="exercise" data-eid="27-riscv-fundamentals-ex2" data-lang="riscv"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">32-bit addition</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>add32(a, b)</code> in RISC-V computing the C expression <code>(int)a + (int)b</code> (32-bit signed wrap-around), returning it sign-extended to 64 bits as the RV64 <button type="button" class="gl" data-g="abi">ABI</button> requires for <code>int</code> results.</p></div><textarea class="ex-starter" hidden>    .globl add32
     .text
 add32:
     add a0, a0, a1
@@ -336,7 +339,7 @@ add32:
 <li><strong>L4</strong> <code>addw</code> adds the low 32 bits and sign-extends bit 31. The starter's 64-bit <code>add</code> produced 0x80000000 (2 147 483 648) for INT_MAX + 1, a value no <code>int</code> can have; code comparing it with other ints would misbehave.</li>
 <li>Compilers emit <code>addw</code>/<code>addiw</code> for <code>int</code> arithmetic and <code>sext.w</code> (= <code>addiw rd, rs, 0</code>) where a value must be re-sign-extended.</li>
 </ul></div></details></div>
-<div class="exercise" data-eid="27-riscv-fundamentals-ex3" data-lang="riscv"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Unsigned bytes</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>count_high(s)</code> in RISC-V counting the bytes with a value ≥ 128 in the zero-terminated string <code>s</code> (such bytes appear in UTF-8 text). Load each byte <strong>zero-extended</strong> and compare it with 128 unsigned.</p></div><textarea class="ex-starter" hidden>    .globl count_high
+<div class="exercise" data-eid="27-riscv-fundamentals-ex3" data-lang="riscv"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Unsigned bytes</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>count_high(s)</code> in RISC-V counting the bytes with a value ≥ 128 in the zero-terminated string <code>s</code> (such bytes appear in UTF-8 text). Load each byte <strong><button type="button" class="gl" data-g="zero-extension">zero-extended</button></strong> and compare it with 128 unsigned.</p></div><textarea class="ex-starter" hidden>    .globl count_high
     .text
 count_high:
     li t0, 0
@@ -415,8 +418,8 @@ count_high:
 <li><strong>L8</strong> With zero-extended values, signed and unsigned comparisons agree; <code>bltu</code> documents that the value is a byte, not a signed number.</li>
 <li><code>lb</code> vs <code>lbu</code> is RISC-V's version of x86's <code>movsx</code> vs <code>movzx</code> (Module 19's sign bug).</li>
 </ul></div></details></div>
-<h2 id="27-5-branches-and-comparisons-without-flags"><a class="anchor" href="#27-5-branches-and-comparisons-without-flags">#</a>27.5 Branches and comparisons without flags</h2>
-<p>Branches compare two registers: <code>beq</code>, <code>bne</code>, <code>blt</code>, <code>bge</code>, <code>bltu</code>, <code>bgeu</code>, plus pseudo-instructions <code>beqz</code>, <code>bnez</code>, <code>bgt</code>, <code>ble</code>, <code>bgtu</code>, <code>bleu</code> (operands swapped), <code>bltz</code>, <code>bgez</code> … <code>jal rd, label</code> jumps and links (<code>j label</code> is <code>jal zero, label</code>; <code>call</code> uses <code>auipc</code> + <code>jalr</code> for any distance); <code>jalr rd, offset(rs)</code> jumps to a register (<code>ret</code> is <code>jalr zero, 0(ra)</code>).</p>
+</section><section class="msec" data-second="0"><h2 id="27-5-branches-and-comparisons-without-flags"><a class="anchor" href="#27-5-branches-and-comparisons-without-flags">#</a>27.5 Branches and comparisons without flags</h2><div class="sec-meta">about 16 min</div>
+<p>Branches compare two registers: <code>beq</code>, <code>bne</code>, <code>blt</code>, <code>bge</code>, <code>bltu</code>, <code>bgeu</code>, plus pseudo-instructions <code>beqz</code>, <code>bnez</code>, <code>bgt</code>, <code>ble</code>, <code>bgtu</code>, <code>bleu</code> (<button type="button" class="gl" data-g="operand">operands</button> swapped), <code>bltz</code>, <code>bgez</code> … <code>jal rd, label</code> jumps and links (<code>j label</code> is <code>jal zero, label</code>; <code>call</code> uses <code>auipc</code> + <code>jalr</code> for any distance); <code>jalr rd, offset(rs)</code> jumps to a register (<code>ret</code> is <code>jalr zero, 0(ra)</code>).</p>
 <p>Boolean values come from <strong><code>slt rd, a, b</code></strong> (1 if a &lt; b signed) and <code>sltu</code> (unsigned), with pseudo-instructions <code>seqz</code>, <code>snez</code>, <code>sltz</code>, <code>sgtz</code>. Carries: after <code>add t0, a, b</code>, <code>sltu t1, t0, a</code> is the carry out (the sum is smaller than an operand exactly when it wrapped). Multi-word arithmetic is built this way.</p>
 <div class="exercise" data-eid="27-riscv-fundamentals-ex4" data-lang="riscv"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Count with slt</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>count_less(p, n, x)</code> in RISC-V returning how many of the <code>n</code> signed 64-bit values at <code>p</code> are less than <code>x</code>, adding the result of <code>slt</code> for each element (no branch on the comparison).</p></div><textarea class="ex-starter" hidden>    .globl count_less
     .text
@@ -518,8 +521,8 @@ count_less:
 <li><strong>L8</strong> Adding the 0/1 result counts without a data-dependent branch.</li>
 </ul></div></details></div>
 <div class="quiz" data-qid="27-riscv-fundamentals-q2" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p><code>a0</code> holds 0xFFFFFFFF80000000 (the <code>int</code> −2 147 483 648, sign-extended). What does <code>addiw a0, a0, -1</code> produce?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="27-riscv-fundamentals-q2"><span class="opt-text">0xFFFFFFFF7FFFFFFF</span></label><label class="opt" data-correct="1"><input type="radio" name="27-riscv-fundamentals-q2"><span class="opt-text">0x000000007FFFFFFF (32-bit wrap to INT_MAX, sign-extended: bit 31 is 0)</span></label><label class="opt" data-correct="0"><input type="radio" name="27-riscv-fundamentals-q2"><span class="opt-text">0xFFFFFFFFFFFFFFFF</span></label><label class="opt" data-correct="0"><input type="radio" name="27-riscv-fundamentals-q2"><span class="opt-text">it traps on overflow</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>W instructions compute on the low 32 bits: 0x80000000 − 1 = 0x7FFFFFFF, whose bit 31 is 0, so the sign extension fills the top with zeros. RISC-V never traps on integer overflow.</p></div></div>
-<h2 id="27-6-the-calling-convention-and-the-stack"><a class="anchor" href="#27-6-the-calling-convention-and-the-stack">#</a>27.6 The calling convention and the stack</h2>
-<p>Arguments go in <code>a0</code>–<code>a7</code> (more on the stack), results in <code>a0</code> (and <code>a1</code>). <code>call f</code> puts the return address in <code>ra</code>; a function that calls others must save <code>ra</code>, and any <code>s</code> register it uses, in its frame. <code>sp</code> stays 16-byte aligned. A typical non-leaf function:</p>
+</section><section class="msec" data-second="0"><h2 id="27-6-the-calling-convention-and-the-stack"><a class="anchor" href="#27-6-the-calling-convention-and-the-stack">#</a>27.6 The calling convention and the stack</h2><div class="sec-meta">about 15 min</div>
+<p>Arguments go in <code>a0</code>–<code>a7</code> (more on the <button type="button" class="gl" data-g="stack">stack</button>), results in <code>a0</code> (and <code>a1</code>). <code>call f</code> puts the return address in <code>ra</code>; a function that calls others must save <code>ra</code>, and any <code>s</code> register it uses, in its frame. <code>sp</code> stays 16-byte aligned. A typical non-leaf function:</p>
 <div class="code" data-lang="riscv" data-mode="norun"><div class="code-head"><span class="code-label">RISC-V (RV64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="nl">f:</span><span class="w">  </span><span class="nf">addi</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">-16</span>
 </span><span class="ln"><span class="w">    </span><span class="nf">sd</span><span class="w"> </span><span class="no">ra</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span><span class="w">            </span><span class="c1"># the return address</span>
 </span><span class="ln"><span class="w">    </span><span class="nf">sd</span><span class="w"> </span><span class="no">s0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span><span class="w">            </span><span class="c1"># a callee-saved register we will use</span>
@@ -537,7 +540,7 @@ count_less:
     addi sp, sp, 16
     ret</textarea></div>
 <p>The frame pointer (<code>s0</code>/<code>fp</code>) is optional; compilers maintain it with <code>-fno-omit-frame-pointer</code>.</p>
-<div class="exercise" data-eid="27-riscv-fundamentals-ex5" data-lang="riscv"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">A recursive function</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>fact(n)</code> in RISC-V computing n! recursively: fact(0) = 1, fact(n) = n · fact(n − 1). Keep <code>n</code> across the recursive call in a callee-saved register, saved and restored together with <code>ra</code>.</p></div><textarea class="ex-starter" hidden>    .globl fact
+<div class="exercise" data-eid="27-riscv-fundamentals-ex5" data-lang="riscv"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">A recursive function</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>fact(n)</code> in RISC-V computing n! recursively: fact(0) = 1, fact(n) = n · fact(n − 1). Keep <code>n</code> across the recursive call in a <button type="button" class="gl" data-g="callee-saved">callee-saved</button> register, saved and restored together with <code>ra</code>.</p></div><textarea class="ex-starter" hidden>    .globl fact
     .text
 fact:
     addi sp, sp, -16
@@ -634,14 +637,14 @@ fact:
     ld ra, 8(sp)
     addi sp, sp, 16
     ret</textarea></div><ul>
-<li><strong>L5–L7</strong> The frame holds <code>ra</code> and the caller's <code>s0</code>.</li>
+<li><strong>L5–L7</strong> The frame holds <code>ra</code> and the <button type="button" class="gl" data-g="caller">caller</button>'s <code>s0</code>.</li>
 <li><strong>L10</strong> <code>n</code> goes into <code>s0</code>. The starter kept it in <code>t0</code>, a temporary the recursive calls also use: each inner call overwrote it, so every multiplication used the innermost value (5! came out as 1).</li>
-<li><strong>L13</strong> After the call, <code>s0</code> still holds this invocation's <code>n</code> because every callee saves and restores it.</li>
+<li><strong>L13</strong> After the call, <code>s0</code> still holds this invocation's <code>n</code> because every <button type="button" class="gl" data-g="callee">callee</button> saves and restores it.</li>
 <li><strong>L14–L17</strong> Restore in reverse order and return.</li>
 </ul></div></details></div>
-<h2 id="27-7-system-calls-and-the-c-extension"><a class="anchor" href="#27-7-system-calls-and-the-c-extension">#</a>27.7 System calls and the C extension</h2>
-<p>Linux system calls: number in <strong><code>a7</code></strong>, arguments in <code>a0</code>–<code>a5</code>, <code>ecall</code>, result in <code>a0</code> (negative errno on error). RISC-V uses the same generic numbers as ARM64: <code>write</code> = 64, <code>read</code> = 63, <code>exit</code> = 93.</p>
-<p>The <strong>C extension</strong> gives common instructions 16-bit encodings (<code>c.addi</code>, <code>c.li</code>, <code>c.mv</code>, <code>c.ld</code>, <code>c.j</code>, <code>c.ret</code> …) when registers and immediates fit (mostly <code>x8</code>–<code>x15</code> and small constants). The assembler compresses automatically when C is enabled, typically shrinking code by 25–30 %; instructions are then 2 or 4 bytes long, aligned to 2 bytes. The project's disassembly shows the mix.</p>
+</section><section class="msec" data-second="1"><h2 id="27-7-system-calls-and-the-c-extension"><a class="anchor" href="#27-7-system-calls-and-the-c-extension">#</a>27.7 System calls and the C extension</h2><div class="sec-meta">about 21 min · <span class="second">second reading</span></div>
+<p>Linux <button type="button" class="gl" data-g="system-call">system calls</button>: number in <strong><code>a7</code></strong>, arguments in <code>a0</code>–<code>a5</code>, <code>ecall</code>, result in <code>a0</code> (negative <button type="button" class="gl" data-g="errno">errno</button> on error). RISC-V uses the same generic numbers as ARM64: <code>write</code> = 64, <code>read</code> = 63, <code>exit</code> = 93.</p>
+<p>The <strong>C extension</strong> gives common instructions 16-bit encodings (<code>c.addi</code>, <code>c.li</code>, <code>c.mv</code>, <code>c.ld</code>, <code>c.j</code>, <code>c.ret</code> …) when registers and immediates fit (mostly <code>x8</code>–<code>x15</code> and small constants). The <button type="button" class="gl" data-g="assembler">assembler</button> compresses automatically when C is enabled, typically shrinking code by 25–30 %; instructions are then 2 or 4 bytes long, aligned to 2 bytes. The project's disassembly shows the mix.</p>
 <div class="exercise" data-eid="27-riscv-fundamentals-ex6" data-lang="riscv"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Write to standard output</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>say_hi()</code> in RISC-V that writes the 3 bytes <code>"hi\n"</code> to standard output (file descriptor 1) with the <code>write</code> system call and returns the system call's result (the number of bytes written).</p></div><textarea class="ex-starter" hidden>    .globl say_hi
     .text
 say_hi:
@@ -703,14 +706,261 @@ say_hi:
     .section .rodata
 hi: .ascii &quot;hi\n&quot;</textarea></div><ul>
 <li><strong>L7</strong> <code>write</code> is system call 64. The starter used 63, <code>read</code>: it tried to read from file descriptor 1 and returned 0 or an error instead of printing.</li>
-<li><strong>L8</strong> <code>ecall</code> traps to the kernel (in the simulator, to its system-call emulation); the result replaces <code>a0</code>.</li>
+<li><strong>L8</strong> <code>ecall</code> traps to the <button type="button" class="gl" data-g="kernel">kernel</button> (in the simulator, to its system-call emulation); the result replaces <code>a0</code>.</li>
 </ul></div></details></div>
 <div class="quiz" data-qid="27-riscv-fundamentals-q3" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Which instruction does <code>li a0, 0x800</code> expand to?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="27-riscv-fundamentals-q3"><span class="opt-text"><code>addi a0, zero, 0x800</code></span></label><label class="opt" data-correct="1"><input type="radio" name="27-riscv-fundamentals-q3"><span class="opt-text"><code>lui a0, 1</code> followed by <code>addi a0, a0, -2048</code></span></label><label class="opt" data-correct="0"><input type="radio" name="27-riscv-fundamentals-q3"><span class="opt-text"><code>lui a0, 0x800</code></span></label><label class="opt" data-correct="0"><input type="radio" name="27-riscv-fundamentals-q3"><span class="opt-text"><code>addi a0, zero, -2048</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>0x800 = 2048 doesn't fit a signed 12-bit immediate (maximum 2047). The assembler uses 0x1000 − 0x800. (Some assemblers choose other equivalent sequences.)</p></div></div>
 <div class="quiz" data-qid="27-riscv-fundamentals-q4" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which statements about RISC-V are true?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="27-riscv-fundamentals-q4"><span class="opt-text">there is no flags register; branches compare two registers</span></label><label class="opt" data-correct="1"><input type="checkbox" name="27-riscv-fundamentals-q4"><span class="opt-text">writing to <code>x0</code> has no effect</span></label><label class="opt" data-correct="0"><input type="checkbox" name="27-riscv-fundamentals-q4"><span class="opt-text"><code>addw</code> on RV64 zero-extends its 32-bit result</span></label><label class="opt" data-correct="1"><input type="checkbox" name="27-riscv-fundamentals-q4"><span class="opt-text">dividing by zero with <code>div</code> doesn't trap</span></label><label class="opt" data-correct="0"><input type="checkbox" name="27-riscv-fundamentals-q4"><span class="opt-text">loads support base + index × scale addressing</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>addw</code> sign-extends. Division by zero gives a defined result (−1 for the quotient). The only addressing mode is base + 12-bit offset; Zba's <code>sh1add</code>/<code>sh2add</code>/<code>sh3add</code> help compute scaled addresses.</p></div></div>
 <div class="quiz" data-qid="27-riscv-fundamentals-q5" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>How do you compute the carry out of a 64-bit addition <code>t0 = a0 + a1</code> on RISC-V?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="27-riscv-fundamentals-q5"><span class="opt-text">read the carry flag with <code>csrr</code></span></label><label class="opt" data-correct="1"><input type="radio" name="27-riscv-fundamentals-q5"><span class="opt-text"><code>sltu t1, t0, a0</code>: the sum is (unsigned) smaller than an operand exactly when it wrapped</span></label><label class="opt" data-correct="0"><input type="radio" name="27-riscv-fundamentals-q5"><span class="opt-text"><code>addc t1, zero, zero</code></span></label><label class="opt" data-correct="0"><input type="radio" name="27-riscv-fundamentals-q5"><span class="opt-text">it can't be done</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Without flags, carries are computed explicitly. A 128-bit addition is <code>add</code> for the low words, <code>sltu</code> for the carry, and two <code>add</code>s for the high words.</p></div></div>
 <div class="quiz" data-qid="27-riscv-fundamentals-q6" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>In the calling convention, which registers may a function overwrite without saving them?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="radio" name="27-riscv-fundamentals-q6"><span class="opt-text"><code>a0</code>–<code>a7</code> and <code>t0</code>–<code>t6</code></span></label><label class="opt" data-correct="0"><input type="radio" name="27-riscv-fundamentals-q6"><span class="opt-text"><code>s0</code>–<code>s11</code></span></label><label class="opt" data-correct="0"><input type="radio" name="27-riscv-fundamentals-q6"><span class="opt-text"><code>sp</code></span></label><label class="opt" data-correct="0"><input type="radio" name="27-riscv-fundamentals-q6"><span class="opt-text">only <code>a0</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Argument and temporary registers are caller-saved. <code>s</code> registers, <code>sp</code> (by restoring it) and the caller's <code>ra</code> value (if the function calls others, it saves <code>ra</code>) must be preserved.</p></div></div>
 <div class="quiz" data-qid="27-riscv-fundamentals-q7" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>With the C extension enabled, how long is <code>addi a0, a0, 1</code> in the binary?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="radio" name="27-riscv-fundamentals-q7"><span class="opt-text">2 bytes (<code>c.addi</code>)</span></label><label class="opt" data-correct="0"><input type="radio" name="27-riscv-fundamentals-q7"><span class="opt-text">4 bytes</span></label><label class="opt" data-correct="0"><input type="radio" name="27-riscv-fundamentals-q7"><span class="opt-text">1 byte</span></label><label class="opt" data-correct="0"><input type="radio" name="27-riscv-fundamentals-q7"><span class="opt-text">8 bytes</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Small immediates with <code>rd == rs1</code> fit the compressed <code>c.addi</code>, as the project's disassembly shows (<code>0505</code>). The assembler chooses the short form automatically.</p></div></div>
-<h2 id="challenge-questions"><a class="anchor" href="#challenge-questions">#</a>Challenge questions</h2>
+</section><section class="msec" data-second="1"><h2 id="27-8-be-the-assembler-encode-an-instruction-by-hand"><a class="anchor" href="#27-8-be-the-assembler-encode-an-instruction-by-hand">#</a>27.8 Be the assembler: encode an instruction by hand</h2><div class="sec-meta">about 15 min · <span class="second">second reading</span></div>
+<p>RISC-V's formats are so regular that you can assemble in your head, or write an assembler in an afternoon. Take <code>addi a0, a1, 5</code>. The I-format has five fields:</p>
+<table>
+<thead>
+<tr>
+<th>Bits</th>
+<th>31–20</th>
+<th>19–15</th>
+<th>14–12</th>
+<th>11–7</th>
+<th>6–0</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>field</td>
+<td>immediate</td>
+<td>rs1</td>
+<td>funct3</td>
+<td>rd</td>
+<td><button type="button" class="gl" data-g="opcode">opcode</button></td>
+</tr>
+<tr>
+<td>value</td>
+<td>5</td>
+<td><code>a1</code> = x11</td>
+<td>0 (add)</td>
+<td><code>a0</code> = x10</td>
+<td><code>0x13</code></td>
+</tr>
+<tr>
+<td>binary</td>
+<td><code>000000000101</code></td>
+<td><code>01011</code></td>
+<td><code>000</code></td>
+<td><code>01010</code></td>
+<td><code>0010011</code></td>
+</tr>
+</tbody>
+</table>
+<p>Put the bits next to each other, and you get <code>0x00558513</code>. Press <strong><button type="button" class="gl" data-g="machine-code">Machine code</button></strong> on any RISC-V example to check.</p>
+<p>Look at the design decisions behind it. <code>rd</code>, <code>rs1</code> and <code>rs2</code> are at the <em>same place</em> in every format, so the processor can read the registers before it knows which instruction it has. The sign bit of every immediate is bit 31, so sign extension can start early too. Small choices like these make small, fast processors possible.</p>
+<div class="exercise" data-eid="27-riscv-fundamentals-ex7" data-lang="riscv"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Encode addi</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>encode_addi</code> in RISC-V: <code>a0</code> = rd, <code>a1</code> = rs1 (register numbers from 0 to 31), <code>a2</code> = the immediate (−2048 to 2047). Return the 32-bit instruction in <code>a0</code>, zero-extended to 64 bits.</p>
+<details class="hintbox"><summary>Need a hint?</summary><div><p><button type="button" class="gl" data-g="mask">Mask</button> the immediate to 12 bits first (<code>slli</code> by 52, then <code>srli</code> by 32 gives it at bit 20 with clean upper bits). Then OR the shifted fields together.</p></div></details></div><textarea class="ex-starter" hidden>    .globl encode_addi
+    .text
+encode_addi:
+    slli a2, a2, 20
+    slli a1, a1, 15
+    slli a0, a0, 7
+    or a0, a0, a1
+    or a0, a0, a2
+    ori a0, a0, 0x13
+    ret</textarea><textarea class="ex-tests" hidden>    .globl tests
+    .text
+tests:
+    addi sp, sp, -16
+    sd ra, 8(sp)
+    li a0, 10
+    li a1, 11
+    li a2, 5
+    call encode_addi
+    CHECK_EQ a0, 0x00558513, &quot;addi a0, a1, 5&quot;
+    li a0, 0
+    li a1, 0
+    li a2, 0
+    call encode_addi
+    CHECK_EQ a0, 0x13, &quot;addi x0, x0, 0 is nop&quot;
+    li a0, 2
+    li a1, 2
+    li a2, -16
+    call encode_addi
+    CHECK_EQ a0, 0xff010113, &quot;addi sp, sp, -16&quot;
+    ld ra, 8(sp)
+    addi sp, sp, 16
+    ret</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · assembled and run in this page by the course's RISC-V simulator · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 3 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_EQ a0, 0x00558513, &quot;addi a0, a1, 5&quot;</code></li><li><code>CHECK_EQ a0, 0x13, &quot;addi x0, x0, 0 is nop&quot;</code></li><li><code>CHECK_EQ a0, 0xff010113, &quot;addi sp, sp, -16&quot;</code></li></ul><div class="code" data-lang="riscv" data-mode="norun"><div class="code-head"><span class="code-label">RISC-V (RV64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">tests</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="nl">tests:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">-16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sd</span><span class="w"> </span><span class="no">ra</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a1</span><span class="p">,</span><span class="w"> </span><span class="mi">11</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a2</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">encode_addi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">CHECK_EQ</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">0x00558513</span><span class="p">,</span><span class="w"> </span><span>"</span><span class="no">addi</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a1</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span>"</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a2</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">encode_addi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">CHECK_EQ</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">0x13</span><span class="p">,</span><span class="w"> </span><span>"</span><span class="no">addi</span><span class="w"> </span><span class="no">x0</span><span class="p">,</span><span class="w"> </span><span class="no">x0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="no">is</span><span class="w"> </span><span class="no">nop</span><span>"</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a2</span><span class="p">,</span><span class="w"> </span><span class="mi">-16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">encode_addi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">CHECK_EQ</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">0xff010113</span><span class="p">,</span><span class="w"> </span><span>"</span><span class="no">addi</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">-16</span><span>"</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ld</span><span class="w"> </span><span class="no">ra</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .globl tests
+    .text
+tests:
+    addi sp, sp, -16
+    sd ra, 8(sp)
+    li a0, 10
+    li a1, 11
+    li a2, 5
+    call encode_addi
+    CHECK_EQ a0, 0x00558513, &quot;addi a0, a1, 5&quot;
+    li a0, 0
+    li a1, 0
+    li a2, 0
+    call encode_addi
+    CHECK_EQ a0, 0x13, &quot;addi x0, x0, 0 is nop&quot;
+    li a0, 2
+    li a1, 2
+    li a2, -16
+    call encode_addi
+    CHECK_EQ a0, 0xff010113, &quot;addi sp, sp, -16&quot;
+    ld ra, 8(sp)
+    addi sp, sp, 16
+    ret</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="riscv" data-mode="norun"><div class="code-head"><span class="code-label">RISC-V (RV64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">encode_addi</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="nl">encode_addi:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">slli</span><span class="w"> </span><span class="no">a2</span><span class="p">,</span><span class="w"> </span><span class="no">a2</span><span class="p">,</span><span class="w"> </span><span class="mi">52</span><span class="w">             </span><span class="c1"># keep only the low 12 bits ...</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">srli</span><span class="w"> </span><span class="no">a2</span><span class="p">,</span><span class="w"> </span><span class="no">a2</span><span class="p">,</span><span class="w"> </span><span class="mi">32</span><span class="w">             </span><span class="c1"># ... and put them at bits 20 to 31</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">slli</span><span class="w"> </span><span class="no">a1</span><span class="p">,</span><span class="w"> </span><span class="no">a1</span><span class="p">,</span><span class="w"> </span><span class="mi">15</span><span class="w">             </span><span class="c1"># rs1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">slli</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">7</span><span class="w">              </span><span class="c1"># rd</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">or</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">or</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a2</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ori</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">0x13</span><span class="w">            </span><span class="c1"># the opcode of addi (funct3 is 0)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .globl encode_addi
+    .text
+encode_addi:
+    slli a2, a2, 52             # keep only the low 12 bits ...
+    srli a2, a2, 32             # ... and put them at bits 20 to 31
+    slli a1, a1, 15             # rs1
+    slli a0, a0, 7              # rd
+    or a0, a0, a1
+    or a0, a0, a2
+    ori a0, a0, 0x13            # the opcode of addi (funct3 is 0)
+    ret</textarea></div><ul>
+<li><strong>L4–L5</strong> Shifting left by 52 pushes everything above bit 11 out of the register. Shifting back by 32 puts the 12 bits at position 20, with zeros above. The starter shifted a <em>negative</em> number and left ones in bits 32–63.</li>
+<li><strong>L6–L7</strong> The other fields are small, so a shift is enough.</li>
+<li><strong>L10</strong> <code>0x13</code> fits in the 12-bit immediate of <code>ori</code>.</li>
+<li>The second test shows that <code>nop</code> is nothing but <code>addi x0, x0, 0</code>.</li>
+</ul></div></details></div>
+</section><section class="msec" data-second="1"><h2 id="27-9-three-designs-three-sets-of-choices"><a class="anchor" href="#27-9-three-designs-three-sets-of-choices">#</a>27.9 Three designs, three sets of choices</h2><div class="sec-meta">about 3 min · <span class="second">second reading</span></div>
+<p>You now know three instruction sets well enough to compare them. None is "right". Each gave up something for something else.</p>
+<table>
+<thead>
+<tr>
+<th>Question</th>
+<th>x86-64</th>
+<th>ARM64</th>
+<th>RISC-V</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Length of an instruction</td>
+<td>1 to 15 bytes</td>
+<td>always 4</td>
+<td>4, or 2 with the C extension</td>
+</tr>
+<tr>
+<td>Registers</td>
+<td>16</td>
+<td>31</td>
+<td>31 + zero</td>
+</tr>
+<tr>
+<td>Arithmetic on memory?</td>
+<td>yes</td>
+<td>no</td>
+<td>no</td>
+</tr>
+<tr>
+<td>Flags?</td>
+<td>nearly always set</td>
+<td>only if you ask</td>
+<td>none</td>
+</tr>
+<tr>
+<td>Addressing</td>
+<td>base + index × scale + constant</td>
+<td>several useful forms</td>
+<td>base + constant</td>
+</tr>
+<tr>
+<td>Choose without a branch</td>
+<td><code>cmov</code></td>
+<td><code>csel</code> family</td>
+<td>newer: <code>czero.eqz</code> (Zicond)</td>
+</tr>
+<tr>
+<td>Size of the manual</td>
+<td>about 5,000 pages</td>
+<td>above 10,000</td>
+<td>a few hundred</td>
+</tr>
+<tr>
+<td>Who may build one?</td>
+<td>Intel, AMD and few others</td>
+<td>with a licence</td>
+<td>anyone</td>
+</tr>
+</tbody>
+</table>
+<p>Why no flags on RISC-V? Flags are a hidden extra result that <em>every</em> arithmetic instruction would write, and a processor that reorders instructions has to track them. Without them the hardware is simpler. The price is an extra instruction where you need a carry, as section 28.3 shows.</p>
+<p>Despite all this, fast processors of the three families look much alike inside. The instruction set is the language at the front door. Behind it, everybody builds similar machines.</p>
+<div class="quiz" data-qid="27-riscv-fundamentals-q8" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which statements follow from fixed-length instructions?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="27-riscv-fundamentals-q8"><span class="opt-text">The processor can decode several instructions at once without first finding out where each one begins</span></label><label class="opt" data-correct="1"><input type="checkbox" name="27-riscv-fundamentals-q8"><span class="opt-text">A 64-bit constant needs several instructions, or a load from memory</span></label><label class="opt" data-correct="0"><input type="checkbox" name="27-riscv-fundamentals-q8"><span class="opt-text">Programs are always smaller</span></label><label class="opt" data-correct="0"><input type="checkbox" name="27-riscv-fundamentals-q8"><span class="opt-text">Arithmetic can use operands in memory</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>With a fixed length, the next eight instructions start at known places. In return, 32 bits can't contain a 64-bit constant. Code usually gets a little <em>larger</em>, and RISC-V's 2-byte forms exist to win that back.</p></div></div>
+</section><section class="msec" data-second="0"><h2 id="this-module-on-one-page"><a class="anchor" href="#this-module-on-one-page">#</a>This module on one page</h2><div class="sec-meta">about 1 min</div>
+<ul>
+<li><code>x0</code> is always zero. <code>ra</code> = return address, <code>sp</code> = stack, <code>a0</code>–<code>a7</code> = arguments, <code>t</code> = temporary, <code>s</code> = must be preserved.</li>
+<li>One addressing mode: <code>offset(register)</code>, with an offset from −2048 to 2047.</li>
+<li>No flags: <code>beq bne blt bge bltu bgeu</code> compare two registers and jump, and <code>slt</code>/<code>sltu</code> write 0 or 1.</li>
+<li>The <code>w</code> instructions (<code>addw</code>, <code>lw</code>) work on 32 bits and sign-extend the result.</li>
+<li><code>li</code>, <code>la</code>, <code>mv</code>, <code>call</code> and <code>ret</code> are pseudo-instructions.</li>
+<li>System calls: number in <code>a7</code>, <code>ecall</code>, result in <code>a0</code>.</li>
+</ul>
+<p><strong>Common mistakes</strong></p>
+<table>
+<thead>
+<tr>
+<th>Mistake</th>
+<th>Remedy</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Returning into nowhere</td>
+<td>save <code>ra</code> before any <code>call</code></td>
+</tr>
+<tr>
+<td>Values in <code>t</code> registers vanish after a call</td>
+<td>use <code>s</code> registers, and save them first</td>
+</tr>
+<tr>
+<td><code>lw</code> where you wanted an unsigned value</td>
+<td><code>lwu</code></td>
+</tr>
+<tr>
+<td>An offset beyond 2047</td>
+<td>put the address in a register first</td>
+</tr>
+</tbody>
+</table>
+</section><section class="msec" data-second="0"><h2 id="challenge-questions"><a class="anchor" href="#challenge-questions">#</a>Challenge questions</h2><div class="sec-meta">about 2 min</div>
 <ol>
 <li><strong>Why sign-extend unsigned ints?</strong> RV64 keeps even <code>unsigned int</code> values sign-extended (bit 31 copied into bits 32–63) in registers. Why is that convenient, given that the W instructions produce sign-extended results anyway?</li>
 </ol>
@@ -720,20 +970,20 @@ hi: .ascii &quot;hi\n&quot;</textarea></div><ul>
 </ol>
 <details class="answer"><summary>Answer</summary><div class="answer-body"><p>Signed overflow happens when both operands have the same sign and the result's sign differs. With <code>t0 = a0 + a1</code>: if one operand's sign is known (adding a positive constant), <code>blt t0, a0, overflow</code> suffices. In general: <code>slti t1, a1, 0</code> (is b negative?), <code>slt t2, t0, a0</code> (is the sum less than a?), and overflow occurred exactly when the two differ: <code>bne t1, t2, overflow</code>. This is the sequence the RISC-V specification recommends, and what compilers generate for <code>__builtin_add_overflow</code>.</p></div></details>
 <ol start="3">
-<li><strong>Compressed instructions and alignment.</strong> With the C extension, a 4-byte instruction can start at an address that's 2 mod 4. What does that imply for jump targets and for code that inspects instructions?</li>
+<li><strong>Compressed instructions and <button type="button" class="gl" data-g="alignment">alignment</button>.</strong> With the C extension, a 4-byte instruction can start at an address that's 2 mod 4. What does that imply for jump targets and for code that inspects instructions?</li>
 </ol>
-<details class="answer"><summary>Answer</summary><div class="answer-body"><p>Jump and branch targets need only 2-byte alignment (the low bit of offsets is still implied zero), so <code>jalr</code> targets and function addresses may be 2 mod 4. Code that reads instructions (disassemblers, debuggers, JIT patchers) must decode the length from the first 16-bit parcel (the low two bits are <code>11</code> for a 32-bit instruction) instead of assuming 4 bytes, and a 4-byte instruction may straddle a cache line or even a page boundary, which the processor must handle when fetching. Without C, misaligned branch targets raise an instruction-address-misaligned exception.</p></div></details>
-<h2 id="plan-your-project-a-collatz-search-without-libc"><a class="anchor" href="#plan-your-project-a-collatz-search-without-libc">#</a>Plan your project: a Collatz search without libc</h2>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>Jump and branch targets need only 2-byte alignment (the low bit of offsets is still implied zero), so <code>jalr</code> targets and function addresses may be 2 mod 4. Code that reads instructions (disassemblers, debuggers, <button type="button" class="gl" data-g="jit">JIT</button> patchers) must decode the length from the first 16-bit parcel (the low two bits are <code>11</code> for a 32-bit instruction) instead of assuming 4 bytes, and a 4-byte instruction may straddle a <button type="button" class="gl" data-g="cache-line">cache line</button> or even a page boundary, which the processor must handle when fetching. Without C, misaligned branch targets raise an instruction-address-misaligned <button type="button" class="gl" data-g="exception">exception</button>.</p></div></details>
+</section><section class="msec" data-second="0"><h2 id="plan-your-project-a-collatz-search-without-libc"><a class="anchor" href="#plan-your-project-a-collatz-search-without-libc">#</a>Plan your project: a Collatz search without libc</h2><div class="sec-meta">about 6 min</div>
 <p>The Collatz sequence of n repeats n → n/2 (n even) or n → 3n + 1 (n odd) until 1. Find the start value below 10 000 with the most steps and print <code>start = …, steps = …</code> with system calls only.</p>
 <p><strong>Design</strong></p>
 <ul>
 <li><code>_start</code> keeps the candidate, the best length, the best start and the limit in callee-saved registers <code>s0</code>–<code>s3</code>, so they survive calls.</li>
-<li><code>steps(n)</code>: a leaf function (no calls, no frame) counting steps in temporaries.</li>
+<li><code>steps(n)</code>: a <button type="button" class="gl" data-g="leaf-function">leaf function</button> (no calls, no frame) counting steps in temporaries.</li>
 <li><code>print_str(address, length)</code> wraps the <code>write</code> system call.</li>
 <li><code>print_u64(n)</code> converts to decimal backwards into a 32-byte buffer on the stack (<code>remu</code> for the digit, <code>divu</code> for the next value), then writes it.</li>
 <li><code>exit(0)</code> with system call 93.</li>
 </ul>
-<p><strong>Run</strong> in the course's simulator (paste the program into the playground's RISC-V tab; its entry point is <code>_start</code>) and with the GNU toolchain and QEMU: <code>riscv64-linux-gnu-gcc -nostdlib -static -o collatz collatz.s &amp;&amp; qemu-riscv64 ./collatz</code>.</p>
+<p><strong>Run</strong> in the course's simulator (paste the program into the playground's RISC-V tab; its <button type="button" class="gl" data-g="entry-point">entry point</button> is <code>_start</code>) and with the GNU toolchain and QEMU: <code>riscv64-linux-gnu-gcc -nostdlib -static -o collatz collatz.s &amp;&amp; qemu-riscv64 ./collatz</code>.</p>
 <p><strong>Extensions</strong>: report how high the sequence climbs (the maximum value reached); count steps for all n &lt; 10⁶ and compare the simulator's step count (it reports executed instructions) with the work done; detect overflow of 3n + 1 with <code>mulhu</code>.</p>
 <details class="answer"><summary>Full solution with line-by-line explanation</summary><div class="answer-body"><div class="code" data-lang="riscv" data-mode="norun"><div class="code-head"><span class="code-label">RISC-V (RV64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="c1"># collatz.s: find the start value below 10000 with the longest Collatz</span>
 </span><span class="ln"><span class="c1"># sequence and print it, using only Linux system calls.</span>
@@ -951,16 +1201,20 @@ nl:   .ascii &quot;\n&quot;</textarea></div>
    101fc:	b7d5                	j	101e0 &lt;steps+0x4&gt;
    101fe:	8516                	mv	a0,t0
    10200:	8082                	ret</textarea></div></div></details>
+</section><section class="msec" data-second="0"><h2 id="read-more-in-the-books"><a class="anchor" href="#read-more-in-the-books">#</a>Read more in the books</h2><div class="sec-meta">about 1 min</div>
+<ul class="booklist"><li><a href="../bookshelf.html#rvreader"><b>The RISC-V Reader</b></a> <span class="muted">David Patterson and Andrew Waterman</span> <div>Chapters 1 to 3. The base instruction set, and why it looks as it does</div></li><li><a href="../bookshelf.html#cod"><b>Computer Organization and Design, RISC-V Edition</b></a> <span class="muted">David A. Patterson and John L. Hennessy</span> <div>Chapter 2. Teaches RISC-V instructions from C examples</div></li><li><a href="../bookshelf.html#caqa"><b>Computer Architecture: A Quantitative Approach</b></a> <span class="muted">John L. Hennessy and David A. Patterson</span> <div>Appendix A. What makes an instruction set good: the arguments behind the table above</div></li></ul></section>
   <div class="module-done"><button class="btn" id="mark-done" data-mod="27-riscv-fundamentals">Mark module as completed ✓</button></div>
   <nav class="prevnext"><a class="prev" href="26-arm64-advanced.html">← 26. ARM64 II: Floating Point, NEON and the Memory Model</a><a class="next" href="28-riscv-advanced.html">28. RISC-V II: Floating Point, Extensions and Multi-Precision →</a></nav>
 </article></main>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script src="../assets/search-index.js?v=eb93d1e43b" defer></script>
-<script src="../assets/memviz.js?v=eb93d1e43b" defer></script>
-<script src="../assets/rvsim.js?v=eb93d1e43b" defer></script>
-<script src="../assets/x86trace.js?v=eb93d1e43b" defer></script>
-<script src="../assets/widgets.js?v=eb93d1e43b" defer></script>
-<script src="../assets/app.js?v=eb93d1e43b" defer></script>
+<div id="glpop" class="glpop" role="tooltip" hidden></div>
+<script src="../assets/glossary.js?v=c4b06cda39" defer></script>
+<script src="../assets/search-index.js?v=c4b06cda39" defer></script>
+<script src="../assets/memviz.js?v=c4b06cda39" defer></script>
+<script src="../assets/rvsim.js?v=c4b06cda39" defer></script>
+<script src="../assets/x86trace.js?v=c4b06cda39" defer></script>
+<script src="../assets/widgets.js?v=c4b06cda39" defer></script>
+<script src="../assets/app.js?v=c4b06cda39" defer></script>
 </body>
 </html>

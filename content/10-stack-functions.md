@@ -2,11 +2,21 @@
 title: "The Stack and Functions: the System V ABI"
 part: Part II · x86-64 Core
 focus: ★★★ Core
-time: 12 h
+time: 13 h
 summary: How functions work at the machine level. The stack and rsp; call and ret; the System V AMD64 calling convention in full (integer and floating-point arguments, arguments on the stack, return values, caller- and callee-saved registers, 16-byte stack alignment, the red zone, variadic calls); stack frames with and without a frame pointer, prologues and epilogues, local variables and arrays on the stack; recursion and stack depth; passing and returning structures; the conventions of ARM64 (AAPCS64) and RISC-V, and how Windows x64 differs. Project - a backtrace: walk the frame-pointer chain of a running program and print the function behind each return address.
+tag: What really happens in a function call, and the agreement that keeps caller and callee from stepping on each other.
+first: 1,2,3,4,5,11
 ---
 
 A function call looks trivial in C. In assembly it is a contract: the caller puts the arguments in agreed places, the callee must preserve certain registers and the stack, and the return value comes back in an agreed register. This contract, the **calling convention** (part of the **ABI**, the application binary interface), is what lets code written by different people, compilers and languages call each other. Get it slightly wrong and a program works until the day it doesn't.
+
+:::start
+plain: Calling a function is like lending your desk to a colleague. You agree on which drawers they may empty and which they must leave as they found them, where you put the work for them, and where they leave the result. That agreement is the **calling convention**. The **stack** is a pile of trays where everyone keeps their notes, last in, first out.
+can: pass arguments and get results according to the rules
+can: draw the stack frame of any function
+can: write a recursive function that doesn't lose its data
+words: stack, stack pointer, stack frame, calling convention, caller-saved, callee-saved, return address, prologue, epilogue, leaf function, red zone, ABI
+:::
 
 ## 10.1 The stack
 
@@ -623,6 +633,138 @@ Which registers must a System V function preserve for its caller, and which must
 > `rdi`/`rsi` are callee-saved only in the Windows convention. On RISC-V, `ra` is caller-saved: each function saves its own if it makes calls.
 :::
 
+## 10.11 Plan a stack frame in five questions
+
+Beginners lose hours to stack bugs, and nearly all of them disappear if you plan before you type. Answer five questions for each function:
+
+1. **Do I call anything?** If not (a leaf function), use the caller-saved registers and stop here. You may not need a frame at all.
+2. **Which values must survive a call?** Give each one a callee-saved register (`rbx`, `rbp`, `r12`–`r15`), and push that register first.
+3. **Do I need memory?** Arrays, or variables whose address you pass on, need space: count the bytes.
+4. **Is `rsp` a multiple of 16 at each `call`?** On entry it is 8 off, because `call` pushed a return address. Pushes plus reserved bytes must therefore add up to 8, 24, 40 …
+5. **Does the exit mirror the entrance?** Undo everything, in reverse order.
+
+A worked example: `long f(long *a, long n)` calls `g(&tmp)` in a loop. `a`, `n` and the counter must survive, and `tmp` needs an address.
+
+| Question | Answer |
+|---|---|
+| Survivors | `rbx` = a, `r12` = n, `r13` = i: three pushes, 24 bytes |
+| Memory | `tmp`: 8 bytes |
+| Alignment | 24 + 8 = 32, but we need 8, 24, 40 …: reserve 16 instead of 8, which makes 40 |
+
+```asm norun
+f:  push rbx                # 8
+    push r12                # 16
+    push r13                # 24
+    sub rsp, 16             # 40: rsp is a multiple of 16 again
+    ...                     # tmp is at [rsp]
+    add rsp, 16
+    pop r13                 # the reverse order
+    pop r12
+    pop rbx
+    ret
+```
+
+:::quiz single
+A function pushes `rbx` and `rbp`, needs 20 bytes of local memory, and calls `printf`. How much should it subtract from `rsp`?
+- [ ] 20
+- [ ] 16
+- [x] 24
+- [ ] 32
+> Two pushes are 16 bytes. The total has to be 8 more than a multiple of 16: 16 + 24 = 40. Twenty would break the alignment, 16 is too small, and 16 + 32 = 48 is misaligned at the call.
+:::
+
+## 10.12 The other side of printf: writing a variadic function
+
+You have *called* `printf`. How does it find its arguments? It has no list of names. It knows only the rule: the first six integer arguments are in `rdi`, `rsi`, `rdx`, `rcx`, `r8` and `r9`, and the rest are on the stack.
+
+So a variadic function begins by saving the argument registers to memory. Then it walks through them. C's `va_start` does the same: it fills a **register save area** and keeps a counter that says how much has been used. When the registers are used up, `va_arg` switches to the caller's stack, where the seventh argument waits at `[rsp + 8]` on entry, just above the return address.
+
+This also explains two rules you met earlier. `al` must hold the number of vector registers used, so that `printf` knows whether to save those too. And a `float` is promoted to `double`, because the callee can't see the type of what was passed.
+
+:::exercise Add any number of arguments
+Write `long sum_n(long n, ...)` in x86-64: the sum of the `n` `long` arguments that follow. The first five are in `rsi`, `rdx`, `rcx`, `r8` and `r9`. The others are on the stack, starting at `[rsp + 8]`.
+:::hint
+Push the registers in reverse order (`r9` first, `rsi` last). Then the five lie in memory in the right order. The return address sits between them and the arguments on the stack, so step over it once.
+:::
+```asm starter
+    .intel_syntax noprefix
+    .text
+    .globl sum_n
+sum_n:
+    push r9
+    push r8
+    push rcx
+    push rdx
+    push rsi
+    xor eax, eax
+    xor ecx, ecx
+1:  cmp rcx, rdi
+    jge 2f
+    add rax, qword ptr [rsp + rcx*8]
+    inc rcx
+    jmp 1b
+2:  add rsp, 40
+    ret
+```
+```asm solution
+    .intel_syntax noprefix
+    .text
+    .globl sum_n
+sum_n:
+    push r9                          # a register save area:
+    push r8                          # [rsp] = 1st ... [rsp+32] = 5th value
+    push rcx
+    push rdx
+    push rsi
+    xor eax, eax                     # the sum
+    xor ecx, ecx                     # i = 0
+    mov rdx, rsp                     # where value i lives, minus 8*i
+1:  cmp rcx, rdi
+    jge 2f
+    cmp rcx, 5
+    jne 3f
+    add rdx, 8                       # step over the return address, once
+3:  add rax, qword ptr [rdx + rcx*8]
+    inc rcx
+    jmp 1b
+2:  add rsp, 40                      # drop the save area
+    ret
+```
+```c tests
+long sum_n(long n, ...);
+int main(void) {
+    CHECK_INT(sum_n(0), 0);
+    CHECK_INT(sum_n(1, 5L), 5);
+    CHECK_INT(sum_n(5, 1L, 2L, 3L, 4L, 5L), 15);
+    CHECK_INT(sum_n(6, 1L, 2L, 3L, 4L, 5L, 600L), 615);
+    CHECK_INT(sum_n(9, 1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L, 9L), 45);
+    return CM_DONE();
+}
+```
+- **L5–L9** Five pushes in reverse order put the first value at the lowest address, like an array.
+- **L12** `rdx` is free now: its argument is saved.
+- **L15–L17** Values 0 to 4 are at `[rsp]` … `[rsp + 32]`, the return address is at `[rsp + 40]`, and value 5 is at `[rsp + 48]`. The pointer skips 8 bytes exactly once. The starter read the return address as a number.
+- **L21** `add` removes the save area without restoring the registers. They are caller-saved, so nobody expects them back.
+:::
+
+## This module on one page
+
+- `call` pushes the return address and jumps. `ret` pops it and jumps back.
+- Arguments: `rdi rsi rdx rcx r8 r9`, then the stack. Result: `rax`.
+- **You must preserve** `rbx rbp r12 r13 r14 r15` and `rsp`. Everything else may be destroyed by a call.
+- `rsp` must be a multiple of 16 just before each `call`.
+- Every `push` needs a `pop`, on *every* path out of the function.
+- On ARM64 and RISC-V the return address starts in a register (`x30`, `ra`). Save it yourself before you call.
+
+**Common mistakes**
+
+| What you see | Cause |
+|---|---|
+| Crash inside `printf` on a `movaps` | the stack is off by 8 |
+| Crash at `ret`, with `rip` holding nonsense | pushes and pops don't match |
+| A loop counter changes "by itself" | it was in a caller-saved register across a call |
+| The caller breaks after your function returns | you changed `rbx` or `r12` and didn't restore it |
+
 ## Challenge questions
 
 1. **Tail calls.** A function ends with `call g` / `ret`. Under what conditions can it be replaced by `jmp g`, and what does that save?
@@ -792,4 +934,14 @@ backtrace:
 ```
 
 This is exactly what `gdb`'s `bt` and profilers like `perf` (with `--call-graph fp`) do, using the symbol table instead of a hand-written one. Without frame pointers the chain doesn't exist, and they must instead interpret the DWARF unwind tables that compilers emit as `.cfi_*` directives: slower and more fragile, which is why frame pointers are back in fashion.
+:::
+
+## Read more in the books
+
+:::books
+csapp | Section 3.7 | Procedures, frames and recursion, explained with clear stack pictures
+duntemann | Chapters 8 and 10 | The stack and procedures from the beginning
+agner | Manual 5: Calling conventions | The exact rules for each compiler and operating system
+hyde | Chapter 5 | Procedures and parameters, in the Windows convention
+armsmith | Chapter 6 | Functions and the stack on ARM64
 :::

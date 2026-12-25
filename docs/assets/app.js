@@ -55,6 +55,63 @@
     addEventListener("scroll", upd, { passive: true }); upd();
   });
 
+  /* ------------------------------------------------------------ glossary pop-ups, reading path, glossary filter */
+  safe("glossary", () => {
+    const pop = $("#glpop"); if (!pop) return;
+    let cur = null;
+    const hide = () => { pop.hidden = true; cur = null; };
+    const show = (b) => {
+      const g = (window.CM_GLOSS || {})[b.dataset.g]; if (!g) return;
+      pop.innerHTML = `<b>${escapeHtml(g[0])}</b><div>${g[1]}</div><a href="${ROOT}glossary.html#${b.dataset.g}">Open in the glossary</a>`;
+      pop.hidden = false; cur = b;
+      const r = b.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
+      const left = Math.max(10, Math.min(r.left, document.documentElement.clientWidth - w - 10));
+      const below = r.bottom + 8 + h < innerHeight;
+      pop.style.left = left + "px"; pop.style.top = (below ? r.bottom + 8 : Math.max(8, r.top - h - 8)) + "px";
+    };
+    document.addEventListener("click", (e) => {
+      const b = e.target.closest && e.target.closest(".gl");
+      if (b) { e.preventDefault(); if (cur === b) hide(); else show(b); }
+      else if (!pop.contains(e.target)) hide();
+    });
+    addEventListener("scroll", hide, { passive: true });
+    addEventListener("keydown", (e) => { if (e.key === "Escape") hide(); });
+  });
+  safe("path", () => {
+    const bar = $(".pathbar"); if (!bar) return;
+    const secs = $$(".msec[data-second='1']");
+    const open = (s) => s.classList.remove("folded");
+    const apply = (mode) => {
+      $$("button", bar).forEach((b) => b.classList.toggle("on", b.dataset.path === mode));
+      secs.forEach((s) => s.classList.toggle("folded", mode === "first"));
+    };
+    secs.forEach((s) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "btn ghost small unfold"; b.textContent = "Show this section";
+      b.addEventListener("click", () => open(s));
+      $(".sec-meta", s).after(b);
+    });
+    let mode = "all";
+    try { mode = localStorage.getItem("asm-path") || "all"; } catch (e) {}
+    apply(mode);
+    bar.addEventListener("click", (e) => {
+      const b = e.target.closest("button"); if (!b) return;
+      apply(b.dataset.path); try { localStorage.setItem("asm-path", b.dataset.path); } catch (x) {}
+    });
+    const reveal = () => {
+      const h = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+      const s = h && h.closest(".msec.folded"); if (s) { open(s); h.scrollIntoView(); }
+    };
+    addEventListener("hashchange", reveal); reveal();
+    $$(".toclist a").forEach((x) => x.addEventListener("click", () => {
+      const h = document.getElementById(decodeURIComponent(x.hash.slice(1))), s = h && h.closest(".msec"); if (s) open(s);
+    }));
+  });
+  safe("glfilter", () => {
+    const f = $("#gl-filter"); if (!f) return;
+    f.addEventListener("input", () => { const q = f.value.trim().toLowerCase(); $$(".gl-row").forEach((r) => { r.hidden = !!q && !r.dataset.t.includes(q); }); });
+  });
+
   /* ------------------------------------------------------------ compiler service
    * x86-64 and ARM64 programs are assembled, linked and executed by Compiler Explorer (godbolt.org):
    *   asm   – x86-64 assembly (GNU as, Intel syntax) linked with gcc, so `main` and the C library are available

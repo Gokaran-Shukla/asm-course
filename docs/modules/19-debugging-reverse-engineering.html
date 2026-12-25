@@ -7,8 +7,8 @@
 <meta name="description" content="Learn assembly language from the bits up: how the processor really works, x86-64 in depth, ARM64 and RISC-V, the calling conventions and system interfaces that connect assembly to C and the operating system, SIMD, performance, linking and debugging, and real programs written and run in your browser">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%232f5fb4'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>ASM</text></svg>">
 <script>try{var t=localStorage.getItem('asm-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
-<link rel="stylesheet" href="../assets/style.css?v=eb93d1e43b">
-<link rel="stylesheet" href="../assets/pygments.css?v=eb93d1e43b">
+<link rel="stylesheet" href="../assets/style.css?v=c4b06cda39">
+<link rel="stylesheet" href="../assets/pygments.css?v=c4b06cda39">
 
 </head>
 <body data-page="module" data-root="../">
@@ -21,6 +21,8 @@
     <div id="search-results" class="search-results" hidden></div>
   </div>
   <nav class="top-links">
+    <a href="../bookshelf.html">Bookshelf</a>
+    <a href="../glossary.html">Glossary</a>
     <a href="../playground.html">Playground</a>
     <a href="../arena.html">Practice Arena</a>
     <a href="../progress.html">Progress</a>
@@ -28,19 +30,20 @@
   <button class="icon-btn" id="theme-btn" aria-label="Toggle dark mode">◐</button>
 </header>
 <div class="layout">
-  <aside class="sidebar" id="sidebar"><div class="side-head">Course modules</div><ol class="modlist"><li class="side-part">Part I · Foundations</li><li class=""><a href="../modules/01-why-assembly.html" data-mod="01-why-assembly"><span class="mnum">1</span><span class="mtitle">Why Assembly? Your First Programs</span><span class="mprog" data-mod="01-why-assembly"></span></a></li><li class=""><a href="../modules/02-numbers.html" data-mod="02-numbers"><span class="mnum">2</span><span class="mtitle">Numbers in the Machine: Bits, Integers and Characters</span><span class="mprog" data-mod="02-numbers"></span></a></li><li class=""><a href="../modules/03-computer-organisation.html" data-mod="03-computer-organisation"><span class="mnum">3</span><span class="mtitle">How the Machine Runs Instructions</span><span class="mprog" data-mod="03-computer-organisation"></span></a></li><li class=""><a href="../modules/04-toolchain.html" data-mod="04-toolchain"><span class="mnum">4</span><span class="mtitle">The Toolchain: Assembler, Linker, ELF and Debugger</span><span class="mprog" data-mod="04-toolchain"></span></a></li><li class="side-part">Part II · x86-64 Core</li><li class=""><a href="../modules/05-registers-data-movement.html" data-mod="05-registers-data-movement"><span class="mnum">5</span><span class="mtitle">Registers and Data Movement</span><span class="mprog" data-mod="05-registers-data-movement"></span></a></li><li class=""><a href="../modules/06-addressing-modes.html" data-mod="06-addressing-modes"><span class="mnum">6</span><span class="mtitle">Memory and Addressing Modes</span><span class="mprog" data-mod="06-addressing-modes"></span></a></li><li class=""><a href="../modules/07-arithmetic-flags.html" data-mod="07-arithmetic-flags"><span class="mnum">7</span><span class="mtitle">Integer Arithmetic and the Flags</span><span class="mprog" data-mod="07-arithmetic-flags"></span></a></li><li class=""><a href="../modules/08-bitwise.html" data-mod="08-bitwise"><span class="mnum">8</span><span class="mtitle">Bitwise Operations, Shifts and Bit Manipulation</span><span class="mprog" data-mod="08-bitwise"></span></a></li><li class=""><a href="../modules/09-control-flow.html" data-mod="09-control-flow"><span class="mnum">9</span><span class="mtitle">Control Flow: Branches, Loops and Switches</span><span class="mprog" data-mod="09-control-flow"></span></a></li><li class=""><a href="../modules/10-stack-functions.html" data-mod="10-stack-functions"><span class="mnum">10</span><span class="mtitle">The Stack and Functions: the System V ABI</span><span class="mprog" data-mod="10-stack-functions"></span></a></li><li class=""><a href="../modules/11-interfacing-c.html" data-mod="11-interfacing-c"><span class="mnum">11</span><span class="mtitle">Assembly and C Together</span><span class="mprog" data-mod="11-interfacing-c"></span></a></li><li class=""><a href="../modules/12-strings.html" data-mod="12-strings"><span class="mnum">12</span><span class="mtitle">Strings and Memory Blocks</span><span class="mprog" data-mod="12-strings"></span></a></li><li class=""><a href="../modules/13-system-calls.html" data-mod="13-system-calls"><span class="mnum">13</span><span class="mtitle">System Calls and Programs Without libc</span><span class="mprog" data-mod="13-system-calls"></span></a></li><li class=""><a href="../modules/14-floating-point.html" data-mod="14-floating-point"><span class="mnum">14</span><span class="mtitle">Floating Point: SSE Scalar Arithmetic</span><span class="mprog" data-mod="14-floating-point"></span></a></li><li class=""><a href="../modules/15-simd-sse-avx.html" data-mod="15-simd-sse-avx"><span class="mnum">15</span><span class="mtitle">SIMD I: SSE and AVX</span><span class="mprog" data-mod="15-simd-sse-avx"></span></a></li><li class=""><a href="../modules/16-simd-avx2-avx512.html" data-mod="16-simd-avx2-avx512"><span class="mnum">16</span><span class="mtitle">SIMD II: AVX2 and AVX-512</span><span class="mprog" data-mod="16-simd-avx2-avx512"></span></a></li><li class="side-part">Part III · Tools and Techniques</li><li class=""><a href="../modules/17-macros-directives-syntax.html" data-mod="17-macros-directives-syntax"><span class="mnum">17</span><span class="mtitle">Macros, Directives, AT&amp;T Syntax and NASM</span><span class="mprog" data-mod="17-macros-directives-syntax"></span></a></li><li class=""><a href="../modules/18-reading-compiler-output.html" data-mod="18-reading-compiler-output"><span class="mnum">18</span><span class="mtitle">Reading Compiler Output</span><span class="mprog" data-mod="18-reading-compiler-output"></span></a></li><li class="active"><a href="../modules/19-debugging-reverse-engineering.html" data-mod="19-debugging-reverse-engineering"><span class="mnum">19</span><span class="mtitle">Debugging and Reverse Engineering Your Own Programs</span><span class="mprog" data-mod="19-debugging-reverse-engineering"></span></a></li><li class=""><a href="../modules/20-performance.html" data-mod="20-performance"><span class="mnum">20</span><span class="mtitle">Performance: Pipelines, Latency and Measurement</span><span class="mprog" data-mod="20-performance"></span></a></li><li class=""><a href="../modules/21-atomics-concurrency.html" data-mod="21-atomics-concurrency"><span class="mnum">21</span><span class="mtitle">Atomics and Concurrency</span><span class="mprog" data-mod="21-atomics-concurrency"></span></a></li><li class=""><a href="../modules/22-linkers-loaders-elf.html" data-mod="22-linkers-loaders-elf"><span class="mnum">22</span><span class="mtitle">Linkers, Loaders and ELF</span><span class="mprog" data-mod="22-linkers-loaders-elf"></span></a></li><li class="side-part">Part IV · Systems</li><li class=""><a href="../modules/23-privilege-interrupts-paging.html" data-mod="23-privilege-interrupts-paging"><span class="mnum">23</span><span class="mtitle">Privilege, Interrupts, Paging and Booting</span><span class="mprog" data-mod="23-privilege-interrupts-paging"></span></a></li><li class=""><a href="../modules/24-security-aware-assembly.html" data-mod="24-security-aware-assembly"><span class="mnum">24</span><span class="mtitle">Security-Aware Assembly</span><span class="mprog" data-mod="24-security-aware-assembly"></span></a></li><li class="side-part">Part V · Other Architectures</li><li class=""><a href="../modules/25-arm64-fundamentals.html" data-mod="25-arm64-fundamentals"><span class="mnum">25</span><span class="mtitle">ARM64 I: Registers, Instructions and the Calling Convention</span><span class="mprog" data-mod="25-arm64-fundamentals"></span></a></li><li class=""><a href="../modules/26-arm64-advanced.html" data-mod="26-arm64-advanced"><span class="mnum">26</span><span class="mtitle">ARM64 II: Floating Point, NEON and the Memory Model</span><span class="mprog" data-mod="26-arm64-advanced"></span></a></li><li class=""><a href="../modules/27-riscv-fundamentals.html" data-mod="27-riscv-fundamentals"><span class="mnum">27</span><span class="mtitle">RISC-V I: The Base ISA and the Calling Convention</span><span class="mprog" data-mod="27-riscv-fundamentals"></span></a></li><li class=""><a href="../modules/28-riscv-advanced.html" data-mod="28-riscv-advanced"><span class="mnum">28</span><span class="mtitle">RISC-V II: Floating Point, Extensions and Multi-Precision</span><span class="mprog" data-mod="28-riscv-advanced"></span></a></li><li class="side-part">Part VI · Putting It Together</li><li class=""><a href="../modules/29-algorithms.html" data-mod="29-algorithms"><span class="mnum">29</span><span class="mtitle">Algorithms in Assembly</span><span class="mprog" data-mod="29-algorithms"></span></a></li><li class=""><a href="../modules/30-numerical-kernels.html" data-mod="30-numerical-kernels"><span class="mnum">30</span><span class="mtitle">Numerical Kernels with AVX2 and FMA</span><span class="mprog" data-mod="30-numerical-kernels"></span></a></li><li class=""><a href="../modules/31-assembly-in-practice.html" data-mod="31-assembly-in-practice"><span class="mnum">31</span><span class="mtitle">Assembly in Practice: Inline Assembly, Intrinsics, Dispatch and Testing</span><span class="mprog" data-mod="31-assembly-in-practice"></span></a></li><li class=""><a href="../modules/32-capstone-vm.html" data-mod="32-capstone-vm"><span class="mnum">32</span><span class="mtitle">Capstone: A Bytecode Virtual Machine</span><span class="mprog" data-mod="32-capstone-vm"></span></a></li></ol><div class="side-foot"><a href="../index.html#plan">Study plan</a> · <a href="../cheatsheet.html">Cheat sheet</a></div></aside>
+  <aside class="sidebar" id="sidebar"><div class="side-head">Course modules</div><ol class="modlist"><li class="side-part">Part I · Foundations</li><li class=""><a href="../modules/01-why-assembly.html" data-mod="01-why-assembly"><span class="mnum">1</span><span class="mtitle">Why Assembly? Your First Programs</span><span class="mprog" data-mod="01-why-assembly"></span></a></li><li class=""><a href="../modules/02-numbers.html" data-mod="02-numbers"><span class="mnum">2</span><span class="mtitle">Numbers in the Machine: Bits, Integers and Characters</span><span class="mprog" data-mod="02-numbers"></span></a></li><li class=""><a href="../modules/03-computer-organisation.html" data-mod="03-computer-organisation"><span class="mnum">3</span><span class="mtitle">How the Machine Runs Instructions</span><span class="mprog" data-mod="03-computer-organisation"></span></a></li><li class=""><a href="../modules/04-toolchain.html" data-mod="04-toolchain"><span class="mnum">4</span><span class="mtitle">The Toolchain: Assembler, Linker, ELF and Debugger</span><span class="mprog" data-mod="04-toolchain"></span></a></li><li class="side-part">Part II · x86-64 Core</li><li class=""><a href="../modules/05-registers-data-movement.html" data-mod="05-registers-data-movement"><span class="mnum">5</span><span class="mtitle">Registers and Data Movement</span><span class="mprog" data-mod="05-registers-data-movement"></span></a></li><li class=""><a href="../modules/06-addressing-modes.html" data-mod="06-addressing-modes"><span class="mnum">6</span><span class="mtitle">Memory and Addressing Modes</span><span class="mprog" data-mod="06-addressing-modes"></span></a></li><li class=""><a href="../modules/07-arithmetic-flags.html" data-mod="07-arithmetic-flags"><span class="mnum">7</span><span class="mtitle">Integer Arithmetic and the Flags</span><span class="mprog" data-mod="07-arithmetic-flags"></span></a></li><li class=""><a href="../modules/08-bitwise.html" data-mod="08-bitwise"><span class="mnum">8</span><span class="mtitle">Bitwise Operations, Shifts and Bit Manipulation</span><span class="mprog" data-mod="08-bitwise"></span></a></li><li class=""><a href="../modules/09-control-flow.html" data-mod="09-control-flow"><span class="mnum">9</span><span class="mtitle">Control Flow: Branches, Loops and Switches</span><span class="mprog" data-mod="09-control-flow"></span></a></li><li class=""><a href="../modules/10-stack-functions.html" data-mod="10-stack-functions"><span class="mnum">10</span><span class="mtitle">The Stack and Functions: the System V ABI</span><span class="mprog" data-mod="10-stack-functions"></span></a></li><li class=""><a href="../modules/11-interfacing-c.html" data-mod="11-interfacing-c"><span class="mnum">11</span><span class="mtitle">Assembly and C Together</span><span class="mprog" data-mod="11-interfacing-c"></span></a></li><li class=""><a href="../modules/12-strings.html" data-mod="12-strings"><span class="mnum">12</span><span class="mtitle">Strings and Memory Blocks</span><span class="mprog" data-mod="12-strings"></span></a></li><li class=""><a href="../modules/13-system-calls.html" data-mod="13-system-calls"><span class="mnum">13</span><span class="mtitle">System Calls and Programs Without libc</span><span class="mprog" data-mod="13-system-calls"></span></a></li><li class=""><a href="../modules/14-floating-point.html" data-mod="14-floating-point"><span class="mnum">14</span><span class="mtitle">Floating Point: SSE Scalar Arithmetic</span><span class="mprog" data-mod="14-floating-point"></span></a></li><li class=""><a href="../modules/15-simd-sse-avx.html" data-mod="15-simd-sse-avx"><span class="mnum">15</span><span class="mtitle">SIMD I: SSE and AVX</span><span class="mprog" data-mod="15-simd-sse-avx"></span></a></li><li class=""><a href="../modules/16-simd-avx2-avx512.html" data-mod="16-simd-avx2-avx512"><span class="mnum">16</span><span class="mtitle">SIMD II: AVX2 and AVX-512</span><span class="mprog" data-mod="16-simd-avx2-avx512"></span></a></li><li class="side-part">Part III · Tools and Techniques</li><li class=""><a href="../modules/17-macros-directives-syntax.html" data-mod="17-macros-directives-syntax"><span class="mnum">17</span><span class="mtitle">Macros, Directives, AT&amp;T Syntax and NASM</span><span class="mprog" data-mod="17-macros-directives-syntax"></span></a></li><li class=""><a href="../modules/18-reading-compiler-output.html" data-mod="18-reading-compiler-output"><span class="mnum">18</span><span class="mtitle">Reading Compiler Output</span><span class="mprog" data-mod="18-reading-compiler-output"></span></a></li><li class="active"><a href="../modules/19-debugging-reverse-engineering.html" data-mod="19-debugging-reverse-engineering"><span class="mnum">19</span><span class="mtitle">Debugging and Reverse Engineering Your Own Programs</span><span class="mprog" data-mod="19-debugging-reverse-engineering"></span></a></li><li class=""><a href="../modules/20-performance.html" data-mod="20-performance"><span class="mnum">20</span><span class="mtitle">Performance: Pipelines, Latency and Measurement</span><span class="mprog" data-mod="20-performance"></span></a></li><li class=""><a href="../modules/21-atomics-concurrency.html" data-mod="21-atomics-concurrency"><span class="mnum">21</span><span class="mtitle">Atomics and Concurrency</span><span class="mprog" data-mod="21-atomics-concurrency"></span></a></li><li class=""><a href="../modules/22-linkers-loaders-elf.html" data-mod="22-linkers-loaders-elf"><span class="mnum">22</span><span class="mtitle">Linkers, Loaders and ELF</span><span class="mprog" data-mod="22-linkers-loaders-elf"></span></a></li><li class="side-part">Part IV · Systems</li><li class=""><a href="../modules/23-privilege-interrupts-paging.html" data-mod="23-privilege-interrupts-paging"><span class="mnum">23</span><span class="mtitle">Privilege, Interrupts, Paging and Booting</span><span class="mprog" data-mod="23-privilege-interrupts-paging"></span></a></li><li class=""><a href="../modules/24-security-aware-assembly.html" data-mod="24-security-aware-assembly"><span class="mnum">24</span><span class="mtitle">Security-Aware Assembly</span><span class="mprog" data-mod="24-security-aware-assembly"></span></a></li><li class="side-part">Part V · Other Architectures</li><li class=""><a href="../modules/25-arm64-fundamentals.html" data-mod="25-arm64-fundamentals"><span class="mnum">25</span><span class="mtitle">ARM64 I: Registers, Instructions and the Calling Convention</span><span class="mprog" data-mod="25-arm64-fundamentals"></span></a></li><li class=""><a href="../modules/26-arm64-advanced.html" data-mod="26-arm64-advanced"><span class="mnum">26</span><span class="mtitle">ARM64 II: Floating Point, NEON and the Memory Model</span><span class="mprog" data-mod="26-arm64-advanced"></span></a></li><li class=""><a href="../modules/27-riscv-fundamentals.html" data-mod="27-riscv-fundamentals"><span class="mnum">27</span><span class="mtitle">RISC-V I: The Base ISA and the Calling Convention</span><span class="mprog" data-mod="27-riscv-fundamentals"></span></a></li><li class=""><a href="../modules/28-riscv-advanced.html" data-mod="28-riscv-advanced"><span class="mnum">28</span><span class="mtitle">RISC-V II: Floating Point, Extensions and Multi-Precision</span><span class="mprog" data-mod="28-riscv-advanced"></span></a></li><li class="side-part">Part VI · Putting It Together</li><li class=""><a href="../modules/29-algorithms.html" data-mod="29-algorithms"><span class="mnum">29</span><span class="mtitle">Algorithms in Assembly</span><span class="mprog" data-mod="29-algorithms"></span></a></li><li class=""><a href="../modules/30-numerical-kernels.html" data-mod="30-numerical-kernels"><span class="mnum">30</span><span class="mtitle">Numerical Kernels with AVX2 and FMA</span><span class="mprog" data-mod="30-numerical-kernels"></span></a></li><li class=""><a href="../modules/31-assembly-in-practice.html" data-mod="31-assembly-in-practice"><span class="mnum">31</span><span class="mtitle">Assembly in Practice: Inline Assembly, Intrinsics, Dispatch and Testing</span><span class="mprog" data-mod="31-assembly-in-practice"></span></a></li><li class=""><a href="../modules/32-capstone-vm.html" data-mod="32-capstone-vm"><span class="mnum">32</span><span class="mtitle">Capstone: A Bytecode Virtual Machine</span><span class="mprog" data-mod="32-capstone-vm"></span></a></li></ol><div class="side-foot"><a href="../index.html#plan">Study plan</a> · <a href="../cheatsheet.html">Cheat sheet</a> · <a href="../glossary.html">Glossary</a> · <a href="../bookshelf.html">Bookshelf</a> · <a href="../playground.html">Playground</a> · <a href="../arena.html">Practice Arena</a> · <a href="../progress.html">Progress</a></div></aside>
   <main class="content" id="main">
 <article class="module" data-module="19-debugging-reverse-engineering">
   <div class="module-hero">
-    <div class="kicker">Module 19 <span class="pill focus">★★★ Core</span><span class="pill">⏱ 10 h</span><span class="pill">10 quizzes</span><span class="pill">6 exercises</span></div>
+    <div class="kicker">Module 19 <span class="pill focus">★★★ Core</span><span class="pill">⏱ 11 h</span><span class="pill">10 quizzes</span><span class="pill">8 exercises</span></div>
     <h1>Debugging and Reverse Engineering Your Own Programs</h1>
-    <p class="lede">Finding out what a program actually does. gdb at the instruction level - starti, stepi and nexti, breakpoints on addresses, display of registers and memory with x/, watchpoints, conditional breakpoints, catch syscall, the TUI assembly layout, core dumps and post-mortem backtraces; reading a crash - signal, faulting address, the instruction at rip; strace and ltrace; the static tools - file, readelf, objdump, nm, strings; reconstructing source from a stripped binary you built - finding main through _start, recognising inlined functions and constants, checking the reconstruction; a debugging method for assembly bugs, with the classic bugs as exercises. Ethics and scope - your own programs and open-source software. Project - recover the algorithm of a stripped program and verify the reconstruction.</p>
+    <p class="lede">Find bugs by method instead of luck, and use the same skills to understand programs without source code.</p><details class="covers"><summary>Everything this module covers</summary><p>Finding out what a program actually does. gdb at the instruction level - starti, stepi and nexti, breakpoints on addresses, display of registers and memory with x/, watchpoints, conditional breakpoints, catch syscall, the TUI assembly layout, core dumps and post-mortem backtraces; reading a crash - signal, faulting address, the instruction at rip; strace and ltrace; the static tools - file, readelf, objdump, nm, strings; reconstructing source from a stripped binary you built - finding main through _start, recognising inlined functions and constants, checking the reconstruction; a debugging method for assembly bugs, with the classic bugs as exercises. Ethics and scope - your own programs and open-source software. Project - recover the algorithm of a stripped program and verify the reconstruction.</p></details>
     <div class="mod-score" data-mod="19-debugging-reverse-engineering"></div>
   </div>
-  <details class="toc" open><summary>In this module</summary><ol><li><a href="#19-1-gdb-at-the-instruction-level">19.1 gdb at the instruction level</a></li><li><a href="#19-2-reading-a-crash">19.2 Reading a crash</a></li><li><a href="#19-3-a-method-for-assembly-bugs">19.3 A method for assembly bugs</a></li><li><a href="#19-4-system-call-and-library-tracing">19.4 System-call and library tracing</a></li><li><a href="#19-5-static-analysis-whats-in-the-file">19.5 Static analysis: what&#x27;s in the file</a></li><li><a href="#19-6-reading-machine-code-back-into-source">19.6 Reading machine code back into source</a></li><li><a href="#19-7-debugging-on-arm64-and-risc-v">19.7 Debugging on ARM64 and RISC-V</a></li><li><a href="#challenge-questions">Challenge questions</a></li><li><a href="#plan-your-project-recover-a-stripped-program">Plan your project: recover a stripped program</a></li></ol></details>
-  <p>Assembly bugs rarely announce themselves politely: a wrong flag, a register the caller needed, a scale factor of 4 instead of 8 just make the program compute something else, or crash somewhere far away. This module turns debugging from guesswork into a method, and teaches the same skills applied in the other direction: reconstructing what a compiled program does when you don't have (or don't trust) its source.</p>
+  <details class="toc"><summary>In this module: 13 sections</summary><div class="pathbar" role="group" aria-label="How much to show"><button type="button" data-path="all">Everything</button><button type="button" data-path="first">First reading only</button></div><p class="small muted">New to assembly? Choose <b>First reading only</b>: the more advanced sections fold away until you want them.</p><ul class="toclist"><li class=""><a href="#19-1-gdb-at-the-instruction-level">19.1 gdb at the instruction level</a> <span class="muted small">4 min</span></li><li class=""><a href="#19-2-reading-a-crash">19.2 Reading a crash</a> <span class="muted small">4 min</span></li><li class=""><a href="#19-3-a-method-for-assembly-bugs">19.3 A method for assembly bugs</a> <span class="muted small">32 min</span></li><li class="t2"><a href="#19-4-system-call-and-library-tracing">19.4 System-call and library tracing</a> <span class="muted small">2 min</span></li><li class="t2"><a href="#19-5-static-analysis-whats-in-the-file">19.5 Static analysis: what&#x27;s in the file</a> <span class="muted small">2 min</span></li><li class=""><a href="#19-6-reading-machine-code-back-into-source">19.6 Reading machine code back into source</a> <span class="muted small">30 min</span></li><li class="t2"><a href="#19-7-debugging-on-arm64-and-risc-v">19.7 Debugging on ARM64 and RISC-V</a> <span class="muted small">30 min</span></li><li class="t2"><a href="#19-8-test-the-promise-not-only-the-result">19.8 Test the promise, not only the result</a> <span class="muted small">16 min</span></li><li class="t2"><a href="#19-9-a-lock-without-a-key-working-backwards-from-the-answer">19.9 A lock without a key: working backwards from the answer</a> <span class="muted small">15 min</span></li><li class=""><a href="#this-module-on-one-page">This module on one page</a> <span class="muted small">1 min</span></li><li class=""><a href="#challenge-questions">Challenge questions</a> <span class="muted small">2 min</span></li><li class=""><a href="#plan-your-project-recover-a-stripped-program">Plan your project: recover a stripped program</a> <span class="muted small">4 min</span></li><li class=""><a href="#read-more-in-the-books">Read more in the books</a> <span class="muted small">1 min</span></li></ul></details>
+  <p>Assembly bugs rarely announce themselves politely: a wrong <button type="button" class="gl" data-g="flag">flag</button>, a <button type="button" class="gl" data-g="register">register</button> the <button type="button" class="gl" data-g="caller">caller</button> needed, a scale factor of 4 instead of 8 just make the program compute something else, or crash somewhere far away. This module turns debugging from guesswork into a method, and teaches the same skills applied in the other direction: reconstructing what a compiled program does when you don't have (or don't trust) its source.</p>
 <p><strong>Scope.</strong> Everything here is applied to programs you build yourself, or open-source software you're allowed to inspect. The same tools are used to analyse malware and to audit closed software; the legal and ethical rules for those (licences, anti-circumvention laws, responsible disclosure) are outside this course.</p>
-<h2 id="19-1-gdb-at-the-instruction-level"><a class="anchor" href="#19-1-gdb-at-the-instruction-level">#</a>19.1 gdb at the instruction level</h2>
+<div class="startcard"><div class="sc-h">In plain words</div><p>A detective doesn't guess who did it. They look at the scene, form a theory, and test it. Debugging works the same way. The crash is the scene, the registers are the witnesses, and gdb lets you replay the crime one instruction at a time.</p><div class="sc-h">When you finish, you can</div><ul><li>go from "it crashes" to the exact faulty instruction</li><li>check that a function keeps the promises of the calling convention</li><li>work out what an unknown function does</li></ul><div class="sc-h">Words you will meet <span class="sc-tip">tap one for its meaning</span></div><div class="chips"><button type="button" class="gl chip" data-g="gdb">gdb</button><button type="button" class="gl chip" data-g="segmentation-fault">segmentation fault</button><button type="button" class="gl chip" data-g="calling-convention">calling convention</button><button type="button" class="gl chip" data-g="callee-saved">callee-saved</button><button type="button" class="gl chip" data-g="basic-block">basic block</button><button type="button" class="gl chip" data-g="symbol">symbol</button><button type="button" class="gl chip" data-g="stack-frame">stack frame</button><button type="button" class="gl chip" data-g="idiom">idiom</button></div></div>
+<section class="msec" data-second="0"><h2 id="19-1-gdb-at-the-instruction-level"><a class="anchor" href="#19-1-gdb-at-the-instruction-level">#</a>19.1 gdb at the instruction level</h2><div class="sec-meta">about 4 min</div>
 <p>The essential commands (most have short forms):</p>
 <table>
 <thead>
@@ -52,7 +55,7 @@
 <tbody>
 <tr>
 <td><code>starti</code> / <code>starti args</code></td>
-<td>start the program and stop at its very first instruction (in the dynamic loader)</td>
+<td>start the program and stop at its very first instruction (in the dynamic <button type="button" class="gl" data-g="loader">loader</button>)</td>
 </tr>
 <tr>
 <td><code>break *0x401136</code>, <code>break *main+12</code></td>
@@ -76,7 +79,7 @@
 </tr>
 <tr>
 <td><code>x/8gx $rsp</code>, <code>x/16bx $rdi</code>, <code>x/s $rsi</code>, <code>x/10i $pc</code></td>
-<td>examine memory: count, format (x hex, d decimal, s string, i instruction), size (b, h, w, g)</td>
+<td>examine memory: count, format (x <button type="button" class="gl" data-g="hexadecimal">hex</button>, d decimal, s string, i instruction), size (b, h, w, g)</td>
 </tr>
 <tr>
 <td><code>display/i $pc</code>, <code>display/x $rax</code></td>
@@ -88,7 +91,7 @@
 </tr>
 <tr>
 <td><code>catch syscall write</code></td>
-<td>stop at a system call</td>
+<td>stop at a <button type="button" class="gl" data-g="system-call">system call</button></td>
 </tr>
 <tr>
 <td><code>layout asm</code>, <code>layout regs</code></td>
@@ -100,30 +103,30 @@
 </tr>
 <tr>
 <td><code>bt</code>, <code>frame 2</code>, <code>info frame</code></td>
-<td>the call stack</td>
+<td>the call <button type="button" class="gl" data-g="stack">stack</button></td>
 </tr>
 </tbody>
 </table>
-<p>In a position-independent executable (the default on Linux), addresses in <code>objdump</code> are offsets; when gdb runs the program it maps it at <code>0x555555554000</code> (with address randomisation disabled, as gdb does by default), so offset <code>0x1089</code> becomes <code>0x555555555089</code>.</p>
+<p>In a position-independent executable (the default on Linux), addresses in <code>objdump</code> are offsets; when <button type="button" class="gl" data-g="gdb">gdb</button> runs the program it maps it at <code>0x555555554000</code> (with address randomisation disabled, as gdb does by default), so offset <code>0x1089</code> becomes <code>0x555555555089</code>.</p>
 <div class="quiz" data-qid="19-debugging-reverse-engineering-q1" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Which command shows the next 5 instructions starting at the current one?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="19-debugging-reverse-engineering-q1"><span class="opt-text"><code>x/5s $pc</code></span></label><label class="opt" data-correct="1"><input type="radio" name="19-debugging-reverse-engineering-q1"><span class="opt-text"><code>x/5i $pc</code></span></label><label class="opt" data-correct="0"><input type="radio" name="19-debugging-reverse-engineering-q1"><span class="opt-text"><code>info registers 5</code></span></label><label class="opt" data-correct="0"><input type="radio" name="19-debugging-reverse-engineering-q1"><span class="opt-text"><code>stepi 5</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>x</code> with format <code>i</code> disassembles memory. <code>stepi 5</code> would <em>execute</em> 5 instructions.</p></div></div>
 <div class="quiz" data-qid="19-debugging-reverse-engineering-q2" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>You're stopped on a <code>call</code> instruction. Which commands leave you on the instruction after the call, with the called function fully executed?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="19-debugging-reverse-engineering-q2"><span class="opt-text"><code>nexti</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="19-debugging-reverse-engineering-q2"><span class="opt-text"><code>stepi</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="19-debugging-reverse-engineering-q2"><span class="opt-text"><code>stepi</code> then <code>finish</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="19-debugging-reverse-engineering-q2"><span class="opt-text"><code>continue</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>stepi</code> enters the called function; <code>finish</code> then runs until it returns. <code>nexti</code> does both at once. <code>continue</code> runs until the next breakpoint, which may be much later.</p></div></div>
-<h2 id="19-2-reading-a-crash"><a class="anchor" href="#19-2-reading-a-crash">#</a>19.2 Reading a crash</h2>
+</section><section class="msec" data-second="0"><h2 id="19-2-reading-a-crash"><a class="anchor" href="#19-2-reading-a-crash">#</a>19.2 Reading a crash</h2><div class="sec-meta">about 4 min</div>
 <p>When a program dies with SIGSEGV (or SIGBUS, SIGILL, SIGFPE), three facts locate almost any bug:</p>
 <ol>
-<li><strong>Which instruction?</strong> <code>rip</code> at the time of the signal: in gdb the program stops there automatically (<code>x/i $pc</code>); without gdb, the kernel log (<code>dmesg</code>) records <code>segfault at &lt;address&gt; ip &lt;rip&gt; sp &lt;rsp&gt; error &lt;code&gt; in prog[base+size]</code>.</li>
+<li><strong>Which instruction?</strong> <code>rip</code> at the time of the signal: in gdb the program stops there automatically (<code>x/i $pc</code>); without gdb, the <button type="button" class="gl" data-g="kernel">kernel</button> log (<code>dmesg</code>) records <code>segfault at &lt;address&gt; ip &lt;rip&gt; sp &lt;rsp&gt; error &lt;code&gt; in prog[base+size]</code>.</li>
 <li><strong>Which address?</strong> The memory address that faulted (gdb: <code>p $_siginfo._sifields._sigfault.si_addr</code>). Address 0 or a small number: a NULL pointer plus an offset. An address just past a mapped region: overrun. A non-canonical or garbage address: an uninitialised or corrupted pointer.</li>
-<li><strong>How did we get here?</strong> <code>bt</code> (backtrace). If the backtrace is garbage, the stack itself is corrupted, often by a buffer overflow that overwrote a return address or by unbalanced <code>push</code>/<code>pop</code>: the crash then happens at <code>ret</code>, with <code>rip</code> holding a value that was never code.</li>
+<li><strong>How did we get here?</strong> <code>bt</code> (backtrace). If the backtrace is garbage, the stack itself is corrupted, often by a buffer overflow that overwrote a <button type="button" class="gl" data-g="return-address">return address</button> or by unbalanced <code>push</code>/<code>pop</code>: the crash then happens at <code>ret</code>, with <code>rip</code> holding a value that was never code.</li>
 </ol>
-<p>Other signals: <strong>SIGFPE</strong> on x86 is integer division by zero <em>or</em> overflow (<code>idiv</code> of INT_MIN by −1, or a quotient that doesn't fit, e.g. <code>rdx</code> not cleared before <code>div</code>); <strong>SIGILL</strong> is an unsupported instruction (AVX-512 on a machine without it, Module 16) or executing data; <strong>SIGBUS</strong> is usually a misaligned access with alignment checking or a truncated memory-mapped file.</p>
+<p>Other signals: <strong>SIGFPE</strong> on x86 is integer division by zero <em>or</em> overflow (<code>idiv</code> of INT_MIN by −1, or a quotient that doesn't fit, e.g. <code>rdx</code> not cleared before <code>div</code>); <strong>SIGILL</strong> is an unsupported instruction (AVX-512 on a machine without it, Module 16) or executing data; <strong>SIGBUS</strong> is usually a misaligned access with <button type="button" class="gl" data-g="alignment">alignment</button> checking or a truncated memory-mapped file.</p>
 <p><strong>Core dumps</strong> let you do this after the fact: <code>ulimit -c unlimited</code>, run until it crashes, then <code>gdb prog core</code> (on systemd distributions: <code>coredumpctl gdb</code>).</p>
 <div class="quiz" data-qid="19-debugging-reverse-engineering-q3" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>A program crashes at <code>ret</code> and gdb shows <code>rip = 0x4141414141414141</code>. What's the most likely cause?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="19-debugging-reverse-engineering-q3"><span class="opt-text">a division by zero</span></label><label class="opt" data-correct="1"><input type="radio" name="19-debugging-reverse-engineering-q3"><span class="opt-text">the return address on the stack was overwritten with data (here the bytes "AAAAAAAA")</span></label><label class="opt" data-correct="0"><input type="radio" name="19-debugging-reverse-engineering-q3"><span class="opt-text">the function was compiled without a frame pointer</span></label><label class="opt" data-correct="0"><input type="radio" name="19-debugging-reverse-engineering-q3"><span class="opt-text">an unsupported instruction</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>ret</code> pops whatever is at <code>[rsp]</code>. 0x41 is ASCII "A": a string was copied over the return address, the classic stack buffer overflow. Module 24 covers how stack protectors and CET detect this.</p></div></div>
 <div class="quiz" data-qid="19-debugging-reverse-engineering-q4" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p><code>div rcx</code> raises SIGFPE even though <code>rcx</code> = 10. What should you check first?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="19-debugging-reverse-engineering-q4"><span class="opt-text">whether <code>rax</code> is negative</span></label><label class="opt" data-correct="1"><input type="radio" name="19-debugging-reverse-engineering-q4"><span class="opt-text">whether <code>rdx</code> was zeroed: <code>div</code> divides the 128-bit <code>rdx:rax</code>, and a quotient that doesn't fit in 64 bits faults</span></label><label class="opt" data-correct="0"><input type="radio" name="19-debugging-reverse-engineering-q4"><span class="opt-text">whether the stack is aligned</span></label><label class="opt" data-correct="0"><input type="radio" name="19-debugging-reverse-engineering-q4"><span class="opt-text">whether SSE is enabled</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>If <code>rdx</code> ≥ divisor, the quotient of <code>rdx:rax / rcx</code> exceeds 64 bits: the processor raises the same #DE exception as for division by zero. Use <code>xor edx, edx</code> before <code>div</code>, or <code>cqo</code> before <code>idiv</code>.</p></div></div>
-<h2 id="19-3-a-method-for-assembly-bugs"><a class="anchor" href="#19-3-a-method-for-assembly-bugs">#</a>19.3 A method for assembly bugs</h2>
+</section><section class="msec" data-second="0"><h2 id="19-3-a-method-for-assembly-bugs"><a class="anchor" href="#19-3-a-method-for-assembly-bugs">#</a>19.3 A method for assembly bugs</h2><div class="sec-meta">about 32 min</div>
 <ol>
 <li><strong>Reproduce with the smallest input</strong> that fails. Write it down as a test (the course's <code>CHECK</code> harness, or the project of Module 17).</li>
 <li><strong>State the expectation per instruction</strong>: for the failing input, what should each register hold after each step? Writing this for a loop's first iteration finds most bugs.</li>
 <li><strong>Step and compare</strong>: <code>display/x</code> the registers that matter, <code>si</code> through the code, and stop at the first instruction whose result differs from your expectation. The bug is at that instruction or in the assumptions feeding it.</li>
-<li><strong>Check the contracts</strong>: is every callee-saved register (<code>rbx</code>, <code>rbp</code>, <code>r12</code>–<code>r15</code>) saved and restored? Is <code>rsp</code> 16-byte aligned at every <code>call</code>? Are argument registers assumed to survive a call? Is the flag you test the one the previous instruction set?</li>
+<li><strong>Check the contracts</strong>: is every <button type="button" class="gl" data-g="callee-saved">callee-saved</button> register (<code>rbx</code>, <code>rbp</code>, <code>r12</code>–<code>r15</code>) saved and restored? Is <code>rsp</code> 16-byte aligned at every <code>call</code>? Are argument registers assumed to survive a call? Is the flag you test the one the previous <button type="button" class="gl" data-g="instruction-set">instruction set</button>?</li>
 <li><strong>Check widths and signedness</strong>: <code>movzx</code> vs <code>movsx</code>, <code>ja</code> vs <code>jg</code>, 32-bit writes zeroing the upper half, scale factors matching element sizes.</li>
 </ol>
 <p>The tracer in this course is a lightweight version of step 3. Here is a buggy sum loop; step through it and find the first instruction that goes wrong (the array has 3 elements, so the loop should run 3 times):</p>
@@ -268,19 +271,19 @@ sum_bytes:
     jmp 1b
 2:  ret</textarea></div><ul>
 <li><strong>L9</strong> <code>movsx</code> copies the byte's sign bit into the upper bits, so 0xFF becomes −1 and 0x80 becomes −128. The starter's <code>movzx</code> turned them into 255 and 128: the sum of <code>{10, −1}</code> came out as 265.</li>
-<li>In C terms: the bug is treating <code>signed char</code> as <code>unsigned char</code>. In a debugger the symptom is a value that is exactly 256 too large per negative element, a strong hint at sign extension.</li>
+<li>In C terms: the bug is treating <code>signed char</code> as <code>unsigned char</code>. In a debugger the symptom is a value that is exactly 256 too large per negative element, a strong hint at <button type="button" class="gl" data-g="sign-extension">sign extension</button>.</li>
 </ul></div></details></div>
 <div class="quiz" data-qid="19-debugging-reverse-engineering-q5" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>In the trace above, at which instruction does the program first deviate from what it should do for n = 3?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="19-debugging-reverse-engineering-q5"><span class="opt-text"><code>xor ecx, ecx</code></span></label><label class="opt" data-correct="0"><input type="radio" name="19-debugging-reverse-engineering-q5"><span class="opt-text"><code>inc rcx</code> in the first iteration</span></label><label class="opt" data-correct="1"><input type="radio" name="19-debugging-reverse-engineering-q5"><span class="opt-text"><code>jbe 1b</code> when rcx = 3: it jumps back although all 3 elements were added</span></label><label class="opt" data-correct="0"><input type="radio" name="19-debugging-reverse-engineering-q5"><span class="opt-text"><code>ret</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>The first three iterations are correct. After the third, rcx = 3 = n, and <code>jbe</code> (≤) continues the loop; <code>jb</code> (&lt;) would exit. The wrong value appears one instruction later, when <code>add</code> reads <code>arr[3]</code>.</p></div></div>
-<h2 id="19-4-system-call-and-library-tracing"><a class="anchor" href="#19-4-system-call-and-library-tracing">#</a>19.4 System-call and library tracing</h2>
+</section><section class="msec" data-second="1"><h2 id="19-4-system-call-and-library-tracing"><a class="anchor" href="#19-4-system-call-and-library-tracing">#</a>19.4 System-call and library tracing</h2><div class="sec-meta">about 2 min · <span class="second">second reading</span></div>
 <p>Before reaching for a debugger, ask the operating system what the program does:</p>
 <ul>
 <li><strong><code>strace ./prog</code></strong> prints every system call with arguments and results: which files it opens (and fails to open: <code>ENOENT</code>), what it reads and writes, how it exits. <code>strace -f</code> follows child processes; <code>-e trace=openat,read</code> filters; <code>-k</code> prints a stack trace per call.</li>
 <li><strong><code>ltrace ./prog</code></strong> prints calls to shared-library functions (<code>strlen("hello") = 5</code>).</li>
-<li><strong><code>LD_DEBUG=bindings ./prog</code></strong> shows how the dynamic loader resolves each symbol (Module 22).</li>
+<li><strong><code>LD_DEBUG=bindings ./prog</code></strong> shows how the dynamic loader resolves each <button type="button" class="gl" data-g="symbol">symbol</button> (Module 22).</li>
 </ul>
 <p>For a program written without libc (Module 13), <code>strace</code> shows each <code>write</code> and <code>exit</code> your code makes, which is the quickest way to check system-call arguments.</p>
 <div class="quiz" data-qid="19-debugging-reverse-engineering-q6" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>A program prints nothing and exits with status 1. Which tool most quickly shows that it failed to open its configuration file?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="radio" name="19-debugging-reverse-engineering-q6"><span class="opt-text"><code>strace ./prog</code>, looking for an <code>openat</code> returning <code>-1 ENOENT</code></span></label><label class="opt" data-correct="0"><input type="radio" name="19-debugging-reverse-engineering-q6"><span class="opt-text"><code>objdump -d ./prog</code></span></label><label class="opt" data-correct="0"><input type="radio" name="19-debugging-reverse-engineering-q6"><span class="opt-text"><code>nm ./prog</code></span></label><label class="opt" data-correct="0"><input type="radio" name="19-debugging-reverse-engineering-q6"><span class="opt-text"><code>gdb</code> with a breakpoint on every instruction</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>strace shows every system call with its result, so a failed <code>openat</code> and the path it tried are visible immediately, without reading any code.</p></div></div>
-<h2 id="19-5-static-analysis-whats-in-the-file"><a class="anchor" href="#19-5-static-analysis-whats-in-the-file">#</a>19.5 Static analysis: what's in the file</h2>
+</section><section class="msec" data-second="1"><h2 id="19-5-static-analysis-whats-in-the-file"><a class="anchor" href="#19-5-static-analysis-whats-in-the-file">#</a>19.5 Static analysis: what's in the file</h2><div class="sec-meta">about 2 min · <span class="second">second reading</span></div>
 <table>
 <thead>
 <tr>
@@ -295,7 +298,7 @@ sum_bytes:
 </tr>
 <tr>
 <td><code>readelf -h prog</code></td>
-<td>ELF header: entry point, type (EXEC, DYN for PIE and libraries)</td>
+<td><button type="button" class="gl" data-g="elf">ELF</button> header: <button type="button" class="gl" data-g="entry-point">entry point</button>, type (EXEC, DYN for PIE and libraries)</td>
 </tr>
 <tr>
 <td><code>readelf -S</code>, <code>readelf -l</code></td>
@@ -319,17 +322,17 @@ sum_bytes:
 </tr>
 <tr>
 <td><code>readelf -r</code>, <code>objdump -R</code></td>
-<td>relocations: which library functions the program calls</td>
+<td><button type="button" class="gl" data-g="relocation">relocations</button>: which library functions the program calls</td>
 </tr>
 </tbody>
 </table>
 <p>A <strong>stripped</strong> binary (<code>strip prog</code>) has no static symbol table: <code>objdump</code> shows code but no function names. What remains is enough: the entry point, the dynamic symbols of the library functions it calls (<code>puts@plt</code>, <code>printf@plt</code>), the strings, and the code. Finding <code>main</code>: the entry point <code>_start</code> loads the address of <code>main</code> into <code>rdi</code> and calls <code>__libc_start_main</code>, so the <code>lea rdi, [rip + …]</code> just before that call names it.</p>
 <div class="quiz" data-qid="19-debugging-reverse-engineering-q7" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which information survives <code>strip</code> in a dynamically linked executable?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="19-debugging-reverse-engineering-q7"><span class="opt-text">the entry point address</span></label><label class="opt" data-correct="1"><input type="checkbox" name="19-debugging-reverse-engineering-q7"><span class="opt-text">the names of imported library functions such as <code>puts</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="19-debugging-reverse-engineering-q7"><span class="opt-text">the names of the program's own static functions</span></label><label class="opt" data-correct="1"><input type="checkbox" name="19-debugging-reverse-engineering-q7"><span class="opt-text">string literals in <code>.rodata</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="19-debugging-reverse-engineering-q7"><span class="opt-text">the source line numbers</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>strip</code> removes <code>.symtab</code> and debug sections. Code, data, the ELF headers and the dynamic symbol table remain.</p></div></div>
-<h2 id="19-6-reading-machine-code-back-into-source"><a class="anchor" href="#19-6-reading-machine-code-back-into-source">#</a>19.6 Reading machine code back into source</h2>
-<p>Reconstruction is reading compiler output (Module 18) without the labels. The steps:</p>
+</section><section class="msec" data-second="0"><h2 id="19-6-reading-machine-code-back-into-source"><a class="anchor" href="#19-6-reading-machine-code-back-into-source">#</a>19.6 Reading machine code back into source</h2><div class="sec-meta">about 30 min</div>
+<p>Reconstruction is reading compiler output (Module 18) without the <button type="button" class="gl" data-g="label">labels</button>. The steps:</p>
 <ol>
 <li>Find the function's boundaries (entry from a <code>call</code>, end at <code>ret</code>/<code>jmp</code>).</li>
-<li>Identify arguments from the ABI registers used before being written (<code>rdi</code>, <code>rsi</code>, …) and the result in <code>rax</code>.</li>
+<li>Identify arguments from the <button type="button" class="gl" data-g="abi">ABI</button> registers used before being written (<code>rdi</code>, <code>rsi</code>, …) and the result in <code>rax</code>.</li>
 <li>Name every register by its role (counter, pointer, accumulator).</li>
 <li>Decode constants: magic numbers for division (Module 18), well-known constants (0x811C9DC5 and 0x01000193 are the FNV hash's, 0x5A827999 is SHA-1's, 0x9E3779B9 the golden ratio used in many hashes), string addresses.</li>
 <li>Write C, compile it with the same compiler and options, and <strong>compare the output</strong>. Equal (or equivalent) code is strong evidence; test inputs confirm.</li>
@@ -370,7 +373,7 @@ int main(void) {
     /* lea eax, [rdi + rdi*2] = 3a; add eax, esi = 3a + b */
     return 3 * a + b;
 }</textarea></div><ul>
-<li><strong>L2</strong> Base <code>rdi</code> plus index <code>rdi</code> × 2 is 3 × a: <code>lea</code> multiplies by 3, 5 or 9 using base + index × scale with the same register. The starter missed the base register and computed 2a.</li>
+<li><strong>L2</strong> Base <code>rdi</code> plus index <code>rdi</code> × 2 is 3 × a: <code>lea</code> multiplies by 3, 5 or 9 using base + index × scale with the same register. The starter missed the <button type="button" class="gl" data-g="base-register">base register</button> and computed 2a.</li>
 <li>Press <strong>Compiler output</strong> on your solution: gcc -O2 produces exactly <code>lea eax, [rdi+rdi*2]</code> / <code>add eax, esi</code> / <code>ret</code>.</li>
 </ul></div></details></div>
 <div class="exercise" data-eid="19-debugging-reverse-engineering-ex4" data-lang="c"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Read a loop</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>A function <code>int g(unsigned long x)</code> disassembles to:</p>
@@ -440,7 +443,7 @@ int main(void) {
 <li><strong>L4</strong> <code>x &amp; (x − 1)</code> clears the lowest set bit (the trick from Module 8), so the loop runs once per 1 bit: g is the population count (Kernighan's method). The starter shifted right instead, which counts the position of the highest bit (5 gave 3 instead of 2).</li>
 <li><strong>L5</strong> The flags from <code>and</code> drive <code>jne</code>: the loop exits when x becomes 0. The first test (<code>test rdi, rdi</code> / <code>je</code>) handles x = 0 before entering the rotated loop.</li>
 </ul></div></details></div>
-<h2 id="19-7-debugging-on-arm64-and-risc-v"><a class="anchor" href="#19-7-debugging-on-arm64-and-risc-v">#</a>19.7 Debugging on ARM64 and RISC-V</h2>
+</section><section class="msec" data-second="1"><h2 id="19-7-debugging-on-arm64-and-risc-v"><a class="anchor" href="#19-7-debugging-on-arm64-and-risc-v">#</a>19.7 Debugging on ARM64 and RISC-V</h2><div class="sec-meta">about 30 min · <span class="second">second reading</span></div>
 <p>The same gdb commands work (<code>gdb-multiarch</code> with <code>qemu-aarch64 -g 1234 ./prog</code> and <code>target remote :1234</code> for cross-built programs); the registers are <code>$x0</code>…<code>$x30</code>, <code>$sp</code>, <code>$pc</code> on ARM64 and <code>$a0</code>, <code>$sp</code>, <code>$ra</code> on RISC-V. The course's RISC-V runner has a built-in <strong>⏯ Step</strong> debugger. The classic bugs are the same: wrong width, wrong signedness, wrong condition.</p>
 <div class="exercise" data-eid="19-debugging-reverse-engineering-ex5" data-lang="arm64"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">ARM64: fix the width</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>This function should return the sum of <code>n</code> longs, but it's wrong for large values. Fix it.</p></div><textarea class="ex-starter" hidden>    .text
     .globl sum_long
@@ -496,7 +499,7 @@ sum_long:
     b.ne 1b
 2:  mov x0, x2
     ret</textarea></div><ul>
-<li><strong>L6</strong> <code>ldr x3</code> loads 8 bytes. The starter's <code>ldr w3</code> loaded only the low 4 bytes (and zero-extended them), so 0x100000000 counted as 0 and the sum was 8. The pointer still advanced by 8, so nothing crashed: a typical width bug, invisible on small positive test values.</li>
+<li><strong>L6</strong> <code>ldr x3</code> loads 8 bytes. The starter's <code>ldr w3</code> loaded only the low 4 bytes (and <button type="button" class="gl" data-g="zero-extension">zero-extended</button> them), so 0x100000000 counted as 0 and the sum was 8. The pointer still advanced by 8, so nothing crashed: a typical width bug, invisible on small positive test values.</li>
 </ul></div></details></div>
 <div class="exercise" data-eid="19-debugging-reverse-engineering-ex6" data-lang="riscv"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">RISC-V: fix the comparison</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>This function should return the largest of <code>n</code> <strong>unsigned</strong> 64-bit values (n ≥ 1), but it fails for values with the top bit set. Fix it.</p></div><textarea class="ex-starter" hidden>    .globl max_u64
     .text
@@ -592,20 +595,301 @@ max_u64:
 </ul></div></details></div>
 <div class="quiz" data-qid="19-debugging-reverse-engineering-q9" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Your stripped program calls <code>printf</code>. Why does <code>objdump -d</code> still show <code>call ... &lt;printf@plt&gt;</code>?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="19-debugging-reverse-engineering-q9"><span class="opt-text"><code>strip</code> never removes anything from dynamically linked programs</span></label><label class="opt" data-correct="1"><input type="radio" name="19-debugging-reverse-engineering-q9"><span class="opt-text">the dynamic symbol table (<code>.dynsym</code>) is needed at run time to link against libc, so <code>strip</code> keeps it</span></label><label class="opt" data-correct="0"><input type="radio" name="19-debugging-reverse-engineering-q9"><span class="opt-text">objdump guesses names from the code</span></label><label class="opt" data-correct="0"><input type="radio" name="19-debugging-reverse-engineering-q9"><span class="opt-text">printf is inlined</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>strip</code> removes the static symbol table and debug information, not what the dynamic loader needs. Imported functions (and exported ones, for libraries) keep their names.</p></div></div>
 <div class="quiz" data-qid="19-debugging-reverse-engineering-q10" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which are good first steps when an assembly function returns a wrong value only for some inputs?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="19-debugging-reverse-engineering-q10"><span class="opt-text">find the smallest failing input and write it as a test</span></label><label class="opt" data-correct="1"><input type="checkbox" name="19-debugging-reverse-engineering-q10"><span class="opt-text">step through the first loop iteration with <code>display</code> on the relevant registers, comparing each result with your expectation</span></label><label class="opt" data-correct="1"><input type="checkbox" name="19-debugging-reverse-engineering-q10"><span class="opt-text">check signedness (<code>movzx</code>/<code>movsx</code>, <code>jb</code>/<code>jl</code>) and widths</span></label><label class="opt" data-correct="0"><input type="checkbox" name="19-debugging-reverse-engineering-q10"><span class="opt-text">rewrite the function in C and stop investigating</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Minimal reproduction, step-and-compare, and checking the usual width/sign/condition suspects find nearly all such bugs. A C version is useful as a <em>reference</em> to compare against, not as a substitute for understanding the bug.</p></div></div>
-<h2 id="challenge-questions"><a class="anchor" href="#challenge-questions">#</a>Challenge questions</h2>
+</section><section class="msec" data-second="1"><h2 id="19-8-test-the-promise-not-only-the-result"><a class="anchor" href="#19-8-test-the-promise-not-only-the-result">#</a>19.8 Test the promise, not only the result</h2><div class="sec-meta">about 16 min · <span class="second">second reading</span></div>
+<p>Some of the worst assembly bugs give <em>correct results</em>. A function returns the right number, but it has destroyed <code>rbx</code> on the way. The program crashes much later, in innocent code, and only when the caller happened to keep something in <code>rbx</code>.</p>
+<p>You can't see such a bug by testing return values, so test the <strong><button type="button" class="gl" data-g="calling-convention">calling convention</button> itself</strong>. The idea is simple:</p>
+<ol>
+<li>Fill every callee-saved register with a value you know.</li>
+<li>Call the function under test.</li>
+<li>Check that all the values are still there.</li>
+</ol>
+<p>A tool like this takes ten minutes to write and lasts for years. Serious assembly projects (video codecs and cryptographic libraries, for instance) run every routine through one.</p>
+<div class="exercise" data-eid="19-debugging-reverse-engineering-ex7" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">A detector for broken promises</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>int keeps_promises(void (*f)(void))</code> in x86-64: call <code>f</code>, and return 1 if it preserved <code>rbx</code>, <code>rbp</code>, <code>r12</code>, <code>r13</code>, <code>r14</code> and <code>r15</code>, otherwise 0. Your function must keep its own promises too, even if <code>f</code> doesn't.</p>
+<details class="hintbox"><summary>Need a hint?</summary><div><p>Push all six registers, then load each with a different constant. After the call, XOR each with its constant and OR the results together: the total is 0 only if all of them survived.</p></div></details></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .text
+    .globl keeps_promises
+keeps_promises:
+    push rbx
+    mov ebx, 0x1111
+    call rdi
+    xor eax, eax
+    cmp rbx, 0x1111
+    sete al
+    pop rbx
+    ret</textarea><textarea class="ex-tests" hidden>int keeps_promises(void (*f)(void));
+void good(void); void bad_rbx(void); void bad_r12(void); void bad_r15(void); void bad_rbp(void);
+__asm__(&quot;.text\n&quot;
+        &quot;good:    push %rbx\n xor %ebx, %ebx\n pop %rbx\n ret\n&quot;
+        &quot;bad_rbx: xor %ebx, %ebx\n ret\n&quot;
+        &quot;bad_r12: inc %r12\n ret\n&quot;
+        &quot;bad_r15: mov $0, %r15\n ret\n&quot;
+        &quot;bad_rbp: lea 8(%rbp), %rbp\n ret\n&quot;);
+int main(void) {
+    CHECK_INT(keeps_promises(good), 1);
+    CHECK_INT(keeps_promises(bad_rbx), 0);
+    CHECK_INT(keeps_promises(bad_r12), 0);
+    CHECK_INT(keeps_promises(bad_r15), 0);
+    CHECK_INT(keeps_promises(bad_rbp), 0);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 5 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(keeps_promises(good), 1);</code></li><li><code>CHECK_INT(keeps_promises(bad_rbx), 0);</code></li><li><code>CHECK_INT(keeps_promises(bad_r12), 0);</code></li><li><code>CHECK_INT(keeps_promises(bad_r15), 0);</code></li><li><code>CHECK_INT(keeps_promises(bad_rbp), 0);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C with inline assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">keeps_promises</span><span class="p">(</span><span class="kt">void</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="n">f</span><span class="p">)(</span><span class="kt">void</span><span class="p">));</span>
+</span><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="nf">good</span><span class="p">(</span><span class="kt">void</span><span class="p">);</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">bad_rbx</span><span class="p">(</span><span class="kt">void</span><span class="p">);</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">bad_r12</span><span class="p">(</span><span class="kt">void</span><span class="p">);</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">bad_r15</span><span class="p">(</span><span class="kt">void</span><span class="p">);</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">bad_rbp</span><span class="p">(</span><span class="kt">void</span><span class="p">);</span>
+</span><span class="ln"><span class="n">__asm__</span><span class="p">(</span><span class="s">".text</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="w">        </span><span class="s">"good:    push %rbx</span><span class="se">\n</span><span class="s"> xor %ebx, %ebx</span><span class="se">\n</span><span class="s"> pop %rbx</span><span class="se">\n</span><span class="s"> ret</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="w">        </span><span class="s">"bad_rbx: xor %ebx, %ebx</span><span class="se">\n</span><span class="s"> ret</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="w">        </span><span class="s">"bad_r12: inc %r12</span><span class="se">\n</span><span class="s"> ret</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="w">        </span><span class="s">"bad_r15: mov $0, %r15</span><span class="se">\n</span><span class="s"> ret</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="w">        </span><span class="s">"bad_rbp: lea 8(%rbp), %rbp</span><span class="se">\n</span><span class="s"> ret</span><span class="se">\n</span><span class="s">"</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">keeps_promises</span><span class="p">(</span><span class="n">good</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">keeps_promises</span><span class="p">(</span><span class="n">bad_rbx</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">keeps_promises</span><span class="p">(</span><span class="n">bad_r12</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">keeps_promises</span><span class="p">(</span><span class="n">bad_r15</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">keeps_promises</span><span class="p">(</span><span class="n">bad_rbp</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int keeps_promises(void (*f)(void));
+void good(void); void bad_rbx(void); void bad_r12(void); void bad_r15(void); void bad_rbp(void);
+__asm__(&quot;.text\n&quot;
+        &quot;good:    push %rbx\n xor %ebx, %ebx\n pop %rbx\n ret\n&quot;
+        &quot;bad_rbx: xor %ebx, %ebx\n ret\n&quot;
+        &quot;bad_r12: inc %r12\n ret\n&quot;
+        &quot;bad_r15: mov $0, %r15\n ret\n&quot;
+        &quot;bad_rbp: lea 8(%rbp), %rbp\n ret\n&quot;);
+int main(void) {
+    CHECK_INT(keeps_promises(good), 1);
+    CHECK_INT(keeps_promises(bad_rbx), 0);
+    CHECK_INT(keeps_promises(bad_r12), 0);
+    CHECK_INT(keeps_promises(bad_r15), 0);
+    CHECK_INT(keeps_promises(bad_rbp), 0);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">keeps_promises</span>
+</span><span class="ln"><span class="nl">keeps_promises:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">push</span><span class="w"> </span><span class="no">rbx</span><span class="w">                    </span><span class="c1"># keep the caller's values safe</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">push</span><span class="w"> </span><span class="no">rbp</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">push</span><span class="w"> </span><span class="no">r12</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">push</span><span class="w"> </span><span class="no">r13</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">push</span><span class="w"> </span><span class="no">r14</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">push</span><span class="w"> </span><span class="no">r15</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sub</span><span class="w"> </span><span class="no">rsp</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="w">                  </span><span class="c1"># 56 bytes: rsp is aligned for the call</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">ebx</span><span class="p">,</span><span class="w"> </span><span class="mi">0x1111</span><span class="w">             </span><span class="c1"># known values</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">ebp</span><span class="p">,</span><span class="w"> </span><span class="mi">0x2222</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">r12d</span><span class="p">,</span><span class="w"> </span><span class="mi">0x3333</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">r13d</span><span class="p">,</span><span class="w"> </span><span class="mi">0x4444</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">r14d</span><span class="p">,</span><span class="w"> </span><span class="mi">0x5555</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">r15d</span><span class="p">,</span><span class="w"> </span><span class="mi">0x6666</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">rdi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">rbx</span><span class="p">,</span><span class="w"> </span><span class="mi">0x1111</span><span class="w">             </span><span class="c1"># 0 if it survived</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">rbp</span><span class="p">,</span><span class="w"> </span><span class="mi">0x2222</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">r12</span><span class="p">,</span><span class="w"> </span><span class="mi">0x3333</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">r13</span><span class="p">,</span><span class="w"> </span><span class="mi">0x4444</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">r14</span><span class="p">,</span><span class="w"> </span><span class="mi">0x5555</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">r15</span><span class="p">,</span><span class="w"> </span><span class="mi">0x6666</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">or</span><span class="w"> </span><span class="no">rbx</span><span class="p">,</span><span class="w"> </span><span class="no">rbp</span><span class="w">                 </span><span class="c1"># collect the differences</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">or</span><span class="w"> </span><span class="no">rbx</span><span class="p">,</span><span class="w"> </span><span class="no">r12</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">or</span><span class="w"> </span><span class="no">rbx</span><span class="p">,</span><span class="w"> </span><span class="no">r13</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">or</span><span class="w"> </span><span class="no">rbx</span><span class="p">,</span><span class="w"> </span><span class="no">r14</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">or</span><span class="w"> </span><span class="no">rbx</span><span class="p">,</span><span class="w"> </span><span class="no">r15</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">eax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">test</span><span class="w"> </span><span class="no">rbx</span><span class="p">,</span><span class="w"> </span><span class="no">rbx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sete</span><span class="w"> </span><span class="no">al</span><span class="w">                     </span><span class="c1"># 1 if there was no difference</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">rsp</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">pop</span><span class="w"> </span><span class="no">r15</span><span class="w">                     </span><span class="c1"># the caller's values again</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">pop</span><span class="w"> </span><span class="no">r14</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">pop</span><span class="w"> </span><span class="no">r13</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">pop</span><span class="w"> </span><span class="no">r12</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">pop</span><span class="w"> </span><span class="no">rbp</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">pop</span><span class="w"> </span><span class="no">rbx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .text
+    .globl keeps_promises
+keeps_promises:
+    push rbx                    # keep the caller&#x27;s values safe
+    push rbp
+    push r12
+    push r13
+    push r14
+    push r15
+    sub rsp, 8                  # 56 bytes: rsp is aligned for the call
+    mov ebx, 0x1111             # known values
+    mov ebp, 0x2222
+    mov r12d, 0x3333
+    mov r13d, 0x4444
+    mov r14d, 0x5555
+    mov r15d, 0x6666
+    call rdi
+    xor rbx, 0x1111             # 0 if it survived
+    xor rbp, 0x2222
+    xor r12, 0x3333
+    xor r13, 0x4444
+    xor r14, 0x5555
+    xor r15, 0x6666
+    or rbx, rbp                 # collect the differences
+    or rbx, r12
+    or rbx, r13
+    or rbx, r14
+    or rbx, r15
+    xor eax, eax
+    test rbx, rbx
+    sete al                     # 1 if there was no difference
+    add rsp, 8
+    pop r15                     # the caller&#x27;s values again
+    pop r14
+    pop r13
+    pop r12
+    pop rbp
+    pop rbx
+    ret</textarea></div><ul>
+<li><strong>L5–L11</strong> Six pushes and 8 bytes make 56, and the return address makes 64: <code>rsp</code> is aligned at the call.</li>
+<li><strong>L12–L17</strong> Small, different constants. If two registers were <em>swapped</em>, equal constants would hide it.</li>
+<li><strong>L19–L29</strong> XOR gives 0 for equal values, and OR collects every difference in one register. There is no branch, and no long list of comparisons.</li>
+<li><strong>L34–L39</strong> Popping restores the real values, whatever <code>f</code> did. The starter watched only <code>rbx</code>, and it called <code>f</code> with a register that it never saved.</li>
+</ul></div></details></div>
+</section><section class="msec" data-second="1"><h2 id="19-9-a-lock-without-a-key-working-backwards-from-the-answer"><a class="anchor" href="#19-9-a-lock-without-a-key-working-backwards-from-the-answer">#</a>19.9 A lock without a key: working backwards from the answer</h2><div class="sec-meta">about 15 min · <span class="second">second reading</span></div>
+<p>A famous exercise at Carnegie Mellon University, the "bomb lab", gives students a program without its source code. It asks for passwords, and the only way to find them is to read the <button type="button" class="gl" data-g="machine-code">machine code</button>. Here is a small, friendly version.</p>
+<p>The skill is to <strong>work backwards</strong>: find the instruction that decides "yes", ask what must be true for it, then ask what must be true for <em>that</em>.</p>
+<div class="exercise" data-eid="19-debugging-reverse-engineering-ex8" data-lang="c"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Open the lock</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>This function returns 1 only for the right five-character text. Find the text by reading the code, and return it from <code>answer</code>.</p>
+<div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="nl">lock:</span><span class="w">                                  </span><span class="c1"># rdi = text</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rsi</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">secret</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">ecx</span><span class="p">,</span><span class="w"> </span><span class="no">ecx</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">movzx</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">byte</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">rcx</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">al</span><span class="p">,</span><span class="w"> </span><span class="no">byte</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rsi</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">rcx</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jne</span><span class="w"> </span><span class="no">no</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">inc</span><span class="w"> </span><span class="no">ecx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">ecx</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jne</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">byte</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">5</span><span class="p">],</span><span class="w"> </span><span class="mi">0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jne</span><span class="w"> </span><span class="no">no</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span><span class="ln"><span class="nl">no:</span><span class="w"> </span><span class="nf">xor</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">eax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span><span class="ln"><span class="nl">secret:</span><span class="w"> </span><span class="na">.byte</span><span class="w"> </span><span class="mi">0x76</span><span class="p">,</span><span class="w"> </span><span class="mi">0x71</span><span class="p">,</span><span class="w"> </span><span class="mi">0x64</span><span class="p">,</span><span class="w"> </span><span class="mi">0x66</span><span class="p">,</span><span class="w"> </span><span class="mi">0x6e</span>
+</span></code></pre><textarea class="raw" hidden>lock:                                  # rdi = text
+    lea rsi, [rip + secret]
+    xor ecx, ecx
+1:  movzx eax, byte ptr [rdi + rcx]
+    xor eax, 5
+    cmp al, byte ptr [rsi + rcx]
+    jne no
+    inc ecx
+    cmp ecx, 5
+    jne 1b
+    cmp byte ptr [rdi + 5], 0
+    jne no
+    mov eax, 1
+    ret
+no: xor eax, eax
+    ret
+secret: .byte 0x76, 0x71, 0x64, 0x66, 0x6e</textarea></div>
+<details class="hintbox"><summary>Need a hint?</summary><div><p>The loop demands <code>(text[i] ^ 5) == secret[i]</code>. XOR undoes itself: if <code>a ^ 5 = b</code>, then <code>a = b ^ 5</code>. Convert each byte, then look it up in the ASCII table: 0x61 is <code>a</code>.</p></div></details></div><textarea class="ex-starter" hidden>const char *answer(void) {
+    return &quot;vqdfn&quot;;      /* the secret bytes, read directly as text */
+}</textarea><textarea class="ex-tests" hidden>int lock(const char *text);
+__asm__(&quot;.text\n&quot;
+        &quot;lock: lea secret(%rip), %rsi\n xor %ecx, %ecx\n&quot;
+        &quot;1: movzbl (%rdi,%rcx), %eax\n xor $5, %eax\n cmp (%rsi,%rcx), %al\n jne 2f\n&quot;
+        &quot;inc %ecx\n cmp $5, %ecx\n jne 1b\n cmpb $0, 5(%rdi)\n jne 2f\n mov $1, %eax\n ret\n&quot;
+        &quot;2: xor %eax, %eax\n ret\n&quot;
+        &quot;secret: .byte 0x76, 0x71, 0x64, 0x66, 0x6e\n&quot;);
+int main(void) {
+    CHECK_INT((int)strlen(answer()), 5);
+    CHECK_INT(lock(answer()), 1);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with gcc and run on Compiler Explorer · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 2 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT((int)strlen(answer()), 5);</code></li><li><code>CHECK_INT(lock(answer()), 1);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C with inline assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">lock</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">text</span><span class="p">);</span>
+</span><span class="ln"><span class="n">__asm__</span><span class="p">(</span><span class="s">".text</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="w">        </span><span class="s">"lock: lea secret(%rip), %rsi</span><span class="se">\n</span><span class="s"> xor %ecx, %ecx</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="w">        </span><span class="s">"1: movzbl (%rdi,%rcx), %eax</span><span class="se">\n</span><span class="s"> xor $5, %eax</span><span class="se">\n</span><span class="s"> cmp (%rsi,%rcx), %al</span><span class="se">\n</span><span class="s"> jne 2f</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="w">        </span><span class="s">"inc %ecx</span><span class="se">\n</span><span class="s"> cmp $5, %ecx</span><span class="se">\n</span><span class="s"> jne 1b</span><span class="se">\n</span><span class="s"> cmpb $0, 5(%rdi)</span><span class="se">\n</span><span class="s"> jne 2f</span><span class="se">\n</span><span class="s"> mov $1, %eax</span><span class="se">\n</span><span class="s"> ret</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="w">        </span><span class="s">"2: xor %eax, %eax</span><span class="se">\n</span><span class="s"> ret</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="w">        </span><span class="s">"secret: .byte 0x76, 0x71, 0x64, 0x66, 0x6e</span><span class="se">\n</span><span class="s">"</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">((</span><span class="kt">int</span><span class="p">)</span><span class="n">strlen</span><span class="p">(</span><span class="n">answer</span><span class="p">()),</span><span class="w"> </span><span class="mi">5</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">lock</span><span class="p">(</span><span class="n">answer</span><span class="p">()),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int lock(const char *text);
+__asm__(&quot;.text\n&quot;
+        &quot;lock: lea secret(%rip), %rsi\n xor %ecx, %ecx\n&quot;
+        &quot;1: movzbl (%rdi,%rcx), %eax\n xor $5, %eax\n cmp (%rsi,%rcx), %al\n jne 2f\n&quot;
+        &quot;inc %ecx\n cmp $5, %ecx\n jne 1b\n cmpb $0, 5(%rdi)\n jne 2f\n mov $1, %eax\n ret\n&quot;
+        &quot;2: xor %eax, %eax\n ret\n&quot;
+        &quot;secret: .byte 0x76, 0x71, 0x64, 0x66, 0x6e\n&quot;);
+int main(void) {
+    CHECK_INT((int)strlen(answer()), 5);
+    CHECK_INT(lock(answer()), 1);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="nf">answer</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="s">"stack"</span><span class="p">;</span><span class="w">      </span><span class="cm">/* 0x76^5=0x73 's', 0x71^5=0x74 't', 0x64^5=0x61 'a', 0x66^5=0x63 'c', 0x6e^5=0x6b 'k' */</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>const char *answer(void) {
+    return &quot;stack&quot;;      /* 0x76^5=0x73 &#x27;s&#x27;, 0x71^5=0x74 &#x27;t&#x27;, 0x64^5=0x61 &#x27;a&#x27;, 0x66^5=0x63 &#x27;c&#x27;, 0x6e^5=0x6b &#x27;k&#x27; */
+}</textarea></div><ul>
+<li><strong>L2</strong> Work backwards. The function returns 1 only if every comparison matches and the sixth byte is 0, so the text has exactly five characters.</li>
+<li>Each comparison says <code>text[i] ^ 5 == secret[i]</code>, so <code>text[i] = secret[i] ^ 5</code>.</li>
+<li>The starter read the stored bytes as text. In gdb you could also set a breakpoint at the <code>cmp</code> and watch both sides.</li>
+<li>"Encrypting" with a constant XOR hides text from a quick look with <code>strings</code>, and from nothing else.</li>
+</ul></div></details></div>
+</section><section class="msec" data-second="0"><h2 id="this-module-on-one-page"><a class="anchor" href="#this-module-on-one-page">#</a>This module on one page</h2><div class="sec-meta">about 1 min</div>
+<ul>
+<li>Reproduce first, then make the case smaller, then look.</li>
+<li>In gdb: <code>starti</code>, <code>si</code>, <code>ni</code>, <code>info registers</code>, <code>x/8gx $rsp</code>, <code>x/5i $rip</code>, <code>watch</code>.</li>
+<li>For a crash, look at the instruction at <code>rip</code> and the registers in its <button type="button" class="gl" data-g="operand">operand</button>.</li>
+<li><code>strace</code> shows the system calls. <code>objdump -d</code> and <code>readelf</code> show the file.</li>
+<li>To understand a function: arguments, skeleton, details (Module 18).</li>
+<li>Test the calling convention, not only the result.</li>
+</ul>
+<p><strong>From symptom to suspect</strong></p>
+<table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>First suspects</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Crash at <code>ret</code></td>
+<td>unbalanced stack, or a buffer that ran over the return address</td>
+</tr>
+<tr>
+<td>Crash inside a library function</td>
+<td>stack alignment, or a bad pointer passed in</td>
+</tr>
+<tr>
+<td>Wrong only for large values</td>
+<td>a 32-bit register where 64 bits were needed, or a signed/unsigned mix-up</td>
+</tr>
+<tr>
+<td>Wrong only for negative values</td>
+<td><code>movzx</code> instead of <code>movsx</code>, or <code>shr</code> instead of <code>sar</code></td>
+</tr>
+<tr>
+<td>Works alone, fails in the program</td>
+<td>a callee-saved register was destroyed</td>
+</tr>
+<tr>
+<td>Works in gdb, fails outside</td>
+<td>an uninitialised register or variable, or timing</td>
+</tr>
+</tbody>
+</table>
+</section><section class="msec" data-second="0"><h2 id="challenge-questions"><a class="anchor" href="#challenge-questions">#</a>Challenge questions</h2><div class="sec-meta">about 2 min</div>
 <ol>
 <li><strong>A crash in a different function.</strong> Function <code>a</code> calls <code>b</code>; the program crashes inside <code>a</code>, after <code>b</code> returns, when <code>a</code> uses <code>rbx</code> as a pointer. <code>b</code> looks correct. What do you suspect, and how do you confirm it in gdb?</li>
 </ol>
-<details class="answer"><summary>Answer</summary><div class="answer-body"><p><code>b</code> probably modifies <code>rbx</code> (a callee-saved register) without saving and restoring it, or restores it from the wrong stack slot (unbalanced push/pop). Confirm: break at the <code>call b</code> in <code>a</code>, <code>p/x $rbx</code>, then <code>ni</code> over the call and print it again: if it changed, <code>b</code> broke the contract. To find where, <code>si</code> into <code>b</code> and <code>watch $rbx</code> (a software watchpoint: slow, but fine for one function), which stops at the instruction that changes it; or <code>display/x $rbx</code> and step through <code>b</code>, or search <code>b</code>'s disassembly for writes to <code>rbx</code>/<code>ebx</code>/<code>bl</code>. The fix is a <code>push rbx</code> / <code>pop rbx</code> pair in <code>b</code> (or using a caller-saved register).</p></div></details>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p><code>b</code> probably modifies <code>rbx</code> (a callee-saved register) without saving and restoring it, or restores it from the wrong stack slot (unbalanced push/pop). Confirm: break at the <code>call b</code> in <code>a</code>, <code>p/x $rbx</code>, then <code>ni</code> over the call and print it again: if it changed, <code>b</code> broke the contract. To find where, <code>si</code> into <code>b</code> and <code>watch $rbx</code> (a software watchpoint: slow, but fine for one function), which stops at the instruction that changes it; or <code>display/x $rbx</code> and step through <code>b</code>, or search <code>b</code>'s disassembly for writes to <code>rbx</code>/<code>ebx</code>/<code>bl</code>. The fix is a <code>push rbx</code> / <code>pop rbx</code> pair in <code>b</code> (or using a <button type="button" class="gl" data-g="caller-saved">caller-saved</button> register).</p></div></details>
 <ol start="2">
 <li><strong>Heisenbug.</strong> A function works under gdb but crashes when run normally. Give two assembly-level reasons.</li>
 </ol>
-<details class="answer"><summary>Answer</summary><div class="answer-body"><p>(1) <strong>Uninitialised registers or memory</strong>: the program depends on a value left over from earlier code, and gdb's environment (different stack contents, environment variables, <code>LINES</code>/<code>COLUMNS</code>, the auxiliary vector) changes it; for example a register that happens to be 0 under gdb. (2) <strong>Stack alignment or layout</strong>: gdb runs the program with a slightly different environment size, so <code>rsp</code> at <code>main</code> differs by some bytes; code that misaligns the stack can then crash in <code>movaps</code> only in one of the two cases. (3) <strong>Address randomisation</strong>: gdb disables ASLR, so bugs that depend on addresses (pointer truncated to 32 bits works when addresses are small) appear only outside gdb; <code>set disable-randomization off</code> reproduces them under gdb.</p></div></details>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>(1) <strong>Uninitialised registers or memory</strong>: the program depends on a value left over from earlier code, and gdb's environment (different stack contents, environment variables, <code>LINES</code>/<code>COLUMNS</code>, the auxiliary vector) changes it; for example a register that happens to be 0 under gdb. (2) <strong>Stack alignment or layout</strong>: gdb runs the program with a slightly different environment size, so <code>rsp</code> at <code>main</code> differs by some bytes; code that misaligns the stack can then crash in <code>movaps</code> only in one of the two cases. (3) <strong>Address randomisation</strong>: gdb disables <button type="button" class="gl" data-g="aslr">ASLR</button>, so bugs that depend on addresses (pointer truncated to 32 bits works when addresses are small) appear only outside gdb; <code>set disable-randomization off</code> reproduces them under gdb.</p></div></details>
 <ol start="3">
 <li><strong>Is it the same function?</strong> You reconstructed C for a function from a stripped binary, compiled it, and the assembly differs in register names and instruction order. How do you decide whether your reconstruction is right?</li>
 </ol>
 <details class="answer"><summary>Answer</summary><div class="answer-body"><p>Register allocation and scheduling vary with compiler versions and surrounding code, so differences in names and order prove nothing. Compare <strong>behaviour</strong>: run both on many inputs, including edge cases (0, negative, maximum, empty, long) and random ones, and compare outputs exactly (differential testing). Compare <strong>structure</strong>: the same loops, branches, constants and calls in the same relationship. If the original compiler and options are known (<code>.comment</code> section: <code>readelf -p .comment</code>), compile with them: matching code is strong evidence. For full confidence on small functions, an SMT-based equivalence checker can prove equality for all inputs.</p></div></details>
-<h2 id="plan-your-project-recover-a-stripped-program"><a class="anchor" href="#plan-your-project-recover-a-stripped-program">#</a>Plan your project: recover a stripped program</h2>
+</section><section class="msec" data-second="0"><h2 id="plan-your-project-recover-a-stripped-program"><a class="anchor" href="#plan-your-project-recover-a-stripped-program">#</a>Plan your project: recover a stripped program</h2><div class="sec-meta">about 4 min</div>
 <p>Write a small C program with a non-trivial computation, compile it with optimisation and <strong>strip</strong> it. Then forget the source: using only the binary and the tools of this module, recover the algorithm, write a reconstruction, and verify it.</p>
 <p>The program used here (<code>mystery.c</code>, built with <code>gcc -O2 -fcf-protection=none -fno-asynchronous-unwind-tables -o mystery mystery.c &amp;&amp; strip mystery</code>) prints a hexadecimal value and "odd" or "even" for a word given on the command line.</p>
 <p><strong>Method</strong></p>
@@ -650,7 +934,7 @@ int main(int argc, char **argv) {
 <p><strong>The evidence.</strong> The ELF header gives the entry point:</p>
 <div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">  Entry point address:               0x10e0
 </span></code></pre><textarea class="raw" hidden>  Entry point address:               0x10e0</textarea></div>
-<p><code>objdump -d -M intel --no-show-raw-insn mystery</code> at <code>0x10e0</code> is <code>_start</code>; just before its call to <code>__libc_start_main</code> (through the GOT) it loads <code>main</code>'s address:</p>
+<p><code>objdump -d -M intel --no-show-raw-insn mystery</code> at <code>0x10e0</code> is <code>_start</code>; just before its call to <code>__libc_start_main</code> (through the <button type="button" class="gl" data-g="got">GOT</button>) it loads <code>main</code>'s address:</p>
 <div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">    10f8:	lea    rdi,[rip+0xffffffffffffff61]        # 1060 &lt;__cxa_finalize@plt+0x10&gt;
 </span><span class="ln">    10ff:	call   QWORD PTR [rip+0x2ed3]        # 3fd8 &lt;__cxa_finalize@plt+0x2f88&gt;
 </span></code></pre><textarea class="raw" hidden>    10f8:	lea    rdi,[rip+0xffffffffffffff61]        # 1060 &lt;__cxa_finalize@plt+0x10&gt;
@@ -741,16 +1025,20 @@ rcx            0x7fffffffa3a6      140737488331686
 0x7fffffffa3a5:	&quot;hello&quot;</textarea></div>
 <p>Before the first multiplication, <code>edx</code> = 0x811C9DC5 XOR 0x68 ('h') = 0x811C9DAD, as predicted; <code>eax</code> already holds the <em>next</em> byte 'e' (0x65), loaded early by the scheduler; <code>rcx</code> points one past the current character. After the loop (breakpoint at 0x1093), gdb prints <code>h = 4f9f2cab</code>.</p>
 <p><strong>Verification</strong>: the original and the reconstruction both print <code>4f9f2cab odd</code> for <code>hello</code> and <code>23dabd65 odd</code> for <code>assembly</code>, and <code>usage: mystery WORD</code> with exit status 2 without an argument. A loop over a word list comparing the two programs' outputs finds no differences.</p></div></details>
+</section><section class="msec" data-second="0"><h2 id="read-more-in-the-books"><a class="anchor" href="#read-more-in-the-books">#</a>Read more in the books</h2><div class="sec-meta">about 1 min</div>
+<ul class="booklist"><li><a href="../bookshelf.html#csapp"><b>Computer Systems: A Programmer&#x27;s Perspective</b></a> <span class="muted">Randal E. Bryant and David R. O&#x27;Hallaron</span> <div>Section 3.10, and the Bomb Lab on its website. Using gdb, and the original version of our little lock</div></li><li><a href="../bookshelf.html#yurichev"><b>Reverse Engineering for Beginners</b></a> <span class="muted">Dennis Yurichev</span> <div>Throughout. Reverse engineering by example, from one-line functions upwards</div></li><li><a href="../bookshelf.html#andriesse"><b>Practical Binary Analysis</b></a> <span class="muted">Dennis Andriesse</span> <div>Chapters 1 to 6. The ELF format, disassembly and simple analysis tools</div></li><li><a href="../bookshelf.html#armsmith"><b>Programming with 64-Bit ARM Assembly Language</b></a> <span class="muted">Stephen Smith</span> <div>Chapters 15 and 16. Reading and understanding code on ARM64</div></li></ul></section>
   <div class="module-done"><button class="btn" id="mark-done" data-mod="19-debugging-reverse-engineering">Mark module as completed ✓</button></div>
   <nav class="prevnext"><a class="prev" href="18-reading-compiler-output.html">← 18. Reading Compiler Output</a><a class="next" href="20-performance.html">20. Performance: Pipelines, Latency and Measurement →</a></nav>
 </article></main>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script src="../assets/search-index.js?v=eb93d1e43b" defer></script>
-<script src="../assets/memviz.js?v=eb93d1e43b" defer></script>
-<script src="../assets/rvsim.js?v=eb93d1e43b" defer></script>
-<script src="../assets/x86trace.js?v=eb93d1e43b" defer></script>
-<script src="../assets/widgets.js?v=eb93d1e43b" defer></script>
-<script src="../assets/app.js?v=eb93d1e43b" defer></script>
+<div id="glpop" class="glpop" role="tooltip" hidden></div>
+<script src="../assets/glossary.js?v=c4b06cda39" defer></script>
+<script src="../assets/search-index.js?v=c4b06cda39" defer></script>
+<script src="../assets/memviz.js?v=c4b06cda39" defer></script>
+<script src="../assets/rvsim.js?v=c4b06cda39" defer></script>
+<script src="../assets/x86trace.js?v=c4b06cda39" defer></script>
+<script src="../assets/widgets.js?v=c4b06cda39" defer></script>
+<script src="../assets/app.js?v=c4b06cda39" defer></script>
 </body>
 </html>

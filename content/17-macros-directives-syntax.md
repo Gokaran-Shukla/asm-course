@@ -2,11 +2,21 @@
 title: "Macros, Directives, AT&T Syntax and NASM"
 part: Part III · Tools and Techniques
 focus: ★★ Advanced
-time: 9 h
+time: 10 h
 summary: The assembler as a programming language. GNU as directives - sections and section flags, data directives, alignment, symbols and their binding and type, the location counter and computed lengths, constants with .equ and .set, assembly-time expressions and conditionals; repetition with .rept, .irp and .irpc; macros with parameters, defaults, varargs and unique labels; .include and .incbin; push/pop of sections; CFI directives for unwinding; the C preprocessor in .S files. AT&T syntax in full, so you can read compiler output and other people's code. NASM - its syntax, macros and output formats, with a side-by-side translation table. Project - a self-registering unit-test framework built from macros and a custom section.
+tag: Let the assembler do the boring work: constants, tables, macros, and reading the other syntaxes.
+first: 1,2,4,6,9
 ---
 
 Up to now the assembler has been a translator from mnemonics to bytes. It is also a small programming language that runs *at assembly time*: it evaluates expressions, repeats and conditionally includes text, expands macros, and lays out sections the linker will combine. This module covers that language for GNU as, teaches AT&T syntax fully (the default syntax of GNU tools, of compiler output and of most Linux kernel and glibc code), and introduces NASM, the other assembler you'll meet often.
+
+:::start
+plain: The assembler is a clerk who can also calculate, repeat and fill in forms *before* the program runs. A **macro** is a form with blanks: you write it once, then fill in the blanks wherever you need it. None of this costs any time when the program runs.
+can: compute sizes and offsets instead of typing numbers
+can: write a macro with parameters and private labels
+can: read AT&T and NASM code when you meet it
+words: directive, macro, label, symbol, assembler, immediate, idiom
+:::
 
 ## 17.1 Sections and data directives
 
@@ -587,6 +597,130 @@ Which GNU as directive should follow a hand-written function `f` so that `objdum
 > `.size` records the symbol's size in the symbol table (with `.type f, @function` for the type). Without it, tools see a zero-size symbol and can't attribute samples or disassemble the function precisely.
 :::
 
+## 17.9 Name your offsets: structures in assembly
+
+`mov eax, dword ptr [rdi + 24]` is hard to read, and harder to change. What is at 24? If somebody adds a field to the structure, every such number must be found and corrected by hand.
+
+Let the assembler count instead. The directive `.struct 0` opens an imaginary section that starts at address 0 and produces no bytes. Labels inside it are simply offsets:
+
+```asm norun
+    .struct 0
+item.name:   .space 8          # char *name     -> 0
+item.count:  .space 4          # int count      -> 8
+             .space 4          # padding
+item.price:  .space 8          # long price     -> 16
+item.size:                     #                -> 24
+    .text
+```
+
+Now `[rdi + item.price]` explains itself, `add rdi, item.size` steps to the next element, and inserting a field updates everything at once. NASM has the same idea as `struc` … `endstruc`, and MASM as `STRUCT`.
+
+:::warn Padding is still your job
+`.struct` counts exactly what you write. C inserts padding so that each field is aligned, and you must repeat it by hand (the `.space 4` above). When you share a structure with C, let C check you: `_Static_assert(offsetof(struct item, price) == 16, "layout");`
+:::
+
+:::exercise The value of a stock list
+The C structure is `struct item { char *name; int count; long price; }`. Write `long stock_value(const struct item *p, long n)` in x86-64: the sum of `count × price` over `n` items. Use the named offsets from above.
+:::hint
+`count` is a signed 32-bit `int`, so load it with `movsxd`. Move to the next element with `add rdi, item.size`.
+:::
+```asm starter
+    .intel_syntax noprefix
+    .struct 0
+item.name:   .space 8
+item.count:  .space 4
+item.price:  .space 8
+item.size:
+    .text
+    .globl stock_value
+stock_value:
+    xor eax, eax
+1:  dec rsi
+    js 2f
+    movsxd rdx, dword ptr [rdi + item.count]
+    imul rdx, qword ptr [rdi + item.price]
+    add rax, rdx
+    add rdi, item.size
+    jmp 1b
+2:  ret
+```
+```asm solution
+    .intel_syntax noprefix
+    .struct 0
+item.name:   .space 8
+item.count:  .space 4
+             .space 4                          # padding, as C inserts it
+item.price:  .space 8
+item.size:
+    .text
+    .globl stock_value
+stock_value:
+    xor eax, eax
+1:  dec rsi
+    js 2f
+    movsxd rdx, dword ptr [rdi + item.count]   # a 32-bit int
+    imul rdx, qword ptr [rdi + item.price]
+    add rax, rdx
+    add rdi, item.size                         # the next element
+    jmp 1b
+2:  ret
+```
+```c tests
+struct item { char *name; int count; long price; };
+long stock_value(const struct item *p, long n);
+int main(void) {
+    struct item s[3] = {{"bolt", 100, 3}, {"gear", 5, 250}, {"returned gear", -1, 250}};
+    CHECK_INT(sizeof(struct item), 24);
+    CHECK_INT(stock_value(s, 0), 0);
+    CHECK_INT(stock_value(s, 1), 300);
+    CHECK_INT(stock_value(s, 3), 1300);
+    return CM_DONE();
+}
+```
+- **L2–L7** Only names for numbers: this part adds nothing to the program.
+- **L5** `price` is a `long`, so C places it at a multiple of 8. Without the padding, the starter read half of one field and half of the next.
+- **L14** `count` has 4 bytes and a sign.
+- **L17** `item.size` is 24. If the structure grows, this line stays correct.
+:::
+
+## 17.10 Good macros and bad macros
+
+Macros make it tempting to invent your own language. Experienced programmers follow a few rules:
+
+- **Say what it changes.** A macro that quietly destroys `rax` causes bugs that are very hard to find. Write a comment: `# clobbers rax, rdx`.
+- **Use private labels** (`\@`, or local numbers such as `1:`), or the second use will fail.
+- **Beware of the caller's operands.** In `MAX a, b`, what happens if `b` *is* your scratch register? Check it, or choose the scratch register as a parameter.
+- **Prefer a function if the body is long.** A macro of 30 instructions, used 20 times, is 600 instructions in the cache. A function is 30.
+- **Look at the result.** `as -alm` lists the expanded macros, and `objdump -d` shows the bytes.
+
+A simple test: a good macro makes the code *shorter to read* and no harder to debug.
+
+:::quiz single
+You define `.macro SWAP a, b` as `mov rax, \a` / `mov \a, \b` / `mov \b, rax`. Which use gives a wrong result?
+- [ ] `SWAP rbx, rcx`
+- [ ] `SWAP rdi, rsi`
+- [x] `SWAP rcx, rax`
+- [ ] `SWAP r8, r9`
+> The first `mov` overwrites `rax`, which is the second operand, before it has been read. Both registers end up with the old `rcx`. A comment "clobbers rax" would have warned the user, and `xchg \a, \b` avoids the problem.
+:::
+
+## This module on one page
+
+- **Directives** speak to the assembler, instructions speak to the processor.
+- `.` is the current address: `len = . - msg` measures the text before it.
+- `.rept`, `.irp` and `.irpc` repeat lines. `.macro name a, b` defines a form, and `\a` is a blank in it.
+- `\@` is a different number at each use, which makes labels unique.
+- AT&T syntax: **source first**, `%` before registers, `$` before constants, a size letter on the mnemonic, and `disp(base, index, scale)`.
+
+**Translate in your head**
+
+| Intel | AT&T |
+|---|---|
+| `mov rax, 5` | `movq $5, %rax` |
+| `mov eax, dword ptr [rdi + rcx*4 + 8]` | `movl 8(%rdi,%rcx,4), %eax` |
+| `movzx eax, byte ptr [rdi]` | `movzbl (%rdi), %eax` |
+| `cmp rax, rbx` / `jg` | `cmpq %rbx, %rax` / `jg` |
+
 ## Challenge questions
 
 1. **Macro or function?** You need the same 12-instruction sequence (a bounds check and a table lookup) in 40 places in a hot loop body and 200 places in cold error-handling code. What do you use where, and why?
@@ -776,4 +910,13 @@ broken       FAILED
 ```
 
 `objdump -s -j tests tests` shows the four 16-byte records the macros emitted, in source order, between `__start_tests` and `__stop_tests`.
+:::
+
+## Read more in the books
+
+:::books
+hyde | Chapter 13 | Macros and assembly-time programming taken to the limit (in MASM)
+duntemann | Chapter 10 | Procedures and macros in NASM, and when to choose which
+csapp | Section 3.2 and all of Chapter 3 | Uses AT&T syntax throughout: the best practice in reading it
+kusswurm | Chapter 16 and Appendix A | Larger examples, and set-up for MASM and NASM
 :::

@@ -2,11 +2,21 @@
 title: "System Calls and Programs Without libc"
 part: Part II · x86-64 Core
 focus: ★★★ Core
-time: 10 h
+time: 11 h
 summary: Talking to the Linux kernel directly. What a system call is and what happens at the user/kernel boundary; the x86-64 syscall instruction and its register convention (rax, rdi, rsi, rdx, r10, r8, r9; rcx and r11 destroyed); return values and the negative-errno convention; the essential calls (read, write, openat, close, mmap, munmap, brk, getpid, exit_group, clock_gettime and the vDSO); the process's initial stack at _start (argc, argv, envp, auxv); building your own minimal runtime (printing, number conversion, parsing); strace; the same on ARM64 (svc, x8) and RISC-V (ecall, a7) with the generic system-call table. Project - wc without a C library: count lines, words and bytes from standard input with read and print the result with write.
+tag: Ask the operating system directly to read, write, open files and hand out memory, with no C library in between.
+first: 1,2,4,5,7
 ---
 
 Everything a program does beyond computing (reading input, writing output, opening files, getting memory, asking the time, exiting) goes through the operating-system kernel. The C library's `printf`, `fopen` and `malloc` are wrappers around a few dozen **system calls**. Making the calls yourself shows exactly what the kernel provides, and lets you write tiny, dependency-free programs, which is what bootstrapping code, containers' init processes and shellcode-free security tests do.
+
+:::start
+plain: Your program lives in a locked room. It can calculate as much as it likes, but it can't touch the screen, the disk or the network. A **system call** is a hatch in the wall: you put a numbered request form through it, and the kernel does the job and hands back an answer.
+can: write a complete Linux program without any library
+can: recognise and handle errors from the kernel
+can: watch every request a program makes, using `strace`
+words: system call, kernel, errno, entry point, ABI, stack, virtual memory, page fault
+:::
 
 ## 13.1 What a system call is
 
@@ -478,6 +488,193 @@ On RISC-V Linux, which register holds the system-call number, and what is `exit_
 > RISC-V and ARM64 share the generic table: `exit` is 93, `exit_group` 94, `write` 64. The number goes in `a7` (ARM64: `x8`). Only x86-64 has its own numbering (60 and 231).
 :::
 
+## 13.7 Writing it all: short counts and interruptions
+
+`write(1, buf, 1000)` may return 300. That isn't an error. The kernel took 300 bytes (perhaps a pipe was nearly full) and expects you to come back with the rest. In the same way, `read` may give you fewer bytes than you asked for, and 0 means "end of file". Programs that ignore this work on your machine for years, then lose data on a slow network connection.
+
+The second surprise is **EINTR** (error 4): a signal arrived while the call was waiting, and nothing was transferred. The right answer is to try again.
+
+So serious code never calls `write` once. It uses a loop with three outcomes:
+
+| Return value | Meaning | What to do |
+|---|---|---|
+| more than 0 | that many bytes were taken | move the pointer, reduce the count, go on |
+| −4 (EINTR) | interrupted before anything happened | the same call again |
+| any other negative value | a real error | stop, and report it |
+
+:::exercise Write everything
+Write this function in x86-64:
+
+`long write_all(long (*w)(long fd, const char *p, long n), long fd, const char *p, long n)`
+
+It calls `w` until all `n` bytes have been written, and returns 0. On a real error it returns the error (a negative number). `w` behaves like the raw system call: it returns the number of bytes taken, or a negative error. Passing the writer in as a function lets the tests imitate a slow, unreliable device.
+:::hint
+Four values must survive each call: `w`, `fd`, `p` and `n`. Push `rbx`, `rbp`, `r12` and `r13`, then adjust `rsp` by 8 for the alignment.
+:::
+```asm starter
+    .intel_syntax noprefix
+    .text
+    .globl write_all
+write_all:
+    sub rsp, 8
+    mov rax, rdi
+    mov rdi, rsi
+    mov rsi, rdx
+    mov rdx, rcx
+    call rax
+    xor eax, eax
+    add rsp, 8
+    ret
+```
+```asm solution
+    .intel_syntax noprefix
+    .text
+    .globl write_all
+write_all:
+    push rbx
+    push rbp
+    push r12
+    push r13
+    sub rsp, 8               # 40 bytes in all: rsp is aligned again
+    mov rbx, rdi             # w
+    mov rbp, rsi             # fd
+    mov r12, rdx             # p
+    mov r13, rcx             # bytes still to write
+1:  xor eax, eax             # the result if we are finished
+    test r13, r13
+    jle 3f
+    mov rdi, rbp
+    mov rsi, r12
+    mov rdx, r13
+    call rbx
+    cmp rax, -4              # EINTR: simply try again
+    je 1b
+    test rax, rax
+    js 3f                    # any other error: return it
+    add r12, rax             # some bytes are gone
+    sub r13, rax
+    jmp 1b
+3:  add rsp, 8
+    pop r13
+    pop r12
+    pop rbp
+    pop rbx
+    ret
+```
+```c tests
+long write_all(long (*w)(long, const char *, long), long fd, const char *p, long n);
+static char got[64];
+static long used, calls, seen_fd;
+static long slow(long fd, const char *p, long n) {
+    seen_fd = fd;
+    if (++calls % 3 == 2) return -4;                 /* interrupted */
+    if (n > 3) n = 3;                                /* takes at most 3 bytes */
+    memcpy(got + used, p, (size_t)n);
+    used += n;
+    return n;
+}
+static long broken(long fd, const char *p, long n) {
+    (void)fd; (void)p; (void)n;
+    return ++calls < 3 ? 1 : -28;                    /* then: no space left on device */
+}
+int main(void) {
+    CHECK_INT(write_all(slow, 7, "system calls!", 13), 0);
+    CHECK_STR(got, "system calls!");
+    CHECK_INT(seen_fd, 7);
+    calls = 0;
+    CHECK_INT(write_all(slow, 7, "", 0), 0);
+    CHECK_INT(calls, 0);
+    CHECK_INT(write_all(broken, 1, "abcdef", 6), -28);
+    CHECK_INT(calls, 3);
+    return CM_DONE();
+}
+```
+- **L5–L9** Four pushes and 8 more bytes make 40, so `rsp` is a multiple of 16 at the `call`.
+- **L14–L16** The test comes first, so writing 0 bytes makes no call at all.
+- **L21–L22** An interrupted call has done nothing, so nothing has to be updated before the retry.
+- **L23–L24** `js` jumps when the sign flag is set, which means a negative result. It is in `rax` already, ready to be returned.
+- **L25–L26** The two lines that the starter was missing: go on where the kernel stopped.
+:::
+
+## 13.8 How a shell starts your program
+
+When you type `./hello`, the shell makes three famous system calls. Together they are the life story of every process:
+
+1. **`fork`** makes a copy of the running program. Afterwards there are *two* processes at the same instruction. The only difference is the return value: 0 in the child, and the child's number in the parent.
+2. **`execve`**, called in the child, replaces its memory with a new program and starts at that program's `_start`.
+3. **`wait4`**, called in the parent, sleeps until the child ends, then collects its exit status.
+
+This program does steps 1 and 3 without any library. The child ends with status 7, and the parent reports it:
+
+```asm
+# gcc-flags: -nostdlib -static
+    .intel_syntax noprefix
+    .bss
+status: .zero 4
+    .data
+msg:    .ascii "The child ended with status ?\n"
+    .equ msglen, . - msg
+    .text
+    .globl _start
+_start:
+    mov eax, 57                       # fork()
+    syscall
+    test rax, rax
+    jz child                          # 0: I am the child
+    mov rdi, rax                      # wait4(pid, &status, 0, 0)
+    lea rsi, [rip + status]
+    xor edx, edx
+    xor r10d, r10d
+    mov eax, 61
+    syscall
+    mov eax, dword ptr [rip + status]
+    shr eax, 8                        # the exit code is in bits 8 to 15
+    and eax, 255
+    add al, '0'
+    mov byte ptr [rip + msg + msglen - 2], al
+    mov edi, 1                        # write(1, msg, msglen)
+    lea rsi, [rip + msg]
+    mov edx, msglen
+    mov eax, 1
+    syscall
+    xor edi, edi                      # exit(0)
+    mov eax, 60
+    syscall
+child:
+    mov edi, 7                        # exit(7)
+    mov eax, 60
+    syscall
+```
+
+Copying a whole program sounds slow, but the kernel copies only the page tables and marks the pages as shared. A page is really copied when one of the two writes to it. That trick is called **copy-on-write**, and Module 23 shows the page-table bit behind it.
+
+:::quiz single
+A program prints "A", then calls `fork`, and then both processes print "B" with direct `write` system calls. What appears on the screen?
+- [ ] A B
+- [x] A, B and B
+- [ ] A, A, B and B
+- [ ] It depends on who runs first
+> Only the code after `fork` runs twice. With `printf` you might see A twice, because text still waiting in the C library's buffer is copied along with everything else. That is a favourite exam question.
+:::
+
+## This module on one page
+
+- x86-64 Linux: number in `rax`, arguments in `rdi rsi rdx r10 r8 r9`, then `syscall`.
+- The result is in `rax`. Values from −4095 to −1 are errors: minus the errno.
+- `syscall` destroys `rcx` and `r11`.
+- At `_start`, `[rsp]` is argc and `[rsp + 8]` is argv[0]. Never `ret` from `_start`: call `exit`.
+- ARM64: number in `x8`, `svc 0`. RISC-V: number in `a7`, `ecall`. Both use the same table of numbers.
+- `read` and `write` may do less than you asked. Loop.
+
+**Common mistakes**
+
+| Mistake | Remedy |
+|---|---|
+| Using `rcx` for the fourth argument | system calls use `r10` |
+| x86-64 numbers on ARM64 | the tables differ: `write` is 1 on x86-64 and 64 on ARM64 |
+| Testing for −1 | the raw call returns −errno, for example −2 for "no such file" |
+| Output missing before a crash | that is library buffering: raw `write` appears at once |
+
 ## Challenge questions
 
 1. **Why `exit_group` and not `exit`?** A program written in assembly ends with system call 60 (`exit`). It works. Then someone adds a thread (with `clone`), and the program never terminates. Explain.
@@ -638,4 +835,13 @@ Output for that input:
 ```
 
 5 newlines, 11 words ("hello", "world", "the", "quick", "brown", "fox", "jumps", "over", "the", "lazy", "dog") and 60 bytes, the same as `wc` prints. The whole program is a few hundred bytes of code; `strace` shows exactly one `read` per 64 KiB, one `write` and one `exit_group`.
+:::
+
+## Read more in the books
+
+:::books
+csapp | Chapters 8 and 10 | Processes, signals, and robust input and output with short counts
+ostep | Chapters 4 to 6 | What a process is, `fork` and `exec`, and how the kernel stays in control
+duntemann | Chapter 8 | Your first system calls, in small steps
+armsmith | Chapter 7 | Linux services on ARM64
 :::

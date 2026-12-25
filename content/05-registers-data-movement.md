@@ -2,11 +2,21 @@
 title: "Registers and Data Movement"
 part: Part II · x86-64 Core
 focus: ★★★ Core
-time: 9 h
+time: 10 h
 summary: Moving data is most of what programs do. The forms of x86-64 mov (register, immediate, memory) and the ones that don't exist; operand sizes and how the assembler infers them; immediates and their encodings (sign-extended imm32, movabs, the 5-byte mov eax trick); partial registers in depth (8-, 16-, 32-bit writes, ah/bh, the REX restriction); xchg and its hidden lock, push and pop; loading constants on ARM64 (movz/movk, bitmask immediates) and RISC-V (lui/addiw, li expansion); loads and stores of every size on all three architectures. Project - an RGBA to RGB pixel converter and its inverse, written with nothing but data-movement instructions.
+tag: Most instructions just move data. Learn to move the right number of bytes to the right place.
+first: 1,2,3,4,7,8
 ---
 
 Watch a CPU for a second and most of what it does is move data: from memory into registers, between registers, back to memory. Arithmetic is the minority. This module is about doing the moves correctly (the right size, the right extension, the right encoding) on all three architectures.
+
+:::start
+plain: Moving data is like posting parcels: you choose the size of the box (1, 2, 4 or 8 bytes), where it comes from and where it goes. Nearly every beginner's bug in this module is a box of the wrong size.
+can: use every form of `mov` with confidence
+can: predict what a write to `al`, `ax`, `eax` or `rax` leaves behind
+can: load constants and memory on all three architectures
+words: register, immediate, operand, sign extension, zero extension, little-endian, stack, load/store architecture, pseudo-instruction
+:::
 
 ## 5.1 The forms of `mov`
 
@@ -550,6 +560,133 @@ int main(void) {
 - The test writes at `b + 1` (a misaligned address, fine on x86) and checks that the neighbouring bytes are untouched: a 4-byte store writes exactly 4 bytes. Without `bswap` you could also store byte by byte: `mov [rdi+3], sil; shr esi, 8; mov [rdi+2], sil; …`. `movbe dword ptr [rdi], esi` does the swap and the store in one instruction on processors that support it.
 :::
 
+## 5.8 Look it up instead of working it out
+
+Some questions are answered fastest by a table. What is the upper-case version of this letter? Is this character a digit? What is the third power of this byte? With one byte of input there are only 256 possible answers, so you can prepare them all and turn the question into a single load:
+
+```asm norun
+    movzx eax, byte ptr [rdi]          # the character, 0 to 255
+    lea rdx, [rip + table]
+    mov al, byte ptr [rdx + rax]       # its translation
+```
+
+The `movzx` is essential. The index must be a clean 64-bit number, and a plain `mov al, …` would leave old bits above it.
+
+x86 has a one-byte instruction for exactly this step: `xlatb` replaces `al` by the byte at `[rbx + al]`. You'll see it in older books and in very small programs. The two-instruction version is just as fast and works with any registers, so new code rarely uses it.
+
+**When is a table a good idea?** When the calculation has many branches, when the input range is small, and when the table is used often enough to stay in the cache. A table for a simple addition is slower than the addition.
+
+:::exercise Hide the vowels
+Write `void translate(unsigned char *s, const unsigned char *table)` in x86-64. Replace every byte of the zero-terminated string `s` (in `rdi`) by its entry in the 256-byte `table` (in `rsi`). Stop at the terminator and leave it alone.
+:::hint
+Load with `movzx eax, byte ptr [rdi]`, test for zero, then use `rax` as an index: `[rsi + rax]`.
+:::
+```asm starter
+    .intel_syntax noprefix
+    .text
+    .globl translate
+translate:
+    mov al, byte ptr [rdi]
+    mov byte ptr [rdi], al
+    ret
+```
+```asm solution
+    .intel_syntax noprefix
+    .text
+    .globl translate
+translate:
+    movzx eax, byte ptr [rdi]        # the character as a clean 64-bit index
+    test eax, eax
+    jz 1f                            # end of the string
+    mov al, byte ptr [rsi + rax]     # look up its replacement
+    mov byte ptr [rdi], al           # and store it
+    inc rdi
+    jmp translate
+1:  ret
+```
+```c tests
+void translate(unsigned char *s, const unsigned char *table);
+int main(void) {
+    unsigned char t[256];
+    for (int i = 0; i < 256; i++) t[i] = (unsigned char)i;
+    for (const char *v = "aeiou"; *v; v++) t[(unsigned char)*v] = '*';
+    t[0] = 'X';
+    t[200] = 'c';
+    unsigned char a[] = "assembly is fun";
+    translate(a, t);
+    CHECK_STR((char *)a, "*ss*mbly *s f*n");
+    unsigned char b[] = "";
+    translate(b, t);
+    CHECK_INT(b[0], 0);
+    unsigned char c[] = {200, 'b', 0};
+    translate(c, t);
+    CHECK_INT(c[0], 'c');
+    CHECK_INT(c[1], 'b');
+    return CM_DONE();
+}
+```
+- **L5** `movzx` clears the upper 56 bits of `rax`. The byte 200 must index entry 200, not −56.
+- **L6–L7** Test before translating, so that the terminator is never replaced, even if `table[0]` isn't zero.
+- **L8** `rsi + rax` is base plus index with a scale of 1, since table entries are single bytes.
+- **L10–L11** Move to the next character and start again. The starter copied each byte onto itself and handled only one.
+:::
+
+## 5.9 From C pointers to `mov`, and back
+
+Reading compiler output is mostly reading `mov`s. The rule behind them is short: **a `*` in C is a memory operand in assembly, and the pointed-to type decides the size.**
+
+| C | x86-64, with `p` in `rdi` |
+|---|---|
+| `long x = *p;` | `mov rax, qword ptr [rdi]` |
+| `*p = x;` | `mov qword ptr [rdi], rax` |
+| `int x = *ip;` | `mov eax, dword ptr [rdi]` |
+| `long x = *cp;` (signed char) | `movsx rax, byte ptr [rdi]` |
+| `long x = p[3];` | `mov rax, qword ptr [rdi + 24]` |
+| `p = p + 1;` | `add rdi, 8` |
+| `long x = **pp;` | `mov rax, qword ptr [rdi]` then `mov rax, qword ptr [rax]` |
+
+Now go the other way. What does this function do?
+
+```asm norun
+mystery:                               # rdi, rsi, rdx are pointers
+    mov r8, qword ptr [rdi]
+    mov rcx, qword ptr [rsi]
+    mov rax, qword ptr [rdx]
+    mov qword ptr [rsi], r8
+    mov qword ptr [rdx], rcx
+    mov qword ptr [rdi], rax
+    ret
+```
+
+Name each register after what it receives: `r8` = `*a`, `rcx` = `*b`, `rax` = `*c`. Then read the stores: `*b = old a`, `*c = old b`, `*a = old c`. It rotates three values. Naming registers on paper is the whole trick, and it works on functions of any size.
+
+:::quiz single
+`mov rax, qword ptr [rdi]`, then `mov eax, dword ptr [rax + 4]`, then `ret`. Which C function is it?
+- [ ] `int f(int *p) { return p[1]; }`
+- [x] `int f(int **p) { return (*p)[1]; }`
+- [ ] `long f(long *p) { return p[0] + 4; }`
+- [ ] `int f(int **p) { return *p[1]; }`
+> The first load fetches a pointer (8 bytes) and the second follows it, 4 bytes further, for an `int`. In `*p[1]` the index applies to the outer pointer, which would be `[rdi + 8]` followed by `[rax]`.
+:::
+
+## This module on one page
+
+- `mov` copies. The source keeps its value.
+- At most **one** operand can be memory.
+- The size comes from the register, or from `byte ptr`, `word ptr`, `dword ptr`, `qword ptr`.
+- Writing `eax` clears the top half of `rax`. Writing `ax` or `al` doesn't.
+- Load small values with `movzx` or `movsx`, and you never meet partial-register trouble.
+- ARM64 and RISC-V calculate only in registers. Loads and stores are separate instructions.
+
+**Common mistakes**
+
+| Mistake | Remedy |
+|---|---|
+| `mov al, [rdi]` and then using `rax` as an index | `movzx eax, byte ptr [rdi]` |
+| `mov rax, label` when you wanted the address | `lea rax, [rip + label]` |
+| Storing 8 bytes into a 4-byte `int` | use `eax`, not `rax` |
+| Overwriting a value you still need | load everything first, then store |
+
 ## Challenge questions
 
 1. **The cheapest zero.** Compare `mov rax, 0`, `mov eax, 0`, `xor eax, eax`, `xor rax, rax` and `sub eax, eax` for setting `rax` to zero: their size, their effect on the flags, and whether the processor treats them as dependency-breaking.
@@ -729,4 +866,13 @@ round trip: OK
 ```
 
 The 12 bytes are the four pixels without their alpha bytes. The original alpha values (0x80, 0x40, 0x20, 0x78) are replaced by 0xFF after the round trip, which is why the comparison masks them out. Every instruction in the two converters is a move, a shift, an `or` or pointer arithmetic: data movement is the whole job, which is typical of real image and protocol code. The SIMD extension in Module 15 does the same work 16 bytes at a time with a single shuffle instruction.
+:::
+
+## Read more in the books
+
+:::books
+csapp | Section 3.4 | Operand forms and data movement, with excellent practice problems
+duntemann | Chapters 4 and 7 | Registers and `mov` for complete beginners
+hyde | Chapters 3 and 10 | Memory access, and a whole chapter on table lookups
+rvreader | Chapter 2 | Loads, stores and constants on RISC-V
 :::

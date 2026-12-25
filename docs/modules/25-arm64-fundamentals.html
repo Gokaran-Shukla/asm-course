@@ -7,8 +7,8 @@
 <meta name="description" content="Learn assembly language from the bits up: how the processor really works, x86-64 in depth, ARM64 and RISC-V, the calling conventions and system interfaces that connect assembly to C and the operating system, SIMD, performance, linking and debugging, and real programs written and run in your browser">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%232f5fb4'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>ASM</text></svg>">
 <script>try{var t=localStorage.getItem('asm-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
-<link rel="stylesheet" href="../assets/style.css?v=eb93d1e43b">
-<link rel="stylesheet" href="../assets/pygments.css?v=eb93d1e43b">
+<link rel="stylesheet" href="../assets/style.css?v=c4b06cda39">
+<link rel="stylesheet" href="../assets/pygments.css?v=c4b06cda39">
 
 </head>
 <body data-page="module" data-root="../">
@@ -21,6 +21,8 @@
     <div id="search-results" class="search-results" hidden></div>
   </div>
   <nav class="top-links">
+    <a href="../bookshelf.html">Bookshelf</a>
+    <a href="../glossary.html">Glossary</a>
     <a href="../playground.html">Playground</a>
     <a href="../arena.html">Practice Arena</a>
     <a href="../progress.html">Progress</a>
@@ -28,18 +30,19 @@
   <button class="icon-btn" id="theme-btn" aria-label="Toggle dark mode">◐</button>
 </header>
 <div class="layout">
-  <aside class="sidebar" id="sidebar"><div class="side-head">Course modules</div><ol class="modlist"><li class="side-part">Part I · Foundations</li><li class=""><a href="../modules/01-why-assembly.html" data-mod="01-why-assembly"><span class="mnum">1</span><span class="mtitle">Why Assembly? Your First Programs</span><span class="mprog" data-mod="01-why-assembly"></span></a></li><li class=""><a href="../modules/02-numbers.html" data-mod="02-numbers"><span class="mnum">2</span><span class="mtitle">Numbers in the Machine: Bits, Integers and Characters</span><span class="mprog" data-mod="02-numbers"></span></a></li><li class=""><a href="../modules/03-computer-organisation.html" data-mod="03-computer-organisation"><span class="mnum">3</span><span class="mtitle">How the Machine Runs Instructions</span><span class="mprog" data-mod="03-computer-organisation"></span></a></li><li class=""><a href="../modules/04-toolchain.html" data-mod="04-toolchain"><span class="mnum">4</span><span class="mtitle">The Toolchain: Assembler, Linker, ELF and Debugger</span><span class="mprog" data-mod="04-toolchain"></span></a></li><li class="side-part">Part II · x86-64 Core</li><li class=""><a href="../modules/05-registers-data-movement.html" data-mod="05-registers-data-movement"><span class="mnum">5</span><span class="mtitle">Registers and Data Movement</span><span class="mprog" data-mod="05-registers-data-movement"></span></a></li><li class=""><a href="../modules/06-addressing-modes.html" data-mod="06-addressing-modes"><span class="mnum">6</span><span class="mtitle">Memory and Addressing Modes</span><span class="mprog" data-mod="06-addressing-modes"></span></a></li><li class=""><a href="../modules/07-arithmetic-flags.html" data-mod="07-arithmetic-flags"><span class="mnum">7</span><span class="mtitle">Integer Arithmetic and the Flags</span><span class="mprog" data-mod="07-arithmetic-flags"></span></a></li><li class=""><a href="../modules/08-bitwise.html" data-mod="08-bitwise"><span class="mnum">8</span><span class="mtitle">Bitwise Operations, Shifts and Bit Manipulation</span><span class="mprog" data-mod="08-bitwise"></span></a></li><li class=""><a href="../modules/09-control-flow.html" data-mod="09-control-flow"><span class="mnum">9</span><span class="mtitle">Control Flow: Branches, Loops and Switches</span><span class="mprog" data-mod="09-control-flow"></span></a></li><li class=""><a href="../modules/10-stack-functions.html" data-mod="10-stack-functions"><span class="mnum">10</span><span class="mtitle">The Stack and Functions: the System V ABI</span><span class="mprog" data-mod="10-stack-functions"></span></a></li><li class=""><a href="../modules/11-interfacing-c.html" data-mod="11-interfacing-c"><span class="mnum">11</span><span class="mtitle">Assembly and C Together</span><span class="mprog" data-mod="11-interfacing-c"></span></a></li><li class=""><a href="../modules/12-strings.html" data-mod="12-strings"><span class="mnum">12</span><span class="mtitle">Strings and Memory Blocks</span><span class="mprog" data-mod="12-strings"></span></a></li><li class=""><a href="../modules/13-system-calls.html" data-mod="13-system-calls"><span class="mnum">13</span><span class="mtitle">System Calls and Programs Without libc</span><span class="mprog" data-mod="13-system-calls"></span></a></li><li class=""><a href="../modules/14-floating-point.html" data-mod="14-floating-point"><span class="mnum">14</span><span class="mtitle">Floating Point: SSE Scalar Arithmetic</span><span class="mprog" data-mod="14-floating-point"></span></a></li><li class=""><a href="../modules/15-simd-sse-avx.html" data-mod="15-simd-sse-avx"><span class="mnum">15</span><span class="mtitle">SIMD I: SSE and AVX</span><span class="mprog" data-mod="15-simd-sse-avx"></span></a></li><li class=""><a href="../modules/16-simd-avx2-avx512.html" data-mod="16-simd-avx2-avx512"><span class="mnum">16</span><span class="mtitle">SIMD II: AVX2 and AVX-512</span><span class="mprog" data-mod="16-simd-avx2-avx512"></span></a></li><li class="side-part">Part III · Tools and Techniques</li><li class=""><a href="../modules/17-macros-directives-syntax.html" data-mod="17-macros-directives-syntax"><span class="mnum">17</span><span class="mtitle">Macros, Directives, AT&amp;T Syntax and NASM</span><span class="mprog" data-mod="17-macros-directives-syntax"></span></a></li><li class=""><a href="../modules/18-reading-compiler-output.html" data-mod="18-reading-compiler-output"><span class="mnum">18</span><span class="mtitle">Reading Compiler Output</span><span class="mprog" data-mod="18-reading-compiler-output"></span></a></li><li class=""><a href="../modules/19-debugging-reverse-engineering.html" data-mod="19-debugging-reverse-engineering"><span class="mnum">19</span><span class="mtitle">Debugging and Reverse Engineering Your Own Programs</span><span class="mprog" data-mod="19-debugging-reverse-engineering"></span></a></li><li class=""><a href="../modules/20-performance.html" data-mod="20-performance"><span class="mnum">20</span><span class="mtitle">Performance: Pipelines, Latency and Measurement</span><span class="mprog" data-mod="20-performance"></span></a></li><li class=""><a href="../modules/21-atomics-concurrency.html" data-mod="21-atomics-concurrency"><span class="mnum">21</span><span class="mtitle">Atomics and Concurrency</span><span class="mprog" data-mod="21-atomics-concurrency"></span></a></li><li class=""><a href="../modules/22-linkers-loaders-elf.html" data-mod="22-linkers-loaders-elf"><span class="mnum">22</span><span class="mtitle">Linkers, Loaders and ELF</span><span class="mprog" data-mod="22-linkers-loaders-elf"></span></a></li><li class="side-part">Part IV · Systems</li><li class=""><a href="../modules/23-privilege-interrupts-paging.html" data-mod="23-privilege-interrupts-paging"><span class="mnum">23</span><span class="mtitle">Privilege, Interrupts, Paging and Booting</span><span class="mprog" data-mod="23-privilege-interrupts-paging"></span></a></li><li class=""><a href="../modules/24-security-aware-assembly.html" data-mod="24-security-aware-assembly"><span class="mnum">24</span><span class="mtitle">Security-Aware Assembly</span><span class="mprog" data-mod="24-security-aware-assembly"></span></a></li><li class="side-part">Part V · Other Architectures</li><li class="active"><a href="../modules/25-arm64-fundamentals.html" data-mod="25-arm64-fundamentals"><span class="mnum">25</span><span class="mtitle">ARM64 I: Registers, Instructions and the Calling Convention</span><span class="mprog" data-mod="25-arm64-fundamentals"></span></a></li><li class=""><a href="../modules/26-arm64-advanced.html" data-mod="26-arm64-advanced"><span class="mnum">26</span><span class="mtitle">ARM64 II: Floating Point, NEON and the Memory Model</span><span class="mprog" data-mod="26-arm64-advanced"></span></a></li><li class=""><a href="../modules/27-riscv-fundamentals.html" data-mod="27-riscv-fundamentals"><span class="mnum">27</span><span class="mtitle">RISC-V I: The Base ISA and the Calling Convention</span><span class="mprog" data-mod="27-riscv-fundamentals"></span></a></li><li class=""><a href="../modules/28-riscv-advanced.html" data-mod="28-riscv-advanced"><span class="mnum">28</span><span class="mtitle">RISC-V II: Floating Point, Extensions and Multi-Precision</span><span class="mprog" data-mod="28-riscv-advanced"></span></a></li><li class="side-part">Part VI · Putting It Together</li><li class=""><a href="../modules/29-algorithms.html" data-mod="29-algorithms"><span class="mnum">29</span><span class="mtitle">Algorithms in Assembly</span><span class="mprog" data-mod="29-algorithms"></span></a></li><li class=""><a href="../modules/30-numerical-kernels.html" data-mod="30-numerical-kernels"><span class="mnum">30</span><span class="mtitle">Numerical Kernels with AVX2 and FMA</span><span class="mprog" data-mod="30-numerical-kernels"></span></a></li><li class=""><a href="../modules/31-assembly-in-practice.html" data-mod="31-assembly-in-practice"><span class="mnum">31</span><span class="mtitle">Assembly in Practice: Inline Assembly, Intrinsics, Dispatch and Testing</span><span class="mprog" data-mod="31-assembly-in-practice"></span></a></li><li class=""><a href="../modules/32-capstone-vm.html" data-mod="32-capstone-vm"><span class="mnum">32</span><span class="mtitle">Capstone: A Bytecode Virtual Machine</span><span class="mprog" data-mod="32-capstone-vm"></span></a></li></ol><div class="side-foot"><a href="../index.html#plan">Study plan</a> · <a href="../cheatsheet.html">Cheat sheet</a></div></aside>
+  <aside class="sidebar" id="sidebar"><div class="side-head">Course modules</div><ol class="modlist"><li class="side-part">Part I · Foundations</li><li class=""><a href="../modules/01-why-assembly.html" data-mod="01-why-assembly"><span class="mnum">1</span><span class="mtitle">Why Assembly? Your First Programs</span><span class="mprog" data-mod="01-why-assembly"></span></a></li><li class=""><a href="../modules/02-numbers.html" data-mod="02-numbers"><span class="mnum">2</span><span class="mtitle">Numbers in the Machine: Bits, Integers and Characters</span><span class="mprog" data-mod="02-numbers"></span></a></li><li class=""><a href="../modules/03-computer-organisation.html" data-mod="03-computer-organisation"><span class="mnum">3</span><span class="mtitle">How the Machine Runs Instructions</span><span class="mprog" data-mod="03-computer-organisation"></span></a></li><li class=""><a href="../modules/04-toolchain.html" data-mod="04-toolchain"><span class="mnum">4</span><span class="mtitle">The Toolchain: Assembler, Linker, ELF and Debugger</span><span class="mprog" data-mod="04-toolchain"></span></a></li><li class="side-part">Part II · x86-64 Core</li><li class=""><a href="../modules/05-registers-data-movement.html" data-mod="05-registers-data-movement"><span class="mnum">5</span><span class="mtitle">Registers and Data Movement</span><span class="mprog" data-mod="05-registers-data-movement"></span></a></li><li class=""><a href="../modules/06-addressing-modes.html" data-mod="06-addressing-modes"><span class="mnum">6</span><span class="mtitle">Memory and Addressing Modes</span><span class="mprog" data-mod="06-addressing-modes"></span></a></li><li class=""><a href="../modules/07-arithmetic-flags.html" data-mod="07-arithmetic-flags"><span class="mnum">7</span><span class="mtitle">Integer Arithmetic and the Flags</span><span class="mprog" data-mod="07-arithmetic-flags"></span></a></li><li class=""><a href="../modules/08-bitwise.html" data-mod="08-bitwise"><span class="mnum">8</span><span class="mtitle">Bitwise Operations, Shifts and Bit Manipulation</span><span class="mprog" data-mod="08-bitwise"></span></a></li><li class=""><a href="../modules/09-control-flow.html" data-mod="09-control-flow"><span class="mnum">9</span><span class="mtitle">Control Flow: Branches, Loops and Switches</span><span class="mprog" data-mod="09-control-flow"></span></a></li><li class=""><a href="../modules/10-stack-functions.html" data-mod="10-stack-functions"><span class="mnum">10</span><span class="mtitle">The Stack and Functions: the System V ABI</span><span class="mprog" data-mod="10-stack-functions"></span></a></li><li class=""><a href="../modules/11-interfacing-c.html" data-mod="11-interfacing-c"><span class="mnum">11</span><span class="mtitle">Assembly and C Together</span><span class="mprog" data-mod="11-interfacing-c"></span></a></li><li class=""><a href="../modules/12-strings.html" data-mod="12-strings"><span class="mnum">12</span><span class="mtitle">Strings and Memory Blocks</span><span class="mprog" data-mod="12-strings"></span></a></li><li class=""><a href="../modules/13-system-calls.html" data-mod="13-system-calls"><span class="mnum">13</span><span class="mtitle">System Calls and Programs Without libc</span><span class="mprog" data-mod="13-system-calls"></span></a></li><li class=""><a href="../modules/14-floating-point.html" data-mod="14-floating-point"><span class="mnum">14</span><span class="mtitle">Floating Point: SSE Scalar Arithmetic</span><span class="mprog" data-mod="14-floating-point"></span></a></li><li class=""><a href="../modules/15-simd-sse-avx.html" data-mod="15-simd-sse-avx"><span class="mnum">15</span><span class="mtitle">SIMD I: SSE and AVX</span><span class="mprog" data-mod="15-simd-sse-avx"></span></a></li><li class=""><a href="../modules/16-simd-avx2-avx512.html" data-mod="16-simd-avx2-avx512"><span class="mnum">16</span><span class="mtitle">SIMD II: AVX2 and AVX-512</span><span class="mprog" data-mod="16-simd-avx2-avx512"></span></a></li><li class="side-part">Part III · Tools and Techniques</li><li class=""><a href="../modules/17-macros-directives-syntax.html" data-mod="17-macros-directives-syntax"><span class="mnum">17</span><span class="mtitle">Macros, Directives, AT&amp;T Syntax and NASM</span><span class="mprog" data-mod="17-macros-directives-syntax"></span></a></li><li class=""><a href="../modules/18-reading-compiler-output.html" data-mod="18-reading-compiler-output"><span class="mnum">18</span><span class="mtitle">Reading Compiler Output</span><span class="mprog" data-mod="18-reading-compiler-output"></span></a></li><li class=""><a href="../modules/19-debugging-reverse-engineering.html" data-mod="19-debugging-reverse-engineering"><span class="mnum">19</span><span class="mtitle">Debugging and Reverse Engineering Your Own Programs</span><span class="mprog" data-mod="19-debugging-reverse-engineering"></span></a></li><li class=""><a href="../modules/20-performance.html" data-mod="20-performance"><span class="mnum">20</span><span class="mtitle">Performance: Pipelines, Latency and Measurement</span><span class="mprog" data-mod="20-performance"></span></a></li><li class=""><a href="../modules/21-atomics-concurrency.html" data-mod="21-atomics-concurrency"><span class="mnum">21</span><span class="mtitle">Atomics and Concurrency</span><span class="mprog" data-mod="21-atomics-concurrency"></span></a></li><li class=""><a href="../modules/22-linkers-loaders-elf.html" data-mod="22-linkers-loaders-elf"><span class="mnum">22</span><span class="mtitle">Linkers, Loaders and ELF</span><span class="mprog" data-mod="22-linkers-loaders-elf"></span></a></li><li class="side-part">Part IV · Systems</li><li class=""><a href="../modules/23-privilege-interrupts-paging.html" data-mod="23-privilege-interrupts-paging"><span class="mnum">23</span><span class="mtitle">Privilege, Interrupts, Paging and Booting</span><span class="mprog" data-mod="23-privilege-interrupts-paging"></span></a></li><li class=""><a href="../modules/24-security-aware-assembly.html" data-mod="24-security-aware-assembly"><span class="mnum">24</span><span class="mtitle">Security-Aware Assembly</span><span class="mprog" data-mod="24-security-aware-assembly"></span></a></li><li class="side-part">Part V · Other Architectures</li><li class="active"><a href="../modules/25-arm64-fundamentals.html" data-mod="25-arm64-fundamentals"><span class="mnum">25</span><span class="mtitle">ARM64 I: Registers, Instructions and the Calling Convention</span><span class="mprog" data-mod="25-arm64-fundamentals"></span></a></li><li class=""><a href="../modules/26-arm64-advanced.html" data-mod="26-arm64-advanced"><span class="mnum">26</span><span class="mtitle">ARM64 II: Floating Point, NEON and the Memory Model</span><span class="mprog" data-mod="26-arm64-advanced"></span></a></li><li class=""><a href="../modules/27-riscv-fundamentals.html" data-mod="27-riscv-fundamentals"><span class="mnum">27</span><span class="mtitle">RISC-V I: The Base ISA and the Calling Convention</span><span class="mprog" data-mod="27-riscv-fundamentals"></span></a></li><li class=""><a href="../modules/28-riscv-advanced.html" data-mod="28-riscv-advanced"><span class="mnum">28</span><span class="mtitle">RISC-V II: Floating Point, Extensions and Multi-Precision</span><span class="mprog" data-mod="28-riscv-advanced"></span></a></li><li class="side-part">Part VI · Putting It Together</li><li class=""><a href="../modules/29-algorithms.html" data-mod="29-algorithms"><span class="mnum">29</span><span class="mtitle">Algorithms in Assembly</span><span class="mprog" data-mod="29-algorithms"></span></a></li><li class=""><a href="../modules/30-numerical-kernels.html" data-mod="30-numerical-kernels"><span class="mnum">30</span><span class="mtitle">Numerical Kernels with AVX2 and FMA</span><span class="mprog" data-mod="30-numerical-kernels"></span></a></li><li class=""><a href="../modules/31-assembly-in-practice.html" data-mod="31-assembly-in-practice"><span class="mnum">31</span><span class="mtitle">Assembly in Practice: Inline Assembly, Intrinsics, Dispatch and Testing</span><span class="mprog" data-mod="31-assembly-in-practice"></span></a></li><li class=""><a href="../modules/32-capstone-vm.html" data-mod="32-capstone-vm"><span class="mnum">32</span><span class="mtitle">Capstone: A Bytecode Virtual Machine</span><span class="mprog" data-mod="32-capstone-vm"></span></a></li></ol><div class="side-foot"><a href="../index.html#plan">Study plan</a> · <a href="../cheatsheet.html">Cheat sheet</a> · <a href="../glossary.html">Glossary</a> · <a href="../bookshelf.html">Bookshelf</a> · <a href="../playground.html">Playground</a> · <a href="../arena.html">Practice Arena</a> · <a href="../progress.html">Progress</a></div></aside>
   <main class="content" id="main">
 <article class="module" data-module="25-arm64-fundamentals">
   <div class="module-hero">
-    <div class="kicker">Module 25 <span class="pill focus">★★★ Core</span><span class="pill">⏱ 12 h</span><span class="pill">7 quizzes</span><span class="pill">6 exercises</span></div>
+    <div class="kicker">Module 25 <span class="pill focus">★★★ Core</span><span class="pill">⏱ 13 h</span><span class="pill">7 quizzes</span><span class="pill">8 exercises</span></div>
     <h1>ARM64 I: Registers, Instructions and the Calling Convention</h1>
-    <p class="lede">AArch64 as a complete instruction set, not a side note. The register file - x0–x30 and their 32-bit w views, sp, xzr/wzr, pc, NZCV; fixed 32-bit instruction encoding and what it implies for immediates (movz/movk/movn, 12-bit shifted arithmetic immediates, bitmask logical immediates); data processing with shifted and extended register operands; loads and stores - offset, pre-index and post-index addressing, register offsets with extension and scaling, load/store pair, literal loads; flags and conditions - cmp, tst, b.cond, cbz/cbnz, tbz/tbnz, csel and its family, ccmp; multiplication and division (madd, msub, smulh, udiv); the AAPCS64 calling convention - argument and result registers, callee-saved x19–x28, the frame record x29/x30, 16-byte stack alignment; Linux system calls with svc #0. Project - a libc-free program that prints Fibonacci numbers, run under QEMU.</p>
+    <p class="lede">The language of phones, Macs and many servers: tidy, regular, and pleasant once you know its habits.</p><details class="covers"><summary>Everything this module covers</summary><p>AArch64 as a complete instruction set, not a side note. The register file - x0–x30 and their 32-bit w views, sp, xzr/wzr, pc, NZCV; fixed 32-bit instruction encoding and what it implies for immediates (movz/movk/movn, 12-bit shifted arithmetic immediates, bitmask logical immediates); data processing with shifted and extended register operands; loads and stores - offset, pre-index and post-index addressing, register offsets with extension and scaling, load/store pair, literal loads; flags and conditions - cmp, tst, b.cond, cbz/cbnz, tbz/tbnz, csel and its family, ccmp; multiplication and division (madd, msub, smulh, udiv); the AAPCS64 calling convention - argument and result registers, callee-saved x19–x28, the frame record x29/x30, 16-byte stack alignment; Linux system calls with svc #0. Project - a libc-free program that prints Fibonacci numbers, run under QEMU.</p></details>
     <div class="mod-score" data-mod="25-arm64-fundamentals"></div>
   </div>
-  <details class="toc" open><summary>In this module</summary><ol><li><a href="#25-1-registers">25.1 Registers</a></li><li><a href="#25-2-fixed-length-instructions-and-immediates">25.2 Fixed-length instructions and immediates</a></li><li><a href="#25-3-data-processing">25.3 Data processing</a></li><li><a href="#25-4-loads-and-stores">25.4 Loads and stores</a></li><li><a href="#25-5-conditions-and-branches">25.5 Conditions and branches</a></li><li><a href="#25-6-the-calling-convention-aapcs64">25.6 The calling convention (AAPCS64)</a></li><li><a href="#25-7-system-calls">25.7 System calls</a></li><li><a href="#challenge-questions">Challenge questions</a></li><li><a href="#plan-your-project-fibonacci-without-libc">Plan your project: Fibonacci without libc</a></li></ol></details>
-  <p>ARM64 (officially AArch64, the 64-bit execution state of the Arm architecture) runs every iPhone and Android phone, Apple-silicon Macs, AWS Graviton and many other servers, and most embedded Linux boards. Earlier modules showed ARM64 equivalents of x86 techniques; this module and the next teach it as a language of its own. Its design is very different from x86: a fixed instruction length, a load/store architecture, 31 general-purpose registers, and few special cases. Exercises run on QEMU through the course's runner.</p>
-<h2 id="25-1-registers"><a class="anchor" href="#25-1-registers">#</a>25.1 Registers</h2>
+  <details class="toc"><summary>In this module: 13 sections</summary><div class="pathbar" role="group" aria-label="How much to show"><button type="button" data-path="all">Everything</button><button type="button" data-path="first">First reading only</button></div><p class="small muted">New to assembly? Choose <b>First reading only</b>: the more advanced sections fold away until you want them.</p><ul class="toclist"><li class=""><a href="#25-1-registers">25.1 Registers</a> <span class="muted small">2 min</span></li><li class=""><a href="#25-2-fixed-length-instructions-and-immediates">25.2 Fixed-length instructions and immediates</a> <span class="muted small">16 min</span></li><li class=""><a href="#25-3-data-processing">25.3 Data processing</a> <span class="muted small">4 min</span></li><li class=""><a href="#25-4-loads-and-stores">25.4 Loads and stores</a> <span class="muted small">16 min</span></li><li class=""><a href="#25-5-conditions-and-branches">25.5 Conditions and branches</a> <span class="muted small">29 min</span></li><li class=""><a href="#25-6-the-calling-convention-aapcs64">25.6 The calling convention (AAPCS64)</a> <span class="muted small">30 min</span></li><li class="t2"><a href="#25-7-system-calls">25.7 System calls</a> <span class="muted small">2 min</span></li><li class=""><a href="#25-8-a-phrase-book-for-x86-64-speakers">25.8 A phrase book for x86-64 speakers</a> <span class="muted small">15 min</span></li><li class="t2"><a href="#25-9-big-numbers-and-a-loop-that-leaves-the-carry-alone">25.9 Big numbers and a loop that leaves the carry alone</a> <span class="muted small">16 min</span></li><li class=""><a href="#this-module-on-one-page">This module on one page</a> <span class="muted small">1 min</span></li><li class=""><a href="#challenge-questions">Challenge questions</a> <span class="muted small">2 min</span></li><li class=""><a href="#plan-your-project-fibonacci-without-libc">Plan your project: Fibonacci without libc</a> <span class="muted small">5 min</span></li><li class=""><a href="#read-more-in-the-books">Read more in the books</a> <span class="muted small">1 min</span></li></ul></details>
+  <p>ARM64 (officially AArch64, the 64-bit execution state of the Arm architecture) runs every iPhone and Android phone, Apple-silicon Macs, AWS Graviton and many other servers, and most embedded Linux boards. Earlier modules showed ARM64 equivalents of x86 techniques; this module and the next teach it as a language of its own. Its design is very different from x86: a fixed instruction length, a <button type="button" class="gl" data-g="load-store-architecture">load/store architecture</button>, 31 general-purpose <button type="button" class="gl" data-g="register">registers</button>, and few special cases. Exercises run on QEMU through the course's runner.</p>
+<div class="startcard"><div class="sc-h">In plain words</div><p>If x86-64 is an old city with crooked streets, ARM64 is a planned town: every instruction has the same length, every register has a number, and memory is touched only by special load and store instructions. You already know how to drive. This module teaches you the new street signs.</p><div class="sc-h">When you finish, you can</div><ul><li>read and write ARM64 functions with loops and calls</li><li>use the pair loads, <code>csel</code> and the shifted operands that make ARM64 code short</li><li>translate your x86-64 habits into ARM64</li></ul><div class="sc-h">Words you will meet <span class="sc-tip">tap one for its meaning</span></div><div class="chips"><button type="button" class="gl chip" data-g="load-store-architecture">load/store architecture</button><button type="button" class="gl chip" data-g="link-register">link register</button><button type="button" class="gl chip" data-g="immediate">immediate</button><button type="button" class="gl chip" data-g="flag">flags</button><button type="button" class="gl chip" data-g="condition-code">condition code</button><button type="button" class="gl chip" data-g="stack-frame">stack frame</button><button type="button" class="gl chip" data-g="callee-saved">callee-saved</button><button type="button" class="gl chip" data-g="pseudo-instruction">pseudo-instruction</button></div></div>
+<section class="msec" data-second="0"><h2 id="25-1-registers"><a class="anchor" href="#25-1-registers">#</a>25.1 Registers</h2><div class="sec-meta">about 2 min</div>
 <table>
 <thead>
 <tr>
@@ -54,15 +57,15 @@
 </tr>
 <tr>
 <td><code>x30</code> (<code>lr</code>)</td>
-<td>link register: <code>bl</code> stores the return address here</td>
+<td><button type="button" class="gl" data-g="link-register">link register</button>: <code>bl</code> stores the <button type="button" class="gl" data-g="return-address">return address</button> here</td>
 </tr>
 <tr>
 <td><code>x29</code> (<code>fp</code>)</td>
-<td>frame pointer by convention</td>
+<td><button type="button" class="gl" data-g="frame-pointer">frame pointer</button> by convention</td>
 </tr>
 <tr>
 <td><code>sp</code></td>
-<td>stack pointer (a separate register, 16-byte aligned when used to access memory)</td>
+<td><button type="button" class="gl" data-g="stack-pointer">stack pointer</button> (a separate register, 16-byte aligned when used to access memory)</td>
 </tr>
 <tr>
 <td><code>xzr</code> / <code>wzr</code></td>
@@ -74,21 +77,21 @@
 </tr>
 <tr>
 <td>NZCV</td>
-<td>condition flags: Negative, Zero, Carry, oVerflow</td>
+<td>condition <button type="button" class="gl" data-g="flag">flags</button>: Negative, Zero, Carry, oVerflow</td>
 </tr>
 <tr>
 <td><code>v0</code>–<code>v31</code></td>
-<td>128-bit SIMD/floating-point registers (<code>d0</code>, <code>s0</code>, <code>q0</code> views; Module 26)</td>
+<td>128-bit <button type="button" class="gl" data-g="simd">SIMD</button>/floating-point registers (<code>d0</code>, <code>s0</code>, <code>q0</code> views; Module 26)</td>
 </tr>
 </tbody>
 </table>
 <p>Most instructions do <strong>not</strong> set flags: only those with an <code>s</code> suffix (<code>adds</code>, <code>subs</code>, <code>ands</code>) and comparisons (<code>cmp</code>, <code>cmn</code>, <code>tst</code>, <code>ccmp</code>). That makes it easy to compute between a comparison and its branch.</p>
 <div class="quiz" data-qid="25-arm64-fundamentals-q1" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which statements about ARM64 registers are true?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="25-arm64-fundamentals-q1"><span class="opt-text">writing <code>w3</code> clears bits 32–63 of <code>x3</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="25-arm64-fundamentals-q1"><span class="opt-text"><code>xzr</code> reads as zero and ignores writes</span></label><label class="opt" data-correct="0"><input type="checkbox" name="25-arm64-fundamentals-q1"><span class="opt-text"><code>add x0, x1, x2</code> sets the N, Z, C, V flags</span></label><label class="opt" data-correct="0"><input type="checkbox" name="25-arm64-fundamentals-q1"><span class="opt-text"><code>pc</code> can be used like any general-purpose register, e.g. <code>add x0, pc, #4</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Only flag-setting forms (<code>adds</code>, <code>subs</code>, <code>cmp</code> …) change NZCV. The program counter isn't a general register in AArch64; <code>adr x0, .+4</code> gives pc-relative addresses.</p></div></div>
-<h2 id="25-2-fixed-length-instructions-and-immediates"><a class="anchor" href="#25-2-fixed-length-instructions-and-immediates">#</a>25.2 Fixed-length instructions and immediates</h2>
+</section><section class="msec" data-second="0"><h2 id="25-2-fixed-length-instructions-and-immediates"><a class="anchor" href="#25-2-fixed-length-instructions-and-immediates">#</a>25.2 Fixed-length instructions and immediates</h2><div class="sec-meta">about 16 min</div>
 <p>Every instruction is exactly 4 bytes, so a 64-bit constant can't fit in one. The rules:</p>
 <ul>
-<li><strong><code>mov</code> / <code>movz</code> / <code>movk</code> / <code>movn</code></strong>: <code>movz x0, #0x1234, lsl #16</code> writes a 16-bit chunk at position 0, 16, 32 or 48 and zeroes the rest; <code>movk</code> writes a chunk and <strong>keeps</strong> the other bits; <code>movn</code> writes the inverse (for negative numbers). Any 64-bit constant takes at most 4 instructions; the assembler's <code>mov x0, #imm</code> picks one instruction when possible. <code>ldr x0, =imm</code> loads a constant from a literal pool instead.</li>
-<li><strong>Arithmetic immediates</strong> (<code>add</code>, <code>sub</code>, <code>cmp</code>): 12 bits, optionally shifted left by 12: <code>add x0, x1, #4095</code> and <code>add x0, x1, #0x123000</code> work, <code>add x0, x1, #4097</code> doesn't (use two instructions or a register).</li>
+<li><strong><code>mov</code> / <code>movz</code> / <code>movk</code> / <code>movn</code></strong>: <code>movz x0, #0x1234, lsl #16</code> writes a 16-bit chunk at position 0, 16, 32 or 48 and zeroes the rest; <code>movk</code> writes a chunk and <strong>keeps</strong> the other bits; <code>movn</code> writes the inverse (for negative numbers). Any 64-bit constant takes at most 4 instructions; the <button type="button" class="gl" data-g="assembler">assembler</button>'s <code>mov x0, #imm</code> picks one instruction when possible. <code>ldr x0, =imm</code> loads a constant from a literal pool instead.</li>
+<li><strong>Arithmetic <button type="button" class="gl" data-g="immediate">immediates</button></strong> (<code>add</code>, <code>sub</code>, <code>cmp</code>): 12 bits, optionally shifted left by 12: <code>add x0, x1, #4095</code> and <code>add x0, x1, #0x123000</code> work, <code>add x0, x1, #4097</code> doesn't (use two instructions or a register).</li>
 <li><strong>Logical immediates</strong> (<code>and</code>, <code>orr</code>, <code>eor</code>, <code>tst</code>): a "bitmask immediate", a repeating pattern of a rotated run of ones (e.g. <code>0xFF00FF00FF00FF00</code>, <code>0x5555…</code>, <code>0xFFFF0000</code>). Values like <code>0x1234</code> aren't encodable and need a register.</li>
 <li><strong>Branches</strong>: <code>b</code>/<code>bl</code> reach ±128 MiB; <code>b.cond</code>, <code>cbz</code> ±1 MiB; <code>tbz</code> ±32 KiB.</li>
 </ul>
@@ -133,13 +136,13 @@ magic:
 <li><strong>L5–L7</strong> Each <code>movk</code> inserts 16 bits at its shift (0, 16, 32 or 48) and keeps all other bits. The starter used shift 16 twice, so 0x5678 overwrote 0x9ABC and bits 32–47 stayed zero.</li>
 <li>Try <code>mov x0, #0x123456789ABCDEF0</code> in the playground: the assembler rejects it, because no single instruction can hold it. Compilers emit exactly this 4-instruction sequence (or a literal-pool load).</li>
 </ul></div></details></div>
-<h2 id="25-3-data-processing"><a class="anchor" href="#25-3-data-processing">#</a>25.3 Data processing</h2>
+</section><section class="msec" data-second="0"><h2 id="25-3-data-processing"><a class="anchor" href="#25-3-data-processing">#</a>25.3 Data processing</h2><div class="sec-meta">about 4 min</div>
 <p>Three-operand arithmetic and logic: <code>add x0, x1, x2</code>, <code>sub</code>, <code>and</code>, <code>orr</code>, <code>eor</code>, <code>bic</code> (and-not), <code>orn</code>, <code>eon</code>, <code>mul</code>, <code>neg</code>, <code>mvn</code> (not).</p>
-<p>The second source operand can be <strong>shifted</strong> (<code>add x0, x1, x2, lsl #3</code> = x1 + x2·8) or <strong>extended</strong> from a narrower register (<code>add x0, x1, w2, sxtw #2</code> = x1 + sign-extend(w2)·4, ideal for indexing with an <code>int</code>). Shifts and rotates also exist as instructions: <code>lsl</code>, <code>lsr</code>, <code>asr</code>, <code>ror</code>. Bit-field instructions extract or insert fields in one step: <code>ubfx x0, x1, #8, #4</code> (unsigned field of 4 bits at bit 8), <code>sbfx</code>, <code>bfi</code>, and <code>uxtb</code>, <code>sxth</code>, <code>sxtw</code> for extensions.</p>
+<p>The second source <button type="button" class="gl" data-g="operand">operand</button> can be <strong>shifted</strong> (<code>add x0, x1, x2, lsl #3</code> = x1 + x2·8) or <strong>extended</strong> from a narrower register (<code>add x0, x1, w2, sxtw #2</code> = x1 + sign-extend(w2)·4, ideal for indexing with an <code>int</code>). Shifts and rotates also exist as instructions: <code>lsl</code>, <code>lsr</code>, <code>asr</code>, <code>ror</code>. Bit-field instructions extract or insert fields in one step: <code>ubfx x0, x1, #8, #4</code> (unsigned field of 4 bits at bit 8), <code>sbfx</code>, <code>bfi</code>, and <code>uxtb</code>, <code>sxth</code>, <code>sxtw</code> for extensions.</p>
 <p>Multiplication and division: <code>mul</code>, <code>madd xd, xn, xm, xa</code> (xa + xn·xm), <code>msub</code> (xa − xn·xm, which gives a remainder after a division), <code>smulh</code>/<code>umulh</code> (high 64 bits of a 128-bit product), <code>smull</code>/<code>umull</code> (32×32→64), <code>sdiv</code>/<code>udiv</code>. Division by zero returns 0 instead of trapping.</p>
 <div class="quiz" data-qid="25-arm64-fundamentals-q3" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>After <code>udiv x2, x0, x1</code> and <code>msub x3, x2, x1, x0</code>, what's in <code>x3</code>?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="25-arm64-fundamentals-q3"><span class="opt-text">x0 × x1</span></label><label class="opt" data-correct="0"><input type="radio" name="25-arm64-fundamentals-q3"><span class="opt-text">the quotient</span></label><label class="opt" data-correct="1"><input type="radio" name="25-arm64-fundamentals-q3"><span class="opt-text">x0 mod x1 (the remainder)</span></label><label class="opt" data-correct="0"><input type="radio" name="25-arm64-fundamentals-q3"><span class="opt-text">x0 − x1</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>msub</code> computes x0 − x2·x1 = x0 − ⌊x0/x1⌋·x1, the remainder. ARM64 has no remainder instruction; this pair is what compilers emit for <code>%</code>.</p></div></div>
 <div class="quiz" data-qid="25-arm64-fundamentals-q4" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Which instruction computes <code>x0 = x1 + 8 * x2</code> in one step?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="radio" name="25-arm64-fundamentals-q4"><span class="opt-text"><code>add x0, x1, x2, lsl #3</code></span></label><label class="opt" data-correct="0"><input type="radio" name="25-arm64-fundamentals-q4"><span class="opt-text"><code>add x0, x1, #8, x2</code></span></label><label class="opt" data-correct="0"><input type="radio" name="25-arm64-fundamentals-q4"><span class="opt-text"><code>madd x0, x1, x2, #8</code></span></label><label class="opt" data-correct="0"><input type="radio" name="25-arm64-fundamentals-q4"><span class="opt-text"><code>lea x0, [x1 + x2*8]</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>The second source operand of arithmetic instructions can be shifted for free. <code>madd</code> multiplies registers only, and <code>lea</code> is x86.</p></div></div>
-<h2 id="25-4-loads-and-stores"><a class="anchor" href="#25-4-loads-and-stores">#</a>25.4 Loads and stores</h2>
+</section><section class="msec" data-second="0"><h2 id="25-4-loads-and-stores"><a class="anchor" href="#25-4-loads-and-stores">#</a>25.4 Loads and stores</h2><div class="sec-meta">about 16 min</div>
 <p>ARM64 is a <strong>load/store architecture</strong>: arithmetic works only on registers, and memory is accessed only by loads and stores.</p>
 <table>
 <thead>
@@ -189,7 +192,7 @@ magic:
 </tr>
 </tbody>
 </table>
-<p>Sizes: <code>ldr</code>/<code>str</code> with <code>x</code> (8 bytes) or <code>w</code> (4 bytes) registers, <code>ldrb</code>/<code>strb</code>, <code>ldrh</code>/<code>strh</code>, and sign-extending loads <code>ldrsb</code>, <code>ldrsh</code>, <code>ldrsw</code>. <strong><code>ldp</code>/<code>stp</code></strong> load or store a pair of registers in one instruction, the standard way to save and restore registers. Addresses of symbols are formed with <code>adrp</code> (4 KiB page, ±4 GiB) plus <code>add …, :lo12:sym</code>, or <code>adr</code> (±1 MiB).</p>
+<p>Sizes: <code>ldr</code>/<code>str</code> with <code>x</code> (8 bytes) or <code>w</code> (4 bytes) registers, <code>ldrb</code>/<code>strb</code>, <code>ldrh</code>/<code>strh</code>, and sign-extending loads <code>ldrsb</code>, <code>ldrsh</code>, <code>ldrsw</code>. <strong><code>ldp</code>/<code>stp</code></strong> load or store a pair of registers in one instruction, the standard way to save and restore registers. Addresses of <button type="button" class="gl" data-g="symbol">symbols</button> are formed with <code>adrp</code> (4 KiB page, ±4 GiB) plus <code>add …, :lo12:sym</code>, or <code>adr</code> (±1 MiB).</p>
 <div class="exercise" data-eid="25-arm64-fundamentals-ex2" data-lang="arm64"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Sum with load-pair and post-index</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>long sum_pairs(const long *a, long n)</code> in ARM64 summing <code>n</code> longs (<code>n</code> even, possibly 0), loading two elements per iteration with <code>ldp</code> and a <strong>post-indexed</strong> address so the pointer advances by 16 after each load.</p></div><textarea class="ex-starter" hidden>    .text
     .globl sum_pairs
 sum_pairs:
@@ -251,7 +254,7 @@ sum_pairs:
 <li><strong>L9</strong> <code>subs</code> both decrements and sets the flags, so no separate <code>cmp</code> is needed.</li>
 </ul></div></details></div>
 <div class="quiz" data-qid="25-arm64-fundamentals-q5" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p><code>x1</code> points to an array of 32-bit <code>int</code>, <code>w2</code> holds a (possibly negative) <code>int</code> index. Which load reads <code>x1[w2]</code>?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="25-arm64-fundamentals-q5"><span class="opt-text"><code>ldr w0, [x1, x2, lsl #2]</code></span></label><label class="opt" data-correct="1"><input type="radio" name="25-arm64-fundamentals-q5"><span class="opt-text"><code>ldr w0, [x1, w2, sxtw #2]</code></span></label><label class="opt" data-correct="0"><input type="radio" name="25-arm64-fundamentals-q5"><span class="opt-text"><code>ldr w0, [x1, w2, uxtw #2]</code></span></label><label class="opt" data-correct="0"><input type="radio" name="25-arm64-fundamentals-q5"><span class="opt-text"><code>ldrsw x0, [x1, w2]</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>The 32-bit index must be sign-extended (<code>sxtw</code>) and scaled by 4. Using <code>x2</code> would read garbage in the upper half (or a zero-extended value), <code>uxtw</code> would treat −1 as 4 294 967 295, and the last form doesn't scale.</p></div></div>
-<h2 id="25-5-conditions-and-branches"><a class="anchor" href="#25-5-conditions-and-branches">#</a>25.5 Conditions and branches</h2>
+</section><section class="msec" data-second="0"><h2 id="25-5-conditions-and-branches"><a class="anchor" href="#25-5-conditions-and-branches">#</a>25.5 Conditions and branches</h2><div class="sec-meta">about 29 min</div>
 <p><code>cmp x0, x1</code> (an alias of <code>subs xzr, x0, x1</code>) sets NZCV; then:</p>
 <table>
 <thead>
@@ -388,7 +391,7 @@ in_range:
 <li><strong>L5</strong> If yes, <code>ccmp</code> compares x with hi and the final <code>le</code> decides. If no, the flags become the immediate: with N = Z = V = 0 (only C set, 0b0010), <code>le</code> (Z = 1 or N ≠ V) is false, so the result is 0. The starter's immediate 0b0100 sets Z, which makes <code>le</code> true: values below <code>lo</code> were reported as in range (<code>in_range(-1, 0, 10)</code> returned 1).</li>
 <li><strong>L6</strong> <code>cset</code> turns the final condition into 0 or 1. Compilers generate exactly this sequence for <code>lo &lt;= x &amp;&amp; x &lt;= hi</code>.</li>
 </ul></div></details></div>
-<h2 id="25-6-the-calling-convention-aapcs64"><a class="anchor" href="#25-6-the-calling-convention-aapcs64">#</a>25.6 The calling convention (AAPCS64)</h2>
+</section><section class="msec" data-second="0"><h2 id="25-6-the-calling-convention-aapcs64"><a class="anchor" href="#25-6-the-calling-convention-aapcs64">#</a>25.6 The calling convention (AAPCS64)</h2><div class="sec-meta">about 30 min</div>
 <table>
 <thead>
 <tr>
@@ -415,7 +418,7 @@ in_range:
 </tr>
 <tr>
 <td><code>x16</code>, <code>x17</code></td>
-<td>intra-procedure-call scratch (used by linker veneers and PLT stubs)</td>
+<td>intra-procedure-call scratch (used by <button type="button" class="gl" data-g="linker">linker</button> veneers and <button type="button" class="gl" data-g="plt">PLT</button> stubs)</td>
 <td>no</td>
 </tr>
 <tr>
@@ -425,13 +428,13 @@ in_range:
 </tr>
 <tr>
 <td><code>x19</code>–<code>x28</code></td>
-<td>callee-saved</td>
+<td><button type="button" class="gl" data-g="callee-saved">callee-saved</button></td>
 <td>yes</td>
 </tr>
 <tr>
 <td><code>x29</code> (fp), <code>x30</code> (lr)</td>
 <td>frame record</td>
-<td>yes (saved in the prologue)</td>
+<td>yes (saved in the <button type="button" class="gl" data-g="prologue">prologue</button>)</td>
 </tr>
 <tr>
 <td><code>v8</code>–<code>v15</code> (low 64 bits)</td>
@@ -440,7 +443,7 @@ in_range:
 </tr>
 </tbody>
 </table>
-<p><code>sp</code> must be 16-byte aligned whenever it's used to access memory (a misaligned <code>sp</code> faults). A non-leaf function's prologue and epilogue:</p>
+<p><code>sp</code> must be 16-byte aligned whenever it's used to access memory (a misaligned <code>sp</code> faults). A non-leaf function's prologue and <button type="button" class="gl" data-g="epilogue">epilogue</button>:</p>
 <div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="nl">f:</span><span class="w">  </span><span class="nf">stp</span><span class="w"> </span><span class="no">x29</span><span class="p">,</span><span class="w"> </span><span class="no">x30</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">#-32</span><span class="p">]!</span><span class="w">    </span><span class="c1">// push the frame record, reserve 32 bytes</span>
 </span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">x29</span><span class="p">,</span><span class="w"> </span><span class="no">sp</span><span class="w">                  </span><span class="c1">// fp = the new frame</span>
 </span><span class="ln"><span class="w">    </span><span class="nf">str</span><span class="w"> </span><span class="no">x19</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">#16</span><span class="p">]</span><span class="w">           </span><span class="c1">// save a callee-saved register we will use</span>
@@ -455,7 +458,7 @@ in_range:
     ldr x19, [sp, #16]
     ldp x29, x30, [sp], #32      // restore and pop
     ret                          // branch to x30</textarea></div>
-<p><code>bl f</code> stores the return address in <code>x30</code> (no stack access), so leaf functions need no frame at all. <code>blr x9</code> calls through a register; <code>ret</code> is <code>br x30</code> with a return hint for the predictor.</p>
+<p><code>bl f</code> stores the return address in <code>x30</code> (no <button type="button" class="gl" data-g="stack">stack</button> access), so <button type="button" class="gl" data-g="leaf-function">leaf functions</button> need no frame at all. <code>blr x9</code> calls through a register; <code>ret</code> is <code>br x30</code> with a return hint for the predictor.</p>
 <div class="exercise" data-eid="25-arm64-fundamentals-ex5" data-lang="arm64"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Call a function pointer twice</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>long apply_twice(long (*f)(long), long x)</code> in ARM64 returning f(f(x)). Save <code>x29</code>/<code>x30</code>, keep <code>f</code> in a callee-saved register (save that register too), and keep the stack 16-byte aligned.</p></div><textarea class="ex-starter" hidden>    .text
     .globl apply_twice
 apply_twice:
@@ -577,13 +580,279 @@ count_odd:
 3:  mov x0, x2
     ret</textarea></div><ul>
 <li><strong>L7</strong> <code>tbz x3, #0, label</code> branches if bit 0 is zero. The starter tested bit 1, counting values whose second bit is set (2, 3, 6, 10 and −5) instead of odd ones.</li>
-<li>A branch-free alternative: <code>and x4, x3, #1</code> / <code>add x2, x2, x4</code>. (<code>#1</code> is a valid bitmask immediate.)</li>
+<li>A <button type="button" class="gl" data-g="branch-free">branch-free</button> alternative: <code>and x4, x3, #1</code> / <code>add x2, x2, x4</code>. (<code>#1</code> is a valid bitmask immediate.)</li>
 </ul></div></details></div>
 <div class="quiz" data-qid="25-arm64-fundamentals-q6" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which registers must a function save and restore if it modifies them?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="25-arm64-fundamentals-q6"><span class="opt-text"><code>x19</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="25-arm64-fundamentals-q6"><span class="opt-text"><code>x29</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="25-arm64-fundamentals-q6"><span class="opt-text"><code>x9</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="25-arm64-fundamentals-q6"><span class="opt-text"><code>x30</code>, if the function calls another function (the call overwrites it)</span></label><label class="opt" data-correct="0"><input type="checkbox" name="25-arm64-fundamentals-q6"><span class="opt-text"><code>x0</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>x19</code>–<code>x28</code> and the frame record are callee-saved. <code>x30</code> must be saved before any <code>bl</code>/<code>blr</code> since those overwrite it. <code>x9</code>–<code>x15</code> and the argument registers are the caller's responsibility.</p></div></div>
-<h2 id="25-7-system-calls"><a class="anchor" href="#25-7-system-calls">#</a>25.7 System calls</h2>
-<p>On Linux, the system-call number goes in <strong><code>x8</code></strong>, arguments in <code>x0</code>–<code>x5</code>, and <strong><code>svc #0</code></strong> enters the kernel; the result comes back in <code>x0</code> (negative errno on failure). The numbers come from the generic table shared by newer architectures and differ from x86-64's: <code>write</code> = 64, <code>read</code> = 63, <code>openat</code> = 56, <code>close</code> = 57, <code>exit</code> = 93, <code>exit_group</code> = 94, <code>mmap</code> = 222. (macOS uses <code>x16</code> and <code>svc #0x80</code>, with its own numbers.)</p>
+</section><section class="msec" data-second="1"><h2 id="25-7-system-calls"><a class="anchor" href="#25-7-system-calls">#</a>25.7 System calls</h2><div class="sec-meta">about 2 min · <span class="second">second reading</span></div>
+<p>On Linux, the system-call number goes in <strong><code>x8</code></strong>, arguments in <code>x0</code>–<code>x5</code>, and <strong><code>svc #0</code></strong> enters the <button type="button" class="gl" data-g="kernel">kernel</button>; the result comes back in <code>x0</code> (negative <button type="button" class="gl" data-g="errno">errno</button> on failure). The numbers come from the generic table shared by newer architectures and differ from x86-64's: <code>write</code> = 64, <code>read</code> = 63, <code>openat</code> = 56, <code>close</code> = 57, <code>exit</code> = 93, <code>exit_group</code> = 94, <code>mmap</code> = 222. (macOS uses <code>x16</code> and <code>svc #0x80</code>, with its own numbers.)</p>
 <div class="quiz" data-qid="25-arm64-fundamentals-q7" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>A static ARM64 program calls <code>svc #0</code> with <code>x8</code> = 93 and <code>x0</code> = 7. What happens?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="25-arm64-fundamentals-q7"><span class="opt-text">it writes 7 bytes to stdout</span></label><label class="opt" data-correct="1"><input type="radio" name="25-arm64-fundamentals-q7"><span class="opt-text">the process exits with status 7</span></label><label class="opt" data-correct="0"><input type="radio" name="25-arm64-fundamentals-q7"><span class="opt-text">it reads from file descriptor 7</span></label><label class="opt" data-correct="0"><input type="radio" name="25-arm64-fundamentals-q7"><span class="opt-text">it raises SIGILL</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>93 is <code>exit</code> in the generic system-call table used by ARM64 and RISC-V. On x86-64, <code>exit</code> is 60.</p></div></div>
-<h2 id="challenge-questions"><a class="anchor" href="#challenge-questions">#</a>Challenge questions</h2>
+</section><section class="msec" data-second="0"><h2 id="25-8-a-phrase-book-for-x86-64-speakers"><a class="anchor" href="#25-8-a-phrase-book-for-x86-64-speakers">#</a>25.8 A phrase book for x86-64 speakers</h2><div class="sec-meta">about 15 min</div>
+<table>
+<thead>
+<tr>
+<th>You want to …</th>
+<th>x86-64</th>
+<th>ARM64</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>copy a register</td>
+<td><code>mov rax, rdi</code></td>
+<td><code>mov x0, x1</code></td>
+</tr>
+<tr>
+<td>calculate into a third register</td>
+<td><code>lea rax, [rdi + rsi]</code></td>
+<td><code>add x0, x1, x2</code></td>
+</tr>
+<tr>
+<td>add a scaled register</td>
+<td><code>lea rax, [rdi + rsi*8]</code></td>
+<td><code>add x0, x1, x2, lsl 3</code></td>
+</tr>
+<tr>
+<td>load and move the pointer on</td>
+<td>two instructions</td>
+<td><code>ldr x0, [x1], 8</code></td>
+</tr>
+<tr>
+<td>save two registers</td>
+<td>two <code>push</code></td>
+<td><code>stp x19, x20, [sp, -16]!</code></td>
+</tr>
+<tr>
+<td>compare with zero and jump</td>
+<td><code>test rdi, rdi</code> / <code>jz</code></td>
+<td><code>cbz x0, label</code></td>
+</tr>
+<tr>
+<td>test one bit and jump</td>
+<td><code>bt</code> / <code>jc</code></td>
+<td><code>tbnz x0, 5, label</code></td>
+</tr>
+<tr>
+<td>choose without a branch</td>
+<td><code>cmp</code> / <code>cmovl</code></td>
+<td><code>cmp</code> / <code>csel x0, x1, x2, lt</code></td>
+</tr>
+<tr>
+<td>the remainder</td>
+<td><code>div</code> leaves it in <code>rdx</code></td>
+<td><code>udiv</code>, then <code>msub</code></td>
+</tr>
+<tr>
+<td>call through a pointer</td>
+<td><code>call rax</code></td>
+<td><code>blr x9</code></td>
+</tr>
+<tr>
+<td>return</td>
+<td><code>ret</code> pops the address</td>
+<td><code>ret</code> jumps to <code>x30</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Four habits to unlearn</strong></p>
+<ol>
+<li><strong>Arithmetic doesn't set flags</strong> unless you ask for it: <code>add</code> doesn't, <code>adds</code> does. So you can calculate between a <code>cmp</code> and its branch.</li>
+<li><strong>There is no <code>push</code>.</strong> You move <code>sp</code> yourself, always in steps of 16.</li>
+<li><strong>The return address isn't on the stack.</strong> It is in <code>x30</code>, and the next <code>bl</code> overwrites it. Forgetting to save it is <em>the</em> classic beginner's bug.</li>
+<li><strong><code>x0</code> is both the first argument and the result</strong>, so it is easy to overwrite an argument that you still need.</li>
+</ol>
+<div class="exercise" data-eid="25-arm64-fundamentals-ex7" data-lang="arm64"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Text to number</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>unsigned long parse(const char *s)</code> in ARM64: read decimal digits until the first character that isn't a digit, and return the number. An empty string gives 0.</p>
+<details class="hintbox"><summary>Need a hint?</summary><div><p>For each digit, value = value × 10 + digit. <code>madd x0, x0, x3, x2</code> does this in one instruction (x0 × x3 + x2). Use another register for the pointer, since <code>x0</code> will hold the result.</p></div></details></div><textarea class="ex-starter" hidden>    .text
+    .globl parse
+parse:
+    mov x1, x0
+    mov x0, 0
+    mov x3, 10
+1:  ldrb w2, [x1], 1
+    sub w2, w2, &#x27;0&#x27;
+    cmp w2, 9
+    b.gt 2f
+    madd x0, x0, x3, x2
+    b 1b
+2:  ret</textarea><textarea class="ex-tests" hidden>unsigned long parse(const char *s);
+int main(void) {
+    CHECK_UINT(parse(&quot;42&quot;), 42);
+    CHECK_UINT(parse(&quot;0&quot;), 0);
+    CHECK_UINT(parse(&quot;1234567890123 apples&quot;), 1234567890123UL);
+    CHECK_UINT(parse(&quot;7:30&quot;), 7);
+    CHECK_UINT(parse(&quot;60 minutes&quot;), 60);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by an AArch64 gcc and run on Compiler Explorer's ARM runner · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 5 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_UINT(parse(&quot;42&quot;), 42);</code></li><li><code>CHECK_UINT(parse(&quot;0&quot;), 0);</code></li><li><code>CHECK_UINT(parse(&quot;1234567890123 apples&quot;), 1234567890123UL);</code></li><li><code>CHECK_UINT(parse(&quot;7:30&quot;), 7);</code></li><li><code>CHECK_UINT(parse(&quot;60 minutes&quot;), 60);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="nf">parse</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">s</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">parse</span><span class="p">(</span><span class="s">"42"</span><span class="p">),</span><span class="w"> </span><span class="mi">42</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">parse</span><span class="p">(</span><span class="s">"0"</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">parse</span><span class="p">(</span><span class="s">"1234567890123 apples"</span><span class="p">),</span><span class="w"> </span><span class="mi">1234567890123UL</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">parse</span><span class="p">(</span><span class="s">"7:30"</span><span class="p">),</span><span class="w"> </span><span class="mi">7</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">parse</span><span class="p">(</span><span class="s">"60 minutes"</span><span class="p">),</span><span class="w"> </span><span class="mi">60</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>unsigned long parse(const char *s);
+int main(void) {
+    CHECK_UINT(parse(&quot;42&quot;), 42);
+    CHECK_UINT(parse(&quot;0&quot;), 0);
+    CHECK_UINT(parse(&quot;1234567890123 apples&quot;), 1234567890123UL);
+    CHECK_UINT(parse(&quot;7:30&quot;), 7);
+    CHECK_UINT(parse(&quot;60 minutes&quot;), 60);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="arm64" data-mode="norun"><div class="code-head"><span class="code-label">ARM64 (AArch64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">parse</span>
+</span><span class="ln"><span class="nl">parse:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">x1</span><span class="p">,</span><span class="w"> </span><span class="no">x0</span><span class="w">                  </span><span class="c1">// the pointer: x0 is needed for the result</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">x0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">x3</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">ldrb</span><span class="w"> </span><span class="no">w2</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">x1</span><span class="p">],</span><span class="w"> </span><span class="mi">1</span><span class="w">            </span><span class="c1">// load a character, then step forward</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sub</span><span class="w"> </span><span class="no">w2</span><span class="p">,</span><span class="w"> </span><span class="no">w2</span><span class="p">,</span><span class="w"> </span><span>'</span><span class="mi">0</span><span>'</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">w2</span><span class="p">,</span><span class="w"> </span><span class="mi">9</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">b.hi</span><span class="w"> </span><span class="mi">2</span><span class="no">f</span><span class="w">                     </span><span class="c1">// unsigned: everything else is above 9</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">madd</span><span class="w"> </span><span class="no">x0</span><span class="p">,</span><span class="w"> </span><span class="no">x0</span><span class="p">,</span><span class="w"> </span><span class="no">x3</span><span class="p">,</span><span class="w"> </span><span class="no">x2</span><span class="w">         </span><span class="c1">// value * 10 + digit</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">b</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span>
+</span><span class="ln"><span>2:</span><span class="w">  </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .text
+    .globl parse
+parse:
+    mov x1, x0                  // the pointer: x0 is needed for the result
+    mov x0, 0
+    mov x3, 10
+1:  ldrb w2, [x1], 1            // load a character, then step forward
+    sub w2, w2, &#x27;0&#x27;
+    cmp w2, 9
+    b.hi 2f                     // unsigned: everything else is above 9
+    madd x0, x0, x3, x2         // value * 10 + digit
+    b 1b
+2:  ret</textarea></div><ul>
+<li><strong>L4</strong> Moves the pointer out of the way before <code>x0</code> becomes the result.</li>
+<li><strong>L7</strong> Post-indexing: one instruction loads and moves on. <code>ldrb</code> clears the upper bits.</li>
+<li><strong>L10</strong> <code>hi</code> is the unsigned "above". The space and the terminating 0 become negative after the subtraction. As unsigned numbers they are huge, so the loop stops. The starter's signed <code>gt</code> let them through and kept multiplying.</li>
+<li><strong>L11</strong> Multiply and add in one instruction. x86-64 has no integer equivalent.</li>
+</ul></div></details></div>
+</section><section class="msec" data-second="1"><h2 id="25-9-big-numbers-and-a-loop-that-leaves-the-carry-alone"><a class="anchor" href="#25-9-big-numbers-and-a-loop-that-leaves-the-carry-alone">#</a>25.9 Big numbers and a loop that leaves the carry alone</h2><div class="sec-meta">about 16 min · <span class="second">second reading</span></div>
+<p>Numbers of 128, 256 or 4096 bits are added like the sums you did on paper: column by column, with a carry. Each "column" is a 64-bit <strong>limb</strong>. ARM64 gives you <code>adds</code> (add, and set the carry) and <code>adcs</code> (add with the old carry, and set the new one).</p>
+<p>The difficulty is the loop. The carry has to survive from one round to the next, so nothing in between may touch the flags. On ARM64 this is easy, because the instructions that count and jump don't use them:</p>
+<ul>
+<li><code>sub x3, x3, 1</code> has no <code>s</code>, so it leaves the flags alone.</li>
+<li><code>cbnz x3, 1b</code> tests a register directly.</li>
+<li>Loads and stores never change the flags.</li>
+</ul>
+<p>On x86-64 the same loop relies on <code>dec</code> and <code>lea</code>, which leave <button type="button" class="gl" data-g="carry-flag">CF</button> alone. RISC-V has no carry flag at all, so there you calculate each carry with <code>sltu</code> (Module 28).</p>
+<div class="exercise" data-eid="25-arm64-fundamentals-ex8" data-lang="arm64"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Add two long numbers</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>unsigned long bn_add(unsigned long *r, const unsigned long *a, const unsigned long *b, long n)</code> in ARM64: r = a + b for numbers of <code>n</code> limbs (n ≥ 1), lowest limb first. Return the final carry, 0 or 1.</p>
+<details class="hintbox"><summary>Need a hint?</summary><div><p>Clear the carry before the loop with <code>adds xzr, xzr, xzr</code>. Then use <code>adcs</code> for every limb. <code>cset x0, cs</code> turns the carry into 0 or 1.</p></div></details></div><textarea class="ex-starter" hidden>    .text
+    .globl bn_add
+bn_add:
+    adds xzr, xzr, xzr
+1:  ldr x4, [x1], 8
+    ldr x5, [x2], 8
+    adcs x4, x4, x5
+    str x4, [x0], 8
+    subs x3, x3, 1
+    b.ne 1b
+    cset x0, cs
+    ret</textarea><textarea class="ex-tests" hidden>unsigned long bn_add(unsigned long *r, const unsigned long *a, const unsigned long *b, long n);
+int main(void) {
+    unsigned long a[3] = {~0UL, ~0UL, 5}, b[3] = {1, 0, 7}, r[3];
+    CHECK_UINT(bn_add(r, a, b, 3), 0);
+    CHECK_HEX(r[0], 0); CHECK_HEX(r[1], 0); CHECK_HEX(r[2], 13);
+    unsigned long c[2] = {3, ~0UL}, d[2] = {4, 1};
+    CHECK_UINT(bn_add(r, c, d, 2), 1);
+    CHECK_UINT(r[0], 7); CHECK_UINT(r[1], 0);
+    unsigned long e[1] = {1}, f[1] = {2};
+    CHECK_UINT(bn_add(r, e, f, 1), 0);
+    CHECK_UINT(r[0], 3);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by an AArch64 gcc and run on Compiler Explorer's ARM runner · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 6 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_UINT(bn_add(r, a, b, 3), 0);</code></li><li><code>CHECK_HEX(r[0], 0); CHECK_HEX(r[1], 0); CHECK_HEX(r[2], 13);</code></li><li><code>CHECK_UINT(bn_add(r, c, d, 2), 1);</code></li><li><code>CHECK_UINT(r[0], 7); CHECK_UINT(r[1], 0);</code></li><li><code>CHECK_UINT(bn_add(r, e, f, 1), 0);</code></li><li><code>CHECK_UINT(r[0], 3);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="nf">bn_add</span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="o">*</span><span class="n">r</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="o">*</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="o">*</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="o">~</span><span class="mi">0UL</span><span class="p">,</span><span class="w"> </span><span class="o">~</span><span class="mi">0UL</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">},</span><span class="w"> </span><span class="n">b</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">7</span><span class="p">},</span><span class="w"> </span><span class="n">r</span><span class="p">[</span><span class="mi">3</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">bn_add</span><span class="p">(</span><span class="n">r</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_HEX</span><span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span><span class="w"> </span><span class="n">CHECK_HEX</span><span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span><span class="w"> </span><span class="n">CHECK_HEX</span><span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span><span class="w"> </span><span class="mi">13</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">c</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="o">~</span><span class="mi">0UL</span><span class="p">},</span><span class="w"> </span><span class="n">d</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">bn_add</span><span class="p">(</span><span class="n">r</span><span class="p">,</span><span class="w"> </span><span class="n">c</span><span class="p">,</span><span class="w"> </span><span class="n">d</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="mi">7</span><span class="p">);</span><span class="w"> </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">e</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">1</span><span class="p">},</span><span class="w"> </span><span class="n">f</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">2</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">bn_add</span><span class="p">(</span><span class="n">r</span><span class="p">,</span><span class="w"> </span><span class="n">e</span><span class="p">,</span><span class="w"> </span><span class="n">f</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="mi">3</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>unsigned long bn_add(unsigned long *r, const unsigned long *a, const unsigned long *b, long n);
+int main(void) {
+    unsigned long a[3] = {~0UL, ~0UL, 5}, b[3] = {1, 0, 7}, r[3];
+    CHECK_UINT(bn_add(r, a, b, 3), 0);
+    CHECK_HEX(r[0], 0); CHECK_HEX(r[1], 0); CHECK_HEX(r[2], 13);
+    unsigned long c[2] = {3, ~0UL}, d[2] = {4, 1};
+    CHECK_UINT(bn_add(r, c, d, 2), 1);
+    CHECK_UINT(r[0], 7); CHECK_UINT(r[1], 0);
+    unsigned long e[1] = {1}, f[1] = {2};
+    CHECK_UINT(bn_add(r, e, f, 1), 0);
+    CHECK_UINT(r[0], 3);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="arm64" data-mode="norun"><div class="code-head"><span class="code-label">ARM64 (AArch64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">bn_add</span>
+</span><span class="ln"><span class="nl">bn_add:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">adds</span><span class="w"> </span><span class="no">xzr</span><span class="p">,</span><span class="w"> </span><span class="no">xzr</span><span class="p">,</span><span class="w"> </span><span class="no">xzr</span><span class="w">          </span><span class="c1">// 0 + 0: the carry is now 0</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">ldr</span><span class="w"> </span><span class="no">x4</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">x1</span><span class="p">],</span><span class="w"> </span><span class="mi">8</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ldr</span><span class="w"> </span><span class="no">x5</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">x2</span><span class="p">],</span><span class="w"> </span><span class="mi">8</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">adcs</span><span class="w"> </span><span class="no">x4</span><span class="p">,</span><span class="w"> </span><span class="no">x4</span><span class="p">,</span><span class="w"> </span><span class="no">x5</span><span class="w">             </span><span class="c1">// limb + limb + old carry, sets the new carry</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">str</span><span class="w"> </span><span class="no">x4</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">x0</span><span class="p">],</span><span class="w"> </span><span class="mi">8</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sub</span><span class="w"> </span><span class="no">x3</span><span class="p">,</span><span class="w"> </span><span class="no">x3</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="w">               </span><span class="c1">// no "s": the carry survives</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cbnz</span><span class="w"> </span><span class="no">x3</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span><span class="w">                 </span><span class="c1">// tests x3, not the flags</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cset</span><span class="w"> </span><span class="no">x0</span><span class="p">,</span><span class="w"> </span><span class="no">cs</span><span class="w">                 </span><span class="c1">// the last carry as 0 or 1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .text
+    .globl bn_add
+bn_add:
+    adds xzr, xzr, xzr          // 0 + 0: the carry is now 0
+1:  ldr x4, [x1], 8
+    ldr x5, [x2], 8
+    adcs x4, x4, x5             // limb + limb + old carry, sets the new carry
+    str x4, [x0], 8
+    sub x3, x3, 1               // no &quot;s&quot;: the carry survives
+    cbnz x3, 1b                 // tests x3, not the flags
+    cset x0, cs                 // the last carry as 0 or 1
+    ret</textarea></div><ul>
+<li><strong>L4</strong> Adding zero to zero gives a clean start.</li>
+<li><strong>L7</strong> One instruction handles a column, including both the incoming and the outgoing carry.</li>
+<li><strong>L9–L10</strong> The heart of the exercise. The starter used <code>subs</code>, which replaced the carry by the result of the count, so numbers with carries came out wrong.</li>
+<li><strong>L11</strong> <code>cs</code> means "carry set".</li>
+</ul></div></details></div>
+</section><section class="msec" data-second="0"><h2 id="this-module-on-one-page"><a class="anchor" href="#this-module-on-one-page">#</a>This module on one page</h2><div class="sec-meta">about 1 min</div>
+<ul>
+<li>31 registers <code>x0</code>–<code>x30</code>, with <code>w</code> names for the lower 32 bits. Register 31 is <code>sp</code> or <code>xzr</code>, depending on the instruction.</li>
+<li>Arguments and results use <code>x0</code>–<code>x7</code>. Preserve <code>x19</code>–<code>x28</code>, <code>x29</code> and <code>x30</code>.</li>
+<li>Only loads and stores touch memory: <code>[x1, 8]</code>, <code>[x1, 8]!</code> (first move, then use), <code>[x1], 8</code> (first use, then move).</li>
+<li>Add an <code>s</code> to set the flags.</li>
+<li>A function that calls another one saves <code>x29</code> and <code>x30</code> with <code>stp</code> first.</li>
+<li><code>sp</code> must always be a multiple of 16.</li>
+</ul>
+<p><strong>Common mistakes</strong></p>
+<table>
+<thead>
+<tr>
+<th>What you see</th>
+<th>Cause</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The function never returns, or loops for ever</td>
+<td><code>x30</code> wasn't saved before <code>bl</code></td>
+</tr>
+<tr>
+<td>"Bus error" at a stack access</td>
+<td><code>sp</code> isn't a multiple of 16</td>
+</tr>
+<tr>
+<td>"immediate cannot be moved by a single instruction"</td>
+<td>build it with <code>movz</code> and <code>movk</code>, or use <code>ldr x0, =value</code></td>
+</tr>
+<tr>
+<td>A comparison seems to be ignored</td>
+<td>you wrote <code>sub</code> where you needed <code>subs</code></td>
+</tr>
+</tbody>
+</table>
+</section><section class="msec" data-second="0"><h2 id="challenge-questions"><a class="anchor" href="#challenge-questions">#</a>Challenge questions</h2><div class="sec-meta">about 2 min</div>
 <ol>
 <li><strong>Why no flags by default?</strong> x86 arithmetic instructions always set flags; most ARM64 instructions don't. What does each choice cost and enable?</li>
 </ol>
@@ -596,12 +865,12 @@ count_odd:
 <li><strong>The ccmp immediate.</strong> In the <code>in_range</code> exercise, what flags value would make the function wrongly return 1 for x &lt; lo, and why?</li>
 </ol>
 <details class="answer"><summary>Answer</summary><div class="answer-body"><p>The final test is <code>le</code>, true when Z = 1 or N ≠ V. Any immediate with Z = 1 (bit 2: 0b0100, 0b0110, …) or with exactly one of N and V set (0b1000, 0b0001, 0b1010 …) makes <code>le</code> true, so when the first comparison fails (x &lt; lo) the function would report "in range". The immediate must describe flags that fail the final condition: N = V and Z = 0, for example 0b0000 or 0b0010. Choosing it means asking "which outcome should the skipped comparison produce?", here "not ≤", so the whole &amp;&amp; expression is false.</p></div></details>
-<h2 id="plan-your-project-fibonacci-without-libc"><a class="anchor" href="#plan-your-project-fibonacci-without-libc">#</a>Plan your project: Fibonacci without libc</h2>
-<p>Write a complete ARM64 Linux program that prints the first 25 Fibonacci numbers, one per line, using only the <code>write</code> and <code>exit</code> system calls.</p>
+</section><section class="msec" data-second="0"><h2 id="plan-your-project-fibonacci-without-libc"><a class="anchor" href="#plan-your-project-fibonacci-without-libc">#</a>Plan your project: Fibonacci without libc</h2><div class="sec-meta">about 5 min</div>
+<p>Write a complete ARM64 Linux program that prints the first 25 Fibonacci numbers, one per line, using only the <code>write</code> and <code>exit</code> <button type="button" class="gl" data-g="system-call">system calls</button>.</p>
 <p><strong>Design</strong></p>
 <ul>
 <li><code>_start</code> keeps F(i) and F(i+1) in callee-saved registers (<code>x19</code>, <code>x20</code>) and a counter in <code>x21</code>, so they survive calls to the printing routine.</li>
-<li><code>print_u64(x0)</code> converts a number to decimal <strong>backwards</strong> into a buffer on its stack frame: repeatedly divide by 10 (<code>udiv</code>), compute the remainder with <code>msub</code>, store the digit with a <strong>pre-indexed</strong> <code>strb</code> that moves the pointer down, until the quotient is 0. Then one <code>write</code> system call prints the digits and a newline.</li>
+<li><code>print_u64(x0)</code> converts a number to decimal <strong>backwards</strong> into a buffer on its <button type="button" class="gl" data-g="stack-frame">stack frame</button>: repeatedly divide by 10 (<code>udiv</code>), compute the remainder with <code>msub</code>, store the digit with a <strong>pre-indexed</strong> <code>strb</code> that moves the pointer down, until the quotient is 0. Then one <code>write</code> system call prints the digits and a newline.</li>
 <li>The frame (<code>stp x29, x30, [sp, #-48]!</code>) holds the frame record and a 32-byte buffer, keeping <code>sp</code> 16-byte aligned.</li>
 </ul>
 <p><strong>Build and run</strong> on an x86 machine with a cross toolchain and QEMU's user-mode emulation:</p>
@@ -694,7 +963,7 @@ print_u64:
     ldp x29, x30, [sp], #48      // post-index: restore and pop the frame
     ret</textarea></div>
 <ul>
-<li><strong>L6–L8</strong> The state in callee-saved registers: <code>print_u64</code> follows the calling convention, so these survive the call.</li>
+<li><strong>L6–L8</strong> The state in callee-saved registers: <code>print_u64</code> follows the <button type="button" class="gl" data-g="calling-convention">calling convention</button>, so these survive the call.</li>
 <li><strong>L9–L10</strong> Print F(i): the argument goes in <code>x0</code>, and <code>bl</code> stores the return address in <code>x30</code>.</li>
 <li><strong>L11–L13</strong> Advance: F(i+2) = F(i) + F(i+1), then shift the pair.</li>
 <li><strong>L14–L15</strong> <code>subs</code> decrements the counter and sets Z when it reaches 0, ending the loop.</li>
@@ -733,16 +1002,20 @@ print_u64:
   4000c8:	9b038085 	msub	x5, x4, x3, x0
   4000cc:	1100c0a5 	add	w5, w5, #0x30
   4000d0:	381ffc25 	strb	w5, [x1, #-1]!</textarea></div></div></details>
+</section><section class="msec" data-second="0"><h2 id="read-more-in-the-books"><a class="anchor" href="#read-more-in-the-books">#</a>Read more in the books</h2><div class="sec-meta">about 1 min</div>
+<ul class="booklist"><li><a href="../bookshelf.html#armsmith"><b>Programming with 64-Bit ARM Assembly Language</b></a> <span class="muted">Stephen Smith</span> <div>Chapters 2 to 6. The same ground at a slower pace, on real boards</div></li><li><a href="../bookshelf.html#cod"><b>Computer Organization and Design, RISC-V Edition</b></a> <span class="muted">David A. Patterson and John L. Hennessy</span> <div>Section 2.18. A compact view of the ARMv8 instruction set beside RISC-V</div></li><li><a href="../bookshelf.html#csapp"><b>Computer Systems: A Programmer&#x27;s Perspective</b></a> <span class="muted">Randal E. Bryant and David R. O&#x27;Hallaron</span> <div>Chapter 3. Read it with an ARM64 listing next to it: the concepts carry over</div></li></ul></section>
   <div class="module-done"><button class="btn" id="mark-done" data-mod="25-arm64-fundamentals">Mark module as completed ✓</button></div>
   <nav class="prevnext"><a class="prev" href="24-security-aware-assembly.html">← 24. Security-Aware Assembly</a><a class="next" href="26-arm64-advanced.html">26. ARM64 II: Floating Point, NEON and the Memory Model →</a></nav>
 </article></main>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script src="../assets/search-index.js?v=eb93d1e43b" defer></script>
-<script src="../assets/memviz.js?v=eb93d1e43b" defer></script>
-<script src="../assets/rvsim.js?v=eb93d1e43b" defer></script>
-<script src="../assets/x86trace.js?v=eb93d1e43b" defer></script>
-<script src="../assets/widgets.js?v=eb93d1e43b" defer></script>
-<script src="../assets/app.js?v=eb93d1e43b" defer></script>
+<div id="glpop" class="glpop" role="tooltip" hidden></div>
+<script src="../assets/glossary.js?v=c4b06cda39" defer></script>
+<script src="../assets/search-index.js?v=c4b06cda39" defer></script>
+<script src="../assets/memviz.js?v=c4b06cda39" defer></script>
+<script src="../assets/rvsim.js?v=c4b06cda39" defer></script>
+<script src="../assets/x86trace.js?v=c4b06cda39" defer></script>
+<script src="../assets/widgets.js?v=c4b06cda39" defer></script>
+<script src="../assets/app.js?v=c4b06cda39" defer></script>
 </body>
 </html>

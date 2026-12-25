@@ -2,11 +2,21 @@
 title: "The Toolchain: Assembler, Linker, ELF and Debugger"
 part: Part I · Foundations
 focus: ★★★ Core
-time: 10 h
+time: 11 h
 summary: The tools that turn assembly text into a running process, and the tools that let you look inside. What gcc does for you (as, collect2, ld) and how to drive the assembler and linker by hand; the assembler's model (sections, the location counter, symbols, directives, expressions, local labels); ELF object files and executables with readelf, nm and objdump (headers, sections, symbols, relocations, segments); what the linker does (symbol resolution, relocation, entry point) and how to read its errors; how a process starts (execve, the stack at _start, the C runtime's path to main); debugging at the instruction level with gdb; Makefiles and cross-building for ARM64 and RISC-V. Project - a two-file program built with as and ld and a Makefile, inspected with readelf and nm, and a planted bug found with gdb.
+tag: From a text file to a running program: what the assembler, the linker and the debugger each do.
+first: 1,2,3,4,6
 ---
 
 Module 1 hid the toolchain behind the ▶ Run button. Real assembly work happens on your own machine with the GNU tools, and when something goes wrong (a symbol the linker can't find, a crash in the middle of a function) you need to know what each tool does and how to look inside its output. All the tool output in this module is real, captured on an x86-64 Linux machine.
+
+:::start
+plain: Making a program is like printing a book. The **assembler** typesets each chapter, the **linker** binds the chapters together and fills in the page references, and the **loader** opens the finished book on your desk. When something goes wrong, the first question is always: which of the three is complaining?
+can: build a program by hand, one tool at a time
+can: tell an assembler error from a linker error, and know where to look
+can: stop a program in gdb and look at its registers
+words: assembler, linker, loader, object file, symbol, relocation, ELF, entry point, directive, gdb
+:::
 
 ## 4.1 What `gcc` does with an assembly file
 
@@ -641,6 +651,130 @@ tests:
 - **L10** `ld a0, 0(t0)`: load 8 bytes from `t0 + 0` into the return register.
 :::
 
+## 4.8 The listing: see what the assembler saw
+
+When you aren't sure what a line turned into, ask for a **listing**. It shows the offset, the bytes and your source side by side:
+
+```bash
+as -al=prog.lst -o prog.o prog.s      # or add -Wa,-al=prog.lst to a gcc command
+```
+
+```text
+   1                    .intel_syntax noprefix
+   2                    .text
+   3                    .globl twice
+   4                twice:
+   5 0000 488D043F      lea rax, [rdi + rdi]
+   6 0004 C3            ret
+   7                    .data
+   8 0000 0A000000      nums: .long 10, 20
+   8      14000000
+```
+
+The columns are the line number, the offset *within the current section*, the bytes, and your text. Three things to notice:
+
+- Labels and most directives produce **no bytes**. They only change what the assembler knows.
+- The offset starts again at 0 in `.data`, because each section has its own counter. The linker decides later where the sections go.
+- `10` appears as `0A 00 00 00`: a 4-byte little-endian number, exactly as it will sit in memory.
+
+:::quiz single
+In a listing, a line shows no offset and no bytes. What kind of line could it be?
+- [ ] `ret`
+- [ ] `.long 0`
+- [x] `.globl main`
+- [ ] `nop`
+> `.globl` only marks a symbol as visible to the linker. `ret` and `nop` are one byte each, and `.long 0` is four zero bytes.
+:::
+
+## 4.9 Reading error messages without panic
+
+Error messages name the tool that is unhappy, the place and the reason. Read them in that order, and fix the **first** one before you look at the rest, since later errors are often consequences.
+
+| Message (GNU tools) | Who | What it means | Usual fix |
+|---|---|---|---|
+| `Error: no such instruction: 'movl …'` | assembler | the mnemonic isn't known in this syntax | check the spelling, or the `.intel_syntax noprefix` line |
+| `Error: ambiguous operand size for 'mov'` | assembler | nothing says how many bytes to move | add `byte ptr`, `dword ptr` … |
+| `Error: operand size mismatch for 'add'` | assembler | the two operands differ in size | use registers of the same size, or widen one |
+| `Error: symbol 'loop' is already defined` | assembler | the same label twice | use local labels: `1:` with `1b` and `1f` |
+| `undefined reference to 'foo'` | linker | nobody defined `foo` | link the missing file, add `.globl foo`, check the spelling |
+| `multiple definition of 'foo'` | linker | two files define it | rename one, or remove its `.globl` |
+| `relocation R_X86_64_32S … can not be used when making a PIE object` | linker | an absolute address in position-independent code | write `[rip + name]` |
+| `Segmentation fault` | the kernel, at run time | the program touched memory it doesn't own | gdb: look at the instruction at `rip` (4.6) |
+
+:::quiz single
+`gcc main.o sum.o` says "undefined reference to `sum`", yet `sum.s` clearly contains a label `sum:`. What is the likeliest cause?
+- [ ] `sum.s` has a syntax error
+- [x] `sum.s` has no `.globl sum`, so the label is private to that file
+- [ ] The files are in the wrong order
+- [ ] `sum` is a reserved word
+> Labels are local to their file unless you export them with `.globl`. The order of `.o` files doesn't matter. It matters only for libraries (`.a` files). `nm sum.o` would show a lower-case `t` next to `sum`, meaning a local text symbol.
+:::
+
+:::exercise A counter that remembers
+Write `long next_ticket(void)` in x86-64. The first call returns 1, the next one 2, and so on. The count must survive between calls, so it can't live in a register. Reserve 8 zero bytes for it in the `.bss` section and address it relative to `rip`.
+:::hint
+`.bss` holds data that starts as zero: `.zero 8` reserves 8 bytes. `inc qword ptr [rip + count]` adds 1 in memory.
+:::
+```asm starter
+    .intel_syntax noprefix
+    .bss
+count:
+    .zero 8
+    .text
+    .globl next_ticket
+next_ticket:
+    mov rax, qword ptr [rip + count]
+    inc rax
+    ret
+```
+```asm solution
+    .intel_syntax noprefix
+    .bss
+    .balign 8
+count:
+    .zero 8                             # 8 bytes that start as zero
+    .text
+    .globl next_ticket
+next_ticket:
+    mov rax, qword ptr [rip + count]    # load the old value
+    inc rax                             # the new ticket number
+    mov qword ptr [rip + count], rax    # store it for the next call
+    ret
+```
+```c tests
+long next_ticket(void);
+int main(void) {
+    CHECK_INT(next_ticket(), 1);
+    CHECK_INT(next_ticket(), 2);
+    CHECK_INT(next_ticket(), 3);
+    for (int i = 0; i < 96; i++) next_ticket();
+    CHECK_INT(next_ticket(), 100);
+    return CM_DONE();
+}
+```
+- **L2–L5** `.bss` takes no space in the file. The loader provides zero-filled memory when the program starts.
+- **L8** `count` has no `.globl`, so it is private to this file, like a `static` variable in C. `next_ticket` is exported.
+- **L9** `[rip + count]` gives the distance from the next instruction to `count`, so the code works wherever it is loaded.
+- **L11** The starter forgot this store, so every call returned 1. Changing a register never changes memory.
+:::
+
+## This module on one page
+
+- **Assembler**: one `.s` file in, one `.o` file out. It leaves gaps for addresses it doesn't know.
+- **Linker**: joins `.o` files and libraries, gives every section an address, and fills the gaps.
+- **Loader**: maps the file into memory, then jumps to the entry point `_start`.
+- `.text` holds code, `.rodata` constants, `.data` variables with a value, `.bss` variables that start as zero.
+- `nm` lists symbols, `objdump -d` shows code, `readelf` shows everything else, and gdb shows the running program.
+
+**Which tool do I need?**
+
+| Question | Command |
+|---|---|
+| Which bytes did this line become? | `as -al` or `objdump -d` |
+| Is my symbol exported? | `nm file.o` (capital letter = yes) |
+| Why doesn't it link? | read the first linker message, then `nm` on each file |
+| Where did it crash? | `gdb ./prog`, `run`, then `x/i $rip` |
+
 ## Challenge questions
 
 1. **Where did 9 KB come from?** The `hello` executable above is 9088 bytes, but its code, data and constants total only 40 + 8 + 18 = 66 bytes. Explain where the rest of the size comes from, and how you could make the file much smaller.
@@ -871,4 +1005,13 @@ clean:
 **What the inspection shows** (two-file version): `nm main.o` lists `T _start`, `D total`, `U print_str` and `U print_udec` (undefined: resolved by the linker from `print.o`), and the local `r banner` etc.; `nm print.o` shows `T print_str`, `T print_udec` and `b numbuf`. `readelf -r main.o` lists `R_X86_64_PLT32` relocations for the two calls (the x86-64 assembler uses PLT32 for calls to undefined functions; when linking statically, `ld` resolves them to direct calls) and `R_X86_64_PC32` relocations for every `[rip + …]` reference to `.rodata` and `.data`. `print.o` needs relocations only for `numbuf`, since its calls are internal.
 
 **The planted bug**: deleting `xor edx, edx` from `print_udec` makes the program die with "Floating point exception" while printing the first number. Under gdb, `run` stops at the faulting `div rcx`; `info registers rdx` shows a large value left over from the previous `write` (the length of the banner, 18, so `rdx:rax` = 18 × 2⁶⁴ + 1), and the quotient of that by 10 doesn't fit in 64 bits, which raises the #DE divide error. The fix is the missing line. The session, in four commands: `run`, `x/i $rip`, `info registers rax rdx rcx`, and a look at the source.
+:::
+
+## Read more in the books
+
+:::books
+duntemann | Chapters 5 and 6 | Edit, assemble, link and debug, described at walking pace
+csapp | Chapter 7 | What the linker does and why its rules are as they are
+hyde | Chapter 15 | Organising programs that have grown to several files
+levine | Chapters 1–3 | The history and the details, for the curious
 :::

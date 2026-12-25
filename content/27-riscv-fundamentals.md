@@ -2,11 +2,21 @@
 title: "RISC-V I: The Base ISA and the Calling Convention"
 part: Part V · Other Architectures
 focus: ★★★ Core
-time: 10 h
+time: 11 h
 summary: RISC-V as a complete instruction set. The design philosophy - a small base ISA plus named extensions, no flags, no condition codes; RV64I registers and ABI names; the six instruction formats and their immediates; building constants with lui/addi (and why 0x800 matters), auipc for addresses; loads and stores with sign and zero extension; branches that compare registers, slt/sltu for boolean values; 32-bit W instructions and sign-extension of 32-bit values in 64-bit registers; the M extension; pseudo-instructions and what they expand to; the calling convention (a0–a7, s0–s11, t0–t6, ra, sp), prologues and epilogues; Linux system calls with ecall; the compressed extension (C) and extension naming (RV64GC, RVA23). Project - a libc-free Collatz search, run in the course's simulator and on QEMU.
+tag: The youngest and smallest of the three: a complete instruction set that you can hold in your head.
+first: 1,2,4,5,6
 ---
 
 RISC-V is the open instruction set: anyone may implement it without a licence, which has made it the standard for teaching, research, embedded controllers (most new microcontroller cores), and increasingly application processors. Its base instruction set is small enough to learn completely in one module, and the course's in-page simulator runs it instruction by instruction (with the **⏯ Step** debugger).
+
+:::start
+plain: RISC-V was designed with 30 years of other people's mistakes on the table. Its core has about 50 instructions, no flags, and one way to address memory. Learning it feels like learning chess: few rules, and everything else follows from them. Best of all, it runs directly in this page.
+can: write complete RISC-V programs with loops, calls and output
+can: compare numbers without any flags
+can: encode an instruction by hand
+words: load/store architecture, pseudo-instruction, immediate, link register, stack pointer, calling convention, opcode, sign extension
+:::
 
 ## 27.1 Design: a base plus extensions
 
@@ -454,6 +464,127 @@ With the C extension enabled, how long is `addi a0, a0, 1` in the binary?
 > Small immediates with `rd == rs1` fit the compressed `c.addi`, as the project's disassembly shows (`0505`). The assembler chooses the short form automatically.
 :::
 
+## 27.8 Be the assembler: encode an instruction by hand
+
+RISC-V's formats are so regular that you can assemble in your head, or write an assembler in an afternoon. Take `addi a0, a1, 5`. The I-format has five fields:
+
+| Bits | 31–20 | 19–15 | 14–12 | 11–7 | 6–0 |
+|---|---|---|---|---|---|
+| field | immediate | rs1 | funct3 | rd | opcode |
+| value | 5 | `a1` = x11 | 0 (add) | `a0` = x10 | `0x13` |
+| binary | `000000000101` | `01011` | `000` | `01010` | `0010011` |
+
+Put the bits next to each other, and you get `0x00558513`. Press **Machine code** on any RISC-V example to check.
+
+Look at the design decisions behind it. `rd`, `rs1` and `rs2` are at the *same place* in every format, so the processor can read the registers before it knows which instruction it has. The sign bit of every immediate is bit 31, so sign extension can start early too. Small choices like these make small, fast processors possible.
+
+:::exercise Encode addi
+Write `encode_addi` in RISC-V: `a0` = rd, `a1` = rs1 (register numbers from 0 to 31), `a2` = the immediate (−2048 to 2047). Return the 32-bit instruction in `a0`, zero-extended to 64 bits.
+:::hint
+Mask the immediate to 12 bits first (`slli` by 52, then `srli` by 32 gives it at bit 20 with clean upper bits). Then OR the shifted fields together.
+:::
+```riscv starter
+    .globl encode_addi
+    .text
+encode_addi:
+    slli a2, a2, 20
+    slli a1, a1, 15
+    slli a0, a0, 7
+    or a0, a0, a1
+    or a0, a0, a2
+    ori a0, a0, 0x13
+    ret
+```
+```riscv solution
+    .globl encode_addi
+    .text
+encode_addi:
+    slli a2, a2, 52             # keep only the low 12 bits ...
+    srli a2, a2, 32             # ... and put them at bits 20 to 31
+    slli a1, a1, 15             # rs1
+    slli a0, a0, 7              # rd
+    or a0, a0, a1
+    or a0, a0, a2
+    ori a0, a0, 0x13            # the opcode of addi (funct3 is 0)
+    ret
+```
+```riscv tests
+    .globl tests
+    .text
+tests:
+    addi sp, sp, -16
+    sd ra, 8(sp)
+    li a0, 10
+    li a1, 11
+    li a2, 5
+    call encode_addi
+    CHECK_EQ a0, 0x00558513, "addi a0, a1, 5"
+    li a0, 0
+    li a1, 0
+    li a2, 0
+    call encode_addi
+    CHECK_EQ a0, 0x13, "addi x0, x0, 0 is nop"
+    li a0, 2
+    li a1, 2
+    li a2, -16
+    call encode_addi
+    CHECK_EQ a0, 0xff010113, "addi sp, sp, -16"
+    ld ra, 8(sp)
+    addi sp, sp, 16
+    ret
+```
+- **L4–L5** Shifting left by 52 pushes everything above bit 11 out of the register. Shifting back by 32 puts the 12 bits at position 20, with zeros above. The starter shifted a *negative* number and left ones in bits 32–63.
+- **L6–L7** The other fields are small, so a shift is enough.
+- **L10** `0x13` fits in the 12-bit immediate of `ori`.
+- The second test shows that `nop` is nothing but `addi x0, x0, 0`.
+:::
+
+## 27.9 Three designs, three sets of choices
+
+You now know three instruction sets well enough to compare them. None is "right". Each gave up something for something else.
+
+| Question | x86-64 | ARM64 | RISC-V |
+|---|---|---|---|
+| Length of an instruction | 1 to 15 bytes | always 4 | 4, or 2 with the C extension |
+| Registers | 16 | 31 | 31 + zero |
+| Arithmetic on memory? | yes | no | no |
+| Flags? | nearly always set | only if you ask | none |
+| Addressing | base + index × scale + constant | several useful forms | base + constant |
+| Choose without a branch | `cmov` | `csel` family | newer: `czero.eqz` (Zicond) |
+| Size of the manual | about 5,000 pages | above 10,000 | a few hundred |
+| Who may build one? | Intel, AMD and few others | with a licence | anyone |
+
+Why no flags on RISC-V? Flags are a hidden extra result that *every* arithmetic instruction would write, and a processor that reorders instructions has to track them. Without them the hardware is simpler. The price is an extra instruction where you need a carry, as section 28.3 shows.
+
+Despite all this, fast processors of the three families look much alike inside. The instruction set is the language at the front door. Behind it, everybody builds similar machines.
+
+:::quiz multi
+Which statements follow from fixed-length instructions?
+- [x] The processor can decode several instructions at once without first finding out where each one begins
+- [x] A 64-bit constant needs several instructions, or a load from memory
+- [ ] Programs are always smaller
+- [ ] Arithmetic can use operands in memory
+> With a fixed length, the next eight instructions start at known places. In return, 32 bits can't contain a 64-bit constant. Code usually gets a little *larger*, and RISC-V's 2-byte forms exist to win that back.
+:::
+
+## This module on one page
+
+- `x0` is always zero. `ra` = return address, `sp` = stack, `a0`–`a7` = arguments, `t` = temporary, `s` = must be preserved.
+- One addressing mode: `offset(register)`, with an offset from −2048 to 2047.
+- No flags: `beq bne blt bge bltu bgeu` compare two registers and jump, and `slt`/`sltu` write 0 or 1.
+- The `w` instructions (`addw`, `lw`) work on 32 bits and sign-extend the result.
+- `li`, `la`, `mv`, `call` and `ret` are pseudo-instructions.
+- System calls: number in `a7`, `ecall`, result in `a0`.
+
+**Common mistakes**
+
+| Mistake | Remedy |
+|---|---|
+| Returning into nowhere | save `ra` before any `call` |
+| Values in `t` registers vanish after a call | use `s` registers, and save them first |
+| `lw` where you wanted an unsigned value | `lwu` |
+| An offset beyond 2047 | put the address in a register first |
+
 ## Challenge questions
 
 1. **Why sign-extend unsigned ints?** RV64 keeps even `unsigned int` values sign-extended (bit 31 copied into bits 32–63) in registers. Why is that convenient, given that the W instructions produce sign-extended results anyway?
@@ -615,4 +746,12 @@ The disassembly of `steps` from the GNU-built binary shows the C extension at wo
    101fe:	8516                	mv	a0,t0
    10200:	8082                	ret
 ```
+:::
+
+## Read more in the books
+
+:::books
+rvreader | Chapters 1 to 3 | The base instruction set, and why it looks as it does
+cod | Chapter 2 | Teaches RISC-V instructions from C examples
+caqa | Appendix A | What makes an instruction set good: the arguments behind the table above
 :::

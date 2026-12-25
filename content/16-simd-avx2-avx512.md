@@ -2,11 +2,21 @@
 title: "SIMD II: AVX2 and AVX-512"
 part: Part II · x86-64 Core
 focus: ★★ Advanced
-time: 12 h
+time: 13 h
 summary: Wide vectors in practice. AVX2 integer operations on 256 bits and the 128-bit half rule; reductions across halves (vextracti128); cross-lane permutes (vpermd, vpermq); gathers and masked loads and stores; byte scanning with vpcmpeqb, vpmovmskb, tzcnt and blsr. AVX-512 - 32 ZMM registers, opmask registers k0–k7, merge- and zero-masking, masked tails without scalar loops, compares into masks, vpcompressd and vpexpandd, vpternlogd, embedded broadcast, and the processor frequency question. Detecting features at run time with cpuid and dispatching; ARM SVE and the RISC-V vector extension. Project - an AVX2 substring search that beats glibc's memmem.
+tag: Wider registers, and masks that make awkward loop endings disappear.
+first: 1,2,4,6
 ---
 
 Module 15 introduced the SIMD toolbox with 128-bit registers. This module widens it: AVX2 brings every integer operation to 256 bits, and AVX-512 doubles the width again and, more importantly, adds **mask registers** that make tails, conditional stores and filtering simple. Every machine you run on supports SSE2, most support AVX2, and fewer support AVX-512 (the online runner's servers vary), so the graded exercises use AVX2, and the AVX-512 code checks for support before it runs, as production code must.
+
+:::start
+plain: Module 15 gave you a tool that handles 16 bytes. This one handles 32, or 64. AVX-512 also brings **mask registers**, which are like masking tape for a painter: cover the lanes that must stay clean, then paint over everything in one stroke.
+can: write AVX2 loops, and avoid the 128-bit trap
+can: use masks for leftovers and conditions
+can: check at run time what the processor supports
+words: SIMD, lane, mask, gather, vector register, reduction, throughput, intrinsic, IPC
+:::
 
 ## 16.1 AVX2 integer operations and the 128-bit halves
 
@@ -591,6 +601,205 @@ What does `vpternlogd zmm0, zmm1, zmm2, 0x96` compute?
 > Without `{z}` the masking is merge-masking: unselected lanes of the destination are unchanged. With `{z}` they would be zeroed. Merge-masking creates a dependency on the old value of `zmm0`, zero-masking doesn't.
 :::
 
+## 16.8 Overlap the end instead of looping over it
+
+A tail loop is dull to write and slow for short arrays. There is an elegant alternative whenever it does no harm to process an element **twice**: let the last vector overlap the one before.
+
+```text
+40 bytes, 32 at a time:
+
+[ 0 ............................ 31 ]
+         [ 8 ............................ 39 ]      the last 32 bytes; 24 of them seen twice
+```
+
+The address of the last vector is simply `p + n − 32`. When is seeing an element twice harmless?
+
+- **Maximum, minimum, AND, OR, "is there an x?"**: yes. The largest number doesn't change if you look at it again.
+- **Copying** from one buffer to another: yes. The same bytes are written twice.
+- **Sums and counts**: no. Those would count the overlap double.
+- **Changing data in place**, such as "add 1 to each": no, unless you load the last vector *before* the main loop overwrites it.
+
+The method needs at least one full vector, so arrays shorter than that take a separate path. The `memcpy` in the C library uses this idea for nearly every size.
+
+:::exercise The largest byte, without a tail loop
+Write `int max_u8(const unsigned char *p, long n)` in x86-64 with AVX2, for `n` ≥ 32. Process whole blocks of 32, and finish with one overlapping block.
+:::hint
+`vpmaxub ymm0, ymm0, ymmword ptr [...]` keeps 32 maxima. At the end, reduce 32 → 16 → 8 → 4 → 2 → 1 by shifting the upper half down and taking the maximum again.
+:::
+```asm starter
+# gcc-flags: -mavx2
+    .intel_syntax noprefix
+    .text
+    .globl max_u8
+max_u8:
+    vmovdqu ymm0, ymmword ptr [rdi]
+1:  sub rsi, 32
+    jl 2f
+    vpmaxub ymm0, ymm0, ymmword ptr [rdi]
+    add rdi, 32
+    jmp 1b
+2:  vextracti128 xmm1, ymm0, 1
+    vpmaxub xmm0, xmm0, xmm1
+    vpsrldq xmm1, xmm0, 8
+    vpmaxub xmm0, xmm0, xmm1
+    vpsrldq xmm1, xmm0, 4
+    vpmaxub xmm0, xmm0, xmm1
+    vpsrldq xmm1, xmm0, 2
+    vpmaxub xmm0, xmm0, xmm1
+    vpsrldq xmm1, xmm0, 1
+    vpmaxub xmm0, xmm0, xmm1
+    vpextrb eax, xmm0, 0
+    vzeroupper
+    ret
+```
+```asm solution
+# gcc-flags: -mavx2
+    .intel_syntax noprefix
+    .text
+    .globl max_u8
+max_u8:
+    lea rdx, [rdi + rsi - 32]                 # the start of the last full vector
+    vmovdqu ymm0, ymmword ptr [rdx]           # begin with the end
+1:  cmp rdi, rdx
+    jae 2f
+    vpmaxub ymm0, ymm0, ymmword ptr [rdi]
+    add rdi, 32
+    jmp 1b
+2:  vextracti128 xmm1, ymm0, 1                # 32 lanes -> 16
+    vpmaxub xmm0, xmm0, xmm1
+    vpsrldq xmm1, xmm0, 8                     # -> 8
+    vpmaxub xmm0, xmm0, xmm1
+    vpsrldq xmm1, xmm0, 4                     # -> 4
+    vpmaxub xmm0, xmm0, xmm1
+    vpsrldq xmm1, xmm0, 2                     # -> 2
+    vpmaxub xmm0, xmm0, xmm1
+    vpsrldq xmm1, xmm0, 1                     # -> 1
+    vpmaxub xmm0, xmm0, xmm1
+    vpextrb eax, xmm0, 0
+    vzeroupper
+    ret
+```
+```c tests
+int max_u8(const unsigned char *p, long n);
+int main(void) {
+    unsigned char a[200];
+    int bad = 0;
+    for (long n = 32; n < 200; n++)
+        for (long at = 0; at < n; at++) {
+            memset(a, 3, sizeof a);
+            a[n] = 255;                    /* just past the end: must not be seen */
+            a[at] = 200;
+            if (max_u8(a, n) != 200) bad++;
+        }
+    CHECK_INT(bad, 0);
+    memset(a, 0, sizeof a);
+    CHECK_INT(max_u8(a, 32), 0);
+    return CM_DONE();
+}
+```
+- **L6–L7** The last vector is taken first. After that the main loop may stop as soon as it reaches it.
+- **L8–L12** Whole blocks from the front. The loop condition compares pointers, so there is no counter to get wrong.
+- **L13–L22** The usual reduction: fold the upper half onto the lower half, five times.
+- The starter looked only at complete blocks, so it missed a maximum among the last `n mod 32` bytes.
+:::
+
+## 16.9 Running totals in SIMD: breaking an unbreakable chain
+
+A **prefix sum** turns `3 1 4 1` into `3 4 8 9`: each output is the sum of everything so far. It looks like the forbidden case from section 15.10, since each result needs the one before. Yet it can be vectorised, by *doubling*:
+
+```text
+start:                          a    b      c        d
+add a copy shifted by 1 lane:   a   a+b    b+c      c+d
+add a copy shifted by 2 lanes:  a   a+b   a+b+c   a+b+c+d
+```
+
+Two steps for 4 lanes, three for 8: the logarithm of the width. Then add the last total of the previous block to all lanes.
+
+The total *work* is larger than in the scalar loop, but the longest chain of dependent operations is shorter. That trade appears everywhere in parallel computing, from SIMD to GPUs.
+
+:::exercise Prefix sums, four at a time
+Write `void prefix_sum(int *a, long n)` in x86-64: replace each element by the sum of all elements up to and including it. `n` is a multiple of 4. Use SSE2 or AVX.
+:::hint
+`vpslldq xmm1, xmm0, 4` shifts the register up by one int and fills with zeros. `vpshufd xmm2, xmm0, 0xff` copies the highest lane to all four.
+:::
+```asm starter
+# gcc-flags: -mavx2
+    .intel_syntax noprefix
+    .text
+    .globl prefix_sum
+prefix_sum:
+1:  sub rsi, 4
+    jl 2f
+    vmovdqu xmm0, xmmword ptr [rdi]
+    vpslldq xmm1, xmm0, 4
+    vpaddd xmm0, xmm0, xmm1
+    vpslldq xmm1, xmm0, 8
+    vpaddd xmm0, xmm0, xmm1
+    vmovdqu xmmword ptr [rdi], xmm0
+    add rdi, 16
+    jmp 1b
+2:  ret
+```
+```asm solution
+# gcc-flags: -mavx2
+    .intel_syntax noprefix
+    .text
+    .globl prefix_sum
+prefix_sum:
+    vpxor xmm2, xmm2, xmm2             # the total of all earlier blocks, in every lane
+1:  sub rsi, 4
+    jl 2f
+    vmovdqu xmm0, xmmword ptr [rdi]
+    vpslldq xmm1, xmm0, 4              # shifted by one lane
+    vpaddd xmm0, xmm0, xmm1
+    vpslldq xmm1, xmm0, 8              # shifted by two lanes
+    vpaddd xmm0, xmm0, xmm1            # prefix sums inside the block
+    vpaddd xmm0, xmm0, xmm2            # plus everything before it
+    vmovdqu xmmword ptr [rdi], xmm0
+    vpshufd xmm2, xmm0, 0xff           # the new total in all lanes
+    add rdi, 16
+    jmp 1b
+2:  ret
+```
+```c tests
+void prefix_sum(int *a, long n);
+int main(void) {
+    int a[4] = {3, 1, 4, 1};
+    prefix_sum(a, 4);
+    CHECK_INT(a[0], 3); CHECK_INT(a[1], 4); CHECK_INT(a[2], 8); CHECK_INT(a[3], 9);
+    int b[400], s = 0, bad = 0;
+    for (int i = 0; i < 400; i++) b[i] = i * i - 500;
+    prefix_sum(b, 400);
+    for (int i = 0; i < 400; i++) { s += i * i - 500; bad += b[i] != s; }
+    CHECK_INT(bad, 0);
+    int c[1] = {42};
+    prefix_sum(c, 0);
+    CHECK_INT(c[0], 42);
+    return CM_DONE();
+}
+```
+- **L10–L13** The two doubling steps. `vpslldq` counts in bytes: 4 bytes are one lane, 8 are two.
+- **L14, L16** The **carry** from block to block: the highest lane holds the running total. The starter forgot it, so every block started again from zero.
+- The chain between blocks is now one `vpaddd` and one `vpshufd` for four elements, instead of four dependent additions.
+:::
+
+## This module on one page
+
+- Most AVX2 instructions work on **two separate 128-bit halves**. Only a few (`vpermd`, `vpermq`, `vextracti128`) cross the middle.
+- Scan bytes with `vpcmpeqb`, then `vpmovmskb`, then `tzcnt`.
+- An AVX-512 **opmask** `k1` picks the lanes: `{k1}` keeps the others, `{k1}{z}` sets them to zero.
+- Leftovers: a mask, a masked load, or an overlapping last vector.
+- Ask `cpuid` before you use anything beyond SSE2, and check that the operating system saves the wide registers.
+
+**Common mistakes**
+
+| Mistake | Remedy |
+|---|---|
+| `vpshufb` across the 128-bit border | it can't: use `vpermd` or `vpermq` |
+| An illegal-instruction crash on another machine | dispatch at run time |
+| Overlapping vectors for a *sum* | only for operations where twice is harmless |
+| Expecting a gather to be fast | it is about as fast as separate loads |
+
 ## Challenge questions
 
 1. **Gather or not?** You need `out[i] = table[idx[i]]` for 10⁸ indices into a 1 KiB table of ints. Compare a scalar loop, `vpgatherdd`, and (for a 16-entry table of bytes) `vpshufb`. Which wins, and why?
@@ -765,4 +974,13 @@ memmem   : found at 67107864, 17.3 ms, 3.89 GB/s
 ```
 
 The AVX2 search is about 9× faster than the naive loop and 1.6× faster than this glibc's `memmem` (which uses the two-way algorithm, designed for guaranteed linear time on adversarial inputs such as `aaaa…ab`). On such adversarial inputs, the first-and-last-byte filter passes at every position and the full compares make the worst case O(n·k): a real library combines both ideas. The timings vary between runs by about 10 %.
+:::
+
+## Read more in the books
+
+:::books
+kusswurm | Chapters 10 to 15 | AVX2 and AVX-512, integer and floating point, with complete programs
+agner | Manual 2, the chapter on vector programming, and Manual 4 | Costs of every instruction, and how to deal with the lanes
+caqa | Chapter 4 | The larger picture: vectors, SIMD and GPUs
+hyde | Chapter 11 | A reference to the AVX instructions
 :::

@@ -7,8 +7,8 @@
 <meta name="description" content="Learn assembly language from the bits up: how the processor really works, x86-64 in depth, ARM64 and RISC-V, the calling conventions and system interfaces that connect assembly to C and the operating system, SIMD, performance, linking and debugging, and real programs written and run in your browser">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%232f5fb4'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>ASM</text></svg>">
 <script>try{var t=localStorage.getItem('asm-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
-<link rel="stylesheet" href="../assets/style.css?v=eb93d1e43b">
-<link rel="stylesheet" href="../assets/pygments.css?v=eb93d1e43b">
+<link rel="stylesheet" href="../assets/style.css?v=c4b06cda39">
+<link rel="stylesheet" href="../assets/pygments.css?v=c4b06cda39">
 
 </head>
 <body data-page="module" data-root="../">
@@ -21,6 +21,8 @@
     <div id="search-results" class="search-results" hidden></div>
   </div>
   <nav class="top-links">
+    <a href="../bookshelf.html">Bookshelf</a>
+    <a href="../glossary.html">Glossary</a>
     <a href="../playground.html">Playground</a>
     <a href="../arena.html">Practice Arena</a>
     <a href="../progress.html">Progress</a>
@@ -28,18 +30,19 @@
   <button class="icon-btn" id="theme-btn" aria-label="Toggle dark mode">◐</button>
 </header>
 <div class="layout">
-  <aside class="sidebar" id="sidebar"><div class="side-head">Course modules</div><ol class="modlist"><li class="side-part">Part I · Foundations</li><li class=""><a href="../modules/01-why-assembly.html" data-mod="01-why-assembly"><span class="mnum">1</span><span class="mtitle">Why Assembly? Your First Programs</span><span class="mprog" data-mod="01-why-assembly"></span></a></li><li class=""><a href="../modules/02-numbers.html" data-mod="02-numbers"><span class="mnum">2</span><span class="mtitle">Numbers in the Machine: Bits, Integers and Characters</span><span class="mprog" data-mod="02-numbers"></span></a></li><li class=""><a href="../modules/03-computer-organisation.html" data-mod="03-computer-organisation"><span class="mnum">3</span><span class="mtitle">How the Machine Runs Instructions</span><span class="mprog" data-mod="03-computer-organisation"></span></a></li><li class=""><a href="../modules/04-toolchain.html" data-mod="04-toolchain"><span class="mnum">4</span><span class="mtitle">The Toolchain: Assembler, Linker, ELF and Debugger</span><span class="mprog" data-mod="04-toolchain"></span></a></li><li class="side-part">Part II · x86-64 Core</li><li class="active"><a href="../modules/05-registers-data-movement.html" data-mod="05-registers-data-movement"><span class="mnum">5</span><span class="mtitle">Registers and Data Movement</span><span class="mprog" data-mod="05-registers-data-movement"></span></a></li><li class=""><a href="../modules/06-addressing-modes.html" data-mod="06-addressing-modes"><span class="mnum">6</span><span class="mtitle">Memory and Addressing Modes</span><span class="mprog" data-mod="06-addressing-modes"></span></a></li><li class=""><a href="../modules/07-arithmetic-flags.html" data-mod="07-arithmetic-flags"><span class="mnum">7</span><span class="mtitle">Integer Arithmetic and the Flags</span><span class="mprog" data-mod="07-arithmetic-flags"></span></a></li><li class=""><a href="../modules/08-bitwise.html" data-mod="08-bitwise"><span class="mnum">8</span><span class="mtitle">Bitwise Operations, Shifts and Bit Manipulation</span><span class="mprog" data-mod="08-bitwise"></span></a></li><li class=""><a href="../modules/09-control-flow.html" data-mod="09-control-flow"><span class="mnum">9</span><span class="mtitle">Control Flow: Branches, Loops and Switches</span><span class="mprog" data-mod="09-control-flow"></span></a></li><li class=""><a href="../modules/10-stack-functions.html" data-mod="10-stack-functions"><span class="mnum">10</span><span class="mtitle">The Stack and Functions: the System V ABI</span><span class="mprog" data-mod="10-stack-functions"></span></a></li><li class=""><a href="../modules/11-interfacing-c.html" data-mod="11-interfacing-c"><span class="mnum">11</span><span class="mtitle">Assembly and C Together</span><span class="mprog" data-mod="11-interfacing-c"></span></a></li><li class=""><a href="../modules/12-strings.html" data-mod="12-strings"><span class="mnum">12</span><span class="mtitle">Strings and Memory Blocks</span><span class="mprog" data-mod="12-strings"></span></a></li><li class=""><a href="../modules/13-system-calls.html" data-mod="13-system-calls"><span class="mnum">13</span><span class="mtitle">System Calls and Programs Without libc</span><span class="mprog" data-mod="13-system-calls"></span></a></li><li class=""><a href="../modules/14-floating-point.html" data-mod="14-floating-point"><span class="mnum">14</span><span class="mtitle">Floating Point: SSE Scalar Arithmetic</span><span class="mprog" data-mod="14-floating-point"></span></a></li><li class=""><a href="../modules/15-simd-sse-avx.html" data-mod="15-simd-sse-avx"><span class="mnum">15</span><span class="mtitle">SIMD I: SSE and AVX</span><span class="mprog" data-mod="15-simd-sse-avx"></span></a></li><li class=""><a href="../modules/16-simd-avx2-avx512.html" data-mod="16-simd-avx2-avx512"><span class="mnum">16</span><span class="mtitle">SIMD II: AVX2 and AVX-512</span><span class="mprog" data-mod="16-simd-avx2-avx512"></span></a></li><li class="side-part">Part III · Tools and Techniques</li><li class=""><a href="../modules/17-macros-directives-syntax.html" data-mod="17-macros-directives-syntax"><span class="mnum">17</span><span class="mtitle">Macros, Directives, AT&amp;T Syntax and NASM</span><span class="mprog" data-mod="17-macros-directives-syntax"></span></a></li><li class=""><a href="../modules/18-reading-compiler-output.html" data-mod="18-reading-compiler-output"><span class="mnum">18</span><span class="mtitle">Reading Compiler Output</span><span class="mprog" data-mod="18-reading-compiler-output"></span></a></li><li class=""><a href="../modules/19-debugging-reverse-engineering.html" data-mod="19-debugging-reverse-engineering"><span class="mnum">19</span><span class="mtitle">Debugging and Reverse Engineering Your Own Programs</span><span class="mprog" data-mod="19-debugging-reverse-engineering"></span></a></li><li class=""><a href="../modules/20-performance.html" data-mod="20-performance"><span class="mnum">20</span><span class="mtitle">Performance: Pipelines, Latency and Measurement</span><span class="mprog" data-mod="20-performance"></span></a></li><li class=""><a href="../modules/21-atomics-concurrency.html" data-mod="21-atomics-concurrency"><span class="mnum">21</span><span class="mtitle">Atomics and Concurrency</span><span class="mprog" data-mod="21-atomics-concurrency"></span></a></li><li class=""><a href="../modules/22-linkers-loaders-elf.html" data-mod="22-linkers-loaders-elf"><span class="mnum">22</span><span class="mtitle">Linkers, Loaders and ELF</span><span class="mprog" data-mod="22-linkers-loaders-elf"></span></a></li><li class="side-part">Part IV · Systems</li><li class=""><a href="../modules/23-privilege-interrupts-paging.html" data-mod="23-privilege-interrupts-paging"><span class="mnum">23</span><span class="mtitle">Privilege, Interrupts, Paging and Booting</span><span class="mprog" data-mod="23-privilege-interrupts-paging"></span></a></li><li class=""><a href="../modules/24-security-aware-assembly.html" data-mod="24-security-aware-assembly"><span class="mnum">24</span><span class="mtitle">Security-Aware Assembly</span><span class="mprog" data-mod="24-security-aware-assembly"></span></a></li><li class="side-part">Part V · Other Architectures</li><li class=""><a href="../modules/25-arm64-fundamentals.html" data-mod="25-arm64-fundamentals"><span class="mnum">25</span><span class="mtitle">ARM64 I: Registers, Instructions and the Calling Convention</span><span class="mprog" data-mod="25-arm64-fundamentals"></span></a></li><li class=""><a href="../modules/26-arm64-advanced.html" data-mod="26-arm64-advanced"><span class="mnum">26</span><span class="mtitle">ARM64 II: Floating Point, NEON and the Memory Model</span><span class="mprog" data-mod="26-arm64-advanced"></span></a></li><li class=""><a href="../modules/27-riscv-fundamentals.html" data-mod="27-riscv-fundamentals"><span class="mnum">27</span><span class="mtitle">RISC-V I: The Base ISA and the Calling Convention</span><span class="mprog" data-mod="27-riscv-fundamentals"></span></a></li><li class=""><a href="../modules/28-riscv-advanced.html" data-mod="28-riscv-advanced"><span class="mnum">28</span><span class="mtitle">RISC-V II: Floating Point, Extensions and Multi-Precision</span><span class="mprog" data-mod="28-riscv-advanced"></span></a></li><li class="side-part">Part VI · Putting It Together</li><li class=""><a href="../modules/29-algorithms.html" data-mod="29-algorithms"><span class="mnum">29</span><span class="mtitle">Algorithms in Assembly</span><span class="mprog" data-mod="29-algorithms"></span></a></li><li class=""><a href="../modules/30-numerical-kernels.html" data-mod="30-numerical-kernels"><span class="mnum">30</span><span class="mtitle">Numerical Kernels with AVX2 and FMA</span><span class="mprog" data-mod="30-numerical-kernels"></span></a></li><li class=""><a href="../modules/31-assembly-in-practice.html" data-mod="31-assembly-in-practice"><span class="mnum">31</span><span class="mtitle">Assembly in Practice: Inline Assembly, Intrinsics, Dispatch and Testing</span><span class="mprog" data-mod="31-assembly-in-practice"></span></a></li><li class=""><a href="../modules/32-capstone-vm.html" data-mod="32-capstone-vm"><span class="mnum">32</span><span class="mtitle">Capstone: A Bytecode Virtual Machine</span><span class="mprog" data-mod="32-capstone-vm"></span></a></li></ol><div class="side-foot"><a href="../index.html#plan">Study plan</a> · <a href="../cheatsheet.html">Cheat sheet</a></div></aside>
+  <aside class="sidebar" id="sidebar"><div class="side-head">Course modules</div><ol class="modlist"><li class="side-part">Part I · Foundations</li><li class=""><a href="../modules/01-why-assembly.html" data-mod="01-why-assembly"><span class="mnum">1</span><span class="mtitle">Why Assembly? Your First Programs</span><span class="mprog" data-mod="01-why-assembly"></span></a></li><li class=""><a href="../modules/02-numbers.html" data-mod="02-numbers"><span class="mnum">2</span><span class="mtitle">Numbers in the Machine: Bits, Integers and Characters</span><span class="mprog" data-mod="02-numbers"></span></a></li><li class=""><a href="../modules/03-computer-organisation.html" data-mod="03-computer-organisation"><span class="mnum">3</span><span class="mtitle">How the Machine Runs Instructions</span><span class="mprog" data-mod="03-computer-organisation"></span></a></li><li class=""><a href="../modules/04-toolchain.html" data-mod="04-toolchain"><span class="mnum">4</span><span class="mtitle">The Toolchain: Assembler, Linker, ELF and Debugger</span><span class="mprog" data-mod="04-toolchain"></span></a></li><li class="side-part">Part II · x86-64 Core</li><li class="active"><a href="../modules/05-registers-data-movement.html" data-mod="05-registers-data-movement"><span class="mnum">5</span><span class="mtitle">Registers and Data Movement</span><span class="mprog" data-mod="05-registers-data-movement"></span></a></li><li class=""><a href="../modules/06-addressing-modes.html" data-mod="06-addressing-modes"><span class="mnum">6</span><span class="mtitle">Memory and Addressing Modes</span><span class="mprog" data-mod="06-addressing-modes"></span></a></li><li class=""><a href="../modules/07-arithmetic-flags.html" data-mod="07-arithmetic-flags"><span class="mnum">7</span><span class="mtitle">Integer Arithmetic and the Flags</span><span class="mprog" data-mod="07-arithmetic-flags"></span></a></li><li class=""><a href="../modules/08-bitwise.html" data-mod="08-bitwise"><span class="mnum">8</span><span class="mtitle">Bitwise Operations, Shifts and Bit Manipulation</span><span class="mprog" data-mod="08-bitwise"></span></a></li><li class=""><a href="../modules/09-control-flow.html" data-mod="09-control-flow"><span class="mnum">9</span><span class="mtitle">Control Flow: Branches, Loops and Switches</span><span class="mprog" data-mod="09-control-flow"></span></a></li><li class=""><a href="../modules/10-stack-functions.html" data-mod="10-stack-functions"><span class="mnum">10</span><span class="mtitle">The Stack and Functions: the System V ABI</span><span class="mprog" data-mod="10-stack-functions"></span></a></li><li class=""><a href="../modules/11-interfacing-c.html" data-mod="11-interfacing-c"><span class="mnum">11</span><span class="mtitle">Assembly and C Together</span><span class="mprog" data-mod="11-interfacing-c"></span></a></li><li class=""><a href="../modules/12-strings.html" data-mod="12-strings"><span class="mnum">12</span><span class="mtitle">Strings and Memory Blocks</span><span class="mprog" data-mod="12-strings"></span></a></li><li class=""><a href="../modules/13-system-calls.html" data-mod="13-system-calls"><span class="mnum">13</span><span class="mtitle">System Calls and Programs Without libc</span><span class="mprog" data-mod="13-system-calls"></span></a></li><li class=""><a href="../modules/14-floating-point.html" data-mod="14-floating-point"><span class="mnum">14</span><span class="mtitle">Floating Point: SSE Scalar Arithmetic</span><span class="mprog" data-mod="14-floating-point"></span></a></li><li class=""><a href="../modules/15-simd-sse-avx.html" data-mod="15-simd-sse-avx"><span class="mnum">15</span><span class="mtitle">SIMD I: SSE and AVX</span><span class="mprog" data-mod="15-simd-sse-avx"></span></a></li><li class=""><a href="../modules/16-simd-avx2-avx512.html" data-mod="16-simd-avx2-avx512"><span class="mnum">16</span><span class="mtitle">SIMD II: AVX2 and AVX-512</span><span class="mprog" data-mod="16-simd-avx2-avx512"></span></a></li><li class="side-part">Part III · Tools and Techniques</li><li class=""><a href="../modules/17-macros-directives-syntax.html" data-mod="17-macros-directives-syntax"><span class="mnum">17</span><span class="mtitle">Macros, Directives, AT&amp;T Syntax and NASM</span><span class="mprog" data-mod="17-macros-directives-syntax"></span></a></li><li class=""><a href="../modules/18-reading-compiler-output.html" data-mod="18-reading-compiler-output"><span class="mnum">18</span><span class="mtitle">Reading Compiler Output</span><span class="mprog" data-mod="18-reading-compiler-output"></span></a></li><li class=""><a href="../modules/19-debugging-reverse-engineering.html" data-mod="19-debugging-reverse-engineering"><span class="mnum">19</span><span class="mtitle">Debugging and Reverse Engineering Your Own Programs</span><span class="mprog" data-mod="19-debugging-reverse-engineering"></span></a></li><li class=""><a href="../modules/20-performance.html" data-mod="20-performance"><span class="mnum">20</span><span class="mtitle">Performance: Pipelines, Latency and Measurement</span><span class="mprog" data-mod="20-performance"></span></a></li><li class=""><a href="../modules/21-atomics-concurrency.html" data-mod="21-atomics-concurrency"><span class="mnum">21</span><span class="mtitle">Atomics and Concurrency</span><span class="mprog" data-mod="21-atomics-concurrency"></span></a></li><li class=""><a href="../modules/22-linkers-loaders-elf.html" data-mod="22-linkers-loaders-elf"><span class="mnum">22</span><span class="mtitle">Linkers, Loaders and ELF</span><span class="mprog" data-mod="22-linkers-loaders-elf"></span></a></li><li class="side-part">Part IV · Systems</li><li class=""><a href="../modules/23-privilege-interrupts-paging.html" data-mod="23-privilege-interrupts-paging"><span class="mnum">23</span><span class="mtitle">Privilege, Interrupts, Paging and Booting</span><span class="mprog" data-mod="23-privilege-interrupts-paging"></span></a></li><li class=""><a href="../modules/24-security-aware-assembly.html" data-mod="24-security-aware-assembly"><span class="mnum">24</span><span class="mtitle">Security-Aware Assembly</span><span class="mprog" data-mod="24-security-aware-assembly"></span></a></li><li class="side-part">Part V · Other Architectures</li><li class=""><a href="../modules/25-arm64-fundamentals.html" data-mod="25-arm64-fundamentals"><span class="mnum">25</span><span class="mtitle">ARM64 I: Registers, Instructions and the Calling Convention</span><span class="mprog" data-mod="25-arm64-fundamentals"></span></a></li><li class=""><a href="../modules/26-arm64-advanced.html" data-mod="26-arm64-advanced"><span class="mnum">26</span><span class="mtitle">ARM64 II: Floating Point, NEON and the Memory Model</span><span class="mprog" data-mod="26-arm64-advanced"></span></a></li><li class=""><a href="../modules/27-riscv-fundamentals.html" data-mod="27-riscv-fundamentals"><span class="mnum">27</span><span class="mtitle">RISC-V I: The Base ISA and the Calling Convention</span><span class="mprog" data-mod="27-riscv-fundamentals"></span></a></li><li class=""><a href="../modules/28-riscv-advanced.html" data-mod="28-riscv-advanced"><span class="mnum">28</span><span class="mtitle">RISC-V II: Floating Point, Extensions and Multi-Precision</span><span class="mprog" data-mod="28-riscv-advanced"></span></a></li><li class="side-part">Part VI · Putting It Together</li><li class=""><a href="../modules/29-algorithms.html" data-mod="29-algorithms"><span class="mnum">29</span><span class="mtitle">Algorithms in Assembly</span><span class="mprog" data-mod="29-algorithms"></span></a></li><li class=""><a href="../modules/30-numerical-kernels.html" data-mod="30-numerical-kernels"><span class="mnum">30</span><span class="mtitle">Numerical Kernels with AVX2 and FMA</span><span class="mprog" data-mod="30-numerical-kernels"></span></a></li><li class=""><a href="../modules/31-assembly-in-practice.html" data-mod="31-assembly-in-practice"><span class="mnum">31</span><span class="mtitle">Assembly in Practice: Inline Assembly, Intrinsics, Dispatch and Testing</span><span class="mprog" data-mod="31-assembly-in-practice"></span></a></li><li class=""><a href="../modules/32-capstone-vm.html" data-mod="32-capstone-vm"><span class="mnum">32</span><span class="mtitle">Capstone: A Bytecode Virtual Machine</span><span class="mprog" data-mod="32-capstone-vm"></span></a></li></ol><div class="side-foot"><a href="../index.html#plan">Study plan</a> · <a href="../cheatsheet.html">Cheat sheet</a> · <a href="../glossary.html">Glossary</a> · <a href="../bookshelf.html">Bookshelf</a> · <a href="../playground.html">Playground</a> · <a href="../arena.html">Practice Arena</a> · <a href="../progress.html">Progress</a></div></aside>
   <main class="content" id="main">
 <article class="module" data-module="05-registers-data-movement">
   <div class="module-hero">
-    <div class="kicker">Module 05 <span class="pill focus">★★★ Core</span><span class="pill">⏱ 9 h</span><span class="pill">11 quizzes</span><span class="pill">6 exercises</span></div>
+    <div class="kicker">Module 05 <span class="pill focus">★★★ Core</span><span class="pill">⏱ 10 h</span><span class="pill">12 quizzes</span><span class="pill">7 exercises</span></div>
     <h1>Registers and Data Movement</h1>
-    <p class="lede">Moving data is most of what programs do. The forms of x86-64 mov (register, immediate, memory) and the ones that don&#x27;t exist; operand sizes and how the assembler infers them; immediates and their encodings (sign-extended imm32, movabs, the 5-byte mov eax trick); partial registers in depth (8-, 16-, 32-bit writes, ah/bh, the REX restriction); xchg and its hidden lock, push and pop; loading constants on ARM64 (movz/movk, bitmask immediates) and RISC-V (lui/addiw, li expansion); loads and stores of every size on all three architectures. Project - an RGBA to RGB pixel converter and its inverse, written with nothing but data-movement instructions.</p>
+    <p class="lede">Most instructions just move data. Learn to move the right number of bytes to the right place.</p><details class="covers"><summary>Everything this module covers</summary><p>Moving data is most of what programs do. The forms of x86-64 mov (register, immediate, memory) and the ones that don&#x27;t exist; operand sizes and how the assembler infers them; immediates and their encodings (sign-extended imm32, movabs, the 5-byte mov eax trick); partial registers in depth (8-, 16-, 32-bit writes, ah/bh, the REX restriction); xchg and its hidden lock, push and pop; loading constants on ARM64 (movz/movk, bitmask immediates) and RISC-V (lui/addiw, li expansion); loads and stores of every size on all three architectures. Project - an RGBA to RGB pixel converter and its inverse, written with nothing but data-movement instructions.</p></details>
     <div class="mod-score" data-mod="05-registers-data-movement"></div>
   </div>
-  <details class="toc" open><summary>In this module</summary><ol><li><a href="#5-1-the-forms-of-mov">5.1 The forms of mov</a></li><li><a href="#5-2-immediates-and-their-encodings">5.2 Immediates and their encodings</a></li><li><a href="#5-3-partial-registers-in-depth">5.3 Partial registers in depth</a></li><li><a href="#5-4-exchanges-the-stack-and-memory-to-memory-copies">5.4 Exchanges, the stack, and memory-to-memory copies</a></li><li><a href="#5-5-data-movement-on-arm64">5.5 Data movement on ARM64</a></li><li><a href="#5-6-data-movement-on-risc-v">5.6 Data movement on RISC-V</a></li><li><a href="#5-7-byte-level-stores-and-byte-order">5.7 Byte-level stores and byte order</a></li><li><a href="#challenge-questions">Challenge questions</a></li><li><a href="#plan-your-project-rgba-rgb-pixel-conversion">Plan your project: RGBA ⇄ RGB pixel conversion</a></li></ol></details>
-  <p>Watch a CPU for a second and most of what it does is move data: from memory into registers, between registers, back to memory. Arithmetic is the minority. This module is about doing the moves correctly (the right size, the right extension, the right encoding) on all three architectures.</p>
-<h2 id="5-1-the-forms-of-mov"><a class="anchor" href="#5-1-the-forms-of-mov">#</a>5.1 The forms of <code>mov</code></h2>
+  <details class="toc"><summary>In this module: 13 sections</summary><div class="pathbar" role="group" aria-label="How much to show"><button type="button" data-path="all">Everything</button><button type="button" data-path="first">First reading only</button></div><p class="small muted">New to assembly? Choose <b>First reading only</b>: the more advanced sections fold away until you want them.</p><ul class="toclist"><li class=""><a href="#5-1-the-forms-of-mov">5.1 The forms of mov</a> <span class="muted small">6 min</span></li><li class=""><a href="#5-2-immediates-and-their-encodings">5.2 Immediates and their encodings</a> <span class="muted small">20 min</span></li><li class=""><a href="#5-3-partial-registers-in-depth">5.3 Partial registers in depth</a> <span class="muted small">4 min</span></li><li class=""><a href="#5-4-exchanges-the-stack-and-memory-to-memory-copies">5.4 Exchanges, the stack, and memory-to-memory copies</a> <span class="muted small">30 min</span></li><li class="t2"><a href="#5-5-data-movement-on-arm64">5.5 Data movement on ARM64</a> <span class="muted small">18 min</span></li><li class="t2"><a href="#5-6-data-movement-on-risc-v">5.6 Data movement on RISC-V</a> <span class="muted small">22 min</span></li><li class=""><a href="#5-7-byte-level-stores-and-byte-order">5.7 Byte-level stores and byte order</a> <span class="muted small">14 min</span></li><li class=""><a href="#5-8-look-it-up-instead-of-working-it-out">5.8 Look it up instead of working it out</a> <span class="muted small">16 min</span></li><li class="t2"><a href="#5-9-from-c-pointers-to-mov-and-back">5.9 From C pointers to mov, and back</a> <span class="muted small">3 min</span></li><li class=""><a href="#this-module-on-one-page">This module on one page</a> <span class="muted small">1 min</span></li><li class=""><a href="#challenge-questions">Challenge questions</a> <span class="muted small">3 min</span></li><li class=""><a href="#plan-your-project-rgba-rgb-pixel-conversion">Plan your project: RGBA ⇄ RGB pixel conversion</a> <span class="muted small">8 min</span></li><li class=""><a href="#read-more-in-the-books">Read more in the books</a> <span class="muted small">1 min</span></li></ul></details>
+  <p>Watch a CPU for a second and most of what it does is move data: from memory into <button type="button" class="gl" data-g="register">registers</button>, between registers, back to memory. Arithmetic is the minority. This module is about doing the moves correctly (the right size, the right extension, the right encoding) on all three architectures.</p>
+<div class="startcard"><div class="sc-h">In plain words</div><p>Moving data is like posting parcels: you choose the size of the box (1, 2, 4 or 8 bytes), where it comes from and where it goes. Nearly every beginner's bug in this module is a box of the wrong size.</p><div class="sc-h">When you finish, you can</div><ul><li>use every form of <code>mov</code> with confidence</li><li>predict what a write to <code>al</code>, <code>ax</code>, <code>eax</code> or <code>rax</code> leaves behind</li><li>load constants and memory on all three architectures</li></ul><div class="sc-h">Words you will meet <span class="sc-tip">tap one for its meaning</span></div><div class="chips"><button type="button" class="gl chip" data-g="register">register</button><button type="button" class="gl chip" data-g="immediate">immediate</button><button type="button" class="gl chip" data-g="operand">operand</button><button type="button" class="gl chip" data-g="sign-extension">sign extension</button><button type="button" class="gl chip" data-g="zero-extension">zero extension</button><button type="button" class="gl chip" data-g="little-endian">little-endian</button><button type="button" class="gl chip" data-g="stack">stack</button><button type="button" class="gl chip" data-g="load-store-architecture">load/store architecture</button><button type="button" class="gl chip" data-g="pseudo-instruction">pseudo-instruction</button></div></div>
+<section class="msec" data-second="0"><h2 id="5-1-the-forms-of-mov"><a class="anchor" href="#5-1-the-forms-of-mov">#</a>5.1 The forms of <code>mov</code></h2><div class="sec-meta">about 6 min</div>
 <p>x86-64 <code>mov dst, src</code> copies <code>src</code> into <code>dst</code>. The legal combinations:</p>
 <table>
 <thead>
@@ -56,7 +59,7 @@
 <td>both the same size</td>
 </tr>
 <tr>
-<td>register ← immediate</td>
+<td>register ← <button type="button" class="gl" data-g="immediate">immediate</button></td>
 <td><code>mov ecx, 100</code></td>
 <td>constant encoded in the instruction</td>
 </tr>
@@ -82,7 +85,7 @@
 </tr>
 </tbody>
 </table>
-<p>The operand sizes must agree. When a register is involved, its name gives the size (<code>rax</code> 8 bytes, <code>eax</code> 4, <code>ax</code> 2, <code>al</code> 1). When the only other operand is memory plus an immediate, nothing says how many bytes to write, and you must say it with a size keyword: <code>byte ptr</code>, <code>word ptr</code>, <code>dword ptr</code>, <code>qword ptr</code>. The assembler rejects anything else:</p>
+<p>The <button type="button" class="gl" data-g="operand">operand</button> sizes must agree. When a register is involved, its name gives the size (<code>rax</code> 8 bytes, <code>eax</code> 4, <code>ax</code> 2, <code>al</code> 1). When the only other operand is memory plus an immediate, nothing says how many bytes to write, and you must say it with a size keyword: <code>byte ptr</code>, <code>word ptr</code>, <code>dword ptr</code>, <code>qword ptr</code>. The <button type="button" class="gl" data-g="assembler">assembler</button> rejects anything else:</p>
 <div class="code runnable" data-lang="asm" data-mode="error"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · does not assemble, on purpose</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
 </span><span class="ln"><span class="w">    </span><span class="na">.text</span>
 </span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">main</span>
@@ -102,10 +105,10 @@ main:
     mov eax, bl                # size mismatch: 32-bit destination, 8-bit source
     ret</textarea></div>
 <p>The errors, line by line, are "ambiguous operand size for <code>mov</code>", "operand size mismatch", "operand type mismatch" and again a size mismatch (<code>movzx</code>/<code>movsx</code> exist for widening, Module 2).</p>
-<aside class="callout note"><div class="callout-title">Why no memory-to-memory move?</div><p>An instruction encoding has room for at most one memory operand (one ModRM byte with its addressing mode), and the hardware's load and store units process one address per operation. The string instruction <code>movs</code> (Module 12) is the exception that copies memory to memory, using <code>rsi</code> and <code>rdi</code> implicitly.</p></aside>
+<aside class="callout note"><div class="callout-title">Why no memory-to-memory move?</div><p>An instruction encoding has room for at most one memory operand (one ModRM byte with its <button type="button" class="gl" data-g="addressing-mode">addressing mode</button>), and the hardware's load and store units process one address per operation. The string instruction <code>movs</code> (Module 12) is the <button type="button" class="gl" data-g="exception">exception</button> that copies memory to memory, using <code>rsi</code> and <code>rdi</code> implicitly.</p></aside>
 <div class="quiz" data-qid="05-registers-data-movement-q1" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which of these instructions are valid x86-64?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="05-registers-data-movement-q1"><span class="opt-text"><code>mov qword ptr [rsp], rax</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="05-registers-data-movement-q1"><span class="opt-text"><code>mov [rdi], [rsi]</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="05-registers-data-movement-q1"><span class="opt-text"><code>mov word ptr [rdi + rcx*2], 7</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="05-registers-data-movement-q1"><span class="opt-text"><code>mov rax, ecx</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="05-registers-data-movement-q1"><span class="opt-text"><code>mov al, byte ptr [rip + table]</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Memory-to-memory moves don't exist, and <code>mov</code> never changes the size of its operand (<code>movsxd rax, ecx</code> or <code>mov eax, ecx</code> do that). A store of an immediate to memory needs an explicit size; <code>word ptr</code> gives it.</p></div></div>
 <div class="quiz" data-qid="05-registers-data-movement-q2" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p><code>mov byte ptr [rdi], al</code> and <code>mov qword ptr [rdi], rax</code> both store to <code>[rdi]</code>. How many bytes of memory does each change?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="radio" name="05-registers-data-movement-q2"><span class="opt-text">1 and 8</span></label><label class="opt" data-correct="0"><input type="radio" name="05-registers-data-movement-q2"><span class="opt-text">8 and 8: memory is always written in 8-byte units</span></label><label class="opt" data-correct="0"><input type="radio" name="05-registers-data-movement-q2"><span class="opt-text">1 and 1</span></label><label class="opt" data-correct="0"><input type="radio" name="05-registers-data-movement-q2"><span class="opt-text">It depends on the alignment of <code>rdi</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>The operand size decides how many bytes are read or written, regardless of alignment. The other 7 bytes around a byte store are untouched (the cache handles the merge).</p></div></div>
-<h2 id="5-2-immediates-and-their-encodings"><a class="anchor" href="#5-2-immediates-and-their-encodings">#</a>5.2 Immediates and their encodings</h2>
+</section><section class="msec" data-second="0"><h2 id="5-2-immediates-and-their-encodings"><a class="anchor" href="#5-2-immediates-and-their-encodings">#</a>5.2 Immediates and their encodings</h2><div class="sec-meta">about 20 min</div>
 <p>An immediate is stored inside the instruction, and its size affects both what values are possible and how long the instruction is:</p>
 <table>
 <thead>
@@ -121,13 +124,13 @@ main:
 <td><code>mov eax, 0xffffffff</code></td>
 <td>5</td>
 <td><code>b8 ff ff ff ff</code></td>
-<td><code>0x00000000ffffffff</code> (32-bit write zero-extends)</td>
+<td><code>0x00000000ffffffff</code> (32-bit write <button type="button" class="gl" data-g="zero-extension">zero-extends</button>)</td>
 </tr>
 <tr>
 <td><code>mov rax, -1</code></td>
 <td>7</td>
 <td><code>48 c7 c0 ff ff ff ff</code></td>
-<td><code>0xffffffffffffffff</code> (imm32 sign-extended)</td>
+<td><code>0xffffffffffffffff</code> (imm32 <button type="button" class="gl" data-g="sign-extension">sign-extended</button>)</td>
 </tr>
 <tr>
 <td><code>mov rax, 0xffffffff</code></td>
@@ -145,7 +148,7 @@ main:
 <td><code>xor eax, eax</code></td>
 <td>2</td>
 <td><code>31 c0</code></td>
-<td>0 (and the flags change)</td>
+<td>0 (and the <button type="button" class="gl" data-g="flag">flags</button> change)</td>
 </tr>
 </tbody>
 </table>
@@ -237,8 +240,8 @@ minus_two:
 <li><strong>L11</strong> <code>mov rax, -2</code> stores the imm32 <code>0xFFFFFFFE</code>, which the processor sign-extends to <code>0xFFFFFFFFFFFFFFFE</code>. The starter's <code>mov eax, -2</code> gave <code>0x00000000FFFFFFFE</code> = 4 294 967 294: the classic consequence of the 32-bit zero-extension rule.</li>
 </ul></div></details></div>
 <div class="quiz" data-qid="05-registers-data-movement-q4" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which instructions are valid, and which does the assembler reject?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="05-registers-data-movement-q4"><span class="opt-text"><code>add rax, 0x7fffffff</code> is valid</span></label><label class="opt" data-correct="0"><input type="checkbox" name="05-registers-data-movement-q4"><span class="opt-text"><code>add rax, 0x80000000</code> is valid</span></label><label class="opt" data-correct="1"><input type="checkbox" name="05-registers-data-movement-q4"><span class="opt-text"><code>mov rax, 0x80000000</code> is valid (the assembler uses <code>movabs</code>)</span></label><label class="opt" data-correct="1"><input type="checkbox" name="05-registers-data-movement-q4"><span class="opt-text"><code>cmp qword ptr [rdi], -1</code> is valid</span></label><label class="opt" data-correct="0"><input type="checkbox" name="05-registers-data-movement-q4"><span class="opt-text"><code>push 0x123456789</code> is valid</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Only <code>mov</code> has a 64-bit immediate form. <code>add rax, 0x80000000</code> can't be encoded: as a sign-extended imm32 the value would mean −2³¹. <code>push</code> takes at most a sign-extended imm32. <code>-1</code> fits in an imm8 even, so <code>cmp qword ptr [rdi], -1</code> is short.</p></div></div>
-<h2 id="5-3-partial-registers-in-depth"><a class="anchor" href="#5-3-partial-registers-in-depth">#</a>5.3 Partial registers in depth</h2>
-<p>The aliasing rules from Modules 2 and 3, all together:</p>
+</section><section class="msec" data-second="0"><h2 id="5-3-partial-registers-in-depth"><a class="anchor" href="#5-3-partial-registers-in-depth">#</a>5.3 Partial registers in depth</h2><div class="sec-meta">about 4 min</div>
+<p>The <button type="button" class="gl" data-g="aliasing">aliasing</button> rules from Modules 2 and 3, all together:</p>
 <table>
 <thead>
 <tr>
@@ -281,14 +284,14 @@ minus_two:
 <li><strong><code>ah</code>, <code>bh</code>, <code>ch</code>, <code>dh</code> can't be used with a REX prefix.</strong> Any instruction that uses a 64-bit operand, <code>r8</code>–<code>r15</code>, or the byte registers <code>sil</code>, <code>dil</code>, <code>bpl</code>, <code>spl</code> needs a REX prefix, and in that encoding the byte register numbers 4–7 mean <code>spl</code>, <code>bpl</code>, <code>sil</code>, <code>dil</code> instead of <code>ah</code>, <code>ch</code>, <code>dh</code>, <code>bh</code>. So <code>mov ah, sil</code> is impossible: "can't encode register 'ah' in an instruction requiring REX prefix".</li>
 <li><strong>8-bit registers exist for all 16 registers</strong> (<code>al</code>, <code>bl</code>, … <code>sil</code>, <code>dil</code>, <code>r8b</code>–<code>r15b</code>), which is handy for <code>set</code><em>cc</em> and byte stores.</li>
 </ul>
-<p>ARM64 and RISC-V have no partial registers at all: you can write 32 or 64 bits of an ARM64 register (and a 32-bit write zeroes the top half, as on x86), and RISC-V always writes all 64 bits. To insert a byte into a value on those architectures you use bitfield instructions (<code>bfi</code> on ARM64) or shifts and masks.</p>
+<p>ARM64 and RISC-V have no partial registers at all: you can write 32 or 64 bits of an ARM64 register (and a 32-bit write zeroes the top half, as on x86), and RISC-V always writes all 64 bits. To insert a byte into a value on those architectures you use bitfield instructions (<code>bfi</code> on ARM64) or shifts and <button type="button" class="gl" data-g="mask">masks</button>.</p>
 <div class="quiz" data-qid="05-registers-data-movement-q5" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p><code>rbx</code> holds <code>0x1111111111111111</code>. After <code>mov bl, 0xAB</code> and then <code>mov bh, 0xCD</code>, what is <code>rbx</code>?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="radio" name="05-registers-data-movement-q5"><span class="opt-text"><code>0x111111111111CDAB</code></span></label><label class="opt" data-correct="0"><input type="radio" name="05-registers-data-movement-q5"><span class="opt-text"><code>0x00000000000CDAB</code></span></label><label class="opt" data-correct="0"><input type="radio" name="05-registers-data-movement-q5"><span class="opt-text"><code>0x1111111111111111</code></span></label><label class="opt" data-correct="0"><input type="radio" name="05-registers-data-movement-q5"><span class="opt-text"><code>0x11111111ABCD1111</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Each 8-bit write changes only its byte: <code>bl</code> is bits 0–7, <code>bh</code> bits 8–15. Only 32-bit writes clear the upper half.</p></div></div>
 <div class="quiz" data-qid="05-registers-data-movement-q6" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>After <code>mov rax, -1</code> then <code>mov ax, 0x1234</code>, what is <code>rax</code>?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="05-registers-data-movement-q6"><span class="opt-text"><code>0x0000000000001234</code></span></label><label class="opt" data-correct="1"><input type="radio" name="05-registers-data-movement-q6"><span class="opt-text"><code>0xFFFFFFFFFFFF1234</code></span></label><label class="opt" data-correct="0"><input type="radio" name="05-registers-data-movement-q6"><span class="opt-text"><code>0x00000000FFFF1234</code></span></label><label class="opt" data-correct="0"><input type="radio" name="05-registers-data-movement-q6"><span class="opt-text"><code>0x1234FFFFFFFFFFFF</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>A 16-bit write replaces bits 0–15 and leaves bits 16–63 unchanged. Only a 32-bit write clears the upper half.</p></div></div>
-<h2 id="5-4-exchanges-the-stack-and-memory-to-memory-copies"><a class="anchor" href="#5-4-exchanges-the-stack-and-memory-to-memory-copies">#</a>5.4 Exchanges, the stack, and memory-to-memory copies</h2>
+</section><section class="msec" data-second="0"><h2 id="5-4-exchanges-the-stack-and-memory-to-memory-copies"><a class="anchor" href="#5-4-exchanges-the-stack-and-memory-to-memory-copies">#</a>5.4 Exchanges, the stack, and memory-to-memory copies</h2><div class="sec-meta">about 30 min</div>
 <ul>
-<li><strong><code>xchg a, b</code></strong> swaps two registers, or a register and memory. With a memory operand it is <strong>implicitly atomic</strong> (locked), which makes it slow (around 20 cycles) and a building block for locks (Module 21). Don't use it to swap a register with memory in ordinary code.</li>
-<li><strong><code>push src</code></strong> decrements <code>rsp</code> by 8 and stores the 8-byte value at <code>[rsp]</code>; <strong><code>pop dst</code></strong> loads from <code>[rsp]</code> and increments <code>rsp</code> by 8. They are the quickest way to save and restore registers (Module 10 covers the stack fully). <code>push</code> also accepts a sign-extended imm32 and a memory operand.</li>
-<li><strong>Copying memory to memory</strong> takes a load and a store through a register: <code>mov rax, [rsi]</code> then <code>mov [rdi], rax</code>. To copy a block, a loop of 8-byte (or 16/32/64-byte SIMD) moves, or <code>rep movsb</code> (Module 12).</li>
+<li><strong><code>xchg a, b</code></strong> swaps two registers, or a register and memory. With a memory operand it is <strong>implicitly <button type="button" class="gl" data-g="atomic">atomic</button></strong> (locked), which makes it slow (around 20 <button type="button" class="gl" data-g="cycle">cycles</button>) and a building block for locks (Module 21). Don't use it to swap a register with memory in ordinary code.</li>
+<li><strong><code>push src</code></strong> decrements <code>rsp</code> by 8 and stores the 8-byte value at <code>[rsp]</code>; <strong><code>pop dst</code></strong> loads from <code>[rsp]</code> and increments <code>rsp</code> by 8. They are the quickest way to save and restore registers (Module 10 covers the <button type="button" class="gl" data-g="stack">stack</button> fully). <code>push</code> also accepts a sign-extended imm32 and a memory operand.</li>
+<li><strong>Copying memory to memory</strong> takes a load and a store through a register: <code>mov rax, [rsi]</code> then <code>mov [rdi], rax</code>. To copy a block, a loop of 8-byte (or 16/32/64-byte <button type="button" class="gl" data-g="simd">SIMD</button>) moves, or <code>rep movsb</code> (Module 12).</li>
 </ul>
 <div class="quiz" data-qid="05-registers-data-movement-q7" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p><code>rsp</code> is <code>0x7ffe1000</code> and <code>rax</code> is 5. After <code>push rax</code>, what is <code>rsp</code> and where is 5 stored?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="05-registers-data-movement-q7"><span class="opt-text"><code>rsp</code> = <code>0x7ffe1008</code>, 5 at <code>0x7ffe1000</code></span></label><label class="opt" data-correct="1"><input type="radio" name="05-registers-data-movement-q7"><span class="opt-text"><code>rsp</code> = <code>0x7ffe0ff8</code>, 5 at <code>0x7ffe0ff8</code></span></label><label class="opt" data-correct="0"><input type="radio" name="05-registers-data-movement-q7"><span class="opt-text"><code>rsp</code> = <code>0x7ffe0ff8</code>, 5 at <code>0x7ffe1000</code></span></label><label class="opt" data-correct="0"><input type="radio" name="05-registers-data-movement-q7"><span class="opt-text"><code>rsp</code> = <code>0x7ffe1000</code>, 5 at <code>0x7ffe0ff8</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>The stack grows downward: <code>push</code> first subtracts 8 from <code>rsp</code>, then stores at the new <code>[rsp]</code>. <code>pop</code> reads <code>[rsp]</code>, then adds 8.</p></div></div>
 <div class="exercise" data-eid="05-registers-data-movement-ex2" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Swap two values in memory</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>void swap(long *a, long *b)</code> in x86-64: exchange the two 64-bit values that <code>a</code> (in <code>rdi</code>) and <code>b</code> (in <code>rsi</code>) point to. Use two loads and two stores (not <code>xchg</code> with memory: it's needlessly atomic).</p></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
@@ -361,7 +364,7 @@ swap:
     mov qword ptr [rdi], rdx     # *a = old *b
     mov qword ptr [rsi], rax     # *b = old *a
     ret</textarea></div><ul>
-<li><strong>L5–L6</strong> Load both values first. <code>rax</code> and <code>rdx</code> are caller-saved scratch registers: free to use without saving.</li>
+<li><strong>L5–L6</strong> Load both values first. <code>rax</code> and <code>rdx</code> are <button type="button" class="gl" data-g="caller-saved">caller-saved</button> scratch registers: free to use without saving.</li>
 <li><strong>L7–L8</strong> Store them crosswise. Because both loads happen before either store, the function is also correct when <code>a == b</code> (last test). The starter stored <code>*a</code> back to where it came from.</li>
 <li>Memory-to-memory moves don't exist, so a swap in memory always needs two registers (or one register plus <code>xchg</code>, which would add an atomic operation).</li>
 </ul></div></details></div>
@@ -439,7 +442,7 @@ rotate3:
 <li><strong>L8–L10</strong> Store them rotated. The starter only swapped <code>*a</code> and <code>*b</code>.</li>
 <li>Three rotations bring the values back, which the last checks verify.</li>
 </ul></div></details></div>
-<h2 id="5-5-data-movement-on-arm64"><a class="anchor" href="#5-5-data-movement-on-arm64">#</a>5.5 Data movement on ARM64</h2>
+</section><section class="msec" data-second="1"><h2 id="5-5-data-movement-on-arm64"><a class="anchor" href="#5-5-data-movement-on-arm64">#</a>5.5 Data movement on ARM64</h2><div class="sec-meta">about 18 min · <span class="second">second reading</span></div>
 <p>ARM64 separates register moves, constants, loads and stores into different instructions:</p>
 <table>
 <thead>
@@ -491,7 +494,7 @@ rotate3:
 <td>two registers in one instruction</td>
 </tr>
 <tr>
-<td>address of a symbol</td>
+<td>address of a <button type="button" class="gl" data-g="symbol">symbol</button></td>
 <td><code>adrp x0, sym</code> + <code>add x0, x0, :lo12:sym</code></td>
 <td>±4 GiB, PC-relative</td>
 </tr>
@@ -534,7 +537,7 @@ main:
     mov w0, 0
     ldp x29, x30, [sp], 16
     ret</textarea></div>
-<p>The <strong>pre-index</strong> form <code>[sp, -16]!</code> updates <code>sp</code> <em>before</em> the access (push), and the <strong>post-index</strong> form <code>[sp], 16</code> updates it <em>after</em> (pop). ARM64's stack pointer must stay 16-byte aligned whenever it's used for a memory access, so code always moves it in multiples of 16.</p>
+<p>The <strong>pre-index</strong> form <code>[sp, -16]!</code> updates <code>sp</code> <em>before</em> the access (push), and the <strong>post-index</strong> form <code>[sp], 16</code> updates it <em>after</em> (pop). ARM64's <button type="button" class="gl" data-g="stack-pointer">stack pointer</button> must stay 16-byte aligned whenever it's used for a memory access, so code always moves it in multiples of 16.</p>
 <div class="exercise" data-eid="05-registers-data-movement-ex4" data-lang="arm64"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">ARM64: build a 64-bit constant</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>unsigned long make_const(void)</code> in ARM64 returning <code>0x1234567890ABCDEF</code>, using <code>movz</code> and <code>movk</code> (one 16-bit piece per instruction).</p></div><textarea class="ex-starter" hidden>    .text
     .globl make_const
 make_const:
@@ -574,7 +577,7 @@ make_const:
 <li>An assembler can do this for you: <code>ldr x0, =0x1234567890ABCDEF</code> places the constant in a nearby literal pool and loads it with one PC-relative <code>ldr</code> (one instruction, but a memory access). Compilers usually prefer the <code>movz</code>/<code>movk</code> sequence.</li>
 </ul></div></details></div>
 <div class="quiz" data-qid="05-registers-data-movement-q8" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which ARM64 instructions are encodable in a single instruction?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="05-registers-data-movement-q8"><span class="opt-text"><code>mov x0, 0x1234</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="05-registers-data-movement-q8"><span class="opt-text"><code>mov x0, 0x12340000</code> (a 16-bit value shifted by 16)</span></label><label class="opt" data-correct="0"><input type="checkbox" name="05-registers-data-movement-q8"><span class="opt-text"><code>mov x0, 0x12345678</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="05-registers-data-movement-q8"><span class="opt-text"><code>mov x0, -1</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="05-registers-data-movement-q8"><span class="opt-text"><code>mov x0, 0xff00ff00ff00ff00</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>movz</code> takes any 16-bit value in one of four slots, <code>movn</code> handles values whose inverse is such a value (−1), and <code>orr</code> with a "bitmask immediate" handles repeating patterns of contiguous ones. <code>0x12345678</code> needs <code>movz</code> + <code>movk</code>.</p></div></div>
-<h2 id="5-6-data-movement-on-risc-v"><a class="anchor" href="#5-6-data-movement-on-risc-v">#</a>5.6 Data movement on RISC-V</h2>
+</section><section class="msec" data-second="1"><h2 id="5-6-data-movement-on-risc-v"><a class="anchor" href="#5-6-data-movement-on-risc-v">#</a>5.6 Data movement on RISC-V</h2><div class="sec-meta">about 22 min · <span class="second">second reading</span></div>
 <p>RISC-V keeps it minimal:</p>
 <table>
 <thead>
@@ -622,7 +625,7 @@ make_const:
 </tr>
 </tbody>
 </table>
-<p>Loads and stores have exactly one addressing mode: a register plus a 12-bit signed offset. <code>lui</code> ("load upper immediate") puts a 20-bit value in bits 12–31 (sign-extended to 64 bits), and <code>addi</code>/<code>addiw</code> adds the low 12 bits. Because <code>addi</code>'s immediate is <em>signed</em>, the upper part has to be rounded: for <code>0x12345678</code>, the low part <code>0x678</code> is positive, so <code>lui</code> takes <code>0x12345</code>; for a low part of <code>0x800</code> or more, <code>lui</code> takes the upper part plus one and <code>addi</code> subtracts. The assembler does this arithmetic for you. Press <strong>Machine code</strong> to see how <code>li</code> expands:</p>
+<p>Loads and stores have exactly one addressing mode: a register plus a 12-bit signed offset. <code>lui</code> ("load upper immediate") puts a 20-bit value in bits 12–31 (sign-extended to 64 bits), and <code>addi</code>/<code>addiw</code> adds the low 12 bits. Because <code>addi</code>'s immediate is <em>signed</em>, the upper part has to be rounded: for <code>0x12345678</code>, the low part <code>0x678</code> is positive, so <code>lui</code> takes <code>0x12345</code>; for a low part of <code>0x800</code> or more, <code>lui</code> takes the upper part plus one and <code>addi</code> subtracts. The assembler does this arithmetic for you. Press <strong><button type="button" class="gl" data-g="machine-code">Machine code</button></strong> to see how <code>li</code> expands:</p>
 <div class="code runnable" data-lang="riscv" data-mode=""><div class="code-head"><span class="code-label">RISC-V (RV64) assembly</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">_start</span>
 </span><span class="ln"><span class="w">    </span><span class="na">.text</span>
 </span><span class="ln"><span class="nl">_start:</span>
@@ -750,12 +753,12 @@ swap_pairs:
     sd t2, 24(a0)          # p[3] = old p[2]
     ret</textarea></div><ul>
 <li><strong>L4–L7</strong> Four loads at byte offsets 0, 8, 16 and 24: consecutive 8-byte elements. The starter used offset 1, which reads 8 bytes starting one byte into <code>p[0]</code>: a misaligned mixture of two elements.</li>
-<li><strong>L8–L11</strong> Four stores, crosswise. Loading everything first keeps the code simple and lets the loads overlap in the pipeline. <code>t0</code>–<code>t3</code> are temporaries that a function may use freely.</li>
-<li>In the tests, <code>CHECK_EQ</code> is a macro that calls a checker function, which may change the <code>t</code> registers, so each check reloads the address with <code>la</code> first.</li>
+<li><strong>L8–L11</strong> Four stores, crosswise. Loading everything first keeps the code simple and lets the loads overlap in the <button type="button" class="gl" data-g="pipeline">pipeline</button>. <code>t0</code>–<code>t3</code> are temporaries that a function may use freely.</li>
+<li>In the tests, <code>CHECK_EQ</code> is a <button type="button" class="gl" data-g="macro">macro</button> that calls a checker function, which may change the <code>t</code> registers, so each check reloads the address with <code>la</code> first.</li>
 </ul></div></details></div>
 <div class="quiz" data-qid="05-registers-data-movement-q11" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>On RISC-V, what does <code>lui a0, 0x80000</code> put in <code>a0</code> (RV64)?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="05-registers-data-movement-q11"><span class="opt-text"><code>0x0000000080000000</code></span></label><label class="opt" data-correct="1"><input type="radio" name="05-registers-data-movement-q11"><span class="opt-text"><code>0xFFFFFFFF80000000</code></span></label><label class="opt" data-correct="0"><input type="radio" name="05-registers-data-movement-q11"><span class="opt-text"><code>0x0000000000080000</code></span></label><label class="opt" data-correct="0"><input type="radio" name="05-registers-data-movement-q11"><span class="opt-text">It's an error: the immediate is too big</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>lui</code> places the 20-bit immediate in bits 12–31 and, on RV64, sign-extends the 32-bit result. Bit 31 is set, so bits 32–63 become ones. To get <code>0x80000000</code> as a positive 64-bit number, <code>li</code> uses a different sequence (for example <code>li a0, 1; slli a0, a0, 31</code>).</p></div></div>
-<h2 id="5-7-byte-level-stores-and-byte-order"><a class="anchor" href="#5-7-byte-level-stores-and-byte-order">#</a>5.7 Byte-level stores and byte order</h2>
-<p>Writing individual bytes (<code>mov byte ptr [rdi + k], al</code>) is how you build big-endian data, protocol headers and file formats. Combined with shifts, or with <code>bswap</code>, it lets you produce any byte order:</p>
+</section><section class="msec" data-second="0"><h2 id="5-7-byte-level-stores-and-byte-order"><a class="anchor" href="#5-7-byte-level-stores-and-byte-order">#</a>5.7 Byte-level stores and byte order</h2><div class="sec-meta">about 14 min</div>
+<p>Writing individual bytes (<code>mov byte ptr [rdi + k], al</code>) is how you build <button type="button" class="gl" data-g="big-endian">big-endian</button> data, protocol headers and file formats. Combined with shifts, or with <code>bswap</code>, it lets you produce any <button type="button" class="gl" data-g="endianness">byte order</button>:</p>
 <div class="exercise" data-eid="05-registers-data-movement-ex6" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Store a big-endian 32-bit value</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>void put_be32(unsigned char *buf, unsigned v)</code> in x86-64: store the 32-bit value <code>v</code> into <code>buf[0..3]</code> in <strong>big-endian</strong> order (most significant byte first), as network protocols require.</p></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
     .text
     .globl put_be32
@@ -819,10 +822,207 @@ put_be32:
     mov dword ptr [rdi], esi     # a little-endian store of the swapped value = big-endian
     ret</textarea></div><ul>
 <li><strong>L5</strong> <code>bswap esi</code> reverses the byte order of the 32-bit register: <code>0x12345678</code> becomes <code>0x78563412</code>. (Like any 32-bit write, it clears the top half of <code>rsi</code>, which doesn't matter here.)</li>
-<li><strong>L6</strong> The little-endian store writes the low byte of <code>0x78563412</code>, which is <code>0x12</code>, to <code>buf[0]</code>, then <code>0x34</code>, <code>0x56</code> and <code>0x78</code>: the original value in big-endian order. The starter stored <code>v</code> little-endian, so <code>buf[0]</code> got <code>0x78</code>.</li>
+<li><strong>L6</strong> The <button type="button" class="gl" data-g="little-endian">little-endian</button> store writes the low byte of <code>0x78563412</code>, which is <code>0x12</code>, to <code>buf[0]</code>, then <code>0x34</code>, <code>0x56</code> and <code>0x78</code>: the original value in big-endian order. The starter stored <code>v</code> little-endian, so <code>buf[0]</code> got <code>0x78</code>.</li>
 <li>The test writes at <code>b + 1</code> (a misaligned address, fine on x86) and checks that the neighbouring bytes are untouched: a 4-byte store writes exactly 4 bytes. Without <code>bswap</code> you could also store byte by byte: <code>mov [rdi+3], sil; shr esi, 8; mov [rdi+2], sil; …</code>. <code>movbe dword ptr [rdi], esi</code> does the swap and the store in one instruction on processors that support it.</li>
 </ul></div></details></div>
-<h2 id="challenge-questions"><a class="anchor" href="#challenge-questions">#</a>Challenge questions</h2>
+</section><section class="msec" data-second="0"><h2 id="5-8-look-it-up-instead-of-working-it-out"><a class="anchor" href="#5-8-look-it-up-instead-of-working-it-out">#</a>5.8 Look it up instead of working it out</h2><div class="sec-meta">about 16 min</div>
+<p>Some questions are answered fastest by a table. What is the upper-case version of this letter? Is this character a digit? What is the third power of this byte? With one byte of input there are only 256 possible answers, so you can prepare them all and turn the question into a single load:</p>
+<div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="nf">movzx</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">byte</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="p">]</span><span class="w">          </span><span class="c1"># the character, 0 to 255</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rdx</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">table</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">al</span><span class="p">,</span><span class="w"> </span><span class="no">byte</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdx</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">rax</span><span class="p">]</span><span class="w">       </span><span class="c1"># its translation</span>
+</span></code></pre><textarea class="raw" hidden>    movzx eax, byte ptr [rdi]          # the character, 0 to 255
+    lea rdx, [rip + table]
+    mov al, byte ptr [rdx + rax]       # its translation</textarea></div>
+<p>The <code>movzx</code> is essential. The index must be a clean 64-bit number, and a plain <code>mov al, …</code> would leave old bits above it.</p>
+<p>x86 has a one-byte instruction for exactly this step: <code>xlatb</code> replaces <code>al</code> by the byte at <code>[rbx + al]</code>. You'll see it in older books and in very small programs. The two-instruction version is just as fast and works with any registers, so new code rarely uses it.</p>
+<p><strong>When is a table a good idea?</strong> When the calculation has many branches, when the input range is small, and when the table is used often enough to stay in the <button type="button" class="gl" data-g="cache">cache</button>. A table for a simple addition is slower than the addition.</p>
+<div class="exercise" data-eid="05-registers-data-movement-ex7" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Hide the vowels</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>void translate(unsigned char *s, const unsigned char *table)</code> in x86-64. Replace every byte of the zero-terminated string <code>s</code> (in <code>rdi</code>) by its entry in the 256-byte <code>table</code> (in <code>rsi</code>). Stop at the terminator and leave it alone.</p>
+<details class="hintbox"><summary>Need a hint?</summary><div><p>Load with <code>movzx eax, byte ptr [rdi]</code>, test for zero, then use <code>rax</code> as an index: <code>[rsi + rax]</code>.</p></div></details></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .text
+    .globl translate
+translate:
+    mov al, byte ptr [rdi]
+    mov byte ptr [rdi], al
+    ret</textarea><textarea class="ex-tests" hidden>void translate(unsigned char *s, const unsigned char *table);
+int main(void) {
+    unsigned char t[256];
+    for (int i = 0; i &lt; 256; i++) t[i] = (unsigned char)i;
+    for (const char *v = &quot;aeiou&quot;; *v; v++) t[(unsigned char)*v] = &#x27;*&#x27;;
+    t[0] = &#x27;X&#x27;;
+    t[200] = &#x27;c&#x27;;
+    unsigned char a[] = &quot;assembly is fun&quot;;
+    translate(a, t);
+    CHECK_STR((char *)a, &quot;*ss*mbly *s f*n&quot;);
+    unsigned char b[] = &quot;&quot;;
+    translate(b, t);
+    CHECK_INT(b[0], 0);
+    unsigned char c[] = {200, &#x27;b&#x27;, 0};
+    translate(c, t);
+    CHECK_INT(c[0], &#x27;c&#x27;);
+    CHECK_INT(c[1], &#x27;b&#x27;);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 4 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_STR((char *)a, &quot;*ss*mbly *s f*n&quot;);</code></li><li><code>CHECK_INT(b[0], 0);</code></li><li><code>CHECK_INT(c[0], &#x27;c&#x27;);</code></li><li><code>CHECK_INT(c[1], &#x27;b&#x27;);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="nf">translate</span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">s</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">table</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="n">t</span><span class="p">[</span><span class="mi">256</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">256</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">t</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="p">)</span><span class="n">i</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">v</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"aeiou"</span><span class="p">;</span><span class="w"> </span><span class="o">*</span><span class="n">v</span><span class="p">;</span><span class="w"> </span><span class="n">v</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">t</span><span class="p">[(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="p">)</span><span class="o">*</span><span class="n">v</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sc">'*'</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">t</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sc">'X'</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">t</span><span class="p">[</span><span class="mi">200</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sc">'c'</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="n">a</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"assembly is fun"</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">translate</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">t</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_STR</span><span class="p">((</span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="s">"*ss*mbly *s f*n"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="n">b</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">""</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">translate</span><span class="p">(</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="n">t</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">b</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="n">c</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">200</span><span class="p">,</span><span class="w"> </span><span class="sc">'b'</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="n">translate</span><span class="p">(</span><span class="n">c</span><span class="p">,</span><span class="w"> </span><span class="n">t</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">c</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="sc">'c'</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">c</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span><span class="w"> </span><span class="sc">'b'</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>void translate(unsigned char *s, const unsigned char *table);
+int main(void) {
+    unsigned char t[256];
+    for (int i = 0; i &lt; 256; i++) t[i] = (unsigned char)i;
+    for (const char *v = &quot;aeiou&quot;; *v; v++) t[(unsigned char)*v] = &#x27;*&#x27;;
+    t[0] = &#x27;X&#x27;;
+    t[200] = &#x27;c&#x27;;
+    unsigned char a[] = &quot;assembly is fun&quot;;
+    translate(a, t);
+    CHECK_STR((char *)a, &quot;*ss*mbly *s f*n&quot;);
+    unsigned char b[] = &quot;&quot;;
+    translate(b, t);
+    CHECK_INT(b[0], 0);
+    unsigned char c[] = {200, &#x27;b&#x27;, 0};
+    translate(c, t);
+    CHECK_INT(c[0], &#x27;c&#x27;);
+    CHECK_INT(c[1], &#x27;b&#x27;);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">translate</span>
+</span><span class="ln"><span class="nl">translate:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">movzx</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">byte</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="p">]</span><span class="w">        </span><span class="c1"># the character as a clean 64-bit index</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">test</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">eax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jz</span><span class="w"> </span><span class="mi">1</span><span class="no">f</span><span class="w">                            </span><span class="c1"># end of the string</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">al</span><span class="p">,</span><span class="w"> </span><span class="no">byte</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rsi</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">rax</span><span class="p">]</span><span class="w">     </span><span class="c1"># look up its replacement</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">byte</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="p">],</span><span class="w"> </span><span class="no">al</span><span class="w">           </span><span class="c1"># and store it</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">inc</span><span class="w"> </span><span class="no">rdi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jmp</span><span class="w"> </span><span class="no">translate</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .text
+    .globl translate
+translate:
+    movzx eax, byte ptr [rdi]        # the character as a clean 64-bit index
+    test eax, eax
+    jz 1f                            # end of the string
+    mov al, byte ptr [rsi + rax]     # look up its replacement
+    mov byte ptr [rdi], al           # and store it
+    inc rdi
+    jmp translate
+1:  ret</textarea></div><ul>
+<li><strong>L5</strong> <code>movzx</code> clears the upper 56 bits of <code>rax</code>. The byte 200 must index entry 200, not −56.</li>
+<li><strong>L6–L7</strong> Test before translating, so that the terminator is never replaced, even if <code>table[0]</code> isn't zero.</li>
+<li><strong>L8</strong> <code>rsi + rax</code> is base plus index with a scale of 1, since table entries are single bytes.</li>
+<li><strong>L10–L11</strong> Move to the next character and start again. The starter copied each byte onto itself and handled only one.</li>
+</ul></div></details></div>
+</section><section class="msec" data-second="1"><h2 id="5-9-from-c-pointers-to-mov-and-back"><a class="anchor" href="#5-9-from-c-pointers-to-mov-and-back">#</a>5.9 From C pointers to <code>mov</code>, and back</h2><div class="sec-meta">about 3 min · <span class="second">second reading</span></div>
+<p>Reading compiler output is mostly reading <code>mov</code>s. The rule behind them is short: <strong>a <code>*</code> in C is a memory operand in assembly, and the pointed-to type decides the size.</strong></p>
+<table>
+<thead>
+<tr>
+<th>C</th>
+<th>x86-64, with <code>p</code> in <code>rdi</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>long x = *p;</code></td>
+<td><code>mov rax, qword ptr [rdi]</code></td>
+</tr>
+<tr>
+<td><code>*p = x;</code></td>
+<td><code>mov qword ptr [rdi], rax</code></td>
+</tr>
+<tr>
+<td><code>int x = *ip;</code></td>
+<td><code>mov eax, dword ptr [rdi]</code></td>
+</tr>
+<tr>
+<td><code>long x = *cp;</code> (signed char)</td>
+<td><code>movsx rax, byte ptr [rdi]</code></td>
+</tr>
+<tr>
+<td><code>long x = p[3];</code></td>
+<td><code>mov rax, qword ptr [rdi + 24]</code></td>
+</tr>
+<tr>
+<td><code>p = p + 1;</code></td>
+<td><code>add rdi, 8</code></td>
+</tr>
+<tr>
+<td><code>long x = **pp;</code></td>
+<td><code>mov rax, qword ptr [rdi]</code> then <code>mov rax, qword ptr [rax]</code></td>
+</tr>
+</tbody>
+</table>
+<p>Now go the other way. What does this function do?</p>
+<div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="nl">mystery:</span><span class="w">                               </span><span class="c1"># rdi, rsi, rdx are pointers</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">r8</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rcx</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rsi</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdx</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rsi</span><span class="p">],</span><span class="w"> </span><span class="no">r8</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdx</span><span class="p">],</span><span class="w"> </span><span class="no">rcx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="p">],</span><span class="w"> </span><span class="no">rax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>mystery:                               # rdi, rsi, rdx are pointers
+    mov r8, qword ptr [rdi]
+    mov rcx, qword ptr [rsi]
+    mov rax, qword ptr [rdx]
+    mov qword ptr [rsi], r8
+    mov qword ptr [rdx], rcx
+    mov qword ptr [rdi], rax
+    ret</textarea></div>
+<p>Name each register after what it receives: <code>r8</code> = <code>*a</code>, <code>rcx</code> = <code>*b</code>, <code>rax</code> = <code>*c</code>. Then read the stores: <code>*b = old a</code>, <code>*c = old b</code>, <code>*a = old c</code>. It rotates three values. Naming registers on paper is the whole trick, and it works on functions of any size.</p>
+<div class="quiz" data-qid="05-registers-data-movement-q12" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p><code>mov rax, qword ptr [rdi]</code>, then <code>mov eax, dword ptr [rax + 4]</code>, then <code>ret</code>. Which C function is it?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="05-registers-data-movement-q12"><span class="opt-text"><code>int f(int *p) { return p[1]; }</code></span></label><label class="opt" data-correct="1"><input type="radio" name="05-registers-data-movement-q12"><span class="opt-text"><code>int f(int **p) { return (*p)[1]; }</code></span></label><label class="opt" data-correct="0"><input type="radio" name="05-registers-data-movement-q12"><span class="opt-text"><code>long f(long *p) { return p[0] + 4; }</code></span></label><label class="opt" data-correct="0"><input type="radio" name="05-registers-data-movement-q12"><span class="opt-text"><code>int f(int **p) { return *p[1]; }</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>The first load fetches a pointer (8 bytes) and the second follows it, 4 bytes further, for an <code>int</code>. In <code>*p[1]</code> the index applies to the outer pointer, which would be <code>[rdi + 8]</code> followed by <code>[rax]</code>.</p></div></div>
+</section><section class="msec" data-second="0"><h2 id="this-module-on-one-page"><a class="anchor" href="#this-module-on-one-page">#</a>This module on one page</h2><div class="sec-meta">about 1 min</div>
+<ul>
+<li><code>mov</code> copies. The source keeps its value.</li>
+<li>At most <strong>one</strong> operand can be memory.</li>
+<li>The size comes from the register, or from <code>byte ptr</code>, <code>word ptr</code>, <code>dword ptr</code>, <code>qword ptr</code>.</li>
+<li>Writing <code>eax</code> clears the top half of <code>rax</code>. Writing <code>ax</code> or <code>al</code> doesn't.</li>
+<li>Load small values with <code>movzx</code> or <code>movsx</code>, and you never meet partial-register trouble.</li>
+<li>ARM64 and RISC-V calculate only in registers. Loads and stores are separate instructions.</li>
+</ul>
+<p><strong>Common mistakes</strong></p>
+<table>
+<thead>
+<tr>
+<th>Mistake</th>
+<th>Remedy</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>mov al, [rdi]</code> and then using <code>rax</code> as an index</td>
+<td><code>movzx eax, byte ptr [rdi]</code></td>
+</tr>
+<tr>
+<td><code>mov rax, label</code> when you wanted the address</td>
+<td><code>lea rax, [rip + label]</code></td>
+</tr>
+<tr>
+<td>Storing 8 bytes into a 4-byte <code>int</code></td>
+<td>use <code>eax</code>, not <code>rax</code></td>
+</tr>
+<tr>
+<td>Overwriting a value you still need</td>
+<td>load everything first, then store</td>
+</tr>
+</tbody>
+</table>
+</section><section class="msec" data-second="0"><h2 id="challenge-questions"><a class="anchor" href="#challenge-questions">#</a>Challenge questions</h2><div class="sec-meta">about 3 min</div>
 <ol>
 <li><strong>The cheapest zero.</strong> Compare <code>mov rax, 0</code>, <code>mov eax, 0</code>, <code>xor eax, eax</code>, <code>xor rax, rax</code> and <code>sub eax, eax</code> for setting <code>rax</code> to zero: their size, their effect on the flags, and whether the processor treats them as dependency-breaking.</li>
 </ol>
@@ -851,8 +1051,8 @@ put_be32:
 <tr>
 <td><code>xor eax, eax</code></td>
 <td>2</td>
-<td>ZF=1, PF=1, CF=OF=SF=0</td>
-<td>yes: recognised zeroing idiom, often eliminated at rename</td>
+<td>ZF=1, PF=1, <button type="button" class="gl" data-g="carry-flag">CF</button>=<button type="button" class="gl" data-g="overflow-flag">OF</button>=SF=0</td>
+<td>yes: recognised zeroing <button type="button" class="gl" data-g="idiom">idiom</button>, often eliminated at rename</td>
 </tr>
 <tr>
 <td><code>xor rax, rax</code></td>
@@ -890,14 +1090,14 @@ put_be32:
 <ol start="3">
 <li><strong>Why <code>xchg</code> is a trap.</strong> A programmer uses <code>xchg rax, qword ptr [rdi]</code> in a loop to swap a register with an array element, and the loop runs 20 times slower than expected. Explain, and give a replacement.</li>
 </ol>
-<details class="answer"><summary>Answer</summary><div class="answer-body"><p><code>xchg</code> with a memory operand is always executed as if it had a <code>lock</code> prefix: it's an atomic read-modify-write. The core must take exclusive ownership of the cache line, and it drains the store buffer like a full memory barrier, so each one costs about 20 cycles or more, and it serialises the surrounding memory operations. Without the memory operand, <code>xchg reg, reg</code> is cheap (a few µops, sometimes eliminated by renaming).</p>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p><code>xchg</code> with a memory operand is always executed as if it had a <code>lock</code> prefix: it's an atomic read-modify-write. The core must take exclusive ownership of the <button type="button" class="gl" data-g="cache-line">cache line</button>, and it drains the <button type="button" class="gl" data-g="store-buffer">store buffer</button> like a full <button type="button" class="gl" data-g="memory-barrier">memory barrier</button>, so each one costs about 20 cycles or more, and it serialises the surrounding memory operations. Without the memory operand, <code>xchg reg, reg</code> is cheap (a few <button type="button" class="gl" data-g="op">µops</button>, sometimes eliminated by renaming).</p>
 <p>Replacement: <code>mov rdx, qword ptr [rdi]; mov qword ptr [rdi], rax; mov rax, rdx</code>: a load, a store and a register move, all ordinary instructions that pipeline freely. Reserve <code>xchg</code> with memory for its real purpose: atomic exchange in lock implementations (Module 21).</p></div></details>
-<h2 id="plan-your-project-rgba-rgb-pixel-conversion"><a class="anchor" href="#plan-your-project-rgba-rgb-pixel-conversion">#</a>Plan your project: RGBA ⇄ RGB pixel conversion</h2>
+</section><section class="msec" data-second="0"><h2 id="plan-your-project-rgba-rgb-pixel-conversion"><a class="anchor" href="#plan-your-project-rgba-rgb-pixel-conversion">#</a>Plan your project: RGBA ⇄ RGB pixel conversion</h2><div class="sec-meta">about 8 min</div>
 <p>Images are stored in many layouts. Write two x86-64 functions and a test program:</p>
 <ul>
 <li><code>void rgba_to_rgb(unsigned char *dst, const unsigned char *src, long n)</code>: convert <code>n</code> pixels of 4 bytes (R, G, B, A) into 3-byte pixels (R, G, B), dropping alpha.</li>
 <li><code>void rgb_to_rgba(unsigned char *dst, const unsigned char *src, long n)</code>: the inverse, setting A = 255.</li>
-<li><code>main</code> (in assembly, using <code>printf</code>): convert a small test image both ways, print the bytes in hex, and check that the round trip restores the original colours.</li>
+<li><code>main</code> (in assembly, using <code>printf</code>): convert a small test image both ways, print the bytes in <button type="button" class="gl" data-g="hexadecimal">hex</button>, and check that the round trip restores the original colours.</li>
 </ul>
 <p><strong>Design decisions</strong></p>
 <ul>
@@ -1102,16 +1302,20 @@ main:
 </span></code></pre><textarea class="raw" hidden>ff000000ff000000ff123456
 round trip: OK</textarea></div>
 <p>The 12 bytes are the four pixels without their alpha bytes. The original alpha values (0x80, 0x40, 0x20, 0x78) are replaced by 0xFF after the round trip, which is why the comparison masks them out. Every instruction in the two converters is a move, a shift, an <code>or</code> or pointer arithmetic: data movement is the whole job, which is typical of real image and protocol code. The SIMD extension in Module 15 does the same work 16 bytes at a time with a single shuffle instruction.</p></div></details>
+</section><section class="msec" data-second="0"><h2 id="read-more-in-the-books"><a class="anchor" href="#read-more-in-the-books">#</a>Read more in the books</h2><div class="sec-meta">about 1 min</div>
+<ul class="booklist"><li><a href="../bookshelf.html#csapp"><b>Computer Systems: A Programmer&#x27;s Perspective</b></a> <span class="muted">Randal E. Bryant and David R. O&#x27;Hallaron</span> <div>Section 3.4. Operand forms and data movement, with excellent practice problems</div></li><li><a href="../bookshelf.html#duntemann"><b>x64 Assembly Language Step-by-Step</b></a> <span class="muted">Jeff Duntemann</span> <div>Chapters 4 and 7. Registers and <code>mov</code> for complete beginners</div></li><li><a href="../bookshelf.html#hyde"><b>The Art of 64-Bit Assembly, Volume 1</b></a> <span class="muted">Randall Hyde</span> <div>Chapters 3 and 10. Memory access, and a whole chapter on table lookups</div></li><li><a href="../bookshelf.html#rvreader"><b>The RISC-V Reader</b></a> <span class="muted">David Patterson and Andrew Waterman</span> <div>Chapter 2. Loads, stores and constants on RISC-V</div></li></ul></section>
   <div class="module-done"><button class="btn" id="mark-done" data-mod="05-registers-data-movement">Mark module as completed ✓</button></div>
   <nav class="prevnext"><a class="prev" href="04-toolchain.html">← 04. The Toolchain: Assembler, Linker, ELF and Debugger</a><a class="next" href="06-addressing-modes.html">06. Memory and Addressing Modes →</a></nav>
 </article></main>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script src="../assets/search-index.js?v=eb93d1e43b" defer></script>
-<script src="../assets/memviz.js?v=eb93d1e43b" defer></script>
-<script src="../assets/rvsim.js?v=eb93d1e43b" defer></script>
-<script src="../assets/x86trace.js?v=eb93d1e43b" defer></script>
-<script src="../assets/widgets.js?v=eb93d1e43b" defer></script>
-<script src="../assets/app.js?v=eb93d1e43b" defer></script>
+<div id="glpop" class="glpop" role="tooltip" hidden></div>
+<script src="../assets/glossary.js?v=c4b06cda39" defer></script>
+<script src="../assets/search-index.js?v=c4b06cda39" defer></script>
+<script src="../assets/memviz.js?v=c4b06cda39" defer></script>
+<script src="../assets/rvsim.js?v=c4b06cda39" defer></script>
+<script src="../assets/x86trace.js?v=c4b06cda39" defer></script>
+<script src="../assets/widgets.js?v=c4b06cda39" defer></script>
+<script src="../assets/app.js?v=c4b06cda39" defer></script>
 </body>
 </html>

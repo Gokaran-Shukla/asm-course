@@ -2,11 +2,21 @@
 title: "Strings and Memory Blocks"
 part: Part II · x86-64 Core
 focus: ★★☆ Important
-time: 9 h
+time: 10 h
 summary: Processing bytes, strings and blocks of memory. C strings and their length; the x86 string instructions (movs, stos, lods, scas, cmps) with the rep, repe and repne prefixes and the direction flag; how fast rep movsb and rep stosb really are (ERMS, FSRM); writing memcpy, memset, strlen, strcmp and memchr; word-at-a-time techniques (the has-zero-byte trick) and the alignment rule that makes over-reading safe; overlapping copies (memmove); a preview of SIMD string scanning; byte loops on ARM64 and RISC-V. Project - strlen three ways (byte loop, 8 bytes at a time, 16 bytes with SSE2), checked against the C library and timed on a long string.
+tag: Work with text and blocks of memory, first one byte at a time, then eight, then sixteen.
+first: 1,2,3,8,9
 ---
 
 Text and raw memory are processed byte by byte in principle, but never in practice when speed matters: production `memcpy` and `strlen` move 16, 32 or 64 bytes per instruction. This module starts from the simple loops, introduces x86's dedicated string instructions, and ends with the word-at-a-time and SIMD techniques that real C libraries use.
+
+:::start
+plain: A string in memory is a row of numbered boxes with one character in each, and a 0 in the last box to say "stop". Almost every string function is a walk along that row. The craft lies in walking fast without falling off the end.
+can: write `strlen`, `strcmp` and `memcpy` yourself
+can: print any memory as a hex dump
+can: explain why reading eight bytes at once can be safe, and when it isn't
+words: SWAR, SIMD, alignment, cache line, page fault, segmentation fault, flags, mask
+:::
 
 ## 12.1 C strings and byte loops
 
@@ -483,6 +493,183 @@ Why does `my_strcmp` compare the bytes as unsigned?
 > `movsx` would turn 0xE9 into −23, smaller than every ASCII letter. `movzx` keeps it as 233, so it sorts after them, as the standard requires.
 :::
 
+## 12.8 The hex dump: see what is really there
+
+When text looks right but behaves wrongly, look at the bytes. A hex dump shows an invisible carriage return, a missing terminator or a wrong encoding at once:
+
+```text
+00000000  48 65 6c 6c 6f 2c 20 77  6f 72 6c 64 0d 0a 00     |Hello, world...|
+```
+
+The `0d 0a` is a Windows line ending, which you'd never notice on the screen. On Linux you can get this picture from `hexdump -C file` or `xxd file`, and writing your own is a classic exercise.
+
+The heart of it is turning one byte into two characters:
+
+1. The **high digit** is `byte >> 4`, and the **low digit** is `byte & 15`.
+2. A digit from 0 to 15 becomes a character through a 16-entry table, `"0123456789abcdef"`.
+
+:::exercise Bytes to hex text
+Write `void to_hex(char *out, const unsigned char *p, long n)` in x86-64: write two lower-case hex digits for each of the `n` bytes at `p`, then a terminating 0. `out` has room for `2n + 1` characters.
+:::hint
+Load the byte into two registers. Shift one right by 4, and AND the other with 15. Use both as indexes into the table.
+:::
+```asm starter
+    .intel_syntax noprefix
+    .section .rodata
+digits: .ascii "0123456789abcdef"
+    .text
+    .globl to_hex
+to_hex:
+    lea r8, [rip + digits]
+    jmp 2f
+1:  movzx eax, byte ptr [rsi]
+    inc rsi
+    mov ecx, eax
+    shr eax, 4
+    and ecx, 15
+    mov al, byte ptr [r8 + rax]
+    mov cl, byte ptr [r8 + rcx]
+    mov byte ptr [rdi], cl
+    mov byte ptr [rdi + 1], al
+    add rdi, 2
+2:  dec rdx
+    jns 1b
+    ret
+```
+```asm solution
+    .intel_syntax noprefix
+    .section .rodata
+digits: .ascii "0123456789abcdef"
+    .text
+    .globl to_hex
+to_hex:
+    lea r8, [rip + digits]
+    jmp 2f
+1:  movzx eax, byte ptr [rsi]
+    inc rsi
+    mov ecx, eax
+    shr eax, 4                      # the high digit
+    and ecx, 15                     # the low digit
+    mov al, byte ptr [r8 + rax]     # as characters
+    mov cl, byte ptr [r8 + rcx]
+    mov byte ptr [rdi], al          # the high digit comes first
+    mov byte ptr [rdi + 1], cl
+    add rdi, 2
+2:  dec rdx
+    jns 1b                          # while --n >= 0
+    mov byte ptr [rdi], 0           # end the string
+    ret
+```
+```c tests
+void to_hex(char *out, const unsigned char *p, long n);
+int main(void) {
+    char b[20];
+    memset(b, '#', 19); b[19] = 0;
+    to_hex(b, (const unsigned char *)"Hi!", 3);
+    CHECK_STR(b, "486921");
+    unsigned char v[] = {0x00, 0x0f, 0xf0, 0xff};
+    to_hex(b, v, 4);
+    CHECK_STR(b, "000ff0ff");
+    to_hex(b, v, 0);
+    CHECK_STR(b, "");
+    return CM_DONE();
+}
+```
+- **L8, L19–L20** The loop starts at its test, so `n` = 0 writes only the terminator.
+- **L9** `movzx` gives a clean index.
+- **L12–L13** Splitting a byte into two 4-bit halves: one shift, one mask.
+- **L16–L17** People write the most significant digit first, so it goes to the lower address. The starter swapped them, a mistake that `0x00` and `0xff` never reveal.
+- **L21** The terminator is easy to forget, because the first test often passes by luck.
+:::
+
+## 12.9 Text that isn't English
+
+In UTF-8, `A` takes 1 byte, `é` takes 2, `₹` takes 3 and `😀` takes 4. So the number of bytes is not the number of characters, and `strlen("₹5")` is 4.
+
+The design makes counting easy. Look at the top bits of each byte:
+
+| First bits | Meaning |
+|---|---|
+| `0xxxxxxx` | a complete 1-byte character (plain ASCII) |
+| `110xxxxx` | the start of a 2-byte character |
+| `1110xxxx` | the start of a 3-byte character |
+| `11110xxx` | the start of a 4-byte character |
+| `10xxxxxx` | a **continuation**: never the start of anything |
+
+Every character has exactly one byte that *isn't* a continuation. To count characters, count those bytes. As signed numbers, continuation bytes run from −128 to −65, so a single comparison decides: a byte starts a character if it is **greater than −65**.
+
+:::exercise Count characters, not bytes
+Write `long utf8_len(const char *s)` in x86-64: the number of characters in a valid, zero-terminated UTF-8 string.
+:::hint
+`cmp cl, -65` followed by `setg al`, or add the condition to a counter in any way you like.
+:::
+```asm starter
+    .intel_syntax noprefix
+    .text
+    .globl utf8_len
+utf8_len:
+    xor eax, eax
+1:  mov cl, byte ptr [rdi]
+    inc rdi
+    test cl, cl
+    jz 2f
+    cmp cl, 0
+    jl 1b
+    inc rax
+    jmp 1b
+2:  ret
+```
+```asm solution
+    .intel_syntax noprefix
+    .text
+    .globl utf8_len
+utf8_len:
+    xor eax, eax                 # characters so far
+1:  movzx ecx, byte ptr [rdi]
+    inc rdi
+    test ecx, ecx
+    jz 2f                        # the terminator
+    xor edx, edx
+    cmp cl, -65                  # signed: 10xxxxxx is -128 ... -65
+    setg dl                      # 1 for every byte that starts a character
+    add rax, rdx
+    jmp 1b
+2:  ret
+```
+```c tests
+long utf8_len(const char *s);
+int main(void) {
+    CHECK_INT(utf8_len(""), 0);
+    CHECK_INT(utf8_len("hello"), 5);
+    CHECK_INT(utf8_len("caf\xc3\xa9"), 4);
+    CHECK_INT(utf8_len("\xe2\x82\xb9" "5"), 2);
+    CHECK_INT(utf8_len("\xf0\x9f\x98\x80\xf0\x9f\x98\x80"), 2);
+    return CM_DONE();
+}
+```
+- **L10** `edx` is cleared before `cmp`, because `xor` changes the flags.
+- **L11–L12** One signed comparison sorts all 256 byte values into "starts a character" and "doesn't". The starter skipped every byte above 127, so it lost the *starting* bytes of accented letters as well.
+- **L13** Adding 0 or 1 avoids a second branch, so mixed text causes no mispredictions.
+:::
+
+## This module on one page
+
+- A C string ends with a 0 byte. Its length isn't stored anywhere.
+- `rep movsb` copies and `rep stosb` fills. `rcx` holds the count, `rdi` the destination, `rsi` the source.
+- Compare characters as **unsigned** bytes in `strcmp`.
+- Reading beyond the end is safe only inside the same 4 KiB page. Aligned 8- or 16-byte reads never cross one.
+- If the blocks overlap, copy backwards when the destination is above the source.
+- In UTF-8, count the bytes that are not `10xxxxxx`.
+
+**Common mistakes**
+
+| Mistake | Remedy |
+|---|---|
+| A buffer without room for the final 0 | reserve length + 1 |
+| `repne scasb` leaves `rdi` one too far | it points *after* the match |
+| Using `rep` with the direction flag set | leave DF clear (`cld`): the ABI expects that |
+| Printing garbage after the text | the terminator is missing |
+
 ## Challenge questions
 
 1. **Why is `repne scasb` slow?** Explain why `repne scasb` (a single instruction) is slower than a loop of simple instructions, while `rep movsb` (also a single instruction) can be faster than any loop for large copies.
@@ -683,4 +870,13 @@ glibc        51.57 bytes/cycle
 ```
 
 The word version is about 6 times faster than the byte loop and SSE2 about 13 times. glibc is faster still: it uses AVX2 (32 bytes per compare), processes several vectors per iteration, and combines their masks before branching once. The structure, though, is exactly this one: aligned loads, a mask for the first block, compare, move-mask, `tzcnt`.
+:::
+
+## Read more in the books
+
+:::books
+duntemann | Chapters 9 and 11 | Builds a hex-dump program step by step, then covers the string instructions
+hyde | Chapter 14 | The string instructions in full detail
+hackers | Chapter 6 | Finding a zero byte in a word, and similar searches
+csapp | Section 2.1 | How text and numbers share the same bytes
 :::

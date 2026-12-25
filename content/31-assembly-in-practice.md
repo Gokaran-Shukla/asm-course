@@ -2,11 +2,21 @@
 title: "Assembly in Practice: Inline Assembly, Intrinsics, Dispatch and Testing"
 part: Part VI · Putting It Together
 focus: ★★★ Core
-time: 10 h
+time: 11 h
 summary: How assembly is actually used in real projects. Choosing between separate .s/.S files, intrinsics and inline assembly; GCC extended inline asm in depth - templates, output and input operands, constraints (r, m, i, a, b, c, d, +, =, &), named operands, clobbers ("cc", "memory"), volatile, asm goto; the classic inline-asm bugs; run-time CPU dispatch with function pointers and GNU IFUNC; keeping ABIs and toolchains happy across x86-64, ARM64 and RISC-V; testing assembly - reference implementations, known-answer tests, edge cases, differential random testing, mutation testing, sanitizers, running other architectures under QEMU in CI; documentation and maintenance; when not to write assembly. Project - a small checksum library with x86-64 and ARM64 implementations, IFUNC dispatch and a differential test suite that catches a subtle mutant.
+tag: Bring assembly into a real project so that colleagues can trust it, test it and maintain it.
+first: 1,2,3,5,7,8
 ---
 
 Most assembly in the world isn't standalone programs but small, critical pieces inside large C, C++ or Rust code bases: a cryptographic primitive, a `memcpy`, a context switch, an atomic, a SIMD kernel. This module is about doing that well: choosing the form, writing inline assembly the compiler can't misunderstand, selecting the right implementation at run time, and above all **testing** it, because assembly bugs don't announce themselves.
+
+:::start
+plain: Writing a fast routine is half the job. The other half is making it a good neighbour: easy to build, easy to test, easy to replace, and safe on machines that you've never seen. This module is about that other half.
+can: choose between intrinsics, inline assembly and a separate file
+can: test an assembly routine against a simple C version
+can: write documentation that a colleague can use without reading the code
+words: inline assembly, intrinsic, ABI, symbol, variadic, position-independent code, callee-saved, throughput
+:::
 
 ## 31.1 Three ways to put assembly in a project
 
@@ -432,6 +442,118 @@ A RISC-V function has the prologue `addi sp, sp, -32`. Where is its 9th integer 
 
 And when to write it: special instructions (CRC, AES, carry chains, `rdtsc`, barriers), guarantees the compiler can't give (constant time, exact instruction sequences, no stack use), the last factor of 2–5 in a hot kernel (Module 30), bootstrapping and context switching, and understanding: reading compiler output and crashes requires knowing all of the above.
 
+## 31.8 The label on the box: documenting an assembly function
+
+A C prototype tells the reader a lot: types, `const`, names. An assembly function tells nothing, so you write it down. The best-kept assembly projects put a short, fixed header above every function:
+
+```asm norun
+# uint32_t adler32_avx2(const uint8_t *p, size_t n)
+#
+#   In:        rdi = p (any alignment), rsi = n (0 allowed)
+#   Out:       eax = checksum
+#   Clobbers:  rcx, rdx, r8, ymm0-ymm6, flags. Stack: none
+#   Needs:     AVX2 (the caller has checked)
+#   Reads:     exactly p[0 .. n-1], never beyond
+#   Method:    32 bytes per round; the sums are reduced every 5552 bytes
+#   Tested:    against adler32_c, n = 0..4096, all alignments (test_adler.c)
+    .globl adler32_avx2
+    .type  adler32_avx2, @function
+adler32_avx2:
+    ...
+    .size  adler32_avx2, . - adler32_avx2
+```
+
+Each line answers a question that somebody will ask at the worst possible moment. "Reads exactly" matters most for SIMD code. "Method" explains the one clever idea, so the comments inside the function can stay short.
+
+`.type` and `.size` aren't decoration: gdb, `perf` and backtraces use them to name your function. Without them, a profile shows your time under the wrong name.
+
+**Inside the code**, don't write what the instruction does (`# add 8 to rdi`). Write what it *means* (`# next element`). And give registers a role at the top of the loop: `# rbx = row, r12 = end`.
+
+:::quiz single
+Which comment helps the next reader most on the line `add rdi, 24`?
+- [ ] `# add 24 to rdi`
+- [ ] `# rdi += 24`
+- [x] `# next struct item`
+- [ ] `# important!`
+> The first two repeat the instruction. The third gives the reason, and it shows the reader what else would have to change if the structure grew.
+:::
+
+## 31.9 Describing a string instruction to the compiler
+
+Inline assembly goes wrong when the description and the reality differ. String instructions are the best training, because they use *fixed* registers and also *change* them.
+
+`rep movsb` copies `rcx` bytes from `[rsi]` to `[rdi]`. Afterwards `rcx` is 0, and both pointers have moved. The compiler must know all of that:
+
+| Fact | How to say it |
+|---|---|
+| uses `rdi`, `rsi`, `rcx` | the constraint letters `D`, `S` and `c` |
+| reads **and changes** them | `+` instead of `=`, in the *output* list |
+| writes memory that isn't an operand | the clobber `"memory"` |
+| must not disappear | an output that is used, or `volatile` |
+
+A tempting mistake is to list the three registers as plain inputs. The compiler then believes that they still hold the old values afterwards, and it uses them again. The code works in a small test, and it fails after an unrelated change elsewhere.
+
+:::exercise Copy with rep movsb
+Write `void *copy(void *dst, const void *src, unsigned long n)` in C, with one inline `rep movsb`. It returns the original `dst`.
+:::hint
+Keep a copy of `dst` before the statement, because the constraint `"+D"(d)` changes the variable.
+:::
+```c starter
+void *copy(void *dst, const void *src, unsigned long n) {
+    __asm__ volatile("rep movsb" : "+D"(dst), "+S"(src), "+c"(n) : : "memory");
+    return dst;
+}
+```
+```c solution
+void *copy(void *dst, const void *src, unsigned long n) {
+    void *d = dst;                                  // rdi will move: work on a copy
+    __asm__ volatile("rep movsb"
+                     : "+D"(d), "+S"(src), "+c"(n)  // all three are read and changed
+                     :
+                     : "memory");                   // it writes to memory behind the compiler's back
+    return dst;                                     // still the original pointer
+}
+```
+```c tests
+void *copy(void *dst, const void *src, unsigned long n);
+int main(void) {
+    char a[20] = "...................", b[] = "assembly";
+    CHECK(copy(a, b, 9) == (void *)a);
+    CHECK_STR(a, "assembly");
+    CHECK_INT(a[9], '.');
+    CHECK(copy(a + 3, b, 0) == (void *)(a + 3));
+    CHECK_STR(a, "assembly");
+    int x = 5, y = 9;
+    copy(&x, &y, sizeof x);
+    CHECK_INT(x, 9);
+    return CM_DONE();
+}
+```
+- **L2** After `rep movsb`, `rdi` points *behind* the copied block. The starter returned that moved pointer.
+- **L4** `+` says "input and output". The compiler will not trust the old values again.
+- **L6** Without `"memory"`, the compiler might keep `x` in a register and never see the new value: exactly what the last test looks for.
+- In real code, call `memcpy`. The compiler knows it, and for small sizes it replaces it with two or three `mov`s.
+:::
+
+## This module on one page
+
+- First choice: plain C with `-O2`. Then intrinsics, then a separate `.s` file. Inline assembly is for single instructions.
+- Every input, output and clobber must be declared. When in doubt, add `"memory"` and `"cc"`.
+- Choose the version at run time with `cpuid`, once, and through a function pointer or IFUNC.
+- Keep a simple C version for ever: it is the documentation, the fallback and the test oracle.
+- Test all small lengths, all alignments, random data, and the end of a page.
+- Put a header on every function.
+
+**Before you merge: a checklist**
+
+| Question | Check |
+|---|---|
+| Is it really faster? | benchmark at realistic sizes, on two machines |
+| Is it correct at the edges? | n = 0, 1, width − 1, width, width + 1 |
+| Does it keep the ABI? | the detector from section 19.8 |
+| Does it work everywhere? | a fallback for processors without the extension |
+| Can someone else maintain it? | ask a colleague to explain it back to you |
+
 ## Challenge questions
 
 1. **Find the bug.** `asm("movq %1, %0\n\taddq %2, %0" : "=r"(r) : "r"(a), "r"(b));` sometimes returns 2·a instead of a + b. Why, and what's the fix?
@@ -625,4 +747,13 @@ $ ./test_mut
 FAIL a == 65521: got 0800fff1 want 08000000
 1998 random cases + 4 fixed cases: FAILURES
 ```
+:::
+
+## Read more in the books
+
+:::books
+kusswurm | Chapters 16 and 17 | Advanced topics, and development guidelines
+agner | Manuals 1, 2 and 5 | When to optimise, how to do it, and the binary interface
+hyde | Chapter 15 | Managing projects that mix assembly and high-level languages
+perfbook | Chapters 9 and 12 | Intrinsics, vectorisation and other tuning areas
 :::

@@ -2,11 +2,21 @@
 title: "RISC-V II: Floating Point, Extensions and Multi-Precision"
 part: Part V · Other Architectures
 focus: ★★ Advanced
-time: 10 h
+time: 11 h
 summary: Beyond the base ISA. The F and D extensions in practice - registers, NaN-boxing, fused multiply-add, comparisons that write integer registers, conversions with explicit rounding modes, fclass, fcsr; the bit-manipulation extensions Zba (shifted adds for indexing), Zbb (clz, ctz, cpop, min/max, rotates, rev8, orc.b, andn) and Zbs (single-bit operations), enabled with .option arch; multi-precision arithmetic without a carry flag - sltu carries, mul/mulhu; the A extension recap; the vector extension's programming model (vsetvli, LMUL, tail and mask policies, strip-mining) as reading material; position independence, gp and linker relaxation; reading RISC-V compiler output. Project - 100! computed exactly with 64-bit limbs and printed in hexadecimal, verified against Python.
+tag: Fractions, bit tricks, huge numbers and vectors on RISC-V, plus a look at running without an operating system.
+first: 1,2,3,8
 ---
 
 Module 27 covered RV64I and M. Real RISC-V code also uses floating point, bit manipulation, atomics and, on application processors, vectors. This module covers them, together with the technique RISC-V's flag-less design makes most distinctive: arithmetic on numbers wider than a register.
+
+:::start
+plain: The RISC-V core is deliberately tiny, and everything else comes as an extension with a one-letter name: M for multiplication, F and D for fractions, A for atomics, V for vectors. It works like a kitchen machine with attachments. This module goes through the box.
+can: write floating-point code for RISC-V
+can: carry between limbs without a carry flag
+can: say which extension a piece of code needs
+words: FMA, SWAR, atomic, memory model, vector register, interrupt, exception, position-independent code
+:::
 
 ## 28.1 Floating point (F and D)
 
@@ -454,6 +464,148 @@ Why does `-mno-relax` or `.option norelax` matter for the code that sets `gp` at
 > Linker relaxation would turn the `auipc`/`addi` that loads `gp` into an access relative to `gp`, which isn't initialised yet.
 :::
 
+## 28.8 An integer square root, two ways
+
+How do you take a square root without a floating-point unit, as on a small controller? The task is a good test of thinking in RISC-V. We want the largest r with r² ≤ n.
+
+**Method 1: digit by digit.** Decide the bits of r from the top down. Try setting a bit. If the square is still at most n, keep it. For a 64-bit n that means 32 rounds. It is simple, predictable, and clearly correct, because it has a clear invariant: *r is the best answer that uses only the bits tried so far*.
+
+**Method 2: Newton's iteration.** Start with a guess x that is certainly too large, and repeat x ← (x + n/x)/2 until it stops falling. Near the end the number of correct digits doubles in each round, but every round needs a slow division.
+
+On a core whose divider takes many cycles, method 1 often wins even though it runs more rounds. It is a nice reminder that the count of iterations isn't the running time.
+
+:::exercise isqrt, one bit at a time
+Write `isqrt` in RISC-V: `a0` = n (unsigned, below 2⁶²). Return the largest r with r × r ≤ n, using method 1.
+:::hint
+Start with the bit 1 << 30. In each round: t = r OR bit; if t × t ≤ n (unsigned), then r = t. Shift the bit right until it is zero.
+:::
+```riscv starter
+    .globl isqrt
+    .text
+isqrt:
+    li t0, 0
+    li t1, 1
+    slli t1, t1, 30
+1:  or t2, t0, t1
+    mul t3, t2, t2
+    bgeu t3, a0, 2f
+    mv t0, t2
+2:  srli t1, t1, 1
+    bnez t1, 1b
+    mv a0, t0
+    ret
+```
+```riscv solution
+    .globl isqrt
+    .text
+isqrt:
+    li t0, 0                    # r: the best answer so far
+    li t1, 1
+    slli t1, t1, 30             # the bit to try
+1:  or t2, t0, t1               # r with that bit set
+    mul t3, t2, t2
+    bgtu t3, a0, 2f             # the square is too large: leave the bit out
+    mv t0, t2                   # otherwise keep it
+2:  srli t1, t1, 1
+    bnez t1, 1b
+    mv a0, t0
+    ret
+```
+```riscv tests
+    .globl tests
+    .text
+tests:
+    addi sp, sp, -16
+    sd ra, 8(sp)
+    li a0, 0
+    call isqrt
+    CHECK_EQ a0, 0, "isqrt(0)"
+    li a0, 15
+    call isqrt
+    CHECK_EQ a0, 3, "isqrt(15)"
+    li a0, 16
+    call isqrt
+    CHECK_EQ a0, 4, "isqrt(16)"
+    li a0, 1000000
+    call isqrt
+    CHECK_EQ a0, 1000, "isqrt(1000000)"
+    li a0, 999999999999
+    call isqrt
+    CHECK_EQ a0, 999999, "isqrt(10^12 - 1)"
+    ld ra, 8(sp)
+    addi sp, sp, 16
+    ret
+```
+- **L5–L6** The answer is below 2³¹, so bit 30 is the highest candidate.
+- **L7** `or` sets the bit. It was clear before, so `add` would do the same.
+- **L9** "Greater than", not "greater or equal": 4 × 4 = 16 is allowed for n = 16. The starter used `bgeu` and failed exactly on perfect squares, which is why the tests include two of them.
+- `bgtu` is a pseudo-instruction: the assembler swaps the operands and writes `bltu`.
+:::
+
+## 28.9 Without an operating system: the first instructions of a small board
+
+Millions of RISC-V chips run no Linux at all. They sit in earphones, disks and sensors. There is no kernel to load your program, no stack until you make one, and no `ecall` that prints. You are the operating system.
+
+A minimal start-up does five things, and a working trap handler makes it complete:
+
+```riscv norun
+    .section .text.start
+    .globl _start
+_start:
+    la sp, stack_top            # 1. make a stack
+    la t0, bss_start            # 2. clear .bss, as C expects
+    la t1, bss_end
+1:  bgeu t0, t1, 2f
+    sd zero, 0(t0)
+    addi t0, t0, 8
+    j 1b
+2:  la t0, trap                 # 3. say where exceptions and interrupts go
+    csrw mtvec, t0
+    call main                   # 4. run the program
+3:  wfi                         # 5. nothing left to do: sleep
+    j 3b
+```
+
+The new instructions talk to **control and status registers** (CSRs), the processor's settings:
+
+| CSR | What it holds |
+|---|---|
+| `mtvec` | the address of the trap handler |
+| `mepc` | where the program was when the trap happened |
+| `mcause` | why: the top bit says interrupt or exception, the rest is the number |
+| `mtval` | extra information, such as the bad address |
+| `mstatus`, `mie` | which interrupts are allowed |
+
+The handler saves *all* the registers that it uses, because the interrupted code didn't expect to be interrupted. Then it reads `mcause`, deals with the event, restores the registers, and leaves with `mret`. To print a character, such programs simply store it at the address of the serial port.
+
+You can try this in QEMU: `qemu-system-riscv64 -machine virt -bios none -nographic -kernel prog.elf`, where the serial port is at address `0x10000000`.
+
+:::quiz single
+Why must a trap handler save even the `t` registers, which an ordinary function may destroy freely?
+- [ ] Because `mret` checks them
+- [x] Because the interrupted code didn't make a call, so it didn't get ready to lose them
+- [ ] Because interrupts use a different set of registers
+- [ ] It doesn't have to
+> The calling convention is an agreement between a caller and a callee. An interrupt can strike between any two instructions, and the code there still relies on all of its registers.
+:::
+
+## This module on one page
+
+- The name says it all: RV64GC = 64-bit, G = IMAFD with the standard extras, C = compressed instructions.
+- Floating point: registers `f0`–`f31`, instructions `fadd.d`, `fmul.d`, `fmadd.d`. Comparisons write 0 or 1 to an integer register.
+- Carry: after `add t0, a0, a1`, the carry is `sltu t1, t0, a0`.
+- Zba (address calculation), Zbb (basic bit operations) and Zbs (single bits) fill the gaps in the core.
+- RVV asks the hardware "how many elements can you take?" with `vsetvli`, so the same program fits every vector length.
+
+**Common mistakes**
+
+| Mistake | Remedy |
+|---|---|
+| Two carries from one limb, but only one handled | adding the incoming carry can overflow as well: OR the two |
+| `fcvt.l.d` rounds when you wanted to cut off | give the rounding mode: `fcvt.l.d a0, fa0, rtz` |
+| "Illegal instruction" on real hardware | the extension is missing: check `/proc/cpuinfo` |
+| Comparing with NaN | `feq`, `flt` and `fle` all give 0 |
+
 ## Challenge questions
 
 1. **Why no carry flag?** RISC-V's designers left out condition codes deliberately. Give two benefits and one cost, with the multi-precision addition as the example.
@@ -597,4 +749,13 @@ Output from the course's simulator and from QEMU (`riscv64-linux-gnu-gcc -nostdl
 ```
 
 The 24 trailing hexadecimal zeros are 96 factors of 2: 100! contains 2⁹⁷, and the last nonzero digit (a) contributes one more.
+:::
+
+## Read more in the books
+
+:::books
+rvreader | Chapters 4 to 10 | One short chapter for each extension, then the privileged architecture
+cod | Chapter 3 | Integer and floating-point arithmetic with RISC-V examples
+caqa | Chapter 4 | Vector architectures, with the RISC-V vector extension as its example
+hackers | Chapter 11 | Integer square roots and other elementary functions
 :::

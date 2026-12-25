@@ -2,11 +2,21 @@
 title: "Algorithms in Assembly"
 part: Part VI · Putting It Together
 focus: ★★★ Core
-time: 12 h
+time: 13 h
 summary: Classic algorithms written for the machine. Searching - binary search and its branch-free form with cmov; sorting - insertion sort, partitioning, and radix sort, a non-comparison sort whose inner loops are counting and scattering; hashing and checksums - FNV, CRC-32C with the SSE4.2 crc32 instruction; number theory - Euclid's algorithm and binary GCD with tzcnt; bit sets and population counts (popcnt, ARM64 cnt); how data layout, branches and memory access patterns decide speed more than instruction counts; when an algorithm in assembly beats the C library and when it doesn't. Project - an LSD radix sort in x86-64 assembly against qsort on ten million keys.
+tag: Classic algorithms, rebuilt where you can see every comparison and every cache miss.
+first: 1,2,6
 ---
 
 Everything so far comes together here: loops, addressing, flags, conditional moves, SIMD and performance thinking, applied to the algorithms every programmer knows. The goal isn't to beat a good compiler at writing quicksort, but to see what each algorithm asks of the machine (comparisons, branches, memory access patterns) and which instructions express it best. The exercises are implementations you can test; the project is a measurement.
+
+:::start
+plain: An algorithm is a plan, and assembly is the building site. The same plan can be built well or badly. Here you take plans that you may know from a textbook (searching, sorting, hashing) and see what the processor likes about them and what it hates.
+can: write searching, sorting and hashing routines in assembly
+can: explain why the "better" algorithm sometimes loses for small inputs
+can: choose data layouts that suit the cache
+words: branch-free, misprediction, cache line, dependency chain, loop invariant, throughput, reduction
+:::
 
 ## 29.1 Searching
 
@@ -484,6 +494,197 @@ Your hand-written insertion sort beats `qsort` on 20-element arrays but loses ba
 > Algorithmic complexity beats constant factors at scale. Good library sorts switch to insertion sort only for small partitions.
 :::
 
+## 29.6 A hash table with open addressing
+
+A hash table finds an entry in about one step, however many there are. Calculate a number from the key (the **hash**), and use it as an index into an array. Two keys can land on the same place. The simplest cure is **linear probing**: if the slot is taken, try the next one, and the next, wrapping around at the end.
+
+Textbooks often show linked lists instead. On real processors, probing usually wins: the next slot is on the same cache line, while the next list node is anywhere (section 6.9).
+
+The details that matter in assembly:
+
+- **The size is a power of two**, so "modulo size" is a single AND.
+- **The hash must mix well.** A cheap and good one for integers is to multiply by a large odd constant and keep the *top* bits: `h = (key × 0x9E3779B97F4A7C15) >> (64 − bits)`. The constant is 2⁶⁴ divided by the golden ratio.
+- **Never fill the table completely.** At half full, a search takes one or two steps. At 95 % it takes dozens, and in a full table the search for a missing key never ends.
+
+:::exercise Count with a hash table
+The table has 16 slots of `struct slot { unsigned long key; long count; }`. Key 0 means "empty". Write `long bump(struct slot *t, unsigned long key)` in x86-64: find the key, or insert it into the first free slot. Add 1 to its count, and return the new count. Hash as described, with 4 bits. The table is never full, and keys are not 0.
+:::hint
+A slot has 16 bytes, more than the largest scale of 8. Shift the index left by 4, and add it to the base yourself.
+:::
+```asm starter
+    .intel_syntax noprefix
+    .text
+    .globl bump
+bump:
+    movabs rax, 0x9E3779B97F4A7C15
+    imul rax, rsi
+    shr rax, 60
+1:  mov rcx, rax
+    shl rcx, 4
+    add rcx, rdi
+    cmp qword ptr [rcx], rsi
+    je 2f
+    cmp qword ptr [rcx], 0
+    je 2f
+    inc rax
+    jmp 1b
+2:  mov qword ptr [rcx], rsi
+    inc qword ptr [rcx + 8]
+    mov rax, qword ptr [rcx + 8]
+    ret
+```
+```asm solution
+    .intel_syntax noprefix
+    .text
+    .globl bump
+bump:
+    movabs rax, 0x9E3779B97F4A7C15
+    imul rax, rsi                    # mix
+    shr rax, 60                      # the top 4 bits: 0 to 15
+1:  mov rcx, rax
+    shl rcx, 4                       # a slot has 16 bytes
+    add rcx, rdi
+    cmp qword ptr [rcx], rsi
+    je 2f                            # found the key
+    cmp qword ptr [rcx], 0
+    je 2f                            # a free slot: insert here
+    inc eax                          # try the next slot ...
+    and eax, 15                      # ... and wrap around at the end
+    jmp 1b
+2:  mov qword ptr [rcx], rsi         # (writes the same key if it was found)
+    inc qword ptr [rcx + 8]
+    mov rax, qword ptr [rcx + 8]
+    ret
+```
+```c tests
+struct slot { unsigned long key; long count; };
+long bump(struct slot *t, unsigned long key);
+static struct { struct slot t[16]; unsigned long guard[64]; } m;
+int main(void) {
+    CHECK_INT(bump(m.t, 42), 1);
+    CHECK_INT(bump(m.t, 42), 2);
+    CHECK_INT(bump(m.t, 7), 1);
+    memset(&m, 0, sizeof m);
+    int ok = 1, used = 0;
+    for (int round = 1; round <= 3; round++)
+        for (unsigned long k = 1000; k < 1015; k++) ok &= bump(m.t, k * k) == round;
+    CHECK_INT(ok, 1);
+    for (int i = 0; i < 16; i++) used += m.t[i].key != 0;
+    CHECK_INT(used, 15);
+    unsigned long spill = 0;
+    for (int i = 0; i < 64; i++) spill |= m.guard[i];
+    CHECK_UINT(spill, 0);
+    return CM_DONE();
+}
+```
+- **L5–L7** Multiply and keep the top bits. The low bits of a product depend only on the low bits of the key, so they are worse.
+- **L8–L10** Three instructions replace the missing scale factor of 16.
+- **L11–L14** The two ways to stop, with the frequent one first.
+- **L16** The wrap-around. The starter ran off the end of the table and wrote into the memory behind it, which the `guard` test detects.
+- **L18** Writing the key in both cases saves a branch.
+:::
+
+## 29.7 The heap: a tree without pointers
+
+A **binary heap** always knows its largest element. It is the basis of priority queues, of heapsort, and of event simulations. The beautiful part is the storage: a complete binary tree in a plain array, with no pointers at all. The children of element `i` are at `2i + 1` and `2i + 2`, and in x86 that is one `lea`: `lea rcx, [rax + rax + 1]`.
+
+The one operation that you need is **sift down**: an element that may be too small moves down, changing places with its *larger* child, until it is in order.
+
+:::exercise Sift down
+Write `void sift_down(long *a, long n, long i)` in x86-64. Only `a[i]` may be out of order. Move it down until no child is larger than it. The heap has `n` elements, and the largest belongs at the top.
+:::hint
+Keep the moving value in a register, and move children *up* into the gap. Write the value only once, at the end. Be careful when there is only one child.
+:::
+```asm starter
+    .intel_syntax noprefix
+    .text
+    .globl sift_down
+sift_down:
+    mov r8, qword ptr [rdi + rdx*8]
+1:  lea rcx, [rdx + rdx + 1]
+    cmp rcx, rsi
+    jge 3f
+    mov rax, qword ptr [rdi + rcx*8]
+    cmp rax, r8
+    jle 3f
+    mov qword ptr [rdi + rdx*8], rax
+    mov rdx, rcx
+    jmp 1b
+3:  mov qword ptr [rdi + rdx*8], r8
+    ret
+```
+```asm solution
+    .intel_syntax noprefix
+    .text
+    .globl sift_down
+sift_down:
+    mov r8, qword ptr [rdi + rdx*8]      # the moving value; a[i] is a gap now
+1:  lea rcx, [rdx + rdx + 1]             # the left child
+    cmp rcx, rsi
+    jge 3f                               # no children
+    mov rax, qword ptr [rdi + rcx*8]
+    lea r9, [rcx + 1]                    # the right child
+    cmp r9, rsi
+    jge 2f                               # there isn't one
+    mov r10, qword ptr [rdi + r9*8]
+    cmp r10, rax
+    cmovg rax, r10                       # the larger child: its value ...
+    cmovg rcx, r9                        # ... and its index
+2:  cmp rax, r8
+    jle 3f                               # in order: stop here
+    mov qword ptr [rdi + rdx*8], rax     # the child moves up into the gap
+    mov rdx, rcx
+    jmp 1b
+3:  mov qword ptr [rdi + rdx*8], r8      # fill the gap
+    ret
+```
+```c tests
+void sift_down(long *a, long n, long i);
+int main(void) {
+    long a[] = {1, 9, 8, 4, 5, 6, 7};
+    sift_down(a, 7, 0);
+    CHECK_INT(a[0], 9); CHECK_INT(a[1], 5); CHECK_INT(a[4], 1);
+    long b[] = {1, 3, 9};
+    sift_down(b, 3, 0);
+    CHECK_INT(b[0], 9); CHECK_INT(b[2], 1);
+    long c[] = {2, 5};
+    sift_down(c, 2, 0);
+    CHECK_INT(c[0], 5); CHECK_INT(c[1], 2);
+    long h[200]; int bad = 0;                       /* heapsort */
+    for (int i = 0; i < 200; i++) h[i] = (i * 7919L) % 1009 - 500;
+    for (long i = 99; i >= 0; i--) sift_down(h, 200, i);
+    for (long e = 199; e > 0; e--) { long t = h[0]; h[0] = h[e]; h[e] = t; sift_down(h, e, 0); }
+    for (int i = 1; i < 200; i++) bad += h[i - 1] > h[i];
+    CHECK_INT(bad, 0);
+    return CM_DONE();
+}
+```
+- **L5** With a "gap", each level needs one store instead of a swap with two.
+- **L6** 2i + 1 in a single `lea`.
+- **L10–L12** The last parent may have only one child. Reading `a[n]` is a classic mistake here.
+- **L14–L16** Which child is larger is random, so a branch would be mispredicted half of the time. Two `cmov`s on the same flags avoid that.
+- The starter looked only at the left child. The last test is a complete heapsort, built from your function in two lines of C.
+:::
+
+## This module on one page
+
+- Binary search: about log₂ n steps, each a possible misprediction. A branch-free version is often faster.
+- For up to roughly 20 to 50 elements, simple insertion sort beats the clever algorithms.
+- Radix sort never compares. It is excellent for integers.
+- Hash tables: power-of-two size, a multiplying hash, linear probing, never full.
+- A heap is a tree in an array: children at 2i + 1 and 2i + 2.
+- Count cache misses and mispredictions, not only operations.
+
+**Which one should I take?**
+
+| Task | A good first choice |
+|---|---|
+| a few dozen elements | insertion sort, linear search |
+| many integers to sort | radix sort |
+| "is this key present?" | hash table |
+| "what comes next in order of priority?" | heap |
+| many searches in fixed, sorted data | branch-free binary search |
+
 ## Challenge questions
 
 1. **Binary search on a billion elements.** A sorted 8 GiB array of `long` is searched 10⁶ times with random keys. Estimate the time per search, and propose a layout that is several times faster.
@@ -643,4 +844,13 @@ first, last  : 204 4294967242
 ```
 
 The radix sort is about 7× faster than `qsort`. Part of `qsort`'s cost is the call to the comparison function for each of its ~2.3 × 10⁸ comparisons (n log₂ n ≈ 10⁷ × 23), and part is mispredicted comparison branches; the radix sort performs 4 passes of predictable, sequential work per key. Run-to-run variation of 20 % comes from the shared test machine; the ratio is stable. A C++ `std::sort` (inlined comparisons) would be roughly 2–3× faster than `qsort`, and still well behind radix sort for this key type.
+:::
+
+## Read more in the books
+
+:::books
+hackers | Chapters 5, 11 and 14 | Bit counting, integer functions and CRCs in depth
+csapp | Chapters 5 and 6 | Why locality can beat operation counts
+perfbook | Chapters 8 and 10 | Data layouts and branch-free search, measured
+hyde | Chapter 10 | Trading calculation for tables
 :::

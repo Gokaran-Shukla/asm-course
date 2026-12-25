@@ -7,8 +7,8 @@
 <meta name="description" content="Learn assembly language from the bits up: how the processor really works, x86-64 in depth, ARM64 and RISC-V, the calling conventions and system interfaces that connect assembly to C and the operating system, SIMD, performance, linking and debugging, and real programs written and run in your browser">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%232f5fb4'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>ASM</text></svg>">
 <script>try{var t=localStorage.getItem('asm-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
-<link rel="stylesheet" href="../assets/style.css?v=eb93d1e43b">
-<link rel="stylesheet" href="../assets/pygments.css?v=eb93d1e43b">
+<link rel="stylesheet" href="../assets/style.css?v=c4b06cda39">
+<link rel="stylesheet" href="../assets/pygments.css?v=c4b06cda39">
 
 </head>
 <body data-page="module" data-root="../">
@@ -21,6 +21,8 @@
     <div id="search-results" class="search-results" hidden></div>
   </div>
   <nav class="top-links">
+    <a href="../bookshelf.html">Bookshelf</a>
+    <a href="../glossary.html">Glossary</a>
     <a href="../playground.html">Playground</a>
     <a href="../arena.html">Practice Arena</a>
     <a href="../progress.html">Progress</a>
@@ -28,18 +30,19 @@
   <button class="icon-btn" id="theme-btn" aria-label="Toggle dark mode">◐</button>
 </header>
 <div class="layout">
-  <aside class="sidebar" id="sidebar"><div class="side-head">Course modules</div><ol class="modlist"><li class="side-part">Part I · Foundations</li><li class=""><a href="../modules/01-why-assembly.html" data-mod="01-why-assembly"><span class="mnum">1</span><span class="mtitle">Why Assembly? Your First Programs</span><span class="mprog" data-mod="01-why-assembly"></span></a></li><li class=""><a href="../modules/02-numbers.html" data-mod="02-numbers"><span class="mnum">2</span><span class="mtitle">Numbers in the Machine: Bits, Integers and Characters</span><span class="mprog" data-mod="02-numbers"></span></a></li><li class=""><a href="../modules/03-computer-organisation.html" data-mod="03-computer-organisation"><span class="mnum">3</span><span class="mtitle">How the Machine Runs Instructions</span><span class="mprog" data-mod="03-computer-organisation"></span></a></li><li class=""><a href="../modules/04-toolchain.html" data-mod="04-toolchain"><span class="mnum">4</span><span class="mtitle">The Toolchain: Assembler, Linker, ELF and Debugger</span><span class="mprog" data-mod="04-toolchain"></span></a></li><li class="side-part">Part II · x86-64 Core</li><li class=""><a href="../modules/05-registers-data-movement.html" data-mod="05-registers-data-movement"><span class="mnum">5</span><span class="mtitle">Registers and Data Movement</span><span class="mprog" data-mod="05-registers-data-movement"></span></a></li><li class=""><a href="../modules/06-addressing-modes.html" data-mod="06-addressing-modes"><span class="mnum">6</span><span class="mtitle">Memory and Addressing Modes</span><span class="mprog" data-mod="06-addressing-modes"></span></a></li><li class=""><a href="../modules/07-arithmetic-flags.html" data-mod="07-arithmetic-flags"><span class="mnum">7</span><span class="mtitle">Integer Arithmetic and the Flags</span><span class="mprog" data-mod="07-arithmetic-flags"></span></a></li><li class=""><a href="../modules/08-bitwise.html" data-mod="08-bitwise"><span class="mnum">8</span><span class="mtitle">Bitwise Operations, Shifts and Bit Manipulation</span><span class="mprog" data-mod="08-bitwise"></span></a></li><li class=""><a href="../modules/09-control-flow.html" data-mod="09-control-flow"><span class="mnum">9</span><span class="mtitle">Control Flow: Branches, Loops and Switches</span><span class="mprog" data-mod="09-control-flow"></span></a></li><li class=""><a href="../modules/10-stack-functions.html" data-mod="10-stack-functions"><span class="mnum">10</span><span class="mtitle">The Stack and Functions: the System V ABI</span><span class="mprog" data-mod="10-stack-functions"></span></a></li><li class=""><a href="../modules/11-interfacing-c.html" data-mod="11-interfacing-c"><span class="mnum">11</span><span class="mtitle">Assembly and C Together</span><span class="mprog" data-mod="11-interfacing-c"></span></a></li><li class=""><a href="../modules/12-strings.html" data-mod="12-strings"><span class="mnum">12</span><span class="mtitle">Strings and Memory Blocks</span><span class="mprog" data-mod="12-strings"></span></a></li><li class=""><a href="../modules/13-system-calls.html" data-mod="13-system-calls"><span class="mnum">13</span><span class="mtitle">System Calls and Programs Without libc</span><span class="mprog" data-mod="13-system-calls"></span></a></li><li class=""><a href="../modules/14-floating-point.html" data-mod="14-floating-point"><span class="mnum">14</span><span class="mtitle">Floating Point: SSE Scalar Arithmetic</span><span class="mprog" data-mod="14-floating-point"></span></a></li><li class=""><a href="../modules/15-simd-sse-avx.html" data-mod="15-simd-sse-avx"><span class="mnum">15</span><span class="mtitle">SIMD I: SSE and AVX</span><span class="mprog" data-mod="15-simd-sse-avx"></span></a></li><li class=""><a href="../modules/16-simd-avx2-avx512.html" data-mod="16-simd-avx2-avx512"><span class="mnum">16</span><span class="mtitle">SIMD II: AVX2 and AVX-512</span><span class="mprog" data-mod="16-simd-avx2-avx512"></span></a></li><li class="side-part">Part III · Tools and Techniques</li><li class=""><a href="../modules/17-macros-directives-syntax.html" data-mod="17-macros-directives-syntax"><span class="mnum">17</span><span class="mtitle">Macros, Directives, AT&amp;T Syntax and NASM</span><span class="mprog" data-mod="17-macros-directives-syntax"></span></a></li><li class=""><a href="../modules/18-reading-compiler-output.html" data-mod="18-reading-compiler-output"><span class="mnum">18</span><span class="mtitle">Reading Compiler Output</span><span class="mprog" data-mod="18-reading-compiler-output"></span></a></li><li class=""><a href="../modules/19-debugging-reverse-engineering.html" data-mod="19-debugging-reverse-engineering"><span class="mnum">19</span><span class="mtitle">Debugging and Reverse Engineering Your Own Programs</span><span class="mprog" data-mod="19-debugging-reverse-engineering"></span></a></li><li class=""><a href="../modules/20-performance.html" data-mod="20-performance"><span class="mnum">20</span><span class="mtitle">Performance: Pipelines, Latency and Measurement</span><span class="mprog" data-mod="20-performance"></span></a></li><li class=""><a href="../modules/21-atomics-concurrency.html" data-mod="21-atomics-concurrency"><span class="mnum">21</span><span class="mtitle">Atomics and Concurrency</span><span class="mprog" data-mod="21-atomics-concurrency"></span></a></li><li class=""><a href="../modules/22-linkers-loaders-elf.html" data-mod="22-linkers-loaders-elf"><span class="mnum">22</span><span class="mtitle">Linkers, Loaders and ELF</span><span class="mprog" data-mod="22-linkers-loaders-elf"></span></a></li><li class="side-part">Part IV · Systems</li><li class="active"><a href="../modules/23-privilege-interrupts-paging.html" data-mod="23-privilege-interrupts-paging"><span class="mnum">23</span><span class="mtitle">Privilege, Interrupts, Paging and Booting</span><span class="mprog" data-mod="23-privilege-interrupts-paging"></span></a></li><li class=""><a href="../modules/24-security-aware-assembly.html" data-mod="24-security-aware-assembly"><span class="mnum">24</span><span class="mtitle">Security-Aware Assembly</span><span class="mprog" data-mod="24-security-aware-assembly"></span></a></li><li class="side-part">Part V · Other Architectures</li><li class=""><a href="../modules/25-arm64-fundamentals.html" data-mod="25-arm64-fundamentals"><span class="mnum">25</span><span class="mtitle">ARM64 I: Registers, Instructions and the Calling Convention</span><span class="mprog" data-mod="25-arm64-fundamentals"></span></a></li><li class=""><a href="../modules/26-arm64-advanced.html" data-mod="26-arm64-advanced"><span class="mnum">26</span><span class="mtitle">ARM64 II: Floating Point, NEON and the Memory Model</span><span class="mprog" data-mod="26-arm64-advanced"></span></a></li><li class=""><a href="../modules/27-riscv-fundamentals.html" data-mod="27-riscv-fundamentals"><span class="mnum">27</span><span class="mtitle">RISC-V I: The Base ISA and the Calling Convention</span><span class="mprog" data-mod="27-riscv-fundamentals"></span></a></li><li class=""><a href="../modules/28-riscv-advanced.html" data-mod="28-riscv-advanced"><span class="mnum">28</span><span class="mtitle">RISC-V II: Floating Point, Extensions and Multi-Precision</span><span class="mprog" data-mod="28-riscv-advanced"></span></a></li><li class="side-part">Part VI · Putting It Together</li><li class=""><a href="../modules/29-algorithms.html" data-mod="29-algorithms"><span class="mnum">29</span><span class="mtitle">Algorithms in Assembly</span><span class="mprog" data-mod="29-algorithms"></span></a></li><li class=""><a href="../modules/30-numerical-kernels.html" data-mod="30-numerical-kernels"><span class="mnum">30</span><span class="mtitle">Numerical Kernels with AVX2 and FMA</span><span class="mprog" data-mod="30-numerical-kernels"></span></a></li><li class=""><a href="../modules/31-assembly-in-practice.html" data-mod="31-assembly-in-practice"><span class="mnum">31</span><span class="mtitle">Assembly in Practice: Inline Assembly, Intrinsics, Dispatch and Testing</span><span class="mprog" data-mod="31-assembly-in-practice"></span></a></li><li class=""><a href="../modules/32-capstone-vm.html" data-mod="32-capstone-vm"><span class="mnum">32</span><span class="mtitle">Capstone: A Bytecode Virtual Machine</span><span class="mprog" data-mod="32-capstone-vm"></span></a></li></ol><div class="side-foot"><a href="../index.html#plan">Study plan</a> · <a href="../cheatsheet.html">Cheat sheet</a></div></aside>
+  <aside class="sidebar" id="sidebar"><div class="side-head">Course modules</div><ol class="modlist"><li class="side-part">Part I · Foundations</li><li class=""><a href="../modules/01-why-assembly.html" data-mod="01-why-assembly"><span class="mnum">1</span><span class="mtitle">Why Assembly? Your First Programs</span><span class="mprog" data-mod="01-why-assembly"></span></a></li><li class=""><a href="../modules/02-numbers.html" data-mod="02-numbers"><span class="mnum">2</span><span class="mtitle">Numbers in the Machine: Bits, Integers and Characters</span><span class="mprog" data-mod="02-numbers"></span></a></li><li class=""><a href="../modules/03-computer-organisation.html" data-mod="03-computer-organisation"><span class="mnum">3</span><span class="mtitle">How the Machine Runs Instructions</span><span class="mprog" data-mod="03-computer-organisation"></span></a></li><li class=""><a href="../modules/04-toolchain.html" data-mod="04-toolchain"><span class="mnum">4</span><span class="mtitle">The Toolchain: Assembler, Linker, ELF and Debugger</span><span class="mprog" data-mod="04-toolchain"></span></a></li><li class="side-part">Part II · x86-64 Core</li><li class=""><a href="../modules/05-registers-data-movement.html" data-mod="05-registers-data-movement"><span class="mnum">5</span><span class="mtitle">Registers and Data Movement</span><span class="mprog" data-mod="05-registers-data-movement"></span></a></li><li class=""><a href="../modules/06-addressing-modes.html" data-mod="06-addressing-modes"><span class="mnum">6</span><span class="mtitle">Memory and Addressing Modes</span><span class="mprog" data-mod="06-addressing-modes"></span></a></li><li class=""><a href="../modules/07-arithmetic-flags.html" data-mod="07-arithmetic-flags"><span class="mnum">7</span><span class="mtitle">Integer Arithmetic and the Flags</span><span class="mprog" data-mod="07-arithmetic-flags"></span></a></li><li class=""><a href="../modules/08-bitwise.html" data-mod="08-bitwise"><span class="mnum">8</span><span class="mtitle">Bitwise Operations, Shifts and Bit Manipulation</span><span class="mprog" data-mod="08-bitwise"></span></a></li><li class=""><a href="../modules/09-control-flow.html" data-mod="09-control-flow"><span class="mnum">9</span><span class="mtitle">Control Flow: Branches, Loops and Switches</span><span class="mprog" data-mod="09-control-flow"></span></a></li><li class=""><a href="../modules/10-stack-functions.html" data-mod="10-stack-functions"><span class="mnum">10</span><span class="mtitle">The Stack and Functions: the System V ABI</span><span class="mprog" data-mod="10-stack-functions"></span></a></li><li class=""><a href="../modules/11-interfacing-c.html" data-mod="11-interfacing-c"><span class="mnum">11</span><span class="mtitle">Assembly and C Together</span><span class="mprog" data-mod="11-interfacing-c"></span></a></li><li class=""><a href="../modules/12-strings.html" data-mod="12-strings"><span class="mnum">12</span><span class="mtitle">Strings and Memory Blocks</span><span class="mprog" data-mod="12-strings"></span></a></li><li class=""><a href="../modules/13-system-calls.html" data-mod="13-system-calls"><span class="mnum">13</span><span class="mtitle">System Calls and Programs Without libc</span><span class="mprog" data-mod="13-system-calls"></span></a></li><li class=""><a href="../modules/14-floating-point.html" data-mod="14-floating-point"><span class="mnum">14</span><span class="mtitle">Floating Point: SSE Scalar Arithmetic</span><span class="mprog" data-mod="14-floating-point"></span></a></li><li class=""><a href="../modules/15-simd-sse-avx.html" data-mod="15-simd-sse-avx"><span class="mnum">15</span><span class="mtitle">SIMD I: SSE and AVX</span><span class="mprog" data-mod="15-simd-sse-avx"></span></a></li><li class=""><a href="../modules/16-simd-avx2-avx512.html" data-mod="16-simd-avx2-avx512"><span class="mnum">16</span><span class="mtitle">SIMD II: AVX2 and AVX-512</span><span class="mprog" data-mod="16-simd-avx2-avx512"></span></a></li><li class="side-part">Part III · Tools and Techniques</li><li class=""><a href="../modules/17-macros-directives-syntax.html" data-mod="17-macros-directives-syntax"><span class="mnum">17</span><span class="mtitle">Macros, Directives, AT&amp;T Syntax and NASM</span><span class="mprog" data-mod="17-macros-directives-syntax"></span></a></li><li class=""><a href="../modules/18-reading-compiler-output.html" data-mod="18-reading-compiler-output"><span class="mnum">18</span><span class="mtitle">Reading Compiler Output</span><span class="mprog" data-mod="18-reading-compiler-output"></span></a></li><li class=""><a href="../modules/19-debugging-reverse-engineering.html" data-mod="19-debugging-reverse-engineering"><span class="mnum">19</span><span class="mtitle">Debugging and Reverse Engineering Your Own Programs</span><span class="mprog" data-mod="19-debugging-reverse-engineering"></span></a></li><li class=""><a href="../modules/20-performance.html" data-mod="20-performance"><span class="mnum">20</span><span class="mtitle">Performance: Pipelines, Latency and Measurement</span><span class="mprog" data-mod="20-performance"></span></a></li><li class=""><a href="../modules/21-atomics-concurrency.html" data-mod="21-atomics-concurrency"><span class="mnum">21</span><span class="mtitle">Atomics and Concurrency</span><span class="mprog" data-mod="21-atomics-concurrency"></span></a></li><li class=""><a href="../modules/22-linkers-loaders-elf.html" data-mod="22-linkers-loaders-elf"><span class="mnum">22</span><span class="mtitle">Linkers, Loaders and ELF</span><span class="mprog" data-mod="22-linkers-loaders-elf"></span></a></li><li class="side-part">Part IV · Systems</li><li class="active"><a href="../modules/23-privilege-interrupts-paging.html" data-mod="23-privilege-interrupts-paging"><span class="mnum">23</span><span class="mtitle">Privilege, Interrupts, Paging and Booting</span><span class="mprog" data-mod="23-privilege-interrupts-paging"></span></a></li><li class=""><a href="../modules/24-security-aware-assembly.html" data-mod="24-security-aware-assembly"><span class="mnum">24</span><span class="mtitle">Security-Aware Assembly</span><span class="mprog" data-mod="24-security-aware-assembly"></span></a></li><li class="side-part">Part V · Other Architectures</li><li class=""><a href="../modules/25-arm64-fundamentals.html" data-mod="25-arm64-fundamentals"><span class="mnum">25</span><span class="mtitle">ARM64 I: Registers, Instructions and the Calling Convention</span><span class="mprog" data-mod="25-arm64-fundamentals"></span></a></li><li class=""><a href="../modules/26-arm64-advanced.html" data-mod="26-arm64-advanced"><span class="mnum">26</span><span class="mtitle">ARM64 II: Floating Point, NEON and the Memory Model</span><span class="mprog" data-mod="26-arm64-advanced"></span></a></li><li class=""><a href="../modules/27-riscv-fundamentals.html" data-mod="27-riscv-fundamentals"><span class="mnum">27</span><span class="mtitle">RISC-V I: The Base ISA and the Calling Convention</span><span class="mprog" data-mod="27-riscv-fundamentals"></span></a></li><li class=""><a href="../modules/28-riscv-advanced.html" data-mod="28-riscv-advanced"><span class="mnum">28</span><span class="mtitle">RISC-V II: Floating Point, Extensions and Multi-Precision</span><span class="mprog" data-mod="28-riscv-advanced"></span></a></li><li class="side-part">Part VI · Putting It Together</li><li class=""><a href="../modules/29-algorithms.html" data-mod="29-algorithms"><span class="mnum">29</span><span class="mtitle">Algorithms in Assembly</span><span class="mprog" data-mod="29-algorithms"></span></a></li><li class=""><a href="../modules/30-numerical-kernels.html" data-mod="30-numerical-kernels"><span class="mnum">30</span><span class="mtitle">Numerical Kernels with AVX2 and FMA</span><span class="mprog" data-mod="30-numerical-kernels"></span></a></li><li class=""><a href="../modules/31-assembly-in-practice.html" data-mod="31-assembly-in-practice"><span class="mnum">31</span><span class="mtitle">Assembly in Practice: Inline Assembly, Intrinsics, Dispatch and Testing</span><span class="mprog" data-mod="31-assembly-in-practice"></span></a></li><li class=""><a href="../modules/32-capstone-vm.html" data-mod="32-capstone-vm"><span class="mnum">32</span><span class="mtitle">Capstone: A Bytecode Virtual Machine</span><span class="mprog" data-mod="32-capstone-vm"></span></a></li></ol><div class="side-foot"><a href="../index.html#plan">Study plan</a> · <a href="../cheatsheet.html">Cheat sheet</a> · <a href="../glossary.html">Glossary</a> · <a href="../bookshelf.html">Bookshelf</a> · <a href="../playground.html">Playground</a> · <a href="../arena.html">Practice Arena</a> · <a href="../progress.html">Progress</a></div></aside>
   <main class="content" id="main">
 <article class="module" data-module="23-privilege-interrupts-paging">
   <div class="module-hero">
-    <div class="kicker">Module 23 <span class="pill focus">★★ Advanced</span><span class="pill">⏱ 10 h</span><span class="pill">9 quizzes</span><span class="pill">6 exercises</span></div>
+    <div class="kicker">Module 23 <span class="pill focus">★★ Advanced</span><span class="pill">⏱ 11 h</span><span class="pill">10 quizzes</span><span class="pill">7 exercises</span></div>
     <h1>Privilege, Interrupts, Paging and Booting</h1>
-    <p class="lede">What lies under the operating system. Privilege levels - x86 rings and the current privilege level, ARM64 exception levels, RISC-V U/S/M modes - and which instructions are privileged; how a system call crosses into the kernel (syscall, MSRs, swapgs, sysret); exceptions and interrupts - vectors, the IDT and gate descriptors, error codes, the interrupt stack frame and iretq, the APIC timer; virtual memory - 4-level page tables, page-table entries and their bits, CR3 and the TLB, page faults with CR2 and the error code, huge pages; segmentation&#x27;s remains - GDT, fs and gs; booting from firmware to long mode - real mode at 0x7C00, protected mode, PAE paging and EFER.LME; the same ideas on ARM64 and RISC-V. Project - a 512-byte boot sector that switches from real mode to 32-bit protected mode, run in QEMU.</p>
+    <p class="lede">Under the operating system: privilege, interrupts, and the maps that give each program its own memory.</p><details class="covers"><summary>Everything this module covers</summary><p>What lies under the operating system. Privilege levels - x86 rings and the current privilege level, ARM64 exception levels, RISC-V U/S/M modes - and which instructions are privileged; how a system call crosses into the kernel (syscall, MSRs, swapgs, sysret); exceptions and interrupts - vectors, the IDT and gate descriptors, error codes, the interrupt stack frame and iretq, the APIC timer; virtual memory - 4-level page tables, page-table entries and their bits, CR3 and the TLB, page faults with CR2 and the error code, huge pages; segmentation&#x27;s remains - GDT, fs and gs; booting from firmware to long mode - real mode at 0x7C00, protected mode, PAE paging and EFER.LME; the same ideas on ARM64 and RISC-V. Project - a 512-byte boot sector that switches from real mode to 32-bit protected mode, run in QEMU.</p></details>
     <div class="mod-score" data-mod="23-privilege-interrupts-paging"></div>
   </div>
-  <details class="toc" open><summary>In this module</summary><ol><li><a href="#23-1-privilege-levels">23.1 Privilege levels</a></li><li><a href="#23-2-exceptions-and-interrupts">23.2 Exceptions and interrupts</a></li><li><a href="#23-3-virtual-memory-and-paging">23.3 Virtual memory and paging</a></li><li><a href="#23-4-segmentations-remains">23.4 Segmentation&#x27;s remains</a></li><li><a href="#23-5-from-power-on-to-long-mode">23.5 From power-on to long mode</a></li><li><a href="#23-6-arm64-and-risc-v">23.6 ARM64 and RISC-V</a></li><li><a href="#challenge-questions">Challenge questions</a></li><li><a href="#plan-your-project-a-boot-sector-that-enters-protected-mode">Plan your project: a boot sector that enters protected mode</a></li></ol></details>
-  <p>Everything so far ran in <strong>user mode</strong>, inside a process the operating system created. This module looks underneath: the hardware mechanisms the kernel uses to protect itself, handle interrupts and give every process its own address space, and how a computer gets from power-on to running a kernel. You can't execute most of these instructions in a normal program (that's the point of privilege), so the exercises compute the data structures the hardware reads (page-table entries, gate descriptors) and use the few system features available in user mode; the project runs real privileged code in a virtual machine.</p>
-<h2 id="23-1-privilege-levels"><a class="anchor" href="#23-1-privilege-levels">#</a>23.1 Privilege levels</h2>
+  <details class="toc"><summary>In this module: 12 sections</summary><div class="pathbar" role="group" aria-label="How much to show"><button type="button" data-path="all">Everything</button><button type="button" data-path="first">First reading only</button></div><p class="small muted">New to assembly? Choose <b>First reading only</b>: the more advanced sections fold away until you want them.</p><ul class="toclist"><li class=""><a href="#23-1-privilege-levels">23.1 Privilege levels</a> <span class="muted small">18 min</span></li><li class=""><a href="#23-2-exceptions-and-interrupts">23.2 Exceptions and interrupts</a> <span class="muted small">17 min</span></li><li class=""><a href="#23-3-virtual-memory-and-paging">23.3 Virtual memory and paging</a> <span class="muted small">34 min</span></li><li class="t2"><a href="#23-4-segmentations-remains">23.4 Segmentation&#x27;s remains</a> <span class="muted small">2 min</span></li><li class="t2"><a href="#23-5-from-power-on-to-long-mode">23.5 From power-on to long mode</a> <span class="muted small">2 min</span></li><li class="t2"><a href="#23-6-arm64-and-risc-v">23.6 ARM64 and RISC-V</a> <span class="muted small">29 min</span></li><li class="t2"><a href="#23-7-one-address-translated-by-hand">23.7 One address, translated by hand</a> <span class="muted small">16 min</span></li><li class="t2"><a href="#23-8-a-page-fault-is-usually-good-news">23.8 A page fault is usually good news</a> <span class="muted small">3 min</span></li><li class=""><a href="#this-module-on-one-page">This module on one page</a> <span class="muted small">1 min</span></li><li class=""><a href="#challenge-questions">Challenge questions</a> <span class="muted small">2 min</span></li><li class=""><a href="#plan-your-project-a-boot-sector-that-enters-protected-mode">Plan your project: a boot sector that enters protected mode</a> <span class="muted small">7 min</span></li><li class=""><a href="#read-more-in-the-books">Read more in the books</a> <span class="muted small">1 min</span></li></ul></details>
+  <p>Everything so far ran in <strong>user mode</strong>, inside a process the operating system created. This module looks underneath: the hardware mechanisms the <button type="button" class="gl" data-g="kernel">kernel</button> uses to protect itself, handle <button type="button" class="gl" data-g="interrupt">interrupts</button> and give every process its own address space, and how a computer gets from power-on to running a kernel. You can't execute most of these instructions in a normal program (that's the point of privilege), so the exercises compute the data structures the hardware reads (page-table entries, gate descriptors) and use the few system features available in user mode; the project runs real privileged code in a virtual machine.</p>
+<div class="startcard"><div class="sc-h">In plain words</div><p>The kernel is the caretaker of a block of flats. Tenants (programs) have keys only to their own rooms. Each has a private map of the building that shows only their own doors. If someone tries a door that isn't on their map, an alarm rings and the caretaker comes: that is a page fault.</p><div class="sc-h">When you finish, you can</div><ul><li>explain what changes when a program enters the kernel</li><li>translate a virtual address by hand</li><li>say what the kernel does on a page fault</li></ul><div class="sc-h">Words you will meet <span class="sc-tip">tap one for its meaning</span></div><div class="chips"><button type="button" class="gl chip" data-g="kernel">kernel</button><button type="button" class="gl chip" data-g="interrupt">interrupt</button><button type="button" class="gl chip" data-g="exception">exception</button><button type="button" class="gl chip" data-g="virtual-address">virtual address</button><button type="button" class="gl chip" data-g="physical-address">physical address</button><button type="button" class="gl chip" data-g="page-table">page table</button><button type="button" class="gl chip" data-g="page-fault">page fault</button><button type="button" class="gl chip" data-g="tlb">TLB</button><button type="button" class="gl chip" data-g="context-switch">context switch</button></div></div>
+<section class="msec" data-second="0"><h2 id="23-1-privilege-levels"><a class="anchor" href="#23-1-privilege-levels">#</a>23.1 Privilege levels</h2><div class="sec-meta">about 18 min</div>
 <table>
 <thead>
 <tr>
@@ -58,7 +61,7 @@
 </tr>
 <tr>
 <td>ARM64</td>
-<td>exception levels EL0–EL3</td>
+<td><button type="button" class="gl" data-g="exception">exception</button> levels EL0–EL3</td>
 <td>EL1 (EL2 hypervisor, EL3 firmware)</td>
 <td>EL0</td>
 </tr>
@@ -71,10 +74,10 @@
 </tbody>
 </table>
 <p><strong>Privileged instructions</strong> fault when executed at user level: on x86, <code>hlt</code>, <code>cli</code>/<code>sti</code>, <code>lgdt</code>/<code>lidt</code>, <code>mov</code> to or from <code>cr0</code>/<code>cr3</code>/<code>cr4</code>, <code>rdmsr</code>/<code>wrmsr</code>, <code>invlpg</code>, and port I/O (<code>in</code>/<code>out</code>, unless the I/O permission bitmap allows it). The processor raises a <strong>general-protection exception</strong> (#GP), and Linux turns it into <strong>SIGSEGV</strong> for the program. Some system state is readable from user mode on purpose: <code>cpuid</code>, <code>rdtsc</code> (unless disabled), <code>rdpid</code>, the <code>fs</code>/<code>gs</code> bases (with FSGSBASE).</p>
-<p><strong>Entering the kernel</strong> happens only through controlled doors: system calls, exceptions (faults caused by the instruction stream) and interrupts (from devices or timers). On x86-64, <code>syscall</code> loads <code>rip</code> from the <code>IA32_LSTAR</code> MSR (set by the kernel at boot), saves the return address in <code>rcx</code> and <code>rflags</code> in <code>r11</code>, and switches to ring 0; the kernel's entry code uses <code>swapgs</code> to reach per-CPU data, switches to the kernel stack, saves registers, and eventually returns with <code>sysretq</code>. That's why <code>rcx</code> and <code>r11</code> are clobbered by system calls (Module 13).</p>
+<p><strong>Entering the kernel</strong> happens only through controlled doors: <button type="button" class="gl" data-g="system-call">system calls</button>, exceptions (faults caused by the instruction stream) and interrupts (from devices or timers). On x86-64, <code>syscall</code> loads <code>rip</code> from the <code>IA32_LSTAR</code> MSR (set by the kernel at boot), saves the <button type="button" class="gl" data-g="return-address">return address</button> in <code>rcx</code> and <code>rflags</code> in <code>r11</code>, and switches to ring 0; the kernel's entry code uses <code>swapgs</code> to reach per-CPU data, switches to the kernel <button type="button" class="gl" data-g="stack">stack</button>, saves <button type="button" class="gl" data-g="register">registers</button>, and eventually returns with <code>sysretq</code>. That's why <code>rcx</code> and <code>r11</code> are clobbered by system calls (Module 13).</p>
 <div class="quiz" data-qid="23-privilege-interrupts-paging-q1" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>A user program executes <code>cli</code>. What happens on Linux?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="23-privilege-interrupts-paging-q1"><span class="opt-text">interrupts are disabled until the program executes <code>sti</code></span></label><label class="opt" data-correct="0"><input type="radio" name="23-privilege-interrupts-paging-q1"><span class="opt-text">nothing: the instruction is ignored</span></label><label class="opt" data-correct="1"><input type="radio" name="23-privilege-interrupts-paging-q1"><span class="opt-text">the processor raises a general-protection fault and the kernel sends SIGSEGV</span></label><label class="opt" data-correct="0"><input type="radio" name="23-privilege-interrupts-paging-q1"><span class="opt-text">the program is switched to ring 0</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>cli</code> requires CPL ≤ IOPL, which is 0 for user programs on Linux. The fault is reported as SIGSEGV ("general protection").</p></div></div>
 <div class="quiz" data-qid="23-privilege-interrupts-paging-q2" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Why does the <code>syscall</code> instruction clobber <code>rcx</code> and <code>r11</code>?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="23-privilege-interrupts-paging-q2"><span class="opt-text">the kernel uses them for arguments</span></label><label class="opt" data-correct="1"><input type="radio" name="23-privilege-interrupts-paging-q2"><span class="opt-text">the processor saves the user <code>rip</code> in <code>rcx</code> and <code>rflags</code> in <code>r11</code> so <code>sysretq</code> can restore them</span></label><label class="opt" data-correct="0"><input type="radio" name="23-privilege-interrupts-paging-q2"><span class="opt-text">they hold the system-call number and result</span></label><label class="opt" data-correct="0"><input type="radio" name="23-privilege-interrupts-paging-q2"><span class="opt-text">it's a convention of glibc, not the hardware</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>syscall</code> doesn't use the stack (the user stack can't be trusted); it stashes the return state in two registers. That's why the system-call ABI passes the fourth argument in <code>r10</code> instead of <code>rcx</code>.</p></div></div>
-<div class="exercise" data-eid="23-privilege-interrupts-paging-ex1" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Read the CPU vendor with cpuid</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p><code>cpuid</code> is an unprivileged way to ask the processor about itself. With <code>eax</code> = 0 it returns the 12-character vendor string in <strong><code>ebx</code>, <code>edx</code>, <code>ecx</code></strong> (in that order, 4 characters each, little-endian). Write <code>void cpu_vendor(char out[13])</code> in x86-64 storing the string and a terminating zero. <code>cpuid</code> overwrites <code>rbx</code>, which is callee-saved.</p></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+<div class="exercise" data-eid="23-privilege-interrupts-paging-ex1" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Read the CPU vendor with cpuid</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p><code>cpuid</code> is an unprivileged way to ask the processor about itself. With <code>eax</code> = 0 it returns the 12-character vendor string in <strong><code>ebx</code>, <code>edx</code>, <code>ecx</code></strong> (in that order, 4 characters each, <button type="button" class="gl" data-g="little-endian">little-endian</button>). Write <code>void cpu_vendor(char out[13])</code> in x86-64 storing the string and a terminating zero. <code>cpuid</code> overwrites <code>rbx</code>, which is <button type="button" class="gl" data-g="callee-saved">callee-saved</button>.</p></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
     .text
     .globl cpu_vendor
 cpu_vendor:
@@ -152,12 +155,12 @@ cpu_vendor:
     mov byte ptr [r8 + 12], 0
     pop rbx
     ret</textarea></div><ul>
-<li><strong>L5</strong> <code>cpuid</code> writes <code>eax</code>, <code>ebx</code>, <code>ecx</code> and <code>edx</code>; <code>rbx</code> must be preserved for the caller.</li>
+<li><strong>L5</strong> <code>cpuid</code> writes <code>eax</code>, <code>ebx</code>, <code>ecx</code> and <code>edx</code>; <code>rbx</code> must be preserved for the <button type="button" class="gl" data-g="caller">caller</button>.</li>
 <li><strong>L6</strong> The output pointer arrives in <code>rdi</code>, which <code>cpuid</code> doesn't modify, but copying it to <code>r8</code> keeps it clearly separate from the registers <code>cpuid</code> fills.</li>
 <li><strong>L9–L11</strong> The order is <code>ebx</code>, <code>edx</code>, <code>ecx</code>, a historical quirk. The starter stored <code>ecx</code> before <code>edx</code>, producing "GenuntelineI" (or "AuthcAMDenti").</li>
-<li>Other leaves report features (leaf 1 and 7, as in Module 16), cache sizes (leaf 4), and the brand string (leaves 0x80000002–4).</li>
+<li>Other leaves report features (leaf 1 and 7, as in Module 16), <button type="button" class="gl" data-g="cache">cache</button> sizes (leaf 4), and the brand string (leaves 0x80000002–4).</li>
 </ul></div></details></div>
-<h2 id="23-2-exceptions-and-interrupts"><a class="anchor" href="#23-2-exceptions-and-interrupts">#</a>23.2 Exceptions and interrupts</h2>
+</section><section class="msec" data-second="0"><h2 id="23-2-exceptions-and-interrupts"><a class="anchor" href="#23-2-exceptions-and-interrupts">#</a>23.2 Exceptions and interrupts</h2><div class="sec-meta">about 17 min</div>
 <p>x86 numbers events with <strong>vectors</strong> 0–255. Vectors 0–31 are exceptions defined by the architecture; the rest are available for devices and inter-processor interrupts.</p>
 <table>
 <thead>
@@ -180,7 +183,7 @@ cpu_vendor:
 </tr>
 <tr>
 <td>6</td>
-<td>#UD invalid opcode</td>
+<td>#UD invalid <button type="button" class="gl" data-g="opcode">opcode</button></td>
 <td>unsupported instruction (SIGILL)</td>
 </tr>
 <tr>
@@ -190,7 +193,7 @@ cpu_vendor:
 </tr>
 <tr>
 <td>14</td>
-<td>#PF page fault</td>
+<td>#PF <button type="button" class="gl" data-g="page-fault">page fault</button></td>
 <td>access to an unmapped or protected page (SIGSEGV, or handled silently)</td>
 </tr>
 <tr>
@@ -309,8 +312,8 @@ make_gate:
 <li><strong>L19–L21</strong> The high half of the address in the second quadword.</li>
 </ul></div></details></div>
 <div class="quiz" data-qid="23-privilege-interrupts-paging-q3" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which values does the processor push on the kernel stack when an interrupt arrives while a user program runs (64-bit mode)?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="23-privilege-interrupts-paging-q3"><span class="opt-text"><code>ss</code> and <code>rsp</code> of the user program</span></label><label class="opt" data-correct="1"><input type="checkbox" name="23-privilege-interrupts-paging-q3"><span class="opt-text"><code>rflags</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="23-privilege-interrupts-paging-q3"><span class="opt-text"><code>cs</code> and <code>rip</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="23-privilege-interrupts-paging-q3"><span class="opt-text">all general-purpose registers</span></label><label class="opt" data-correct="0"><input type="checkbox" name="23-privilege-interrupts-paging-q3"><span class="opt-text"><code>cr3</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>The hardware saves only what it must change to enter the handler. The handler saves the general-purpose registers it uses; <code>iretq</code> restores the five pushed values.</p></div></div>
-<h2 id="23-3-virtual-memory-and-paging"><a class="anchor" href="#23-3-virtual-memory-and-paging">#</a>23.3 Virtual memory and paging</h2>
-<p>Every user-space address you've seen is <strong>virtual</strong>. The processor translates it to a physical address through <strong>page tables</strong> set up by the kernel; each process has its own, which is how processes are isolated. x86-64 with 4-level paging uses 48-bit virtual addresses (bits 48–63 must copy bit 47: "canonical" addresses), split as:</p>
+</section><section class="msec" data-second="0"><h2 id="23-3-virtual-memory-and-paging"><a class="anchor" href="#23-3-virtual-memory-and-paging">#</a>23.3 Virtual memory and paging</h2><div class="sec-meta">about 34 min</div>
+<p>Every user-space address you've seen is <strong>virtual</strong>. The processor translates it to a <button type="button" class="gl" data-g="physical-address">physical address</button> through <strong><button type="button" class="gl" data-g="page-table">page tables</button></strong> set up by the kernel; each process has its own, which is how processes are isolated. x86-64 with 4-level paging uses 48-bit <button type="button" class="gl" data-g="virtual-address">virtual addresses</button> (bits 48–63 must copy bit 47: "canonical" addresses), split as:</p>
 <table>
 <thead>
 <tr>
@@ -390,7 +393,7 @@ make_gate:
 </tr>
 </tbody>
 </table>
-<p>The <strong>TLB</strong> caches recent translations; changing a mapping requires <code>invlpg addr</code> (one page) or reloading <code>cr3</code> (everything, except global pages), and on other cores an inter-processor interrupt ("TLB shootdown"). <strong>PCID</strong> tags TLB entries with an address-space ID so switching <code>cr3</code> doesn't flush everything.</p>
+<p>The <strong><button type="button" class="gl" data-g="tlb">TLB</button></strong> caches recent translations; changing a mapping requires <code>invlpg addr</code> (one page) or reloading <code>cr3</code> (everything, except global pages), and on other cores an inter-processor interrupt ("TLB shootdown"). <strong>PCID</strong> tags TLB entries with an address-space ID so switching <code>cr3</code> doesn't flush everything.</p>
 <p>A <strong>page fault</strong> (#PF) occurs when a translation is missing or forbids the access. The kernel uses it constantly and legitimately: allocating memory on first touch, copy-on-write after <code>fork</code>, loading pages of a mapped file, swapping. Only faults it can't resolve become SIGSEGV.</p>
 <div class="exercise" data-eid="23-privilege-interrupts-paging-ex3" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Split a virtual address</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>void va_split(unsigned long va, unsigned long out[5])</code> in x86-64 storing the PML4, PDPT, PD and PT indices (9 bits each) and the 12-bit page offset of <code>va</code>.</p></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
     .text
@@ -503,11 +506,11 @@ va_split:
     and eax, 4095                     # bits 11-0: offset in the page
     mov qword ptr [rsi + 32], rax
     ret</textarea></div><ul>
-<li><strong>L5–L20</strong> Each index is a 9-bit field: shift it down to bit 0, mask with 511. The starter shifted the page-directory index by 20 instead of 21, mixing in one bit of the page-table index.</li>
+<li><strong>L5–L20</strong> Each index is a 9-bit field: shift it down to bit 0, <button type="button" class="gl" data-g="mask">mask</button> with 511. The starter shifted the page-directory index by 20 instead of 21, mixing in one bit of the page-table index.</li>
 <li><strong>L21–L23</strong> The offset is the low 12 bits.</li>
 <li>With 5-level paging (LA57), a fifth index from bits 56–48 extends virtual addresses to 57 bits.</li>
 </ul></div></details></div>
-<div class="exercise" data-eid="23-privilege-interrupts-paging-ex4" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Build a page-table entry</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>unsigned long make_pte(unsigned long phys, int writable, int user, int nx)</code> in x86-64: keep bits 12–51 of <code>phys</code>, set the present bit, and set R/W (bit 1), U/S (bit 2) and NX (bit 63) from the three flags (each 0 or 1).</p></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+<div class="exercise" data-eid="23-privilege-interrupts-paging-ex4" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Build a page-table entry</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>unsigned long make_pte(unsigned long phys, int writable, int user, int nx)</code> in x86-64: keep bits 12–51 of <code>phys</code>, set the present bit, and set R/W (bit 1), U/S (bit 2) and NX (bit 63) from the three <button type="button" class="gl" data-g="flag">flags</button> (each 0 or 1).</p></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
     .text
     .globl make_pte
 make_pte:
@@ -580,21 +583,21 @@ make_pte:
     or rax, rcx                       # NX (bit 63)
     ret</textarea></div><ul>
 <li><strong>L5–L6</strong> The mask keeps the frame address and discards the low 12 bits (an offset has no place in a page-table entry) and the bits above 51.</li>
-<li><strong>L7–L13</strong> Each flag is reduced to 0 or 1, shifted to its bit, and ORed in. The <code>and esi, 1</code> writes <code>esi</code>, which also zero-extends into <code>rsi</code>.</li>
+<li><strong>L7–L13</strong> Each flag is reduced to 0 or 1, shifted to its bit, and ORed in. The <code>and esi, 1</code> writes <code>esi</code>, which also <button type="button" class="gl" data-g="zero-extension">zero-extends</button> into <code>rsi</code>.</li>
 <li><strong>L14–L16</strong> NX is bit 63. The starter put it at bit 62 (a bit used for protection keys on some processors), so data pages would remain executable.</li>
 </ul></div></details></div>
 <div class="quiz" data-qid="23-privilege-interrupts-paging-q4" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>A process reads address <code>0x00007f0000001000</code> for the first time after <code>mmap</code>ing an anonymous region there. What happens?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="23-privilege-interrupts-paging-q4"><span class="opt-text">SIGSEGV, because the page isn't in the page tables yet</span></label><label class="opt" data-correct="1"><input type="radio" name="23-privilege-interrupts-paging-q4"><span class="opt-text">a page fault; the kernel finds the address belongs to a valid mapping, allocates a zeroed physical page, installs the entry and restarts the instruction</span></label><label class="opt" data-correct="0"><input type="radio" name="23-privilege-interrupts-paging-q4"><span class="opt-text">the TLB returns zero</span></label><label class="opt" data-correct="0"><input type="radio" name="23-privilege-interrupts-paging-q4"><span class="opt-text">the read returns uninitialised memory</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>mmap</code> only records the mapping. Physical memory is allocated on first touch, through a page fault the program never notices (except for its cost).</p></div></div>
 <div class="quiz" data-qid="23-privilege-interrupts-paging-q5" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Why are addresses like <code>0x0000800000000000</code> invalid on x86-64 with 4-level paging?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="23-privilege-interrupts-paging-q5"><span class="opt-text">they belong to the kernel</span></label><label class="opt" data-correct="1"><input type="radio" name="23-privilege-interrupts-paging-q5"><span class="opt-text">they are non-canonical: bits 63–48 must all equal bit 47; using one raises #GP</span></label><label class="opt" data-correct="0"><input type="radio" name="23-privilege-interrupts-paging-q5"><span class="opt-text">they are reserved for the GPU</span></label><label class="opt" data-correct="0"><input type="radio" name="23-privilege-interrupts-paging-q5"><span class="opt-text">they are valid, just unmapped</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Canonical addresses are 0 … 0x00007FFFFFFFFFFF (user half on Linux) and 0xFFFF800000000000 … (kernel half). The gap in between can't be used at all.</p></div></div>
 <div class="quiz" data-qid="23-privilege-interrupts-paging-q6" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which of these page faults does Linux resolve without the program noticing?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="23-privilege-interrupts-paging-q6"><span class="opt-text">the first write to a page of memory obtained with <code>mmap</code> or <code>malloc</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="23-privilege-interrupts-paging-q6"><span class="opt-text">a write to a page shared copy-on-write after <code>fork</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="23-privilege-interrupts-paging-q6"><span class="opt-text">a read of a page of a memory-mapped file not yet loaded from disk</span></label><label class="opt" data-correct="0"><input type="checkbox" name="23-privilege-interrupts-paging-q6"><span class="opt-text">a write to a page of the program's own <code>.text</code> section</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>The first three are part of normal operation. <code>.text</code> is mapped read-only and executable: a write is a protection violation the kernel reports as SIGSEGV.</p></div></div>
-<h2 id="23-4-segmentations-remains"><a class="anchor" href="#23-4-segmentations-remains">#</a>23.4 Segmentation's remains</h2>
+</section><section class="msec" data-second="1"><h2 id="23-4-segmentations-remains"><a class="anchor" href="#23-4-segmentations-remains">#</a>23.4 Segmentation's remains</h2><div class="sec-meta">about 2 min · <span class="second">second reading</span></div>
 <p>64-bit mode ignores segment bases and limits for <code>cs</code>, <code>ds</code>, <code>es</code> and <code>ss</code>, but segmentation hasn't vanished:</p>
 <ul>
-<li>The <strong>GDT</strong> (global descriptor table, <code>lgdt</code>) still holds descriptors for the code and data segments, whose <strong>privilege bits</strong> define ring 0 and ring 3, and for the <strong>task state segment</strong> (TSS), which holds the kernel stack pointer used on entry from user mode and the IST stacks.</li>
+<li>The <strong>GDT</strong> (global descriptor table, <code>lgdt</code>) still holds descriptors for the code and data segments, whose <strong>privilege bits</strong> define ring 0 and ring 3, and for the <strong>task state segment</strong> (TSS), which holds the kernel <button type="button" class="gl" data-g="stack-pointer">stack pointer</button> used on entry from user mode and the IST stacks.</li>
 <li><strong><code>fs</code> and <code>gs</code></strong> keep a base address (set with <code>wrfsbase</code>/<code>wrgsbase</code> or MSRs): Linux uses <code>fs</code> for user thread-local storage (Module 22) and <code>gs</code> for per-CPU data in the kernel, swapped with <code>swapgs</code> on entry.</li>
 <li>Selectors (like 0x08 and 0x10 in the project) are byte offsets into the GDT plus a requested privilege level in the low 2 bits; user code segments on Linux use selectors ending in 3 (<code>cs</code> = 0x33).</li>
 </ul>
 <div class="quiz" data-qid="23-privilege-interrupts-paging-q7" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>What is in the low two bits of the <code>cs</code> selector of a running user program on Linux x86-64 (<code>cs</code> = 0x33)?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="23-privilege-interrupts-paging-q7"><span class="opt-text">the segment type</span></label><label class="opt" data-correct="1"><input type="radio" name="23-privilege-interrupts-paging-q7"><span class="opt-text">the current privilege level, 3</span></label><label class="opt" data-correct="0"><input type="radio" name="23-privilege-interrupts-paging-q7"><span class="opt-text">the GDT index</span></label><label class="opt" data-correct="0"><input type="radio" name="23-privilege-interrupts-paging-q7"><span class="opt-text">nothing: they're always 0</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>A selector is index × 8 + table indicator × 4 + privilege level. 0x33 = 6 × 8 + 3: GDT entry 6, ring 3. The kernel's code selector is 0x10 (ring 0).</p></div></div>
-<h2 id="23-5-from-power-on-to-long-mode"><a class="anchor" href="#23-5-from-power-on-to-long-mode">#</a>23.5 From power-on to long mode</h2>
+</section><section class="msec" data-second="1"><h2 id="23-5-from-power-on-to-long-mode"><a class="anchor" href="#23-5-from-power-on-to-long-mode">#</a>23.5 From power-on to long mode</h2><div class="sec-meta">about 2 min · <span class="second">second reading</span></div>
 <ol>
 <li>The processor starts in <strong>real mode</strong> (16-bit, segment × 16 + offset addressing, 1 MiB address space) executing firmware at the top of memory.</li>
 <li><strong>Legacy BIOS</strong> firmware initialises hardware, then loads the first 512-byte sector of the boot disk at physical address <strong>0x7C00</strong> and jumps to it, if its last two bytes are 0x55 0xAA. <strong>UEFI</strong> firmware instead loads a PE executable from a FAT partition and starts it already in 64-bit mode with paging enabled (identity-mapped), which is how modern systems boot.</li>
@@ -603,7 +606,7 @@ make_pte:
 <li>The kernel then sets up its own GDT, IDT, page tables for the kernel half of the address space, the APIC, and the other cores (which start in real mode too, woken by inter-processor interrupts).</li>
 </ol>
 <div class="quiz" data-qid="23-privilege-interrupts-paging-q8" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which steps are needed to switch from 32-bit protected mode to 64-bit long mode?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="23-privilege-interrupts-paging-q8"><span class="opt-text">set up page tables and load <code>cr3</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="23-privilege-interrupts-paging-q8"><span class="opt-text">enable PAE in <code>cr4</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="23-privilege-interrupts-paging-q8"><span class="opt-text">set LME in the EFER MSR, then enable paging in <code>cr0</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="23-privilege-interrupts-paging-q8"><span class="opt-text">jump to a code segment whose descriptor has the L (64-bit) bit</span></label><label class="opt" data-correct="0"><input type="checkbox" name="23-privilege-interrupts-paging-q8"><span class="opt-text">disable the GDT</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Long mode requires paging, so the page tables come first. The far jump to a 64-bit code segment completes the switch.</p></div></div>
-<h2 id="23-6-arm64-and-risc-v"><a class="anchor" href="#23-6-arm64-and-risc-v">#</a>23.6 ARM64 and RISC-V</h2>
+</section><section class="msec" data-second="1"><h2 id="23-6-arm64-and-risc-v"><a class="anchor" href="#23-6-arm64-and-risc-v">#</a>23.6 ARM64 and RISC-V</h2><div class="sec-meta">about 29 min · <span class="second">second reading</span></div>
 <p><strong>ARM64</strong>: exceptions go to the vector table at <code>VBAR_EL1</code> (16 entries: synchronous, IRQ, FIQ, SError × 4 origins); <code>svc #0</code> is the system call; <code>eret</code> returns. System registers are accessed with <code>mrs</code>/<code>msr</code> (<code>TTBR0_EL1</code> and <code>TTBR1_EL1</code> hold the user and kernel page-table bases, <code>ESR_EL1</code> the exception syndrome, <code>FAR_EL1</code> the faulting address). A few are readable at EL0, such as the generic timer's frequency <code>CNTFRQ_EL0</code> and counter <code>CNTVCT_EL0</code>.</p>
 <p><strong>RISC-V</strong>: three modes, M (machine: firmware, OpenSBI), S (supervisor: the kernel) and U. Trap handling is configured with CSRs: <code>stvec</code> (handler address), <code>scause</code> (cause), <code>stval</code> (faulting address), <code>sepc</code> (return address), <code>sstatus</code> (with the previous privilege <code>SPP</code> and interrupt-enable bits), and <code>sret</code> returns. Paging (Sv39, Sv48, Sv57) is enabled through <code>satp</code>. The kernel calls firmware services (timers, IPIs, console) through the <strong>SBI</strong> with <code>ecall</code> from S-mode, just as user code calls the kernel with <code>ecall</code> from U-mode.</p>
 <div class="exercise" data-eid="23-privilege-interrupts-paging-ex5" data-lang="arm64"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">ARM64: read the timer frequency</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>unsigned long timer_freq(void)</code> in ARM64 returning the generic timer's frequency in Hz from the system register <code>CNTFRQ_EL0</code>, which user code (EL0) may read.</p></div><textarea class="ex-starter" hidden>    .text
@@ -715,11 +718,257 @@ mpp:
 <li><strong>L5</strong> <code>andi</code> with 3 keeps two bits. A trap handler reads <code>mstatus</code> with <code>csrr t0, mstatus</code> (privileged: only in M-mode); <code>mret</code> returns to the mode recorded in MPP.</li>
 </ul></div></details></div>
 <div class="quiz" data-qid="23-privilege-interrupts-paging-q9" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>On RISC-V, how does the kernel ask the firmware to set the next timer interrupt?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="23-privilege-interrupts-paging-q9"><span class="opt-text">by writing directly to <code>mtimecmp</code> from S-mode</span></label><label class="opt" data-correct="1"><input type="radio" name="23-privilege-interrupts-paging-q9"><span class="opt-text">with an <code>ecall</code> from S-mode into the M-mode SBI firmware (or with the Sstc extension's <code>stimecmp</code>)</span></label><label class="opt" data-correct="0"><input type="radio" name="23-privilege-interrupts-paging-q9"><span class="opt-text">by executing <code>wfi</code></span></label><label class="opt" data-correct="0"><input type="radio" name="23-privilege-interrupts-paging-q9"><span class="opt-text">through the PLT</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>M-mode resources are reached through SBI calls, the same <code>ecall</code> mechanism user code uses to reach the kernel, one level down. Newer cores with Sstc let S-mode program its timer directly.</p></div></div>
-<h2 id="challenge-questions"><a class="anchor" href="#challenge-questions">#</a>Challenge questions</h2>
+</section><section class="msec" data-second="1"><h2 id="23-7-one-address-translated-by-hand"><a class="anchor" href="#23-7-one-address-translated-by-hand">#</a>23.7 One address, translated by hand</h2><div class="sec-meta">about 16 min · <span class="second">second reading</span></div>
+<p>Page tables stop being mysterious once you've done a translation with real numbers. An x86-64 virtual address splits into five pieces: four 9-bit indexes and a 12-bit offset.</p>
+<p>Take <code>0x00007f1234567abc</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Piece</th>
+<th>Bits</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>level 4 index</td>
+<td>47–39</td>
+<td><code>0x0fe</code> = 254</td>
+</tr>
+<tr>
+<td>level 3 index</td>
+<td>38–30</td>
+<td><code>0x048</code> = 72</td>
+</tr>
+<tr>
+<td>level 2 index</td>
+<td>29–21</td>
+<td><code>0x1a2</code> = 418</td>
+</tr>
+<tr>
+<td>level 1 index</td>
+<td>20–12</td>
+<td><code>0x167</code> = 359</td>
+</tr>
+<tr>
+<td>offset</td>
+<td>11–0</td>
+<td><code>0xabc</code></td>
+</tr>
+</tbody>
+</table>
+<p>Now follow the chain. <code>CR3</code> holds the physical address of the level-4 table. Read its entry 254: that is the address of a level-3 table. Read <em>its</em> entry 72, and so on. The level-1 entry holds the physical address of the page itself. Add the offset, and you're done.</p>
+<p>That makes four memory reads just to find out where one byte is! This is why the processor keeps recent results in the <strong>TLB</strong>. It is also why programs that jump around in huge amounts of memory are slow even when the data itself is in the cache.</p>
+<div class="exercise" data-eid="23-privilege-interrupts-paging-ex7" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Be the memory management unit</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>unsigned long translate(const unsigned long *root, unsigned long va)</code> in x86-64. It walks four levels as described. In every entry, bit 0 means "present", and bits 12–51 hold the address of the next table (or of the page). Return the final address plus the offset, or −1 if an entry isn't present. (In this simulation the tables lie in ordinary memory, so their "physical" addresses are normal pointers.)</p>
+<details class="hintbox"><summary>Need a hint?</summary><div><p>Shift the address right by 39, 30, 21 and 12, and AND with 511. For the address in an entry, shift left by 12, then right by 24, then left by 12: this clears bits 0–11 and 52–63.</p></div></details></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .text
+    .globl translate
+translate:
+    mov ecx, 39
+1:  mov rax, rsi
+    shr rax, cl
+    and eax, 511
+    mov rdi, qword ptr [rdi + rax*8]
+    shl rdi, 12
+    shr rdi, 24
+    shl rdi, 12
+    sub ecx, 9
+    cmp ecx, 12
+    jge 1b
+    lea rax, [rdi]
+    ret</textarea><textarea class="ex-tests" hidden>unsigned long translate(const unsigned long *root, unsigned long va);
+static unsigned long l4[512] __attribute__((aligned(4096))), l3[512] __attribute__((aligned(4096))),
+                     l2[512] __attribute__((aligned(4096))), l1[512] __attribute__((aligned(4096)));
+static char page[4096] __attribute__((aligned(4096)));
+int main(void) {
+    unsigned long va = 0x00007f1234567abcUL, nx = 1UL &lt;&lt; 63;
+    l4[254] = (unsigned long)l3 | 7;
+    l3[72] = (unsigned long)l2 | 7;
+    l2[418] = (unsigned long)l1 | 7;
+    l1[359] = (unsigned long)page | 0x67 | nx;
+    CHECK(translate(l4, va) == (unsigned long)page + 0xabc);
+    CHECK(translate(l4, va &amp; ~0xfffUL) == (unsigned long)page);
+    CHECK(translate(l4, va + 0x1000) == -1UL);
+    CHECK(translate(l4, 0) == -1UL);
+    l2[418] &amp;= ~1UL;
+    CHECK(translate(l4, va) == -1UL);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 5 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK(translate(l4, va) == (unsigned long)page + 0xabc);</code></li><li><code>CHECK(translate(l4, va &amp; ~0xfffUL) == (unsigned long)page);</code></li><li><code>CHECK(translate(l4, va + 0x1000) == -1UL);</code></li><li><code>CHECK(translate(l4, 0) == -1UL);</code></li><li><code>CHECK(translate(l4, va) == -1UL);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="nf">translate</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="o">*</span><span class="n">root</span><span class="p">,</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">va</span><span class="p">);</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">l4</span><span class="p">[</span><span class="mi">512</span><span class="p">]</span><span class="w"> </span><span class="n">__attribute__</span><span class="p">((</span><span class="n">aligned</span><span class="p">(</span><span class="mi">4096</span><span class="p">))),</span><span class="w"> </span><span class="n">l3</span><span class="p">[</span><span class="mi">512</span><span class="p">]</span><span class="w"> </span><span class="n">__attribute__</span><span class="p">((</span><span class="n">aligned</span><span class="p">(</span><span class="mi">4096</span><span class="p">))),</span>
+</span><span class="ln"><span class="w">                     </span><span class="n">l2</span><span class="p">[</span><span class="mi">512</span><span class="p">]</span><span class="w"> </span><span class="n">__attribute__</span><span class="p">((</span><span class="n">aligned</span><span class="p">(</span><span class="mi">4096</span><span class="p">))),</span><span class="w"> </span><span class="n">l1</span><span class="p">[</span><span class="mi">512</span><span class="p">]</span><span class="w"> </span><span class="n">__attribute__</span><span class="p">((</span><span class="n">aligned</span><span class="p">(</span><span class="mi">4096</span><span class="p">)));</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="n">page</span><span class="p">[</span><span class="mi">4096</span><span class="p">]</span><span class="w"> </span><span class="n">__attribute__</span><span class="p">((</span><span class="n">aligned</span><span class="p">(</span><span class="mi">4096</span><span class="p">)));</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">va</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mh">0x00007f1234567abcUL</span><span class="p">,</span><span class="w"> </span><span class="n">nx</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1UL</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="mi">63</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">l4</span><span class="p">[</span><span class="mi">254</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="p">)</span><span class="n">l3</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="mi">7</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">l3</span><span class="p">[</span><span class="mi">72</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="p">)</span><span class="n">l2</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="mi">7</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">l2</span><span class="p">[</span><span class="mi">418</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="p">)</span><span class="n">l1</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="mi">7</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">l1</span><span class="p">[</span><span class="mi">359</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="p">)</span><span class="n">page</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="mh">0x67</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">nx</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">translate</span><span class="p">(</span><span class="n">l4</span><span class="p">,</span><span class="w"> </span><span class="n">va</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="p">)</span><span class="n">page</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mh">0xabc</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">translate</span><span class="p">(</span><span class="n">l4</span><span class="p">,</span><span class="w"> </span><span class="n">va</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="o">~</span><span class="mh">0xfffUL</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="p">)</span><span class="n">page</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">translate</span><span class="p">(</span><span class="n">l4</span><span class="p">,</span><span class="w"> </span><span class="n">va</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mh">0x1000</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">-1UL</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">translate</span><span class="p">(</span><span class="n">l4</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">-1UL</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">l2</span><span class="p">[</span><span class="mi">418</span><span class="p">]</span><span class="w"> </span><span class="o">&amp;=</span><span class="w"> </span><span class="o">~</span><span class="mi">1UL</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">translate</span><span class="p">(</span><span class="n">l4</span><span class="p">,</span><span class="w"> </span><span class="n">va</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">-1UL</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>unsigned long translate(const unsigned long *root, unsigned long va);
+static unsigned long l4[512] __attribute__((aligned(4096))), l3[512] __attribute__((aligned(4096))),
+                     l2[512] __attribute__((aligned(4096))), l1[512] __attribute__((aligned(4096)));
+static char page[4096] __attribute__((aligned(4096)));
+int main(void) {
+    unsigned long va = 0x00007f1234567abcUL, nx = 1UL &lt;&lt; 63;
+    l4[254] = (unsigned long)l3 | 7;
+    l3[72] = (unsigned long)l2 | 7;
+    l2[418] = (unsigned long)l1 | 7;
+    l1[359] = (unsigned long)page | 0x67 | nx;
+    CHECK(translate(l4, va) == (unsigned long)page + 0xabc);
+    CHECK(translate(l4, va &amp; ~0xfffUL) == (unsigned long)page);
+    CHECK(translate(l4, va + 0x1000) == -1UL);
+    CHECK(translate(l4, 0) == -1UL);
+    l2[418] &amp;= ~1UL;
+    CHECK(translate(l4, va) == -1UL);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">translate</span>
+</span><span class="ln"><span class="nl">translate:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">ecx</span><span class="p">,</span><span class="w"> </span><span class="mi">39</span><span class="w">                           </span><span class="c1"># level 4 uses bits 39 to 47</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rsi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">shr</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">cl</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">and</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">511</span><span class="w">                          </span><span class="c1"># the index at this level</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">rax</span><span class="p">*</span><span class="mi">8</span><span class="p">]</span><span class="w">      </span><span class="c1"># the entry</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">test</span><span class="w"> </span><span class="no">dil</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jz</span><span class="w"> </span><span class="mi">9</span><span class="no">f</span><span class="w">                                 </span><span class="c1"># not present: a page fault</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">shl</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="mi">12</span><span class="w">                           </span><span class="c1"># keep only bits 12 to 51</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">shr</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="mi">24</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">shl</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="mi">12</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sub</span><span class="w"> </span><span class="no">ecx</span><span class="p">,</span><span class="w"> </span><span class="mi">9</span><span class="w">                            </span><span class="c1"># the next level: 30, 21, 12</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">ecx</span><span class="p">,</span><span class="w"> </span><span class="mi">12</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jge</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">esi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">and</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">4095</span><span class="w">                         </span><span class="c1"># the offset inside the page</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span><span class="ln"><span>9:</span><span class="w">  </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="mi">-1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .text
+    .globl translate
+translate:
+    mov ecx, 39                           # level 4 uses bits 39 to 47
+1:  mov rax, rsi
+    shr rax, cl
+    and eax, 511                          # the index at this level
+    mov rdi, qword ptr [rdi + rax*8]      # the entry
+    test dil, 1
+    jz 9f                                 # not present: a page fault
+    shl rdi, 12                           # keep only bits 12 to 51
+    shr rdi, 24
+    shl rdi, 12
+    sub ecx, 9                            # the next level: 30, 21, 12
+    cmp ecx, 12
+    jge 1b
+    mov eax, esi
+    and eax, 4095                         # the offset inside the page
+    add rax, rdi
+    ret
+9:  mov rax, -1
+    ret</textarea></div><ul>
+<li><strong>L5</strong> <code>cl</code> holds the shift count, and it doubles as the loop counter: 39, 30, 21, 12.</li>
+<li><strong>L10–L11</strong> The present bit has to be tested <em>before</em> the address is used. The starter followed empty entries to address 0 and crashed.</li>
+<li><strong>L12–L14</strong> The low 12 bits are flags, and bit 63 is "no execute". Three shifts remove both groups without a 64-bit constant.</li>
+<li><strong>L18–L20</strong> The offset is copied unchanged: it is never translated. A 32-bit move is enough for 12 bits.</li>
+</ul></div></details></div>
+</section><section class="msec" data-second="1"><h2 id="23-8-a-page-fault-is-usually-good-news"><a class="anchor" href="#23-8-a-page-fault-is-usually-good-news">#</a>23.8 A page fault is usually good news</h2><div class="sec-meta">about 3 min · <span class="second">second reading</span></div>
+<p>Beginners meet page faults as crashes. In a healthy system they are everyday events: thousands happen each second, and your program never notices. The processor reports <em>where</em> (in <code>CR2</code>) and <em>why</em> (in the error code). The kernel then compares this with its own notes about which areas belong to the program:</p>
+<table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>What the kernel does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The area is valid, but was never used</td>
+<td>find a free page, fill it with zeros, map it (<strong>demand paging</strong>)</td>
+</tr>
+<tr>
+<td>The page belongs to a file</td>
+<td>read it from disk, then map it</td>
+</tr>
+<tr>
+<td>A write to a shared page after <code>fork</code></td>
+<td>copy it, and map the copy as writable (<strong>copy-on-write</strong>)</td>
+</tr>
+<tr>
+<td>Just below the stack</td>
+<td>make the stack larger</td>
+</tr>
+<tr>
+<td>The page was moved to swap</td>
+<td>bring it back</td>
+</tr>
+<tr>
+<td>None of these</td>
+<td>send SIGSEGV: "<button type="button" class="gl" data-g="segmentation-fault">Segmentation fault</button>"</td>
+</tr>
+</tbody>
+</table>
+<p>In all but the last case the kernel returns to the <em>same instruction</em>, which now succeeds. The program sees nothing except a small delay.</p>
+<p>This explains several mysteries: why <code>malloc</code> of 10 GB returns at once (nothing is mapped yet), why the <em>first</em> pass through a new array is slower than the second, and why starting the same program twice needs hardly any extra memory for its code.</p>
+<div class="quiz" data-qid="23-privilege-interrupts-paging-q10" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which statements about page faults are true?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="23-privilege-interrupts-paging-q10"><span class="opt-text">After repairing the mapping, the kernel runs the faulting instruction again</span></label><label class="opt" data-correct="0"><input type="checkbox" name="23-privilege-interrupts-paging-q10"><span class="opt-text">Every page fault ends the program</span></label><label class="opt" data-correct="1"><input type="checkbox" name="23-privilege-interrupts-paging-q10"><span class="opt-text"><code>fork</code> can be fast because pages are copied only when someone writes to them</span></label><label class="opt" data-correct="1"><input type="checkbox" name="23-privilege-interrupts-paging-q10"><span class="opt-text">Measuring the first use of a freshly allocated buffer also measures page faults</span></label><label class="opt" data-correct="0"><input type="checkbox" name="23-privilege-interrupts-paging-q10"><span class="opt-text">Page faults are caused by devices, like interrupts</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>A page fault is an exception, raised by an instruction, and not an interrupt from a device. In benchmarks, touch the memory once before you start the clock.</p></div></div>
+</section><section class="msec" data-second="0"><h2 id="this-module-on-one-page"><a class="anchor" href="#this-module-on-one-page">#</a>This module on one page</h2><div class="sec-meta">about 1 min</div>
+<ul>
+<li>Programs run in user mode (ring 3), the kernel in ring 0. Only fixed doors lead in: system calls, exceptions, interrupts.</li>
+<li>An <strong>exception</strong> comes from the current instruction. An <strong>interrupt</strong> comes from outside.</li>
+<li>The processor saves <code>rip</code>, <code>cs</code>, <code>rflags</code>, <code>rsp</code> and <code>ss</code>, then jumps through the IDT. <code>iretq</code> goes back.</li>
+<li>Virtual address = four 9-bit indexes and a 12-bit offset.</li>
+<li>Page-table entry: the address plus flags (present, writable, user, no-execute).</li>
+<li>The TLB remembers translations. Changing <code>CR3</code> flushes most of it.</li>
+</ul>
+<p><strong>The same ideas, three names</strong></p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>x86-64</th>
+<th>ARM64</th>
+<th>RISC-V</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>user / kernel</td>
+<td>ring 3 / ring 0</td>
+<td>EL0 / EL1</td>
+<td>U / S</td>
+</tr>
+<tr>
+<td>enter the kernel</td>
+<td><code>syscall</code></td>
+<td><code>svc</code></td>
+<td><code>ecall</code></td>
+</tr>
+<tr>
+<td>return</td>
+<td><code>sysretq</code>, <code>iretq</code></td>
+<td><code>eret</code></td>
+<td><code>sret</code></td>
+</tr>
+<tr>
+<td>page-table base</td>
+<td><code>CR3</code></td>
+<td><code>TTBR0/1_EL1</code></td>
+<td><code>satp</code></td>
+</tr>
+</tbody>
+</table>
+</section><section class="msec" data-second="0"><h2 id="challenge-questions"><a class="anchor" href="#challenge-questions">#</a>Challenge questions</h2><div class="sec-meta">about 2 min</div>
 <ol>
 <li><strong>How expensive is a system call?</strong> A <code>getpid</code> system call in a loop costs about 100 ns on a modern Linux machine, although the kernel function does almost nothing. Where does the time go?</li>
 </ol>
-<details class="answer"><summary>Answer</summary><div class="answer-body"><p><code>syscall</code> itself and <code>sysretq</code> are serialising-ish transitions that take dozens of cycles each. On entry the kernel executes <code>swapgs</code>, switches stacks, saves the user registers, and (on processors affected by Meltdown, with page-table isolation) switches <code>cr3</code> to the kernel page tables and back on exit; mitigations for speculative-execution attacks add more work (return-stack and branch-predictor flushes, <code>verw</code> for MDS). Then come the system-call dispatch, tracing and accounting hooks, and the return path's checks for pending signals and rescheduling. The useful work is a few instructions; the rest is the cost of crossing the privilege boundary safely. That's why <code>vDSO</code> functions (<code>clock_gettime</code>, <code>gettimeofday</code>) run in user mode without a system call, and why I/O APIs such as <code>io_uring</code> batch many operations per crossing.</p></div></details>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p><code>syscall</code> itself and <code>sysretq</code> are serialising-ish transitions that take dozens of <button type="button" class="gl" data-g="cycle">cycles</button> each. On entry the kernel executes <code>swapgs</code>, switches stacks, saves the user registers, and (on processors affected by Meltdown, with page-table isolation) switches <code>cr3</code> to the kernel page tables and back on exit; mitigations for speculative-execution attacks add more work (return-stack and branch-predictor flushes, <code>verw</code> for MDS). Then come the system-call dispatch, tracing and accounting hooks, and the return path's checks for pending signals and rescheduling. The useful work is a few instructions; the rest is the cost of crossing the privilege boundary safely. That's why <code>vDSO</code> functions (<code>clock_gettime</code>, <code>gettimeofday</code>) run in user mode without a system call, and why I/O APIs such as <code>io_uring</code> batch many operations per crossing.</p></div></details>
 <ol start="2">
 <li><strong>Huge pages.</strong> A program randomly accesses a 16 GiB array. Why can 2 MiB pages make it much faster than 4 KiB pages?</li>
 </ol>
@@ -728,7 +977,7 @@ mpp:
 <li><strong>Why 0x7C00?</strong> The BIOS loads the boot sector at 0x7C00 and the project sets <code>sp</code> to 0x7C00. Why does the stack not overwrite the boot sector?</li>
 </ol>
 <details class="answer"><summary>Answer</summary><div class="answer-body"><p>The stack grows <strong>down</strong>: <code>push</code> decrements <code>sp</code> first, then writes at the new address, so the first pushed word lands at 0x7BFE–0x7BFF, just below the boot sector (0x7C00–0x7DFF). Memory from 0x500 to 0x7BFF is free conventional memory in the classic PC layout (below it are the interrupt vector table and BIOS data area), so the stack has about 30 KiB before it reaches anything important. The address 0x7C00 itself comes from the IBM PC 5150's BIOS, which placed the boot sector 1 KiB below the end of the 32 KiB minimum memory configuration, leaving room for the stack and data.</p></div></details>
-<h2 id="plan-your-project-a-boot-sector-that-enters-protected-mode"><a class="anchor" href="#plan-your-project-a-boot-sector-that-enters-protected-mode">#</a>Plan your project: a boot sector that enters protected mode</h2>
+</section><section class="msec" data-second="0"><h2 id="plan-your-project-a-boot-sector-that-enters-protected-mode"><a class="anchor" href="#plan-your-project-a-boot-sector-that-enters-protected-mode">#</a>Plan your project: a boot sector that enters protected mode</h2><div class="sec-meta">about 7 min</div>
 <p>Write a 512-byte boot sector that a PC (here QEMU) loads at 0x7C00 and that:</p>
 <ol>
 <li>prints a message from 16-bit real mode;</li>
@@ -742,7 +991,7 @@ mpp:
 <ul>
 <li><em>Output</em>: write bytes to the first serial port (I/O port 0x3F8) with <code>out</code>. QEMU's <code>-nographic</code> connects it to the terminal, and port I/O works the same in real and protected mode (both run at ring 0).</li>
 <li><em>Exiting</em>: QEMU's <code>isa-debug-exit</code> device makes <code>out 0xF4, al</code> terminate the emulator with exit status <code>(al &lt;&lt; 1) | 1</code>.</li>
-<li><em>Building a flat binary</em>: assemble with <code>as --32</code>, link with <code>ld -m elf_i386 -Ttext 0x7C00 --oformat binary</code> so that addresses are computed for the load address 0x7C00 and the output has no ELF headers.</li>
+<li><em>Building a flat binary</em>: assemble with <code>as --32</code>, link with <code>ld -m elf_i386 -Ttext 0x7C00 --oformat binary</code> so that addresses are computed for the load address 0x7C00 and the output has no <button type="button" class="gl" data-g="elf">ELF</button> headers.</li>
 <li><em>The boot signature</em>: pad to byte 510 with <code>.org 510</code> and end with <code>.word 0xAA55</code>.</li>
 </ul>
 <p><strong>Run</strong>: <code>qemu-system-x86_64 -drive format=raw,file=boot.bin -nographic -no-reboot -device isa-debug-exit,iobase=0xf4,iosize=0x04</code>.</p>
@@ -896,7 +1145,7 @@ msg32: .asciz &quot;32-bit protected mode: CR0.PE = &quot;
     .org 510                             # pad to byte 510
     .word 0xAA55                         # boot signature: bytes 55 AA</textarea></div>
 <ul>
-<li><strong>L3</strong> <code>.code16</code>: the BIOS jumps here in real mode, so instructions are encoded for 16-bit operand and address size.</li>
+<li><strong>L3</strong> <code>.code16</code>: the BIOS jumps here in real mode, so instructions are encoded for 16-bit <button type="button" class="gl" data-g="operand">operand</button> and address size.</li>
 <li><strong>L8–L12</strong> Disable interrupts, set <code>ds</code> and <code>ss</code> to segment 0 (so offsets are linear addresses) and put the stack just below the boot sector.</li>
 <li><strong>L13–L14</strong> Print the first message with the helper below. <code>[msg16]</code> is a 16-bit absolute address; the link address 0x7C00 makes it correct.</li>
 <li><strong>L16–L18</strong> Fast A20: setting bit 1 of port 0x92 enables address line 20, so addresses above 1 MiB don't wrap around (a compatibility feature of the original PC).</li>
@@ -951,16 +1200,20 @@ Booting from Hard Disk..16-bit real mode: hello from the boot sector
 32-bit protected mode: CR0.PE = 1
 exit=33</textarea></div>
 <p>The first lines come from QEMU's firmware (SeaBIOS) and its network boot ROM; "Booting from Hard Disk.." is the BIOS loading our sector, and the last two lines are our code in real and protected mode. The program reads CR0 directly, something no user-mode program can do.</p></div></details>
+</section><section class="msec" data-second="0"><h2 id="read-more-in-the-books"><a class="anchor" href="#read-more-in-the-books">#</a>Read more in the books</h2><div class="sec-meta">about 1 min</div>
+<ul class="booklist"><li><a href="../bookshelf.html#ostep"><b>Operating Systems: Three Easy Pieces</b></a> <span class="muted">Remzi and Andrea Arpaci-Dusseau</span> <span class="pill free">free online</span><div>Chapters 13 to 23. Virtual memory from the idea to a complete system</div></li><li><a href="../bookshelf.html#csapp"><b>Computer Systems: A Programmer&#x27;s Perspective</b></a> <span class="muted">Randal E. Bryant and David R. O&#x27;Hallaron</span> <div>Chapters 8 and 9. Exceptions, and address translation with worked examples</div></li><li><a href="../bookshelf.html#cod"><b>Computer Organization and Design, RISC-V Edition</b></a> <span class="muted">David A. Patterson and John L. Hennessy</span> <div>Section 5.7. Virtual memory from the hardware side</div></li><li><a href="../bookshelf.html#rvreader"><b>The RISC-V Reader</b></a> <span class="muted">David Patterson and Andrew Waterman</span> <div>Chapter 10. RISC-V's privileged architecture: the clearest one to learn from</div></li></ul></section>
   <div class="module-done"><button class="btn" id="mark-done" data-mod="23-privilege-interrupts-paging">Mark module as completed ✓</button></div>
   <nav class="prevnext"><a class="prev" href="22-linkers-loaders-elf.html">← 22. Linkers, Loaders and ELF</a><a class="next" href="24-security-aware-assembly.html">24. Security-Aware Assembly →</a></nav>
 </article></main>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script src="../assets/search-index.js?v=eb93d1e43b" defer></script>
-<script src="../assets/memviz.js?v=eb93d1e43b" defer></script>
-<script src="../assets/rvsim.js?v=eb93d1e43b" defer></script>
-<script src="../assets/x86trace.js?v=eb93d1e43b" defer></script>
-<script src="../assets/widgets.js?v=eb93d1e43b" defer></script>
-<script src="../assets/app.js?v=eb93d1e43b" defer></script>
+<div id="glpop" class="glpop" role="tooltip" hidden></div>
+<script src="../assets/glossary.js?v=c4b06cda39" defer></script>
+<script src="../assets/search-index.js?v=c4b06cda39" defer></script>
+<script src="../assets/memviz.js?v=c4b06cda39" defer></script>
+<script src="../assets/rvsim.js?v=c4b06cda39" defer></script>
+<script src="../assets/x86trace.js?v=c4b06cda39" defer></script>
+<script src="../assets/widgets.js?v=c4b06cda39" defer></script>
+<script src="../assets/app.js?v=c4b06cda39" defer></script>
 </body>
 </html>

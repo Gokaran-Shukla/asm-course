@@ -2,11 +2,21 @@
 title: "Performance: Pipelines, Latency and Measurement"
 part: Part III · Tools and Techniques
 focus: ★★★ Core
-time: 12 h
+time: 13 h
 summary: Why some code is fast. How an out-of-order core executes - fetch, decode, µops, renaming, schedulers and ports, retirement; latency versus throughput and the critical path; measuring correctly with rdtsc and rdtscp, serialisation, the TSC versus the core clock, best-of-N timing and perf stat counters (cycles, instructions, IPC, branch and cache misses); breaking dependency chains with several accumulators; unrolling and its limits; the memory hierarchy in cycles, prefetching, store-to-load forwarding and alignment; branch misprediction versus conditional moves; micro-architectural traps - partial registers, false dependencies, denormals, 4K aliasing; static analysers (llvm-mca, uiCA) and instruction tables. Project - a micro-benchmark harness that measures instruction latency and throughput on your own processor.
+tag: Find out what your code is waiting for, then remove the wait.
+first: 1,2,3,5,6
 ---
 
 A modern core can execute 4–8 instructions per cycle, but typical code achieves 1–2. The gap is the subject of this module: what limits the speed of a sequence of instructions, how to measure it without fooling yourself, and how to rewrite code so the processor can do more at once. All measurements quoted here were made on the course's test machine, an Intel Xeon server core (Ice Lake class) with a 2.1 GHz time-stamp counter; your numbers will differ, which is why the project builds a tool to measure them.
+
+:::start
+plain: Picture a kitchen with eight cooks. If each dish needs the previous one to be finished, seven cooks stand around. Fast code gives all the cooks something to do. This module teaches you to see who is waiting, and for what.
+can: measure a piece of code without fooling yourself
+can: tell latency from throughput, and find the longest chain
+can: decide whether memory, branches or arithmetic is the bottleneck
+words: latency, throughput, IPC, dependency chain, µops, out-of-order, misprediction, cache line, unrolling, speculative execution
+:::
 
 ## 20.1 How an out-of-order core executes
 
@@ -520,6 +530,131 @@ Which changes typically help a loop whose bottleneck is a floating-point additio
 > Static analysers assume all data is in L1 and all branches are predicted. A large gap points to memory or branch effects; check with `perf stat -e cache-misses,branch-misses`.
 :::
 
+## 20.9 First ask "where do the cycles go?"
+
+The commonest mistake in optimisation is to improve something that wasn't the problem. Performance engineers therefore start with one question, and modern processors can answer it. The **top-down method** sorts every chance to issue an instruction into four boxes:
+
+| Box | What it means | Typical cure |
+|---|---|---|
+| **Retiring** | useful work | do less work: SIMD, a better algorithm |
+| **Bad speculation** | work thrown away after wrong guesses | make branches predictable, or remove them |
+| **Front-end bound** | the core couldn't fetch instructions fast enough | smaller, better-aligned code |
+| **Back-end bound** | instructions waited, for data (*memory*) or for execution units (*core*) | better locality, shorter dependency chains |
+
+On Linux, `perf stat --topdown ./prog` prints the percentages on many Intel processors, and `perf stat -d ./prog` gives cache and branch numbers nearly everywhere. Then follow the largest box only. If 60 % is waiting for memory, the cleverest instruction sequence in the world won't help.
+
+**Amdahl's law** is the other half of the discipline. If a part takes a fraction *f* of the time and you make it *s* times faster, the whole becomes 1 / ((1 − f) + f/s) times faster. Making 20 % of a program *infinitely* fast speeds it up by only 1.25×.
+
+:::widget amdahl
+:::
+
+:::quiz single
+A function takes 50 % of the run time. You make it 5 times faster. How much faster is the whole program?
+- [ ] 5×
+- [ ] 2.5×
+- [x] about 1.67×
+- [ ] 1.1×
+> 1 / (0.5 + 0.5/5) = 1 / 0.6 = 1.67. Even an infinitely fast version would give only 2×, because the other half is untouched.
+:::
+
+## 20.10 Predicting a loop's speed with pencil and paper
+
+You can often predict the cycles per element before you measure. There are two limits, and the slower one wins:
+
+- **The latency bound.** Find the chain that runs from one iteration into the next, and add up its latencies.
+- **The throughput bound.** Count the instructions of each kind, and divide by how many the core can start in a cycle.
+
+Take a product of doubles, `p *= a[i]`, on a core where a multiplication has a latency of 4 cycles and two can start in each cycle:
+
+| Version | Chain per iteration | Latency bound | Throughput bound |
+|---|---|---|---|
+| `p = p * a[i]` | 1 multiplication | 4 cycles per element | 0.5 |
+| two elements: `p = (p * a[i]) * a[i+1]` | 2 multiplications | still 4 | 0.5 |
+| two elements: `p = p * (a[i] * a[i+1])` | 1 multiplication | **2** | 0.5 |
+
+The last two rows contain the same operations. Only the brackets moved! In the third version, `a[i] * a[i+1]` doesn't depend on `p`, so it can be worked out early, and only one multiplication per *two* elements is left on the chain. This is called **reassociation**. Compilers do it for integers. For floating point they need your permission, because rounding changes slightly.
+
+:::exercise Move the brackets
+Write `double product(const double *a, long n)` in x86-64, handling two elements per iteration with `p = p * (a[i] * a[i+1])`. `n` may be odd, or 0 (then return 1.0).
+:::hint
+Load `a[i]`, multiply it by `a[i+1]` from memory, then multiply `p` by that. After the loop, check whether one element is left.
+:::
+```asm starter
+    .intel_syntax noprefix
+    .section .rodata
+    .balign 8
+one: .double 1.0
+    .text
+    .globl product
+product:
+    movsd xmm0, qword ptr [rip + one]
+1:  sub rsi, 2
+    jl 2f
+    movsd xmm1, qword ptr [rdi]
+    mulsd xmm1, qword ptr [rdi + 8]
+    mulsd xmm0, xmm1
+    add rdi, 16
+    jmp 1b
+2:  ret
+```
+```asm solution
+    .intel_syntax noprefix
+    .section .rodata
+    .balign 8
+one: .double 1.0
+    .text
+    .globl product
+product:
+    movsd xmm0, qword ptr [rip + one]
+1:  sub rsi, 2
+    jl 2f
+    movsd xmm1, qword ptr [rdi]
+    mulsd xmm1, qword ptr [rdi + 8]      # independent of p: can run early
+    mulsd xmm0, xmm1                     # the only link of the chain
+    add rdi, 16
+    jmp 1b
+2:  add rsi, 2                           # 0 or 1 elements remain
+    jz 3f
+    mulsd xmm0, qword ptr [rdi]
+3:  ret
+```
+```c tests
+double product(const double *a, long n);
+int main(void) {
+    double a[] = {2, 3, 4, 5, 0.5};
+    CHECK_DBL(product(a, 0), 1.0, 0);
+    CHECK_DBL(product(a, 1), 2.0, 0);
+    CHECK_DBL(product(a, 2), 6.0, 0);
+    CHECK_DBL(product(a, 5), 60.0, 0);
+    return CM_DONE();
+}
+```
+- **L11–L12** This product uses only array elements. The core can calculate several of them in advance.
+- **L13** One dependent multiplication for every two elements: half the latency bound.
+- **L16–L18** The leftover element. The starter lost it, and only an odd `n` shows that.
+- To reach the throughput bound of 0.5, combine this with several accumulators (section 20.3) and SIMD.
+:::
+
+## This module on one page
+
+- Measure before you change anything, and again afterwards. Use the best of many runs.
+- **Latency** is how long one takes. **Throughput** is how many can start per cycle.
+- A loop can't be faster than its longest chain from one iteration to the next.
+- Break a chain with several accumulators, or by moving brackets.
+- A cache miss to memory costs about 200 cycles, and a misprediction 15 to 20.
+- Follow the biggest box: memory, branches, front end or arithmetic.
+
+**Rough costs to remember** (typical modern x86 core)
+
+| Operation | Cycles |
+|---|---|
+| add, logic, shift | 1 |
+| integer multiply | 3 |
+| floating-point add or multiply | 4 |
+| load from L1 / L2 / L3 / memory | 5 / 14 / 50 / 200+ |
+| 64-bit divide | 10 to 40 |
+| mispredicted branch | 15 to 20 |
+
 ## Challenge questions
 
 1. **Latency or throughput?** A loop of 8 × `imul rax, rax` measures 3 cycles per multiplication; a loop of `imul rax, rax` / `imul rcx, rcx` / … on 8 different registers measures 1 cycle per multiplication. Explain both results, and give the smallest number of independent registers that would still reach 1 per cycle.
@@ -711,4 +846,13 @@ load, dependent (L1 latency)         3.79     5.13
 ```
 
 Interpretation: `imul` has a latency of 3 cycles and a throughput of 1 per cycle; an L1 load takes about 5 cycles (Ice Lake's documented 5 for this addressing form); a 64-bit division with these operands plus the `or` takes about 14–15 cycles. The `add` row is ~1.0 by construction (it's measured twice: once as the reference and once as a row). The second run shows the noise level: a few percent, because the core frequency changed slightly between measuring the reference and the kernels. These values match the uops.info tables for Ice Lake within that noise.
+:::
+
+## Read more in the books
+
+:::books
+perfbook | Chapters 2 to 6, then 8 to 11 | Measuring, the top-down method, and one chapter for each kind of bottleneck
+csapp | Chapter 5 | Derives the latency and throughput bounds step by step from one small loop
+agner | Manuals 2, 3 and 4 | Assembly optimisation, microarchitecture and instruction tables
+caqa | Chapter 3 | How out-of-order execution works inside
 :::

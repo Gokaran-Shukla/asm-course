@@ -2,11 +2,21 @@
 title: "Integer Arithmetic and the Flags"
 part: Part II · x86-64 Core
 focus: ★★★ Core
-time: 11 h
+time: 12 h
 summary: Every integer arithmetic instruction and what it does to the flags. add, sub, inc, dec, neg, cmp and the six status flags (CF, ZF, SF, OF, PF, AF) in detail; the condition codes for signed and unsigned comparisons; multi-word arithmetic with adc and sbb; multiplication (mul and imul in their one-, two- and three-operand forms, 128-bit products); division (div, idiv, cqo, truncation, the two ways division faults); how compilers divide by constants with multiplication; ARM64 (adds, adcs, madd, smulh, umulh, sdiv, udiv, msub) and RISC-V (mulh*, div, rem and their defined results for division by zero). Project - arbitrary-precision integers: compute 50! exactly with 64-bit limbs, mul/adc chains and a div chain for decimal output.
+tag: Add, subtract, multiply, divide, and read the small lights (the flags) that say what happened.
+first: 1,2,4,5,9
 ---
 
 Arithmetic instructions do two things: they compute a result, and (on x86 and ARM64) they record facts about it in the **flags**. Conditional jumps, conditional moves, `set`*cc* and the carry-using instructions all read those flags. This module covers both halves, and the multiplication and division instructions whose operands and results don't fit the usual two-operand pattern.
+
+:::start
+plain: Think of a pocket calculator with a few warning lights: "zero", "negative", "didn't fit". Every sum sets the lights, and the next instruction can look at them and decide what to do. Those lights are the **flags**.
+can: say what each flag means after an addition or a comparison
+can: choose correctly between signed and unsigned conditions
+can: multiply and divide without losing half the result or crashing
+words: flags, carry flag, overflow flag, condition code, two's complement, sign extension, immediate, idiom
+:::
 
 ## 7.1 Addition, subtraction and the flags
 
@@ -574,6 +584,167 @@ hi: .dword 0
 - **L6** Store the high half through the pointer in `a2`.
 :::
 
+## 7.9 Arithmetic that can say "no"
+
+Machine arithmetic wraps silently, and that has caused some famous security holes. The usual story: a program receives a count from a file, calculates `count × size`, the product wraps to a small number, `malloc` returns a small block, and the loop that follows writes far beyond it.
+
+In assembly the check is nearly free, because the processor has *already* noticed:
+
+| Operation | Unsigned didn't fit | Signed didn't fit |
+|---|---|---|
+| `add`, `sub`, `cmp` | carry flag: `jc` | overflow flag: `jo` |
+| `mul r` (128-bit result) | CF = OF = 1 if `rdx` ≠ 0: `jc` or `jo` | — |
+| `imul` | — | CF = OF = 1: `jo` |
+| `neg`, `inc`, `dec` | (`inc` and `dec` don't touch CF) | `jo` |
+
+The rule is to test **straight after** the operation, before another instruction changes the flags. In C, gcc and clang give you the same check as `__builtin_mul_overflow`, and it compiles to a `mul` and a `jo` or `seto`.
+
+On RISC-V there are no flags, so you compare instead. An unsigned sum wrapped if it is smaller than one of its inputs: `add t0, a0, a1` then `sltu t1, t0, a0`. An unsigned product overflowed if `mulhu` isn't zero.
+
+:::exercise A multiplication that refuses to overflow
+Write `int checked_mul(unsigned long a, unsigned long b, unsigned long *out)` in x86-64. If a × b fits in 64 bits, store it in `*out` and return 1. Otherwise return 0 and leave `*out` alone.
+:::hint
+`mul rsi` puts the product in `rdx:rax` and overwrites `rdx`, which holds your third argument. Move that somewhere safe first.
+:::
+```asm starter
+    .intel_syntax noprefix
+    .text
+    .globl checked_mul
+checked_mul:
+    mov rcx, rdx
+    mov rax, rdi
+    mul rsi
+    mov qword ptr [rcx], rax
+    mov eax, 1
+    ret
+```
+```asm solution
+    .intel_syntax noprefix
+    .text
+    .globl checked_mul
+checked_mul:
+    mov rcx, rdx                 # mul destroys rdx: save the pointer
+    mov rax, rdi
+    mul rsi                      # rdx:rax = a * b, CF = 1 if rdx != 0
+    jc 1f                        # didn't fit in 64 bits
+    mov qword ptr [rcx], rax     # it fits: store it
+    mov eax, 1
+    ret
+1:  xor eax, eax                 # report failure, *out untouched
+    ret
+```
+```c tests
+int checked_mul(unsigned long a, unsigned long b, unsigned long *out);
+int main(void) {
+    unsigned long r = 77;
+    CHECK_INT(checked_mul(6, 7, &r), 1);
+    CHECK_UINT(r, 42);
+    r = 77;
+    CHECK_INT(checked_mul(1UL << 61, 8, &r), 0);
+    CHECK_UINT(r, 77);
+    CHECK_INT(checked_mul(0xFFFFFFFFUL, 0x100000001UL, &r), 1);
+    CHECK_HEX(r, 0xFFFFFFFFFFFFFFFFUL);
+    CHECK_INT(checked_mul(1UL << 32, 1UL << 32, &r), 0);
+    CHECK_INT(checked_mul(0, ~0UL, &r), 1);
+    CHECK_UINT(r, 0);
+    return CM_DONE();
+}
+```
+- **L5** The one-operand `mul` always writes `rdx`, so the pointer has to move first.
+- **L8** `mul` sets CF (and OF) exactly when the upper half is not zero. The test comes at once, while the flag is fresh.
+- **L9–L10** `mov` doesn't change flags, but by now they have been used anyway.
+- **L12** The starter stored whatever was left of the product, so 2⁶¹ × 8 "became" 0.
+:::
+
+## 7.10 Clock arithmetic
+
+Twelve-hour clocks count modulo 12: nine o'clock plus five hours is two o'clock. Cryptography, hashing and random number generators count modulo a huge number *m* in the same way. Two small problems appear again and again.
+
+**Addition.** For `a` and `b` below `m`, the sum is below `2m`, so at most one subtraction brings it back. You don't need a division:
+
+```asm norun
+    add rdi, rsi            # a + b
+    mov rax, rdi
+    sub rax, rdx            # a + b - m
+    cmovb rax, rdi          # borrowed? then a + b was already below m
+```
+
+If `m` is above 2⁶³, `a + b` can itself overflow, and then the carry from the `add` matters too. The exercise asks for that case.
+
+**Multiplication.** `a·b mod m` needs the 128-bit product, and `div` accepts exactly that: `mul rsi` then `div rcx` leaves the remainder in `rdx`. It can't crash if `a < m`, because then the quotient fits. It is slow, so real cryptographic code replaces the division with multiplications (Barrett's and Montgomery's methods).
+
+:::quiz single
+In `mul rsi` followed by `div rcx`, why must you **not** clear `rdx` in between, although section 7.5 told you to clear it before a division?
+- [ ] `mul` clears it for you
+- [x] `rdx` holds the upper half of the product, which is part of the number you want to divide
+- [ ] `div` ignores `rdx`
+- [ ] Clearing it would change the flags
+> `div` always divides the 128-bit number `rdx:rax`. For a 64-bit dividend, its upper half must be made 0. Here the upper half is real data.
+:::
+
+:::exercise Add on a very large clock
+Write `unsigned long addmod(unsigned long a, unsigned long b, unsigned long m)` in x86-64: (a + b) mod m, for a and b below m. It has to work for every m, even above 2⁶³.
+:::hint
+There are two reasons to subtract `m`: the sum carried out of 64 bits, or it is at least `m`. `sbb rcx, rcx` turns the carry into 0 or −1 if you want to avoid branches, but two jumps are fine.
+:::
+```asm starter
+    .intel_syntax noprefix
+    .text
+    .globl addmod
+addmod:
+    lea rax, [rdi + rsi]
+    cmp rax, rdx
+    jb 1f
+    sub rax, rdx
+1:  ret
+```
+```asm solution
+    .intel_syntax noprefix
+    .text
+    .globl addmod
+addmod:
+    mov rax, rdi
+    add rax, rsi            # a + b, CF = the 65th bit
+    jc 2f                   # it overflowed, so it is certainly >= m
+    cmp rax, rdx
+    jb 1f                   # already below m
+2:  sub rax, rdx            # one subtraction is enough
+1:  ret
+```
+```c tests
+unsigned long addmod(unsigned long a, unsigned long b, unsigned long m);
+int main(void) {
+    CHECK_UINT(addmod(9, 5, 12), 2);
+    CHECK_UINT(addmod(3, 4, 12), 7);
+    CHECK_UINT(addmod(6, 6, 12), 0);
+    CHECK_UINT(addmod(~0UL - 1, ~0UL - 1, ~0UL), ~0UL - 2);
+    CHECK_UINT(addmod(1UL << 63, 1UL << 63, (1UL << 63) + 1), (1UL << 63) - 1);
+    return CM_DONE();
+}
+```
+- **L5–L6** A real `add`, because `lea` (used by the starter) doesn't set flags. The carry was lost.
+- **L7** With a carry, the true sum is 2⁶⁴ + `rax`, which is larger than any `m`.
+- **L10** The subtraction wraps back the other way, and the two wraps cancel: modulo 2⁶⁴ the answer is exact.
+:::
+
+## This module on one page
+
+- `add` and `sub` set the flags. `cmp` is a `sub` that throws the result away. `lea` and `mov` leave flags alone.
+- **Unsigned** comparisons use *above/below* (`ja`, `jb`). **Signed** ones use *greater/less* (`jg`, `jl`).
+- `mul rsi` gives a 128-bit product in `rdx:rax`. `imul rax, rsi` keeps the low 64 bits.
+- Before `div`, clear `rdx`. Before `idiv`, use `cqo`.
+- Dividing is 10 to 20 times slower than multiplying.
+- Check for overflow straight after the operation.
+
+**Common mistakes**
+
+| Mistake | Remedy |
+|---|---|
+| Crash with "Floating point exception" on an *integer* division | `rdx` wasn't prepared, or the divisor is 0 |
+| `cmp` … `add` … `jl` | the `add` replaced the flags: jump first |
+| `cdq` before a 64-bit `idiv` | `cqo` is the 64-bit version |
+| `inc` in an `adc` loop, then relying on CF being changed | `inc` leaves CF alone, which is exactly why such loops use it |
+
 ## Challenge questions
 
 1. **Overflow-checked multiplication.** Write x86-64 code for `int mul_overflows(long a, long b, long *result)` that stores `a*b` and returns 1 if the signed product overflowed. Which flags does two-operand `imul` provide for this?
@@ -754,4 +925,13 @@ Output:
 ```
 
 It matches the expected value digit for digit. The whole computation is a few hundred `mul` and `div` instructions. Every arbitrary-precision library (GMP, OpenSSL's bignums, Python's integers) is built on exactly these two loops, with hand-optimized assembly for the inner `mul`/`adc` chains, since they dominate the running time of cryptography.
+:::
+
+## Read more in the books
+
+:::books
+csapp | Sections 2.3, 3.5 and 3.6 | Integer arithmetic, then the instructions, then the condition codes
+hyde | Chapters 6 and 8 | Arithmetic expressions and extended precision
+hackers | Chapters 2, 8, 9 and 10 | Overflow tests, multiplication, and division by constants with proofs
+duntemann | Chapter 7 | `MUL`, `DIV`, `NEG` and the flags, gently
 :::

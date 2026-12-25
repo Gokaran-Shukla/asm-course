@@ -2,11 +2,21 @@
 title: "Privilege, Interrupts, Paging and Booting"
 part: Part IV · Systems
 focus: ★★ Advanced
-time: 10 h
+time: 11 h
 summary: What lies under the operating system. Privilege levels - x86 rings and the current privilege level, ARM64 exception levels, RISC-V U/S/M modes - and which instructions are privileged; how a system call crosses into the kernel (syscall, MSRs, swapgs, sysret); exceptions and interrupts - vectors, the IDT and gate descriptors, error codes, the interrupt stack frame and iretq, the APIC timer; virtual memory - 4-level page tables, page-table entries and their bits, CR3 and the TLB, page faults with CR2 and the error code, huge pages; segmentation's remains - GDT, fs and gs; booting from firmware to long mode - real mode at 0x7C00, protected mode, PAE paging and EFER.LME; the same ideas on ARM64 and RISC-V. Project - a 512-byte boot sector that switches from real mode to 32-bit protected mode, run in QEMU.
+tag: Under the operating system: privilege, interrupts, and the maps that give each program its own memory.
+first: 1,2,3
 ---
 
 Everything so far ran in **user mode**, inside a process the operating system created. This module looks underneath: the hardware mechanisms the kernel uses to protect itself, handle interrupts and give every process its own address space, and how a computer gets from power-on to running a kernel. You can't execute most of these instructions in a normal program (that's the point of privilege), so the exercises compute the data structures the hardware reads (page-table entries, gate descriptors) and use the few system features available in user mode; the project runs real privileged code in a virtual machine.
+
+:::start
+plain: The kernel is the caretaker of a block of flats. Tenants (programs) have keys only to their own rooms. Each has a private map of the building that shows only their own doors. If someone tries a door that isn't on their map, an alarm rings and the caretaker comes: that is a page fault.
+can: explain what changes when a program enters the kernel
+can: translate a virtual address by hand
+can: say what the kernel does on a page fault
+words: kernel, interrupt, exception, virtual address, physical address, page table, page fault, TLB, context switch
+:::
 
 ## 23.1 Privilege levels
 
@@ -498,6 +508,144 @@ On RISC-V, how does the kernel ask the firmware to set the next timer interrupt?
 > M-mode resources are reached through SBI calls, the same `ecall` mechanism user code uses to reach the kernel, one level down. Newer cores with Sstc let S-mode program its timer directly.
 :::
 
+## 23.7 One address, translated by hand
+
+Page tables stop being mysterious once you've done a translation with real numbers. An x86-64 virtual address splits into five pieces: four 9-bit indexes and a 12-bit offset.
+
+Take `0x00007f1234567abc`:
+
+| Piece | Bits | Value |
+|---|---|---|
+| level 4 index | 47–39 | `0x0fe` = 254 |
+| level 3 index | 38–30 | `0x048` = 72 |
+| level 2 index | 29–21 | `0x1a2` = 418 |
+| level 1 index | 20–12 | `0x167` = 359 |
+| offset | 11–0 | `0xabc` |
+
+Now follow the chain. `CR3` holds the physical address of the level-4 table. Read its entry 254: that is the address of a level-3 table. Read *its* entry 72, and so on. The level-1 entry holds the physical address of the page itself. Add the offset, and you're done.
+
+That makes four memory reads just to find out where one byte is! This is why the processor keeps recent results in the **TLB**. It is also why programs that jump around in huge amounts of memory are slow even when the data itself is in the cache.
+
+:::exercise Be the memory management unit
+Write `unsigned long translate(const unsigned long *root, unsigned long va)` in x86-64. It walks four levels as described. In every entry, bit 0 means "present", and bits 12–51 hold the address of the next table (or of the page). Return the final address plus the offset, or −1 if an entry isn't present. (In this simulation the tables lie in ordinary memory, so their "physical" addresses are normal pointers.)
+:::hint
+Shift the address right by 39, 30, 21 and 12, and AND with 511. For the address in an entry, shift left by 12, then right by 24, then left by 12: this clears bits 0–11 and 52–63.
+:::
+```asm starter
+    .intel_syntax noprefix
+    .text
+    .globl translate
+translate:
+    mov ecx, 39
+1:  mov rax, rsi
+    shr rax, cl
+    and eax, 511
+    mov rdi, qword ptr [rdi + rax*8]
+    shl rdi, 12
+    shr rdi, 24
+    shl rdi, 12
+    sub ecx, 9
+    cmp ecx, 12
+    jge 1b
+    lea rax, [rdi]
+    ret
+```
+```asm solution
+    .intel_syntax noprefix
+    .text
+    .globl translate
+translate:
+    mov ecx, 39                           # level 4 uses bits 39 to 47
+1:  mov rax, rsi
+    shr rax, cl
+    and eax, 511                          # the index at this level
+    mov rdi, qword ptr [rdi + rax*8]      # the entry
+    test dil, 1
+    jz 9f                                 # not present: a page fault
+    shl rdi, 12                           # keep only bits 12 to 51
+    shr rdi, 24
+    shl rdi, 12
+    sub ecx, 9                            # the next level: 30, 21, 12
+    cmp ecx, 12
+    jge 1b
+    mov eax, esi
+    and eax, 4095                         # the offset inside the page
+    add rax, rdi
+    ret
+9:  mov rax, -1
+    ret
+```
+```c tests
+unsigned long translate(const unsigned long *root, unsigned long va);
+static unsigned long l4[512] __attribute__((aligned(4096))), l3[512] __attribute__((aligned(4096))),
+                     l2[512] __attribute__((aligned(4096))), l1[512] __attribute__((aligned(4096)));
+static char page[4096] __attribute__((aligned(4096)));
+int main(void) {
+    unsigned long va = 0x00007f1234567abcUL, nx = 1UL << 63;
+    l4[254] = (unsigned long)l3 | 7;
+    l3[72] = (unsigned long)l2 | 7;
+    l2[418] = (unsigned long)l1 | 7;
+    l1[359] = (unsigned long)page | 0x67 | nx;
+    CHECK(translate(l4, va) == (unsigned long)page + 0xabc);
+    CHECK(translate(l4, va & ~0xfffUL) == (unsigned long)page);
+    CHECK(translate(l4, va + 0x1000) == -1UL);
+    CHECK(translate(l4, 0) == -1UL);
+    l2[418] &= ~1UL;
+    CHECK(translate(l4, va) == -1UL);
+    return CM_DONE();
+}
+```
+- **L5** `cl` holds the shift count, and it doubles as the loop counter: 39, 30, 21, 12.
+- **L10–L11** The present bit has to be tested *before* the address is used. The starter followed empty entries to address 0 and crashed.
+- **L12–L14** The low 12 bits are flags, and bit 63 is "no execute". Three shifts remove both groups without a 64-bit constant.
+- **L18–L20** The offset is copied unchanged: it is never translated. A 32-bit move is enough for 12 bits.
+:::
+
+## 23.8 A page fault is usually good news
+
+Beginners meet page faults as crashes. In a healthy system they are everyday events: thousands happen each second, and your program never notices. The processor reports *where* (in `CR2`) and *why* (in the error code). The kernel then compares this with its own notes about which areas belong to the program:
+
+| Situation | What the kernel does |
+|---|---|
+| The area is valid, but was never used | find a free page, fill it with zeros, map it (**demand paging**) |
+| The page belongs to a file | read it from disk, then map it |
+| A write to a shared page after `fork` | copy it, and map the copy as writable (**copy-on-write**) |
+| Just below the stack | make the stack larger |
+| The page was moved to swap | bring it back |
+| None of these | send SIGSEGV: "Segmentation fault" |
+
+In all but the last case the kernel returns to the *same instruction*, which now succeeds. The program sees nothing except a small delay.
+
+This explains several mysteries: why `malloc` of 10 GB returns at once (nothing is mapped yet), why the *first* pass through a new array is slower than the second, and why starting the same program twice needs hardly any extra memory for its code.
+
+:::quiz multi
+Which statements about page faults are true?
+- [x] After repairing the mapping, the kernel runs the faulting instruction again
+- [ ] Every page fault ends the program
+- [x] `fork` can be fast because pages are copied only when someone writes to them
+- [x] Measuring the first use of a freshly allocated buffer also measures page faults
+- [ ] Page faults are caused by devices, like interrupts
+> A page fault is an exception, raised by an instruction, and not an interrupt from a device. In benchmarks, touch the memory once before you start the clock.
+:::
+
+## This module on one page
+
+- Programs run in user mode (ring 3), the kernel in ring 0. Only fixed doors lead in: system calls, exceptions, interrupts.
+- An **exception** comes from the current instruction. An **interrupt** comes from outside.
+- The processor saves `rip`, `cs`, `rflags`, `rsp` and `ss`, then jumps through the IDT. `iretq` goes back.
+- Virtual address = four 9-bit indexes and a 12-bit offset.
+- Page-table entry: the address plus flags (present, writable, user, no-execute).
+- The TLB remembers translations. Changing `CR3` flushes most of it.
+
+**The same ideas, three names**
+
+| | x86-64 | ARM64 | RISC-V |
+|---|---|---|---|
+| user / kernel | ring 3 / ring 0 | EL0 / EL1 | U / S |
+| enter the kernel | `syscall` | `svc` | `ecall` |
+| return | `sysretq`, `iretq` | `eret` | `sret` |
+| page-table base | `CR3` | `TTBR0/1_EL1` | `satp` |
+
 ## Challenge questions
 
 1. **How expensive is a system call?** A `getpid` system call in a loop costs about 100 ns on a modern Linux machine, although the kernel function does almost nothing. Where does the time go?
@@ -660,4 +808,13 @@ exit=33
 ```
 
 The first lines come from QEMU's firmware (SeaBIOS) and its network boot ROM; "Booting from Hard Disk.." is the BIOS loading our sector, and the last two lines are our code in real and protected mode. The program reads CR0 directly, something no user-mode program can do.
+:::
+
+## Read more in the books
+
+:::books
+ostep | Chapters 13 to 23 | Virtual memory from the idea to a complete system
+csapp | Chapters 8 and 9 | Exceptions, and address translation with worked examples
+cod | Section 5.7 | Virtual memory from the hardware side
+rvreader | Chapter 10 | RISC-V's privileged architecture: the clearest one to learn from
 :::

@@ -2,11 +2,21 @@
 title: "Control Flow: Branches, Loops and Switches"
 part: Part II · x86-64 Core
 focus: ★★★ Core
-time: 10 h
+time: 11 h
 summary: Turning decisions and repetition into jumps. Unconditional and conditional jumps and how they're encoded; translating if/else, &&, || and the ternary operator; the three loop shapes (while, do-while, and the rotated loop compilers prefer) and counting down to zero; switch statements as compare chains, binary searches and jump tables with relative offsets; branch-free code with setcc, cmov and arithmetic, and when it pays; branch prediction and its cost; the loop and jrcxz instructions and why compilers avoid them; ARM64 control flow (b.cond, cbz, tbz, csel, cset, csinc) and RISC-V branches (two-register compares, slt). Project - a branch-prediction lab that measures the same loop on predictable and random data, with a branchy and a branch-free kernel.
+tag: Build every if, loop and switch from one simple tool: the jump.
+first: 1,2,3,4,9
 ---
 
 High-level languages have `if`, `while`, `for`, `switch`, `&&` and `?:`. Assembly has one idea: **jump**, either always or when a condition holds. Every control structure is a pattern of jumps, and once you know the patterns you can write them quickly and recognise them instantly in compiler output.
+
+:::start
+plain: A program is read from top to bottom, like a recipe. A jump says "now continue at step 4". With "if the pan is hot, go to step 7", you can build any decision and any repetition. High-level languages hide these jumps, and here you place them yourself.
+can: translate `if`, `while`, `for` and `switch` into jumps without thinking hard
+can: convince yourself that a loop is correct before you run it
+can: tell when a branch is expensive and what to use instead
+words: label, flags, condition code, jump table, branch prediction, misprediction, branch-free, loop invariant, basic block
+:::
 
 ## 9.1 Jumps
 
@@ -631,6 +641,157 @@ Why do compilers emit `dec rcx` / `jnz top` instead of `loop top`?
 > `loop` does exactly `dec rcx` + `jnz` without touching the flags, but it's microcoded on Intel processors. The pair `dec`/`jnz` macro-fuses into a single micro-operation.
 :::
 
+## 9.9 How to get a loop right the first time
+
+Most loop bugs are off by one: the loop runs once too often or once too few. Testing finds some of them. A better habit is to write one sentence before you write the code, the **loop invariant**: something that is true *every time* the loop reaches its top.
+
+Take the largest element of an array:
+
+```asm norun
+# long max(const long *a, long n), n >= 1
+max:
+    mov rax, qword ptr [rdi]              # best so far = a[0]
+    mov ecx, 1                            # i = 1
+1:  # INVARIANT: rax is the largest of a[0] ... a[i-1]
+    cmp rcx, rsi
+    jge 2f
+    mov rdx, qword ptr [rdi + rcx*8]
+    cmp rax, rdx
+    cmovl rax, rdx
+    inc rcx
+    jmp 1b
+2:  ret
+```
+
+Ask three questions:
+
+1. **Is it true at the start?** `i` = 1 and `rax` = `a[0]`, the largest of one element. Yes.
+2. **Does one round keep it true?** We look at `a[i]`, keep the larger one, then increase `i`. Yes.
+3. **What does it say at the end?** The loop stops with `i` = `n`, so `rax` is the largest of `a[0]` … `a[n−1]`. That is the answer.
+
+Three yeses are a small proof. If you change `mov ecx, 1` to `mov ecx, 2`, question 1 fails at once, and you have found the bug without running anything.
+
+**Then test the edges.** For a length `n`, try 0, 1, 2 and one ordinary size. Nearly every loop bug shows up in one of the first three.
+
+:::quiz single
+A loop adds the elements of an array, with the invariant "`rax` = a[0] + … + a[i−1]". What must `rax` and `i` be before the first round?
+- [ ] `rax` = a[0] and `i` = 0
+- [x] `rax` = 0 and `i` = 0
+- [ ] `rax` = 0 and `i` = 1
+- [ ] It doesn't matter, because the loop corrects it
+> With i = 0 the sum a[0] + … + a[−1] is empty, so it must be 0. The first option would count a[0] twice.
+:::
+
+## 9.10 State machines: when the answer depends on what came before
+
+Is `-42` a number? Is `4-2`? The character `-` is fine in one place and wrong in another. When the meaning of the next input depends on the past, draw a **state machine**: a few circles, each with a name, and arrows for the possible inputs.
+
+For an optional sign followed by at least one digit:
+
+| Now in state | sign | digit | anything else | end of text |
+|---|---|---|---|---|
+| **Start** | → Signed | → Digits | reject | reject |
+| **Signed** | reject | → Digits | reject | reject |
+| **Digits** | reject | → Digits | reject | **accept** |
+
+There are two standard ways to turn the table into assembly:
+
+- **One label per state.** The current state is simply *where you are in the code*. This is fast and easy to read for a few states.
+- **A table in memory.** The state is a number, and each step is one load: `state = next[state][class[c]]`. There is no branch that depends on the data, so nothing can be mispredicted. Scanner generators such as `lex` work this way.
+
+:::exercise Is it a whole number?
+Write `int is_int(const char *s)` in x86-64: return 1 if the text is an optional `+` or `-` followed by one or more digits and nothing else. Otherwise return 0. Use one label per state.
+:::hint
+To test for a digit with a single comparison, subtract `'0'` and compare unsigned with 9. Everything outside `'0'`…`'9'` becomes larger than 9.
+:::
+```asm starter
+    .intel_syntax noprefix
+    .text
+    .globl is_int
+is_int:
+    movzx ecx, byte ptr [rdi]
+    cmp cl, '-'
+    jne digits
+    inc rdi
+digits:
+    movzx ecx, byte ptr [rdi]
+    inc rdi
+    test ecx, ecx
+    jz accept
+    sub ecx, '0'
+    cmp ecx, 9
+    jbe digits
+    xor eax, eax
+    ret
+accept:
+    mov eax, 1
+    ret
+```
+```asm solution
+    .intel_syntax noprefix
+    .text
+    .globl is_int
+is_int:                             # state Start
+    movzx ecx, byte ptr [rdi]
+    cmp cl, '-'
+    je 1f
+    cmp cl, '+'
+    jne 2f
+1:  inc rdi                         # state Signed: step over the sign
+2:  movzx ecx, byte ptr [rdi]       # at least one digit is required
+    sub ecx, '0'
+    cmp ecx, 9
+    ja 9f
+3:  inc rdi                         # state Digits
+    movzx ecx, byte ptr [rdi]
+    test ecx, ecx
+    jz 8f                           # the text ends here: accept
+    sub ecx, '0'
+    cmp ecx, 9
+    jbe 3b                          # another digit: stay in this state
+9:  xor eax, eax                    # reject
+    ret
+8:  mov eax, 1                      # accept
+    ret
+```
+```c tests
+int is_int(const char *s);
+int main(void) {
+    CHECK_INT(is_int("42"), 1);
+    CHECK_INT(is_int("-7"), 1);
+    CHECK_INT(is_int("+100"), 1);
+    CHECK_INT(is_int(""), 0);
+    CHECK_INT(is_int("-"), 0);
+    CHECK_INT(is_int("4-2"), 0);
+    CHECK_INT(is_int("--4"), 0);
+    CHECK_INT(is_int("12a"), 0);
+    return CM_DONE();
+}
+```
+- **L5–L9** In state Start, both signs lead to the same place. A digit skips over it.
+- **L11–L14** The first digit is checked separately. This is the difference between "zero or more" and "one or more", and the starter missed it: it accepted the empty text and a lone `-`.
+- **L12–L13** One unsigned comparison replaces two. The end of the text (0) becomes a huge number after the subtraction, so it is rejected here too.
+- **L15–L21** State Digits loops on itself. Only here does the end of the text mean success.
+:::
+
+## This module on one page
+
+- `cmp` followed by `jcc` is every decision. To skip a block, jump on the **opposite** condition.
+- A `while` loop is best written as a guard followed by a `do … while`: one jump per round.
+- A dense `switch` becomes a jump table. A sparse one becomes a tree of comparisons.
+- A branch costs almost nothing when it is predictable, and 15 to 20 cycles when it is guessed wrongly.
+- `cmov` and `setcc` remove a branch by calculating both sides.
+- Write the invariant, then test n = 0, 1 and 2.
+
+**Common mistakes**
+
+| Mistake | Remedy |
+|---|---|
+| Falling through from one case into the next | end each case with a `jmp`, as `break` does in C |
+| Changing the flags between `cmp` and `jcc` | keep them next to each other |
+| `jg` on addresses or sizes | `ja` |
+| `cmov` with a memory operand that may be invalid | the load happens anyway: use a branch |
+
 ## Challenge questions
 
 1. **Translate a loop.** Write the x86-64 assembly a good compiler would produce for `for (long i = n - 1; i >= 0; i--) if (a[i] == x) return i; return -1;` (`a` in `rdi`, `n` in `rsi`, `x` in `rdx`), using the rotated loop shape.
@@ -865,4 +1026,13 @@ random   cmov         sum   6268200     0.70 cycles/element
 ```
 
 The sums match for each array, so the kernels are equivalent (for the ramp, 256 × (128 + 129 + … + 255) = 6 275 072). On the ramp both run at around one cycle per element or less. On random data the branchy kernel is about 12 times slower: about half of its 65 536 data-dependent branches mispredict, and at roughly 16 cycles per misprediction that adds about 8 cycles per element, exactly the difference measured. The `cmov` kernel doesn't care about the data: same instructions, same data size, same caches, and the entire difference is the branch predictor.
+:::
+
+## Read more in the books
+
+:::books
+csapp | Section 3.6 | Every C control structure as `goto` code, then as assembly. The method of this module
+duntemann | Chapters 7 and 9 | Flags, tests and jumps for beginners
+hyde | Chapter 7 | Low-level control structures, including state machines and jump tables
+cod | Section 2.7 | The same ideas on RISC-V
 :::

@@ -2,13 +2,23 @@
 title: "Debugging and Reverse Engineering Your Own Programs"
 part: Part III · Tools and Techniques
 focus: ★★★ Core
-time: 10 h
+time: 11 h
 summary: Finding out what a program actually does. gdb at the instruction level - starti, stepi and nexti, breakpoints on addresses, display of registers and memory with x/, watchpoints, conditional breakpoints, catch syscall, the TUI assembly layout, core dumps and post-mortem backtraces; reading a crash - signal, faulting address, the instruction at rip; strace and ltrace; the static tools - file, readelf, objdump, nm, strings; reconstructing source from a stripped binary you built - finding main through _start, recognising inlined functions and constants, checking the reconstruction; a debugging method for assembly bugs, with the classic bugs as exercises. Ethics and scope - your own programs and open-source software. Project - recover the algorithm of a stripped program and verify the reconstruction.
+tag: Find bugs by method instead of luck, and use the same skills to understand programs without source code.
+first: 1,2,3,6
 ---
 
 Assembly bugs rarely announce themselves politely: a wrong flag, a register the caller needed, a scale factor of 4 instead of 8 just make the program compute something else, or crash somewhere far away. This module turns debugging from guesswork into a method, and teaches the same skills applied in the other direction: reconstructing what a compiled program does when you don't have (or don't trust) its source.
 
 **Scope.** Everything here is applied to programs you build yourself, or open-source software you're allowed to inspect. The same tools are used to analyse malware and to audit closed software; the legal and ethical rules for those (licences, anti-circumvention laws, responsible disclosure) are outside this course.
+
+:::start
+plain: A detective doesn't guess who did it. They look at the scene, form a theory, and test it. Debugging works the same way. The crash is the scene, the registers are the witnesses, and gdb lets you replay the crime one instruction at a time.
+can: go from "it crashes" to the exact faulty instruction
+can: check that a function keeps the promises of the calling convention
+can: work out what an unknown function does
+words: gdb, segmentation fault, calling convention, callee-saved, basic block, symbol, stack frame, idiom
+:::
 
 ## 19.1 gdb at the instruction level
 
@@ -474,6 +484,184 @@ Which are good first steps when an assembly function returns a wrong value only 
 > Minimal reproduction, step-and-compare, and checking the usual width/sign/condition suspects find nearly all such bugs. A C version is useful as a *reference* to compare against, not as a substitute for understanding the bug.
 :::
 
+## 19.8 Test the promise, not only the result
+
+Some of the worst assembly bugs give *correct results*. A function returns the right number, but it has destroyed `rbx` on the way. The program crashes much later, in innocent code, and only when the caller happened to keep something in `rbx`.
+
+You can't see such a bug by testing return values, so test the **calling convention itself**. The idea is simple:
+
+1. Fill every callee-saved register with a value you know.
+2. Call the function under test.
+3. Check that all the values are still there.
+
+A tool like this takes ten minutes to write and lasts for years. Serious assembly projects (video codecs and cryptographic libraries, for instance) run every routine through one.
+
+:::exercise A detector for broken promises
+Write `int keeps_promises(void (*f)(void))` in x86-64: call `f`, and return 1 if it preserved `rbx`, `rbp`, `r12`, `r13`, `r14` and `r15`, otherwise 0. Your function must keep its own promises too, even if `f` doesn't.
+:::hint
+Push all six registers, then load each with a different constant. After the call, XOR each with its constant and OR the results together: the total is 0 only if all of them survived.
+:::
+```asm starter
+    .intel_syntax noprefix
+    .text
+    .globl keeps_promises
+keeps_promises:
+    push rbx
+    mov ebx, 0x1111
+    call rdi
+    xor eax, eax
+    cmp rbx, 0x1111
+    sete al
+    pop rbx
+    ret
+```
+```asm solution
+    .intel_syntax noprefix
+    .text
+    .globl keeps_promises
+keeps_promises:
+    push rbx                    # keep the caller's values safe
+    push rbp
+    push r12
+    push r13
+    push r14
+    push r15
+    sub rsp, 8                  # 56 bytes: rsp is aligned for the call
+    mov ebx, 0x1111             # known values
+    mov ebp, 0x2222
+    mov r12d, 0x3333
+    mov r13d, 0x4444
+    mov r14d, 0x5555
+    mov r15d, 0x6666
+    call rdi
+    xor rbx, 0x1111             # 0 if it survived
+    xor rbp, 0x2222
+    xor r12, 0x3333
+    xor r13, 0x4444
+    xor r14, 0x5555
+    xor r15, 0x6666
+    or rbx, rbp                 # collect the differences
+    or rbx, r12
+    or rbx, r13
+    or rbx, r14
+    or rbx, r15
+    xor eax, eax
+    test rbx, rbx
+    sete al                     # 1 if there was no difference
+    add rsp, 8
+    pop r15                     # the caller's values again
+    pop r14
+    pop r13
+    pop r12
+    pop rbp
+    pop rbx
+    ret
+```
+```c tests
+int keeps_promises(void (*f)(void));
+void good(void); void bad_rbx(void); void bad_r12(void); void bad_r15(void); void bad_rbp(void);
+__asm__(".text\n"
+        "good:    push %rbx\n xor %ebx, %ebx\n pop %rbx\n ret\n"
+        "bad_rbx: xor %ebx, %ebx\n ret\n"
+        "bad_r12: inc %r12\n ret\n"
+        "bad_r15: mov $0, %r15\n ret\n"
+        "bad_rbp: lea 8(%rbp), %rbp\n ret\n");
+int main(void) {
+    CHECK_INT(keeps_promises(good), 1);
+    CHECK_INT(keeps_promises(bad_rbx), 0);
+    CHECK_INT(keeps_promises(bad_r12), 0);
+    CHECK_INT(keeps_promises(bad_r15), 0);
+    CHECK_INT(keeps_promises(bad_rbp), 0);
+    return CM_DONE();
+}
+```
+- **L5–L11** Six pushes and 8 bytes make 56, and the return address makes 64: `rsp` is aligned at the call.
+- **L12–L17** Small, different constants. If two registers were *swapped*, equal constants would hide it.
+- **L19–L29** XOR gives 0 for equal values, and OR collects every difference in one register. There is no branch, and no long list of comparisons.
+- **L34–L39** Popping restores the real values, whatever `f` did. The starter watched only `rbx`, and it called `f` with a register that it never saved.
+:::
+
+## 19.9 A lock without a key: working backwards from the answer
+
+A famous exercise at Carnegie Mellon University, the "bomb lab", gives students a program without its source code. It asks for passwords, and the only way to find them is to read the machine code. Here is a small, friendly version.
+
+The skill is to **work backwards**: find the instruction that decides "yes", ask what must be true for it, then ask what must be true for *that*.
+
+:::exercise Open the lock
+This function returns 1 only for the right five-character text. Find the text by reading the code, and return it from `answer`.
+
+```asm norun
+lock:                                  # rdi = text
+    lea rsi, [rip + secret]
+    xor ecx, ecx
+1:  movzx eax, byte ptr [rdi + rcx]
+    xor eax, 5
+    cmp al, byte ptr [rsi + rcx]
+    jne no
+    inc ecx
+    cmp ecx, 5
+    jne 1b
+    cmp byte ptr [rdi + 5], 0
+    jne no
+    mov eax, 1
+    ret
+no: xor eax, eax
+    ret
+secret: .byte 0x76, 0x71, 0x64, 0x66, 0x6e
+```
+:::hint
+The loop demands `(text[i] ^ 5) == secret[i]`. XOR undoes itself: if `a ^ 5 = b`, then `a = b ^ 5`. Convert each byte, then look it up in the ASCII table: 0x61 is `a`.
+:::
+```c starter
+const char *answer(void) {
+    return "vqdfn";      /* the secret bytes, read directly as text */
+}
+```
+```c solution
+const char *answer(void) {
+    return "stack";      /* 0x76^5=0x73 's', 0x71^5=0x74 't', 0x64^5=0x61 'a', 0x66^5=0x63 'c', 0x6e^5=0x6b 'k' */
+}
+```
+```c tests
+int lock(const char *text);
+__asm__(".text\n"
+        "lock: lea secret(%rip), %rsi\n xor %ecx, %ecx\n"
+        "1: movzbl (%rdi,%rcx), %eax\n xor $5, %eax\n cmp (%rsi,%rcx), %al\n jne 2f\n"
+        "inc %ecx\n cmp $5, %ecx\n jne 1b\n cmpb $0, 5(%rdi)\n jne 2f\n mov $1, %eax\n ret\n"
+        "2: xor %eax, %eax\n ret\n"
+        "secret: .byte 0x76, 0x71, 0x64, 0x66, 0x6e\n");
+int main(void) {
+    CHECK_INT((int)strlen(answer()), 5);
+    CHECK_INT(lock(answer()), 1);
+    return CM_DONE();
+}
+```
+- **L2** Work backwards. The function returns 1 only if every comparison matches and the sixth byte is 0, so the text has exactly five characters.
+- Each comparison says `text[i] ^ 5 == secret[i]`, so `text[i] = secret[i] ^ 5`.
+- The starter read the stored bytes as text. In gdb you could also set a breakpoint at the `cmp` and watch both sides.
+- "Encrypting" with a constant XOR hides text from a quick look with `strings`, and from nothing else.
+:::
+
+## This module on one page
+
+- Reproduce first, then make the case smaller, then look.
+- In gdb: `starti`, `si`, `ni`, `info registers`, `x/8gx $rsp`, `x/5i $rip`, `watch`.
+- For a crash, look at the instruction at `rip` and the registers in its operand.
+- `strace` shows the system calls. `objdump -d` and `readelf` show the file.
+- To understand a function: arguments, skeleton, details (Module 18).
+- Test the calling convention, not only the result.
+
+**From symptom to suspect**
+
+| Symptom | First suspects |
+|---|---|
+| Crash at `ret` | unbalanced stack, or a buffer that ran over the return address |
+| Crash inside a library function | stack alignment, or a bad pointer passed in |
+| Wrong only for large values | a 32-bit register where 64 bits were needed, or a signed/unsigned mix-up |
+| Wrong only for negative values | `movzx` instead of `movsx`, or `shr` instead of `sar` |
+| Works alone, fails in the program | a callee-saved register was destroyed |
+| Works in gdb, fails outside | an uninitialised register or variable, or timing |
+
 ## Challenge questions
 
 1. **A crash in a different function.** Function `a` calls `b`; the program crashes inside `a`, after `b` returns, when `a` uses `rbx` as a pointer. `b` looks correct. What do you suspect, and how do you confirm it in gdb?
@@ -604,4 +792,13 @@ rcx            0x7fffffffa3a6      140737488331686
 Before the first multiplication, `edx` = 0x811C9DC5 XOR 0x68 ('h') = 0x811C9DAD, as predicted; `eax` already holds the *next* byte 'e' (0x65), loaded early by the scheduler; `rcx` points one past the current character. After the loop (breakpoint at 0x1093), gdb prints `h = 4f9f2cab`.
 
 **Verification**: the original and the reconstruction both print `4f9f2cab odd` for `hello` and `23dabd65 odd` for `assembly`, and `usage: mystery WORD` with exit status 2 without an argument. A loop over a word list comparing the two programs' outputs finds no differences.
+:::
+
+## Read more in the books
+
+:::books
+csapp | Section 3.10, and the Bomb Lab on its website | Using gdb, and the original version of our little lock
+yurichev | Throughout | Reverse engineering by example, from one-line functions upwards
+andriesse | Chapters 1 to 6 | The ELF format, disassembly and simple analysis tools
+armsmith | Chapters 15 and 16 | Reading and understanding code on ARM64
 :::

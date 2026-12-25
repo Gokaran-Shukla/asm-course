@@ -2,11 +2,21 @@
 title: "How the Machine Runs Instructions"
 part: Part I · Foundations
 focus: ★★★ Core
-time: 9 h
+time: 10 h
 summary: The machine model behind every assembly program. The stored-program computer and the fetch-decode-execute cycle; the register files of x86-64, ARM64 and RISC-V side by side (general-purpose, instruction pointer, flags, vector registers) and how x86 registers alias; memory as an array of bytes, addresses, alignment and the layout of a running process; the memory hierarchy (registers, caches, DRAM), cache lines and locality, with real latencies; pipelining, superscalar and out-of-order execution and branch prediction in outline; virtual memory, pages and privilege levels, and what a segmentation fault really is; how instructions are encoded, using RISC-V's regular formats. Project - measure the memory hierarchy of the machine that runs your code with a pointer-chasing benchmark.
+tag: What is inside the box: registers, memory, caches, and a processor that works on many instructions at once.
+first: 1,2,3,4,6
 ---
 
 To write good assembly you need a mental model of the machine underneath: where values can live, what an instruction does to them, and what makes some instruction sequences fast and others slow. This module builds that model. It is the module with the most "theory", but every idea is tied to code you can run, and every later module relies on it.
+
+:::start
+plain: Imagine cooking. Registers are your hands, the cache is the worktop, memory is the fridge, and the disk is the supermarket. Cooking is quick while everything is on the worktop, and slow when you keep walking to the shop. Most performance advice in this course comes down to staying near the worktop.
+can: describe what happens between fetching an instruction and finishing it
+can: explain why reading memory in order is much faster than jumping around
+can: say what a segmentation fault really is
+words: register, cache, cache line, alignment, pipeline, out-of-order, branch prediction, virtual memory, segmentation fault, latency
+:::
 
 ## 3.1 The stored-program computer
 
@@ -486,6 +496,168 @@ tests:
 - **L12** `srai` shifts right while copying the sign bit: bits 63–52 (the old 31–20) end up in 11–0, and bits 63–12 all become copies of the old bit 31. The starter's logical `srli a0, a0, 20` returned 4091 instead of −5. This "shift left, arithmetic shift right" pair is the standard way to sign-extend a bit field on any architecture (x86 has `movsx` only for whole bytes and words).
 :::
 
+## 3.8 How long does a memory access take on average?
+
+A cache is only useful if it is usually right. One short formula tells you how good it is, the **average memory access time**:
+
+**average time = hit time + miss rate × miss penalty**
+
+Say a hit takes 5 cycles, and a miss costs 200 more:
+
+| Miss rate | Average time | Compared with "always hit" |
+|---|---|---|
+| 0 % | 5 cycles | 1× |
+| 1 % | 5 + 0.01 × 200 = 7 cycles | 1.4× |
+| 5 % | 15 cycles | 3× |
+| 20 % | 45 cycles | 9× |
+
+Look at the second row. A cache that is right 99 % of the time already makes memory 40 % slower than a perfect one. That is why people work so hard to remove the last few misses.
+
+**Where misses come from.** Textbooks sort them into three kinds, and each has its own cure:
+
+- **Compulsory**: the first time you touch a line, it can't be there yet. Cure: read in order, so the hardware prefetcher fetches lines before you ask.
+- **Capacity**: your data is bigger than the cache. Cure: work on one cache-sized block at a time.
+- **Conflict**: too many of your lines want the same few places in the cache, which happens with strides that are large powers of two. Cure: change the stride, often by padding an array.
+
+:::quiz single
+A loop reads consecutive 8-byte numbers from an array far larger than the cache. Lines are 64 bytes and there is no prefetching. What is the miss rate?
+- [ ] 100 %
+- [ ] 50 %
+- [x] 12.5 %
+- [ ] 1.6 %
+> Each miss brings in 64 bytes, which is 8 numbers. The first misses and the next 7 hit, so 1 in 8 misses. Reading only every eighth number would miss every time.
+:::
+
+:::quiz single
+You make the miss penalty half as large, or the miss rate half as large. Hit time stays the same. Which helps the average more?
+- [ ] Halving the penalty
+- [ ] Halving the miss rate
+- [x] They help equally
+- [ ] Neither helps, because hits dominate
+> The formula multiplies the two, so halving either gives the same product.
+:::
+
+## 3.9 What can stop the pipeline
+
+A **pipeline** works like a laundry: while one load dries, the next one washes. A simple teaching pipeline has five stages, and in the ideal case an instruction finishes on every cycle:
+
+```text
+cycle:            1    2    3    4    5    6    7
+add x1, x2, x3    IF   ID   EX   MEM  WB
+sub x4, x1, x5         IF   ID   EX   MEM  WB
+and x6, x7, x8              IF   ID   EX   MEM  WB
+```
+
+`IF` fetches the instruction, `ID` decodes it and reads registers, `EX` calculates, `MEM` touches memory, `WB` writes the result back. Three things spoil the rhythm. They are called **hazards**:
+
+- **Data hazard.** `sub` needs `x1`, but `add` writes it back only in cycle 5. The fix is **forwarding**: the result is handed straight from the end of `EX` to the next instruction, without a detour through the register file.
+- **Load-use hazard.** Forwarding can't go back in time. A load has its value only after `MEM`, so an instruction right behind it must wait a cycle. Compilers try to put something useful in that gap.
+- **Control hazard.** After a branch, which instruction comes next? The processor guesses. A wrong guess throws away everything fetched since.
+
+Modern cores are wider and deeper than this (several instructions per stage, 15 to 20 stages), and they reorder instructions. The three hazards are still exactly what limits them, and Module 20 is about fighting them.
+
+:::quiz multi
+Which pairs force a delay in the five-stage pipeline, even with forwarding?
+- [x] `ld x1, 0(x2)` then `add x3, x1, x4`
+- [ ] `add x1, x2, x3` then `add x4, x1, x1`
+- [ ] `ld x1, 0(x2)` then `add x3, x4, x5`
+- [x] a conditional branch that was predicted wrongly, then its target
+> A load's value arrives after `MEM`, one cycle too late for the next instruction. The result of an `add` can be forwarded in time. Two instructions that share no registers don't care about each other.
+:::
+
+## 3.10 Build a processor in 30 lines
+
+Nothing explains a processor as well as writing one. This toy machine has four registers and six instructions, and every instruction is one 16-bit number: four hexadecimal digits that read as *operation, destination, source, constant*.
+
+| Digits | Meaning |
+|---|---|
+| `0000` | stop |
+| `1d0k` | `r[d] = k` |
+| `2ds0` | `r[d] = r[d] + r[s]` |
+| `3ds0` | `r[d] = r[d] - r[s]` |
+| `4d0k` | if `r[d]` is not zero, jump to instruction `k` |
+| `5ds0` | `r[d] = r[d] * r[s]` |
+
+The program `1005 1101 1201 5100 3020 4003 0000` calculates 5! = 120: `r0` counts down from 5, `r1` collects the product, and `r2` holds the constant 1.
+
+:::exercise Fetch, decode, execute
+Complete `long run(const unsigned short *mem)` in C: run the program in `mem` until it stops, then return `r[1]`. The starter fetches and decodes, but it is missing two instructions.
+:::hint
+`4d0k` changes the program counter instead of a register. `pc` already points at the next instruction when you execute.
+:::
+```c starter
+long run(const unsigned short *mem) {
+    long r[4] = {0};
+    int pc = 0;
+    for (;;) {
+        unsigned ins = mem[pc++];                  // fetch, and move on
+        int op = ins >> 12, d = (ins >> 8) & 3;    // decode
+        int s = (ins >> 4) & 3, k = ins & 15;
+        switch (op) {                              // execute
+        case 0: return r[1];
+        case 1: r[d] = k; break;
+        case 2: r[d] += r[s]; break;
+        case 3: r[d] -= r[s]; break;
+        default: return -1;
+        }
+    }
+}
+```
+```c solution
+long run(const unsigned short *mem) {
+    long r[4] = {0};
+    int pc = 0;
+    for (;;) {
+        unsigned ins = mem[pc++];                  // fetch, and move on
+        int op = ins >> 12, d = (ins >> 8) & 3;    // decode
+        int s = (ins >> 4) & 3, k = ins & 15;
+        switch (op) {                              // execute
+        case 0: return r[1];
+        case 1: r[d] = k; break;
+        case 2: r[d] += r[s]; break;
+        case 3: r[d] -= r[s]; break;
+        case 4: if (r[d] != 0) pc = k; break;
+        case 5: r[d] *= r[s]; break;
+        default: return -1;
+        }
+    }
+}
+```
+```c tests
+int main(void) {
+    unsigned short fact5[] = {0x1005, 0x1101, 0x1201, 0x5100, 0x3020, 0x4003, 0x0000};
+    unsigned short add[] = {0x1107, 0x1208, 0x2120, 0x0000};
+    unsigned short sum9[] = {0x1009, 0x1100, 0x1201, 0x2100, 0x3020, 0x4003, 0x0000};
+    CHECK_INT(run(add), 15);
+    CHECK_INT(run(fact5), 120);
+    CHECK_INT(run(sum9), 45);
+    return CM_DONE();
+}
+```
+- **L5** *Fetch*: read the instruction and move the program counter forward. Real processors do this too, which is why relative jumps count from the *next* instruction.
+- **L6–L7** *Decode*: shifts and masks cut the number into fields. Fixed field positions make this cheap, and it is the reason RISC-V's formats look as they do.
+- **L13** A jump is nothing more than writing to `pc`. All loops and `if`s come from this one line.
+- **L14** The multiplication reads two registers and writes one, like the other arithmetic instructions.
+- The programs and the numbers they work on have the same form. That is the stored-program idea of section 3.1.
+:::
+
+## This module on one page
+
+- The processor repeats one cycle: **fetch, decode, execute**.
+- Registers are the fastest storage, then L1, L2 and L3 cache, then memory. Each step is several times slower.
+- Memory moves in **64-byte lines**. Use everything in a line before you go to the next.
+- Average access time = hit time + miss rate × miss penalty.
+- A pipeline is slowed by data that isn't ready, by loads, and by wrongly predicted branches.
+- Your program sees **virtual** addresses. Touching a page you don't own gives a segmentation fault.
+
+**Common misunderstandings**
+
+| People think | In fact |
+|---|---|
+| "Fewer instructions is always faster" | one cache miss costs more than a hundred additions |
+| "The processor runs my instructions one by one" | it runs dozens at once, and makes it *look* one by one |
+| "A 64-bit register is always 64 bits of data" | you can use its lower 32, 16 or 8 bits |
+
 ## Challenge questions
 
 1. **Counting cycles.** A loop runs 10⁹ iterations, and each iteration does `add rax, [rdi + rcx*8]`, sweeping a 64 MiB array sequentially over and over. Estimate its running time on a 4 GHz core with 20 GB/s of memory bandwidth. Is it limited by the instructions or by memory?
@@ -645,4 +817,13 @@ One run on a cloud virtual machine with an Intel Xeon at 2.1 GHz (`lscpu` report
 Interpretation: about 1.8 ns (4–5 cycles) up to 32 KiB, so the buffer fits in **the L1 cache** (48 KiB here: at 64 KiB it no longer fits). About 6 ns up to 1 MiB: **the L2 cache** (2 MiB, partly shared with page-table data, hence the rise at 1–2 MiB). 20–38 ns from 2 to 8 MiB: **the L3 cache**. Then about 135 ns: **DRAM**. The machine's L3 is nominally 260 MiB, but it is shared by every core of a big server chip and by other virtual machines, and the largest sizes also suffer **TLB misses**: with 4 KiB pages, 16 MiB spans 4096 pages, more than the TLB holds, so many steps also pay for a page-table walk. Measuring with huge pages (the extension) separates the two effects.
 
 The same machine reads a *sequential* array at well under 1 ns per 8-byte element even from DRAM, because the prefetcher overlaps the misses. Latency-bound code (linked lists, trees, hash tables with random access) and bandwidth-bound code (arrays) behave completely differently, and the assembly that runs them can be identical.
+:::
+
+## Read more in the books
+
+:::books
+cod | Chapters 4 and 5 | Builds the five-stage pipeline and the caches step by step, using RISC-V
+csapp | Chapters 4 and 6 | Designs a small processor (Y86-64) that you can simulate, then explains locality
+caqa | Appendices B and C | The same two topics in more depth
+drepper | Sections 2 and 3 | Where the cache numbers come from
 :::

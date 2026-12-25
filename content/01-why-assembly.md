@@ -2,13 +2,23 @@
 title: "Why Assembly? Your First Programs"
 part: Part I · Foundations
 focus: ★★★ Core
-time: 7 h
+time: 8 h
 summary: What machine code and assembly language are, why they are still worth learning, and your first complete programs. Instructions as bytes; the instruction set architecture (ISA); the assembler, linker and loader; the anatomy of an x86-64 program that calls printf; watching instructions execute in the tracer; a program with no C library that talks to the kernel through system calls; the same function in x86-64, ARM64 and RISC-V and what the differences reveal; reading what a C compiler produces; how the course runs your code and how to set up your own machine. Project - a multiplication table written twice, with the C library on x86-64 and without it on RISC-V.
+tag: Meet the processor's own language, and run your first real programs in it.
+first: 1,2,3,4,8,9
 ---
 
 A processor does not understand C, Python or Rust. It understands **machine code**: sequences of bytes, each sequence encoding one small operation like "add these two registers" or "load 8 bytes from this address". **Assembly language** is the human-readable form of machine code: one line per instruction, with names (*mnemonics*) instead of bit patterns. Every program you have ever run, whatever language it was written in, ended up as machine code, so assembly is the one language that shows you exactly what the computer is doing.
 
 This module gets you writing and running real assembly immediately, on three architectures, and sets up the mental model the rest of the course builds on. Don't worry about understanding every detail yet: each idea here gets a full module later.
+
+:::start
+plain: A processor is a very fast, very literal clerk. It has a few named trays (**registers**), a huge wall of numbered pigeonholes (**memory**), and a list of tiny orders: copy this, add that, go to line 40. Assembly language is that list of orders, written so that people can read it.
+can: say what an instruction, a register and a label are
+can: read a small x86-64 program line by line and predict what it prints
+can: run assembly in the browser, change it, and see what happens
+words: machine code, assembler, register, instruction set, mnemonic, operand, immediate, label, directive, linker, system call
+:::
 
 ## 1.1 From bytes to instructions
 
@@ -554,6 +564,152 @@ To work on your own machine (recommended from Module 4 on):
 Type the examples rather than copying them, change one thing at a time and predict the result before you run. When something crashes, step through it in the tracer or in a debugger. Assembly rewards patience: after a few modules, reading it becomes as natural as reading C.
 :::
 
+## 1.9 The trace table: be the processor
+
+The most useful tool for learning assembly is a pencil. Before you run a program, play the processor: make one column per register, one row per instruction, and fill in what changes.
+
+Take these five instructions, with `rdi` = 5 and `rsi` = 7 at the start:
+
+| Instruction | `rax` | `rdi` | `rsi` | In words |
+|---|---|---|---|---|
+| *(start)* | ? | 5 | 7 | the arguments arrive |
+| `mov rax, rdi` | **5** | 5 | 7 | copy `rdi` into `rax` |
+| `add rax, rsi` | **12** | 5 | 7 | add `rsi` to it |
+| `add rax, rax` | **24** | 5 | 7 | double it |
+| `sub rax, 3` | **21** | 5 | 7 | take away 3 |
+| `ret` | 21 | 5 | 7 | return; the answer is in `rax` |
+
+Three habits make the table work:
+
+1. **Write `?` for anything you haven't set.** A register always holds *something*, but it isn't zero unless someone made it zero.
+2. **Change only the left-hand operand.** In `add rax, rsi`, `rax` changes and `rsi` doesn't. Most x86 instructions follow this pattern.
+3. **Say the line in words.** If you can't, that is the instruction to look up (next section).
+
+Now check yourself against the tracer. Press the step button and compare each row:
+
+:::trace The same five instructions
+@ rdi=5
+@ rsi=7
+    .intel_syntax noprefix
+    .globl f
+f:
+    mov rax, rdi
+    add rax, rsi
+    add rax, rax
+    sub rax, 3
+    ret
+:::
+
+:::quiz single
+`rax` = 10 and `rcx` = 4. What are they after `sub rax, rcx` followed by `add rcx, rax`?
+- [x] `rax` = 6, `rcx` = 10
+- [ ] `rax` = 6, `rcx` = 4
+- [ ] `rax` = 10, `rcx` = 10
+- [ ] `rax` = 6, `rcx` = 14
+> The first line changes only `rax`: 10 − 4 = 6. The second changes only `rcx`: 4 + 6 = 10. It uses the new `rax`, because instructions take effect one after another.
+:::
+
+:::exercise Your own small calculation
+Write `long price(long items, long each)` in x86-64. It returns `items × each`, plus 5 for delivery. The arguments arrive in `rdi` and `rsi`, and the result goes back in `rax`. The multiply instruction is `imul rax, rsi` (`rax` becomes `rax × rsi`).
+
+Fill in a trace table for `items` = 3 and `each` = 20 before you press ▶ Run tests.
+:::hint
+You need four instructions: copy the first argument into `rax`, multiply, add, return.
+:::
+```asm starter
+    .intel_syntax noprefix
+    .text
+    .globl price
+price:
+    mov rax, rdi
+    add rax, rsi
+    add rax, 5
+    ret
+```
+```asm solution
+    .intel_syntax noprefix
+    .text
+    .globl price
+price:
+    mov rax, rdi        # rax = items
+    imul rax, rsi       # rax = items * each
+    add rax, 5          # plus delivery
+    ret                 # the result is in rax
+```
+```c tests
+long price(long items, long each);
+int main(void) {
+    CHECK_INT(price(3, 20), 65);
+    CHECK_INT(price(1, 1), 6);
+    CHECK_INT(price(0, 99), 5);
+    CHECK_INT(price(1000, 1000), 1000005);
+    return CM_DONE();
+}
+```
+- **L5** The function may not start from an unknown `rax`, so it copies the first argument there.
+- **L6** `imul rax, rsi` multiplies in place. The starter added instead: with 3 and 20 it gives 28 rather than 65.
+- **L7** Adds the constant 5, an **immediate** stored inside the instruction.
+- **L8** `ret` goes back to the caller, which looks for the result in `rax`.
+:::
+
+## 1.10 How to look an instruction up
+
+Nobody remembers every instruction. Good assembly programmers know how to look one up in a minute. The official source for x86-64 is Intel's *Software Developer's Manual*, Volume 2. Its entries look frightening at first, but they all have the same five parts, and you usually need only three of them.
+
+Here is the information in the entry for `ADD`, cut down to two of its many rows:
+
+| Opcode | Instruction | What the row says |
+|---|---|---|
+| `REX.W + 83 /0 ib` | `ADD r/m64, imm8` | add a small constant (1 byte, sign-extended) to a 64-bit register or memory |
+| `REX.W + 01 /r` | `ADD r/m64, r64` | add a 64-bit register to a 64-bit register or memory |
+
+How to read the shorthand:
+
+- `r64` is a 64-bit register, `r32` a 32-bit one, `r8` an 8-bit one.
+- `r/m64` is a 64-bit register **or** a 64-bit memory operand. If no row has two `m` operands, the instruction can't go from memory to memory.
+- `imm8` and `imm32` are constants of 1 and 4 bytes stored in the instruction.
+- `xmm1` and `ymm1` are vector registers, which you'll meet in Module 15.
+
+**Read an entry in this order:**
+
+1. **The one-line description** at the top. Is it the instruction you want?
+2. **The instruction column.** Which operand combinations exist?
+3. **"Flags Affected".** Which flags does it change? Jumps after it depend on this.
+4. **"Operation"**, the pseudocode, when a detail matters.
+5. **"Exceptions"**, when it crashes and you want to know why.
+
+On ARM64 the equivalent is the *Arm Architecture Reference Manual*, and for RISC-V it is the *Unprivileged ISA* specification, which is short enough to read from end to end.
+
+:::tip You don't need the 5,000 pages
+The [cheat sheet](../cheatsheet.html) covers what this course uses. Open the manual when the cheat sheet isn't enough.
+:::
+
+:::quiz multi
+The manual lists these forms of `MOV`, among others: `MOV r/m64, r64`, `MOV r64, r/m64`, `MOV r/m64, imm32`. Which lines are therefore possible?
+- [x] `mov qword ptr [rdi], rax`
+- [x] `mov rax, qword ptr [rdi]`
+- [x] `mov qword ptr [rdi], 7`
+- [ ] `mov qword ptr [rdi], qword ptr [rsi]`
+> Each form allows at most one memory operand (`r/m`), so memory to memory isn't on the list. The other three match a form exactly.
+:::
+
+## This module on one page
+
+- An **instruction** is a few bytes. An **assembler** turns each line of text into those bytes.
+- **Registers** are the processor's trays. Everything you calculate passes through them.
+- In Intel syntax the **destination comes first**: `add rax, rbx` changes `rax`.
+- `main` is called by the C start-up code. `_start` is where a program without the C library begins.
+- x86-64, ARM64 and RISC-V express the same ideas with different words.
+
+**Mistakes everyone makes at first**
+
+| What you see | What it usually means |
+|---|---|
+| The program prints nothing and exits | the text has no newline, or `write` got the wrong length |
+| A crash inside `printf` | the stack isn't aligned to 16 bytes, or `al` wasn't set (Module 10) |
+| "undefined reference to `main`" | you forgot `.globl main`, or misspelled the label |
+| The result is nonsense | you read a register you never set |
+
 ## Challenge questions
 
 1. **Counting bytes.** Without assembling, estimate how many bytes the first five instructions of `_start` in section 1.5 occupy, using the encodings in section 1.1 as a guide. Then press **Machine code** on that example and compare. Which instruction surprised you, and why are x86 instructions variable in length at all?
@@ -724,4 +880,12 @@ newline: .ascii "\n"
 - **L48–L50** The buffer is in `.data` because the program writes to it (`.rodata` would be read-only: writing to it is a segmentation fault).
 
 The output of both programs is the 9 × 9 table. In the debugger the RISC-V version executes about 3 000 instructions: roughly 37 per number, most of them in the digit loop. On x86-64 each `printf` call executes several hundred instructions inside the C library: convenience has a cost, which is one reason system software sometimes avoids `printf` in hot paths.
+:::
+
+## Read more in the books
+
+:::books
+duntemann | Chapters 1–3 | The gentlest introduction there is to what computers do underneath
+csapp | Chapter 1 | Follows a tiny "hello" program through the whole machine
+hyde | Chapter 1 | The same first steps in Microsoft's toolchain, useful if you work on Windows
 :::

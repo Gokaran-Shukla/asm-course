@@ -2,11 +2,21 @@
 title: "Floating Point: SSE Scalar Arithmetic"
 part: Part II · x86-64 Core
 focus: ★★★ Core
-time: 10 h
+time: 11 h
 summary: Real-number arithmetic in assembly. IEEE 754 in depth (formats, special values, subnormals, rounding, exceptions); the SSE scalar instructions x86-64 uses for float and double (movsd/movss, add/sub/mul/div/sqrt, min/max, ucomisd/comisd and their flags, conversions with truncation and rounding, roundsd); constants from memory, negation and absolute value with bit masks; floating-point arguments and results in the ABI; comparisons, NaN and the parity flag; rounding errors, cancellation and Kahan summation; MXCSR, rounding modes, FTZ/DAZ and FMA; the legacy x87 stack; floating point on ARM64 and RISC-V (F/D extensions). Project - numerical integration of π and Newton's square root, compared with the exact values.
+tag: Real numbers in a machine are rounded. Learn the instructions, and how to keep the rounding harmless.
+first: 1,2,3,4,5
 ---
 
 Integers are exact; real numbers in a computer are not. Floating-point arithmetic is fast (an addition or multiplication takes about 4 cycles and modern cores do two per cycle, more with SIMD), and it's standardised: every processor in this course implements IEEE 754, so the same operations give bit-identical results everywhere. But its rules (rounding at every step, special values like infinity and NaN, comparisons that can be "unordered") are full of traps. This module teaches the instructions and the traps.
+
+:::start
+plain: Floating point is scientific notation in binary: a sign, about 16 significant digits, and an exponent. Just as 1/3 can't be written exactly in decimal, 1/10 can't be written exactly in binary. So nearly every result is rounded, and the skill lies in knowing when that matters.
+can: calculate with `double` and `float` in assembly
+can: explain why 0.1 + 0.2 isn't 0.3, and compare numbers sensibly
+can: avoid the classic traps: NaN, cancellation, and slow conversions
+words: NaN, ulp, FMA, vector register, flags, reduction, calling convention
+:::
 
 ## 14.1 IEEE 754 in depth
 
@@ -520,6 +530,120 @@ On RISC-V, what does `flt.d a0, fa0, fa1` return when `fa0` is NaN?
 > RISC-V comparisons write 0 or 1 to an integer register; `flt` and `fle` are "signaling" comparisons that set the invalid-operation flag for NaN, `feq` is quiet. There's no unordered result to test separately: the program checks for NaN explicitly when it matters (`feq.d t0, fa0, fa0` is 0 only for NaN).
 :::
 
+## 14.8 "Equal enough": measuring the distance in ulps
+
+`0.1 + 0.2 == 0.3` is false, because the two sides differ in the last bit. The usual advice is to test `fabs(a - b) < 1e-9`. But is 1e-9 small? For numbers around 1 it is. For distances in metres between stars it is absurdly strict, and for the masses of atoms in kilograms *everything* is equal.
+
+A better question: **how many representable numbers lie between them?** The gap from one floating-point number to the next is called an **ulp** (*unit in the last place*), and it grows with the size of the number.
+
+There is a beautiful trick for counting ulps. IEEE 754 was designed so that positive doubles, read as *integers*, are in the same order as the numbers themselves. The next double is the next integer! So for two positive doubles, the distance is just the difference of their bit patterns:
+
+```asm norun
+    movq rax, xmm0          # the same 64 bits, now in an integer register
+    movq rcx, xmm1
+    sub rax, rcx            # how many doubles lie between them
+```
+
+Negative numbers need one correction, since they use sign and magnitude: a larger pattern means a *smaller* number. If the sign bit is set, replace the pattern `x` by `0x8000000000000000 − x`. Then −0.0 and +0.0 both become 0, and everything is in one long line.
+
+:::exercise Distance in ulps
+Write `long ulps(double a, double b)` in x86-64: how many steps from one representable double to the next it takes to get from `b` to `a`, as a positive number. Assume that neither is NaN and the distance fits in a signed 64-bit integer.
+:::hint
+Do the correction for each number separately. To take the absolute value of the difference, `neg` it if it is negative.
+:::
+```asm starter
+    .intel_syntax noprefix
+    .text
+    .globl ulps
+ulps:
+    movq rax, xmm0
+    movq rcx, xmm1
+    sub rax, rcx
+    jns 1f
+    neg rax
+1:  ret
+```
+```asm solution
+    .intel_syntax noprefix
+    .text
+    .globl ulps
+ulps:
+    movabs rdx, 0x8000000000000000
+    movq rax, xmm0                  # the bits of a
+    test rax, rax
+    jns 1f
+    neg rax                         # negative: 0x8000... - x
+    add rax, rdx
+1:  movq rcx, xmm1                  # the bits of b
+    test rcx, rcx
+    jns 2f
+    neg rcx
+    add rcx, rdx
+2:  sub rax, rcx                    # the signed distance
+    jns 3f
+    neg rax
+3:  ret
+```
+```c tests
+long ulps(double a, double b);
+int main(void) {
+    volatile double x = 0.1, y = 0.2;
+    CHECK_INT(ulps(x + y, 0.3), 1);
+    CHECK_INT(ulps(1.0, 1.0), 0);
+    CHECK_INT(ulps(0.0, -0.0), 0);
+    CHECK_INT(ulps(1.0, nextafter(1.0, 2.0)), 1);
+    CHECK_INT(ulps(-4.0, nextafter(-4.0, 0.0)), 1);
+    CHECK_INT(ulps(5e-324, -5e-324), 2);
+    return CM_DONE();
+}
+```
+- **L6** `movq` copies bits and converts nothing. (`cvttsd2si` would turn 0.3 into 0.)
+- **L8–L10** For negative numbers, `−x + 0x8000…` turns "sign and magnitude" into ordinary order.
+- **L16** Now the subtraction counts the doubles in between. The starter gets positive numbers right, and breaks as soon as a sign bit appears.
+- 0.1 + 0.2 and 0.3 are 1 ulp apart: as close as two *different* doubles can be. A sensible test is "at most 4 ulps", or a relative tolerance.
+:::
+
+## 14.9 Between integers and floating point
+
+A `double` has 53 significant bits, so it represents **every** integer up to 2⁵³ = 9 007 199 254 740 992 exactly. Beyond that it can only hold the even ones, then every fourth, and so on. A 64-bit counter or ID that passes through a `double` (as in JavaScript or in many spreadsheets) can therefore change silently.
+
+The way back has its own traps:
+
+| Case | `cvttsd2si rax, xmm0` gives |
+|---|---|
+| 2.9 | 2 (it cuts off the fraction) |
+| −2.9 | −2 |
+| 1e300, infinity or NaN | `0x8000000000000000`, the "integer indefinite" value |
+
+There is no crash and no flag that you would notice, only a strange number, −9223372036854775808. If you ever see it in a log file, think "bad conversion from floating point". ARM64 and RISC-V behave differently: they **saturate**, so 1e300 becomes the largest integer. (NaN becomes 0 on ARM64 and the largest integer on RISC-V.) C calls the out-of-range case undefined, and this disagreement is the reason.
+
+:::quiz multi
+Which of these survive a trip from `long` to `double` and back unchanged?
+- [x] 9 007 199 254 740 992 (2⁵³)
+- [ ] 9 007 199 254 740 993 (2⁵³ + 1)
+- [x] 2⁶² 
+- [x] −1
+> 2⁵³ + 1 needs 54 significant bits, so it is rounded to an even neighbour. 2⁶² is large but has only one significant bit. What counts is the distance between the highest and the lowest 1, not the size.
+:::
+
+## This module on one page
+
+- A `double` is a sign, an 11-bit exponent and 52 stored fraction bits: about 16 decimal digits.
+- Use `movsd`, `addsd`, `mulsd`, `divsd`, `sqrtsd` with `xmm` registers. All `xmm` registers are caller-saved on Linux.
+- `ucomisd` sets the flags like an **unsigned** comparison: use `ja` and `jb`. PF = 1 means NaN.
+- Each operation rounds once, and FMA rounds once for two operations.
+- Subtracting nearly equal numbers uncovers earlier rounding errors.
+- Compare with a tolerance, in ulps or relative to the size.
+
+**Common mistakes**
+
+| Mistake | Remedy |
+|---|---|
+| `jl` after `ucomisd` | `jb`: floating-point comparisons use the unsigned conditions |
+| `mov xmm0, 1.5` | there are no floating-point immediates: load from memory |
+| `printf` prints 0.000000 | `al` must be 1 for one vector argument |
+| Mixing `float` and `double` | convert with `cvtss2sd` or `cvtsd2ss` |
+
 ## Challenge questions
 
 1. **Why are float comparisons unsigned?** Explain why `ucomisd` sets the flags so that `ja`/`jb` (unsigned conditions) give the right answers, and why a bit-level trick lets you compare non-negative doubles as integers.
@@ -691,4 +815,14 @@ sqrtsd:        1.41421356237309515
 ```
 
 The midpoint rule's error falls as h²: 100 times more points give 10 000 times less error (8.3 × 10⁻⁴ → 8.3 × 10⁻⁸), until at N = 10⁶ the rounding errors of a million additions dominate and the error stops following the formula. Newton's method roughly doubles the number of correct digits at each step (1, 3, 6, 12, 16 digits); step 6 produced the same value as step 5, so the loop stopped without printing it. Its fixed point, 1.41421356237309492, differs from `sqrtsd`'s correctly rounded 1.41421356237309515 in the last bit: the iteration settles on a value whose own rounding errors balance, one unit in the last place away. Hardware `sqrtsd` is required by IEEE 754 to be exactly rounded, which is why libraries use it rather than iterating.
+:::
+
+## Read more in the books
+
+:::books
+goldberg | The first half | Why rounding happens, and what you can still rely on
+csapp | Sections 2.4 and 3.11 | The format, then the instructions
+higham | Chapters 1, 2 and 4 | Error analysis and summation, for people who compute for a living
+kusswurm | Chapter 5 | Scalar floating point with AVX instructions
+hackers | Chapter 17 | Floating-point numbers seen as bit patterns
 :::

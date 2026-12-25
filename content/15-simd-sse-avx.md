@@ -2,11 +2,21 @@
 title: "SIMD I: SSE and AVX"
 part: Part II · x86-64 Core
 focus: ★★★ Core
-time: 12 h
+time: 13 h
 summary: Single instruction, multiple data on x86-64. The XMM and YMM registers and their lanes; packed floating-point arithmetic (addps, mulpd …) and the aligned/unaligned load and store instructions; integer SIMD (paddd, pmulld, pcmpeqb, saturation, pmaxsd); comparisons that produce masks, blends and movmskps; shuffles and permutes (pshufd, shufps, unpck, pshufb); horizontal reductions; the AVX VEX encoding with three operands and 256-bit YMM registers, vbroadcastss, FMA and vzeroupper; loop structure (main loop and tail), alignment and data layout (AoS vs SoA); intrinsics; NEON on ARM64 and SWAR on RISC-V. Project - a Mandelbrot set renderer that iterates four pixels at once with SSE and masks.
+tag: Do four, eight or sixteen sums with one instruction.
+first: 1,2,3,4,6,9
 ---
 
 A scalar instruction does one operation; a **SIMD** (single instruction, multiple data) instruction does the same operation on several values packed into one wide register. With 128-bit SSE registers that's 4 floats, 2 doubles, 4 ints or 16 bytes per instruction; with 256-bit AVX, twice as many; with 512-bit AVX-512 (Module 16), four times. Most of the speed of modern media, crypto, compression, numerical and string code comes from SIMD, and writing it well is one of the best reasons to know assembly.
+
+:::start
+plain: A normal instruction is a hole punch for one sheet. A SIMD instruction punches a stack of sheets in one go. The catch is that you first have to line the sheets up: gather the data side by side, and deal with the few sheets that are left over at the end.
+can: turn a simple loop over an array into a SIMD loop
+can: replace an `if` inside a loop by a mask
+can: handle the leftover elements correctly
+words: SIMD, vector register, lane, mask, saturating, reduction, alignment, SoA, intrinsic, FMA
+:::
 
 ## 15.1 Registers, lanes and data types
 
@@ -566,6 +576,130 @@ tests:
 - SWAR is how C libraries implemented fast string functions before SIMD (the has-zero-byte trick of Module 12 is SWAR), and it still matters on small cores without vector units.
 :::
 
+## 15.9 A recipe for vectorising a loop
+
+You can vectorise most loops with the same five steps. Here is the recipe on a real task, making a picture brighter: add `k` to every byte, but stop at 255.
+
+1. **Write the scalar loop, and look for dependencies.** Each pixel depends only on itself, so the iterations can run in any order. Good.
+2. **Choose the lane size.** The pixels are bytes, so an `xmm` register holds 16 of them.
+3. **Translate the body.** "Add and stop at 255" is exactly `paddusb` (packed add, unsigned, *saturating*, bytes). The `if` has disappeared.
+4. **Prepare the constants.** `k` must appear in all 16 lanes. This is called a **broadcast**, and it happens once, before the loop.
+5. **Handle the rest.** 100 pixels are 6 blocks of 16 and 4 left over. Finish those with the scalar loop.
+
+Broadcasting a byte takes a few instructions with SSE2: put it in the low lane, then double it up. Bytes become a pair, the pair becomes a 4-byte group, and `pshufd` copies the group to all four places. (SSSE3 has `pshufb` and AVX2 has `vpbroadcastb`, which do it in one step.)
+
+:::exercise Brighten a picture
+Write `void brighten(unsigned char *p, long n, int k)` in x86-64 with SSE2: add `k` (0 to 255) to each of the `n` bytes, stopping at 255. `n` can be anything, including 0, and `p` may be unaligned.
+:::hint
+For the scalar tail: add in 32 bits, compare with 255, and use `cmova` to pick 255. `movdqu` loads and stores without an alignment requirement.
+:::
+```asm starter
+    .intel_syntax noprefix
+    .text
+    .globl brighten
+brighten:
+    movd xmm1, edx
+    punpcklbw xmm1, xmm1
+    punpcklwd xmm1, xmm1
+    pshufd xmm1, xmm1, 0
+1:  sub rsi, 16
+    jl 2f
+    movdqu xmm0, xmmword ptr [rdi]
+    paddb xmm0, xmm1
+    movdqu xmmword ptr [rdi], xmm0
+    add rdi, 16
+    jmp 1b
+2:  ret
+```
+```asm solution
+    .intel_syntax noprefix
+    .text
+    .globl brighten
+brighten:
+    movd xmm1, edx                  # k in the lowest byte
+    punpcklbw xmm1, xmm1            # k k
+    punpcklwd xmm1, xmm1            # k k k k
+    pshufd xmm1, xmm1, 0            # k in all 16 lanes
+    mov r8d, 255
+1:  sub rsi, 16
+    jl 2f                           # fewer than 16 are left
+    movdqu xmm0, xmmword ptr [rdi]
+    paddusb xmm0, xmm1              # 16 additions that stop at 255
+    movdqu xmmword ptr [rdi], xmm0
+    add rdi, 16
+    jmp 1b
+2:  add rsi, 16                     # 0 to 15 bytes remain
+    jz 4f
+3:  movzx eax, byte ptr [rdi]
+    add eax, edx
+    cmp eax, 255
+    cmova eax, r8d                  # the same rule for one byte
+    mov byte ptr [rdi], al
+    inc rdi
+    dec rsi
+    jnz 3b
+4:  ret
+```
+```c tests
+void brighten(unsigned char *p, long n, int k);
+int main(void) {
+    unsigned char a[100], b[100];
+    for (int n = 0; n <= 99; n += 11) {
+        for (int i = 0; i < 100; i++) a[i] = b[i] = (unsigned char)(i * 7);
+        for (int i = 0; i < n; i++) b[i + 1] = (unsigned char)(b[i + 1] + 60 > 255 ? 255 : b[i + 1] + 60);
+        brighten(a + 1, n, 60);
+        CHECK_MEM(a, b, 100);
+    }
+    return CM_DONE();
+}
+```
+- **L5–L8** Doubling three times: 1 byte, 2 bytes, 4 bytes, and then `pshufd` copies the 4-byte group everywhere.
+- **L10–L11** Subtract first, then look at the sign. When the loop ends, `rsi` is between −16 and −1, and L17 repairs it.
+- **L13** `paddusb` saturates. The starter used `paddb`, which wraps around, so bright pixels turned dark: the best-known bug in image code.
+- **L19–L26** The tail follows exactly the same rule, one byte at a time. The starter had no tail at all.
+- The test calls the function at `a + 1`, a misaligned address, and checks that the bytes before and after are unchanged.
+:::
+
+## 15.10 Four things that stop a loop from being vectorised
+
+When a compiler says "loop not vectorised", or your own attempt gives wrong answers, the reason is almost always one of these:
+
+| Obstacle | Example | Way out |
+|---|---|---|
+| **An iteration needs the previous one** | `x[i] = x[i-1] * a + b` | often none. Sums are an exception, because you may reorder them |
+| **Pointers might overlap** | `dst[i] = src[i] + 1` | promise that they don't (`restrict` in C), or check first |
+| **The path depends on the data** | `if (a[i] > 0) s += a[i];` | calculate both sides, and choose with a mask |
+| **The data is scattered** | one field of an array of structures | change the layout to one array per field (SoA) |
+
+There is a fifth reason, for floating point only: adding in a different order gives a slightly different result, so a C compiler may not vectorise a floating-point sum unless you allow it, for example with `-ffast-math`. In assembly the decision is yours, and so is the responsibility.
+
+:::quiz multi
+Which loops can be vectorised as they stand, assuming that the arrays don't overlap?
+- [x] `for (i…) c[i] = a[i] * b[i];`
+- [ ] `for (i…) a[i+1] = a[i] + 1;`
+- [x] `for (i…) if (a[i] < 0) a[i] = 0;`
+- [x] `for (i…) s ^= a[i];`
+> The second loop needs each new value for the next one. The third becomes a `max` with 0. In the fourth, XOR gives the same result in any order, so you can keep several partial results and combine them at the end.
+:::
+
+## This module on one page
+
+- `xmm` holds 16 bytes: 4 floats, 2 doubles, 4 ints or 16 bytes. `ymm` is twice as wide.
+- The suffix tells you the lanes: `ps` floats, `pd` doubles, `b` `w` `d` `q` integers.
+- `movups` and `movdqu` work at any address. `movaps` crashes if the address isn't aligned.
+- A comparison gives a **mask** of all ones or all zeros in each lane. Combine it with AND, or use a blend.
+- Every SIMD loop has three parts: set-up, main loop, tail.
+- After 256-bit code, run `vzeroupper` before calling SSE code.
+
+**Common mistakes**
+
+| Mistake | Remedy |
+|---|---|
+| `movaps` on a buffer from anywhere | `movups` |
+| No tail loop, or an endless loop for small `n` | test with n = 0, 1, 15, 16 and 17 |
+| `paddb` for pixels | `paddusb`, or widen to 16 bits |
+| `horizontal add` inside the loop | keep vertical sums, and reduce once at the end |
+
 ## Challenge questions
 
 1. **Why four accumulators?** A float dot product written with one `vfmadd231ps` accumulator runs at half the speed of the same loop with two accumulators, on a core that can start two FMAs per cycle with a latency of 4 cycles. Explain, and say how many accumulators reach peak.
@@ -760,4 +894,13 @@ Output:
 ```
 
 Each of the 2 016 pixels takes up to 255 iterations. Processing 4 per instruction quarters the number of inner-loop iterations, and the early exit (`movmskps` + `jz`) stops a group as soon as all four of its pixels have escaped; the group costs as much as its slowest pixel, which is why SIMD Mandelbrot code is less than 4× faster near the boundary. The AVX version processes 8 pixels per iteration with the same structure, using `vcmpleps` and `vmovmskps`.
+:::
+
+## Read more in the books
+
+:::books
+kusswurm | Chapters 7 to 9 | Packed integers and packed floating point, with image and statistics examples
+hyde | Chapter 11 | The SSE and AVX instruction families in depth
+csapp | Section 5.4 onwards, and the web aside on SIMD | Where vector code fits into optimisation
+agner | Manual 2, the chapter on vector programming | Practical advice, instruction by instruction
 :::

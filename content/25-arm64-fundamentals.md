@@ -2,11 +2,21 @@
 title: "ARM64 I: Registers, Instructions and the Calling Convention"
 part: Part V · Other Architectures
 focus: ★★★ Core
-time: 12 h
+time: 13 h
 summary: AArch64 as a complete instruction set, not a side note. The register file - x0–x30 and their 32-bit w views, sp, xzr/wzr, pc, NZCV; fixed 32-bit instruction encoding and what it implies for immediates (movz/movk/movn, 12-bit shifted arithmetic immediates, bitmask logical immediates); data processing with shifted and extended register operands; loads and stores - offset, pre-index and post-index addressing, register offsets with extension and scaling, load/store pair, literal loads; flags and conditions - cmp, tst, b.cond, cbz/cbnz, tbz/tbnz, csel and its family, ccmp; multiplication and division (madd, msub, smulh, udiv); the AAPCS64 calling convention - argument and result registers, callee-saved x19–x28, the frame record x29/x30, 16-byte stack alignment; Linux system calls with svc #0. Project - a libc-free program that prints Fibonacci numbers, run under QEMU.
+tag: The language of phones, Macs and many servers: tidy, regular, and pleasant once you know its habits.
+first: 1,2,3,4,5,6,8
 ---
 
 ARM64 (officially AArch64, the 64-bit execution state of the Arm architecture) runs every iPhone and Android phone, Apple-silicon Macs, AWS Graviton and many other servers, and most embedded Linux boards. Earlier modules showed ARM64 equivalents of x86 techniques; this module and the next teach it as a language of its own. Its design is very different from x86: a fixed instruction length, a load/store architecture, 31 general-purpose registers, and few special cases. Exercises run on QEMU through the course's runner.
+
+:::start
+plain: If x86-64 is an old city with crooked streets, ARM64 is a planned town: every instruction has the same length, every register has a number, and memory is touched only by special load and store instructions. You already know how to drive. This module teaches you the new street signs.
+can: read and write ARM64 functions with loops and calls
+can: use the pair loads, `csel` and the shifted operands that make ARM64 code short
+can: translate your x86-64 habits into ARM64
+words: load/store architecture, link register, immediate, flags, condition code, stack frame, callee-saved, pseudo-instruction
+:::
 
 ## 25.1 Registers
 
@@ -405,6 +415,165 @@ A static ARM64 program calls `svc #0` with `x8` = 93 and `x0` = 7. What happens?
 > 93 is `exit` in the generic system-call table used by ARM64 and RISC-V. On x86-64, `exit` is 60.
 :::
 
+## 25.8 A phrase book for x86-64 speakers
+
+| You want to … | x86-64 | ARM64 |
+|---|---|---|
+| copy a register | `mov rax, rdi` | `mov x0, x1` |
+| calculate into a third register | `lea rax, [rdi + rsi]` | `add x0, x1, x2` |
+| add a scaled register | `lea rax, [rdi + rsi*8]` | `add x0, x1, x2, lsl 3` |
+| load and move the pointer on | two instructions | `ldr x0, [x1], 8` |
+| save two registers | two `push` | `stp x19, x20, [sp, -16]!` |
+| compare with zero and jump | `test rdi, rdi` / `jz` | `cbz x0, label` |
+| test one bit and jump | `bt` / `jc` | `tbnz x0, 5, label` |
+| choose without a branch | `cmp` / `cmovl` | `cmp` / `csel x0, x1, x2, lt` |
+| the remainder | `div` leaves it in `rdx` | `udiv`, then `msub` |
+| call through a pointer | `call rax` | `blr x9` |
+| return | `ret` pops the address | `ret` jumps to `x30` |
+
+**Four habits to unlearn**
+
+1. **Arithmetic doesn't set flags** unless you ask for it: `add` doesn't, `adds` does. So you can calculate between a `cmp` and its branch.
+2. **There is no `push`.** You move `sp` yourself, always in steps of 16.
+3. **The return address isn't on the stack.** It is in `x30`, and the next `bl` overwrites it. Forgetting to save it is *the* classic beginner's bug.
+4. **`x0` is both the first argument and the result**, so it is easy to overwrite an argument that you still need.
+
+:::exercise Text to number
+Write `unsigned long parse(const char *s)` in ARM64: read decimal digits until the first character that isn't a digit, and return the number. An empty string gives 0.
+:::hint
+For each digit, value = value × 10 + digit. `madd x0, x0, x3, x2` does this in one instruction (x0 × x3 + x2). Use another register for the pointer, since `x0` will hold the result.
+:::
+```arm64 starter
+    .text
+    .globl parse
+parse:
+    mov x1, x0
+    mov x0, 0
+    mov x3, 10
+1:  ldrb w2, [x1], 1
+    sub w2, w2, '0'
+    cmp w2, 9
+    b.gt 2f
+    madd x0, x0, x3, x2
+    b 1b
+2:  ret
+```
+```arm64 solution
+    .text
+    .globl parse
+parse:
+    mov x1, x0                  // the pointer: x0 is needed for the result
+    mov x0, 0
+    mov x3, 10
+1:  ldrb w2, [x1], 1            // load a character, then step forward
+    sub w2, w2, '0'
+    cmp w2, 9
+    b.hi 2f                     // unsigned: everything else is above 9
+    madd x0, x0, x3, x2         // value * 10 + digit
+    b 1b
+2:  ret
+```
+```c tests
+unsigned long parse(const char *s);
+int main(void) {
+    CHECK_UINT(parse("42"), 42);
+    CHECK_UINT(parse("0"), 0);
+    CHECK_UINT(parse("1234567890123 apples"), 1234567890123UL);
+    CHECK_UINT(parse("7:30"), 7);
+    CHECK_UINT(parse("60 minutes"), 60);
+    return CM_DONE();
+}
+```
+- **L4** Moves the pointer out of the way before `x0` becomes the result.
+- **L7** Post-indexing: one instruction loads and moves on. `ldrb` clears the upper bits.
+- **L10** `hi` is the unsigned "above". The space and the terminating 0 become negative after the subtraction. As unsigned numbers they are huge, so the loop stops. The starter's signed `gt` let them through and kept multiplying.
+- **L11** Multiply and add in one instruction. x86-64 has no integer equivalent.
+:::
+
+## 25.9 Big numbers and a loop that leaves the carry alone
+
+Numbers of 128, 256 or 4096 bits are added like the sums you did on paper: column by column, with a carry. Each "column" is a 64-bit **limb**. ARM64 gives you `adds` (add, and set the carry) and `adcs` (add with the old carry, and set the new one).
+
+The difficulty is the loop. The carry has to survive from one round to the next, so nothing in between may touch the flags. On ARM64 this is easy, because the instructions that count and jump don't use them:
+
+- `sub x3, x3, 1` has no `s`, so it leaves the flags alone.
+- `cbnz x3, 1b` tests a register directly.
+- Loads and stores never change the flags.
+
+On x86-64 the same loop relies on `dec` and `lea`, which leave CF alone. RISC-V has no carry flag at all, so there you calculate each carry with `sltu` (Module 28).
+
+:::exercise Add two long numbers
+Write `unsigned long bn_add(unsigned long *r, const unsigned long *a, const unsigned long *b, long n)` in ARM64: r = a + b for numbers of `n` limbs (n ≥ 1), lowest limb first. Return the final carry, 0 or 1.
+:::hint
+Clear the carry before the loop with `adds xzr, xzr, xzr`. Then use `adcs` for every limb. `cset x0, cs` turns the carry into 0 or 1.
+:::
+```arm64 starter
+    .text
+    .globl bn_add
+bn_add:
+    adds xzr, xzr, xzr
+1:  ldr x4, [x1], 8
+    ldr x5, [x2], 8
+    adcs x4, x4, x5
+    str x4, [x0], 8
+    subs x3, x3, 1
+    b.ne 1b
+    cset x0, cs
+    ret
+```
+```arm64 solution
+    .text
+    .globl bn_add
+bn_add:
+    adds xzr, xzr, xzr          // 0 + 0: the carry is now 0
+1:  ldr x4, [x1], 8
+    ldr x5, [x2], 8
+    adcs x4, x4, x5             // limb + limb + old carry, sets the new carry
+    str x4, [x0], 8
+    sub x3, x3, 1               // no "s": the carry survives
+    cbnz x3, 1b                 // tests x3, not the flags
+    cset x0, cs                 // the last carry as 0 or 1
+    ret
+```
+```c tests
+unsigned long bn_add(unsigned long *r, const unsigned long *a, const unsigned long *b, long n);
+int main(void) {
+    unsigned long a[3] = {~0UL, ~0UL, 5}, b[3] = {1, 0, 7}, r[3];
+    CHECK_UINT(bn_add(r, a, b, 3), 0);
+    CHECK_HEX(r[0], 0); CHECK_HEX(r[1], 0); CHECK_HEX(r[2], 13);
+    unsigned long c[2] = {3, ~0UL}, d[2] = {4, 1};
+    CHECK_UINT(bn_add(r, c, d, 2), 1);
+    CHECK_UINT(r[0], 7); CHECK_UINT(r[1], 0);
+    unsigned long e[1] = {1}, f[1] = {2};
+    CHECK_UINT(bn_add(r, e, f, 1), 0);
+    CHECK_UINT(r[0], 3);
+    return CM_DONE();
+}
+```
+- **L4** Adding zero to zero gives a clean start.
+- **L7** One instruction handles a column, including both the incoming and the outgoing carry.
+- **L9–L10** The heart of the exercise. The starter used `subs`, which replaced the carry by the result of the count, so numbers with carries came out wrong.
+- **L11** `cs` means "carry set".
+:::
+
+## This module on one page
+
+- 31 registers `x0`–`x30`, with `w` names for the lower 32 bits. Register 31 is `sp` or `xzr`, depending on the instruction.
+- Arguments and results use `x0`–`x7`. Preserve `x19`–`x28`, `x29` and `x30`.
+- Only loads and stores touch memory: `[x1, 8]`, `[x1, 8]!` (first move, then use), `[x1], 8` (first use, then move).
+- Add an `s` to set the flags.
+- A function that calls another one saves `x29` and `x30` with `stp` first.
+- `sp` must always be a multiple of 16.
+
+**Common mistakes**
+
+| What you see | Cause |
+|---|---|
+| The function never returns, or loops for ever | `x30` wasn't saved before `bl` |
+| "Bus error" at a stack access | `sp` isn't a multiple of 16 |
+| "immediate cannot be moved by a single instruction" | build it with `movz` and `movk`, or use `ldr x0, =value` |
+| A comparison seems to be ignored | you wrote `sub` where you needed `subs` |
+
 ## Challenge questions
 
 1. **Why no flags by default?** x86 arithmetic instructions always set flags; most ARM64 instructions don't. What does each choice cost and enable?
@@ -525,4 +694,12 @@ The disassembly (`aarch64-linux-gnu-objdump -d fib`) shows the fixed-length enco
   4000cc:	1100c0a5 	add	w5, w5, #0x30
   4000d0:	381ffc25 	strb	w5, [x1, #-1]!
 ```
+:::
+
+## Read more in the books
+
+:::books
+armsmith | Chapters 2 to 6 | The same ground at a slower pace, on real boards
+cod | Section 2.18 | A compact view of the ARMv8 instruction set beside RISC-V
+csapp | Chapter 3 | Read it with an ARM64 listing next to it: the concepts carry over
 :::

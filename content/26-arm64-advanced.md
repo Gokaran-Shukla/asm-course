@@ -2,11 +2,21 @@
 title: "ARM64 II: Floating Point, NEON and the Memory Model"
 part: Part V · Other Architectures
 focus: ★★ Advanced
-time: 12 h
+time: 13 h
 summary: The rest of AArch64 for real programs. Scalar floating point - d, s and h registers, fadd/fmul/fdiv/fsqrt, fused multiply-add (fmadd, fmsub, fnmadd), conversions with explicit rounding (fcvtzs, fcvtns, fcvtas, scvtf), fcmp and fcsel, FPCR; NEON in depth - arrangements, lane access (ins, umov, dup), widening and narrowing (uaddl, uaddw, xtn, sqxtn), saturating arithmetic, across-vector reductions (addv, umaxv), table lookup (tbl, tbx), permutes (zip, uzp, trn, ext), structure loads ld2/ld3/ld4; the weak memory model, acquire/release, LSE atomics; differences between Linux, macOS and Windows on ARM64; SVE and SVE2 in brief; reading clang and gcc output for ARM64. Project - a NEON hexadecimal encoder built on tbl and zip, verified against sprintf.
+tag: Fractions, vectors and safe sharing between cores on ARM64.
+first: 1,2,3,7
 ---
 
 Module 25 covered the integer core of AArch64. This module adds floating point, the NEON SIMD unit (part of every ARMv8-A processor, so always available), and the concurrency rules, then compares the platforms that run ARM64 code.
+
+:::start
+plain: NEON is ARM64's version of the hole punch for a stack of sheets, and every 64-bit ARM processor has it. Its instructions are unusually readable: `add v0.4s, v1.4s, v2.4s` says "add four single words". Once you know what `.4s` and `.16b` mean, you can read most of them aloud.
+can: write floating-point and NEON code for ARM64
+can: sum up a vector without overflowing its lanes
+can: use the acquire and release instructions correctly
+words: SIMD, lane, vector register, FMA, saturating, reduction, memory model, memory barrier, atomic
+:::
 
 ## 26.1 Scalar floating point
 
@@ -403,6 +413,115 @@ What does the compiler-generated pair `udiv w2, w0, w1` / `msub w0, w2, w1, w0` 
 > The quotient times the divisor, subtracted from the dividend, is the remainder: C's `%` for unsigned operands.
 :::
 
+## 26.7 Widening: when the answer needs more room than the inputs
+
+Add up a thousand bytes, and the total won't fit in a byte. On x86 you unpack by hand or use special instructions such as `psadbw`. NEON has a whole family for this problem, and the letter tells you what happens:
+
+| Letter | Name | Example | Meaning |
+|---|---|---|---|
+| `l` | long | `uaddl v0.8h, v1.8b, v2.8b` | small + small = wide |
+| `w` | wide | `uaddw v0.8h, v0.8h, v1.8b` | wide + small = wide |
+| `n` | narrow | `xtn v0.8b, v1.8h` | keep the lower half of each lane |
+| `p` | pairwise | `uaddlp v0.8h, v1.16b` | add neighbours, into lanes twice as wide |
+| `v` | across | `uaddlv h0, v1.16b` | the whole vector into one number |
+
+With `uadalp` ("add pairwise and accumulate") you can build a neat ladder: 16 bytes become 8 half-words, and those are added into 4 words. No step can overflow, and there are no shuffles.
+
+Newer processors go further. The dot-product instructions `udot` and `sdot` multiply groups of four bytes and add the products into 32-bit lanes, all in one step. Neural networks with 8-bit weights live on them, but they are an optional extension, so test for it at run time.
+
+:::exercise Add up all the bytes
+Write `unsigned long sum_u8(const unsigned char *p, long n)` in ARM64 NEON: the sum of `n` bytes, where `n` is a multiple of 16 below one million (or 0).
+:::hint
+Keep four 32-bit totals in one register. In each round: `uaddlp` from `.16b` to `.8h`, then `uadalp` into `.4s`. At the end, `addv s0, v0.4s`.
+:::
+```arm64 starter
+    .text
+    .globl sum_u8
+sum_u8:
+    movi v0.16b, 0
+1:  subs x1, x1, 16
+    b.lt 2f
+    ldr q1, [x0], 16
+    add v0.16b, v0.16b, v1.16b
+    b 1b
+2:  uaddlv h0, v0.16b
+    fmov w0, s0
+    ret
+```
+```arm64 solution
+    .text
+    .globl sum_u8
+sum_u8:
+    movi v0.4s, 0                   // four 32-bit totals
+1:  subs x1, x1, 16
+    b.lt 2f
+    ldr q1, [x0], 16
+    uaddlp v1.8h, v1.16b            // 16 bytes -> 8 sums of two
+    uadalp v0.4s, v1.8h             // -> added in pairs to the 4 totals
+    b 1b
+2:  addv s0, v0.4s                  // the 4 totals -> one
+    fmov w0, s0                     // 32-bit move: clears the top half of x0
+    ret
+```
+```c tests
+unsigned long sum_u8(const unsigned char *p, long n);
+int main(void) {
+    static unsigned char a[4096];
+    CHECK_UINT(sum_u8(a, 0), 0);
+    for (int i = 0; i < 16; i++) a[i] = (unsigned char)(i + 1);
+    CHECK_UINT(sum_u8(a, 16), 136);
+    memset(a, 255, sizeof a);
+    CHECK_UINT(sum_u8(a, 32), 8160);
+    CHECK_UINT(sum_u8(a, 4096), 1044480);
+    return CM_DONE();
+}
+```
+- **L8** The largest pair is 255 + 255 = 510, which fits easily in 16 bits.
+- **L9** Each 32-bit lane collects four bytes per round. It could do that for more than four million rounds before overflowing.
+- **L11** `addv` adds across the vector: once, at the end.
+- The starter kept *byte* totals. They wrap at 256, so it is right for small sums and wrong for anything longer.
+:::
+
+## 26.8 Counting with sixteen little counters
+
+Here is a trick that works on every SIMD machine. A comparison sets a matching lane to all ones, and all ones is −1. So if you **subtract** the mask from a vector of counters, every match adds 1:
+
+```arm64 norun
+    cmeq v2.16b, v1.16b, v3.16b     // 0xff where the byte matches, 0 elsewhere
+    sub  v0.16b, v0.16b, v2.16b     // counter - (-1) = counter + 1
+```
+
+There is one danger: each counter is only a byte, so it can count to 255 and no further. The solution is two nested loops. The inner one runs at most 255 times. The outer one then empties the small counters into a wide total, with `uaddlv` or the ladder from section 26.7, and starts again from zero.
+
+This "count small, then widen now and then" idea keeps nearly all of the work at full width, and the best byte-counting code on x86 uses it as well.
+
+:::quiz single
+You subtract the mask in every round, without ever emptying the counters. On what input does it first go wrong?
+- [ ] On any input longer than 255 bytes
+- [x] When one lane has seen 256 matches, which needs at least 4096 bytes
+- [ ] When there are 256 matches in total
+- [ ] Never, because the lanes saturate
+> Each lane sees only every sixteenth byte, so 256 matches in one lane need 256 × 16 = 4096 bytes. That is why a test with a short text would pass. `sub` wraps around. The saturating version would be `uqsub`, and it doesn't help here.
+:::
+
+## This module on one page
+
+- Scalar floating point: `d0` and `s0`. Vectors: `v0.2d`, `v0.4s`, `v0.8h`, `v0.16b`.
+- `v0`–`v7` carry arguments. Of `v8`–`v15`, preserve the lower 64 bits.
+- `fmadd d0, d1, d2, d3` = d1 × d2 + d3, rounded once.
+- To reduce: `addv`, `umaxv`, `uaddlv`, or `faddp` for floating point.
+- Sharing between threads: `ldar` to look, `stlr` to publish. Or use the LSE atomics, such as `ldadd`.
+- macOS and Linux differ in details: names start with `_`, `x18` is reserved, and variadic arguments go on the stack.
+
+**Common mistakes**
+
+| Mistake | Remedy |
+|---|---|
+| Overflowing byte or half-word sums | widen with `uaddlp` and `uadalp` |
+| Using `v8`–`v15` without saving them | prefer `v16`–`v31`, which are free |
+| Plain `str` to publish data to another thread | `stlr` |
+| Expecting `movmskb` | it doesn't exist: use `umaxv`, or `shrn` to make a 64-bit mask |
+
 ## Challenge questions
 
 1. **tbl as a universal shuffle.** How would you reverse the 16 bytes of `v0` with `tbl`, and which single NEON instructions do the same for smaller reversals?
@@ -517,4 +636,12 @@ matches sprintf for all 4096 bytes
 ```
 
 The bytes of "Hello, NEON!" are 48 65 6C 6C 6F 2C 20 4E 45 4F 4E 21, followed by the four test bytes, exactly as printed. Each iteration does the work of 16 `sprintf` calls in 8 NEON instructions plus the loop control.
+:::
+
+## Read more in the books
+
+:::books
+armsmith | Chapters 11 to 14 | Multiplication, floating point, NEON and optimisation
+bos | Chapter 7 | The best explanation of ARM64's ordering instructions beside x86's
+cod | Section 3.8 onwards | Subword parallelism and matrix multiplication
 :::

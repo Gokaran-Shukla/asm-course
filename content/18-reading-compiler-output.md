@@ -2,11 +2,21 @@
 title: "Reading Compiler Output"
 part: Part III · Tools and Techniques
 focus: ★★★ Core
-time: 9 h
+time: 10 h
 summary: How to read what gcc and clang produce, the skill you'll use most often after this course. Producing assembly listings (-S, -masm=intel, objdump, Compiler Explorer) and filtering the noise; what changes between -O0, -O2 and -O3; the idioms optimisers use - xor zeroing, lea arithmetic, multiplication by magic constants instead of division, signed division by powers of two, branch-free abs, min, max and sign with cmov and setcc, switch as jump table, rotated loops with the test at the bottom, strength reduction, unrolling and vectorisation, inlining and tail calls, frame-pointer omission; why undefined behaviour and aliasing change the code; mapping assembly back to source with -g and objdump -S. Project - a line-by-line annotation of real gcc -O2 output for a digit-sum loop and a switch.
+tag: Read what the compiler wrote. It is the skill you will use most after this course.
+first: 1,2,3,5,8
 ---
 
 You will read far more assembly than you write. Every time you ask "why is this slow?", "did the compiler vectorise this loop?", "what does this crash address correspond to?" or "is this constant-time?", the answer is in the compiler's output. This module teaches you to read it fluently. Every listing here is real output of gcc 13.3 with `-O2 -masm=intel -fno-asynchronous-unwind-tables -fcf-protection=none` (the last two options remove CFI directives and `endbr64` instructions, which are important but clutter listings).
+
+:::start
+plain: Reading compiler output is like reading a letter from someone who hates wasting paper. Nothing is written the way you would write it, but the same abbreviations come back all the time. Learn twenty of them and the letter becomes easy.
+can: produce a clean listing of any C function
+can: recognise the standard tricks for division, `if` and `switch`
+can: rebuild the C code of a small function from its assembly
+words: idiom, basic block, inline assembly, jump table, tail call, unrolling, vectorisation, undefined behaviour, aliasing, frame pointer
+:::
 
 ## 18.1 Getting listings and removing the noise
 
@@ -500,6 +510,138 @@ Which of these are typical results of optimisation that make -O2 code hard to ma
 > Optimisation preserves observable behaviour (output, volatile accesses) but freely moves, merges and deletes computations, which is why debuggers show "<optimized out>" variables and jumpy line numbers at -O2.
 :::
 
+## 18.8 A method for reading any function
+
+Don't read from top to bottom. Work in passes, and write on the listing (or in a text editor) as you go:
+
+1. **Mark the arguments.** Write `rdi = p`, `rsi = n` at the top. How the code uses them tells you the types: `[rdi + rcx*4]` with `dword` means `int *`.
+2. **Find the skeleton.** Draw an arrow for each jump. A backward jump is a loop, and a forward one is an `if` or an exit.
+3. **Name the registers.** What does each hold *in the loop*? "`eax` = sum, `rcx` = i".
+4. **Translate line by line** into simple C, one statement per instruction, with ugly names.
+5. **Tidy up.** Merge the statements, choose good names, and turn `goto`s into `while` and `if`.
+6. **Check it.** Compile your version and compare the listings, or run both on a few inputs.
+
+An example, with the notes already added:
+
+```asm norun
+f:                                # rdi = p, rsi = n
+    test rsi, rsi                 # if (n <= 0) return 0
+    jle .L4
+    lea rdx, [rdi + rsi*4]        # end = p + n          -> p is int * (or unsigned *)
+    xor eax, eax                  # r = 0
+    xor r8d, r8d                  # a zero, kept for later
+.L3:                              # do {
+    mov ecx, dword ptr [rdi]      #   x = *p
+    add rdi, 4                    #   p++
+    test ecx, ecx
+    cmovs ecx, r8d                #   if (x < 0) x = 0
+    add eax, ecx                  #   r += x
+    cmp rdi, rdx
+    jne .L3                       # } while (p != end)
+    ret
+.L4:
+    xor eax, eax
+    ret
+```
+
+After step 5 it reads: *add up the positive elements of an int array*. The scale factor gave the type, the `cmovs` the condition, and the pointer comparison the loop.
+
+:::exercise Rebuild the source
+Read this function, and write a C version of it. The arguments are in `rdi` and `rsi`.
+
+```asm norun
+mystery:
+    xor eax, eax
+    test rsi, rsi
+    je .L1
+.L2:
+    imul rax, rax, 31
+    movzx edx, byte ptr [rdi]
+    inc rdi
+    add rax, rdx
+    dec rsi
+    jne .L2
+.L1:
+    ret
+```
+:::hint
+`movzx … byte ptr` gives the type of the first argument. The register `rax` is multiplied by 31 *before* the new value is added.
+:::
+```c starter
+unsigned long mystery(const unsigned char *p, unsigned long n) {
+    unsigned long r = 0;
+    while (n--) r = (r + *p++) * 31;
+    return r;
+}
+```
+```c solution
+unsigned long mystery(const unsigned char *p, unsigned long n) {
+    unsigned long h = 0;                 // xor eax, eax
+    for (unsigned long i = 0; i < n; i++)
+        h = h * 31 + p[i];               // imul by 31, then add the byte
+    return h;
+}
+```
+```c tests
+int main(void) {
+    CHECK_UINT(mystery((const unsigned char *)"", 0), 0);
+    CHECK_UINT(mystery((const unsigned char *)"a", 1), 97);
+    CHECK_UINT(mystery((const unsigned char *)"ab", 2), 97 * 31 + 98);
+    CHECK_UINT(mystery((const unsigned char *)"hash", 4), 3195150);
+    CHECK_UINT(mystery((const unsigned char *)"\xff\xff", 2), 255 * 32);
+    return CM_DONE();
+}
+```
+- **L1** `movzx` from a byte means `unsigned char`. For a signed `char` the compiler would have used `movsx`. The length counts down to zero.
+- **L4** The order matters: multiply, then add. The starter added first, which gives a different function.
+- This is the well-known "times 31" string hash. Compilers often turn the multiplication into `(h << 5) - h`, which you may recognise as `sal`/`sub`.
+:::
+
+## 18.9 A field guide to common shapes
+
+Birdwatchers learn silhouettes. These are the silhouettes of compiled code:
+
+| You see | It is probably |
+|---|---|
+| `imul` by a strange large constant, then `shr` | division by a constant (18.3) |
+| that, then `imul` by the divisor and `sub` | the remainder, `% n` |
+| `lea` with scale 1, 2, 4 or 8, then an `add` or `shl` | multiplication by a small constant |
+| `mov`, `sar 31`, `xor`, `sub` | absolute value |
+| `cmp` with a constant, `ja`, then a load from a table and `jmp rax` | a `switch` |
+| `lea eax, [rdi - 48]`, `cmp al, 9`, `jbe` | "is it a digit?" |
+| `pxor xmm0, xmm0` right before `cvtsi2sd` | breaking a false dependency, not arithmetic |
+| `mov rax, qword ptr fs:40` | a stack canary: ignore it while you read |
+| `endbr64` | a landing pad for indirect jumps: ignore it as well |
+| `ud2` after a call | the compiler believes that the call never returns |
+| `nop word ptr [rax + rax]` | alignment padding |
+
+:::quiz single
+You find `lea eax, [rdi - 97]` / `cmp eax, 25` / `setbe al`. What is being tested?
+- [ ] Whether the argument is above 25
+- [x] Whether the argument is a lower-case letter
+- [ ] Whether the argument is negative
+- [ ] Whether two characters are equal
+> 97 is `'a'` and there are 26 letters. After subtracting 97, the letters lie between 0 and 25, and everything else is larger as an unsigned number. Two comparisons became one.
+:::
+
+## This module on one page
+
+- `gcc -O2 -S -masm=intel` gives a listing. Compiler Explorer gives one in colour.
+- Read `-O1` or `-O2`. `-O0` is noise, and `-O3` adds vectorised copies of every loop.
+- Constants give functions away: division, hashes, character ranges.
+- A backward jump is a loop. `cmov` or `setcc` is an `if`.
+- The compiler may assume that undefined behaviour never happens, so "impossible" checks can disappear.
+- Arguments first, skeleton second, details last.
+
+**When the output surprises you**
+
+| Surprise | Usual reason |
+|---|---|
+| The function is missing | it was inlined, or it was `static` and unused |
+| The loop is gone | the compiler worked out the result |
+| The code is enormous | unrolled and vectorised: try `-O1` or `-fno-tree-vectorize` |
+| Two loads of the same variable | possible aliasing, or `volatile` |
+
 ## Challenge questions
 
 1. **Find the magic.** Without a compiler, explain why `0xAAAAAAAAAAAAAAAB` followed by `shr rdx, 1` divides an unsigned 64-bit value by 3.
@@ -699,4 +841,13 @@ digit_sum(99999) = 45, four
 ```
 
 1 234 567 890 = 7 × 176 366 841 + 3, so `kind(3)` is "three"; 99 999 = 7 × 14 285 + 4.
+:::
+
+## Read more in the books
+
+:::books
+csapp | Chapter 3 | Teaches exactly this skill, with many "fill in the missing C" problems
+yurichev | The first part, on code patterns | Hundreds of tiny C functions beside their machine code
+hackers | Chapter 10 | Where the magic division constants come from
+agner | Manual 1 | What compilers can and can't optimise
 :::
