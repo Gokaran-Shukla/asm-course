@@ -741,7 +741,21 @@ class Renderer:
 
 
 # --------------------------------------------------------------------------- page shell
+def five_foot(depth: str) -> str:
+    """The five core books, named at the foot of every page."""
+    links = "".join(f'<li><a href="{depth}five-books.html#five-{k}">{esc(BOOKS[k]["title"])}</a> <span class="muted">{esc(BOOKS[k]["by"])}</span></li>' for k in FIVE)
+    return f'<footer class="fivefoot"><p><b>The five books behind this course</b></p><ol>{links}</ol></footer>'
+
+
+def five_home() -> str:
+    cards = "".join(f'<a class="fivecard" href="five-books.html#five-{k}"><b>{esc(BOOKS[k]["title"])}</b><span class="muted small">{esc(BOOKS[k]["by"])} · {esc(BOOKS[k]["ed"])}</span>'
+                    f'<span class="small">{len(FIVE[k])} chapters mapped to this course</span></a>' for k in FIVE)
+    return (f'<h2 class="section-title">Built on five books</h2><p>Each module merges what these books teach about its topic, and ends with a comparison: '
+            f'what they agree on, what each adds, and where they differ. <a href="five-books.html">See every chapter mapped</a>.</p><div class="fivecards">{cards}</div>')
+
+
 def page(title: str, body: str, nav: str, depth: str = "", extra_head: str = "", page_id: str = "") -> str:
+    foot = "" if page_id in ("home", "fivebooks") else five_foot(depth)
     return f"""<!DOCTYPE html>
 <html lang="en" data-theme="light">
 <head>
@@ -775,7 +789,7 @@ def page(title: str, body: str, nav: str, depth: str = "", extra_head: str = "",
 </header>
 <div class="layout">
   <aside class="sidebar" id="sidebar">{nav}</aside>
-  <main class="content" id="main">{body}</main>
+  <main class="content" id="main">{body}{foot}</main>
 </div>
 <div id="toast" class="toast" hidden></div>
 <div id="glpop" class="glpop" role="tooltip" hidden></div>
@@ -1004,6 +1018,7 @@ def build() -> None:
   <div><b>✅ Quiz + exercise per concept</b><span>Single- and multiple-answer quizzes and auto-graded exercises, each with a line-by-line answer.</span></div>
   <div><b>🛠 Plan and build projects</b><span>After every module: a project brief that guides your design, then a full solution explained line by line.</span></div>
 </section>
+{five_home()}
 <h2 class="section-title">The modules</h2>
 <div class="cards">{"".join(cards)}</div>
 <section id="plan" class="plan">{plan_html}</section>

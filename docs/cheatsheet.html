@@ -7,8 +7,8 @@
 <meta name="description" content="Learn assembly language from the bits up: how the processor really works, x86-64 in depth, ARM64 and RISC-V, the calling conventions and system interfaces that connect assembly to C and the operating system, SIMD, performance, linking and debugging, and real programs written and run in your browser">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%232f5fb4'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>ASM</text></svg>">
 <script>try{var t=localStorage.getItem('asm-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
-<link rel="stylesheet" href="assets/style.css?v=53c0636734">
-<link rel="stylesheet" href="assets/pygments.css?v=53c0636734">
+<link rel="stylesheet" href="assets/style.css?v=d0d97881bc">
+<link rel="stylesheet" href="assets/pygments.css?v=d0d97881bc">
 
 </head>
 <body data-page="cheatsheet" data-root="">
@@ -363,16 +363,16 @@
 <h2>gdb (<a href="modules/19-debugging-reverse-engineering.html">Module 19</a>)</h2>
 <p><code>starti</code> · <code>break *addr</code> · <code>si</code> / <code>ni</code> · <code>finish</code> · <code>info registers</code> · <code>p/x $rax</code> · <code>x/8gx $rsp</code> · <code>x/s $rdi</code> · <code>x/10i $pc</code> · <code>display/i $pc</code> · <code>watch *(long*)addr</code> · <code>bt</code> · <code>layout asm</code> · <code>set disassembly-flavor intel</code> · PIE base under gdb: <code>0x555555554000</code>.</p>
 <h2>Performance rules of thumb (<a href="modules/20-performance.html">Module 20</a>)</h2>
-<p>Latency: <code>add</code> 1, <code>imul</code> 3, L1 load 4–5, <code>addsd</code>/FMA 4, <code>divsd</code> 13–15, <code>div r64</code> 15–40 cycles; L2 ~14, L3 ~40–70, DRAM ~250+ cycles. Accumulators needed = latency × throughput. Mispredicted branch ≈ 15–20 cycles. Measure with <code>rdtsc</code>/<code>perf</code>, best of many runs, results consumed.</p></article></main>
+<p>Latency: <code>add</code> 1, <code>imul</code> 3, L1 load 4–5, <code>addsd</code>/FMA 4, <code>divsd</code> 13–15, <code>div r64</code> 15–40 cycles; L2 ~14, L3 ~40–70, DRAM ~250+ cycles. Accumulators needed = latency × throughput. Mispredicted branch ≈ 15–20 cycles. Measure with <code>rdtsc</code>/<code>perf</code>, best of many runs, results consumed.</p></article><footer class="fivefoot"><p><b>The five books behind this course</b></p><ol><li><a href="five-books.html#five-csapp">Computer Systems: A Programmer&#x27;s Perspective</a> <span class="muted">Randal E. Bryant and David R. O&#x27;Hallaron</span></li><li><a href="five-books.html#five-hyde">The Art of 64-Bit Assembly, Volume 1</a> <span class="muted">Randall Hyde</span></li><li><a href="five-books.html#five-kusswurm">Modern X86 Assembly Language Programming</a> <span class="muted">Daniel Kusswurm</span></li><li><a href="five-books.html#five-armsmith">Programming with 64-Bit ARM Assembly Language</a> <span class="muted">Stephen Smith</span></li><li><a href="five-books.html#five-cod">Computer Organization and Design, RISC-V Edition</a> <span class="muted">David A. Patterson and John L. Hennessy</span></li></ol></footer></main>
 </div>
 <div id="toast" class="toast" hidden></div>
 <div id="glpop" class="glpop" role="tooltip" hidden></div>
-<script src="assets/glossary.js?v=53c0636734" defer></script>
-<script src="assets/search-index.js?v=53c0636734" defer></script>
-<script src="assets/memviz.js?v=53c0636734" defer></script>
-<script src="assets/rvsim.js?v=53c0636734" defer></script>
-<script src="assets/x86trace.js?v=53c0636734" defer></script>
-<script src="assets/widgets.js?v=53c0636734" defer></script>
-<script src="assets/app.js?v=53c0636734" defer></script>
+<script src="assets/glossary.js?v=d0d97881bc" defer></script>
+<script src="assets/search-index.js?v=d0d97881bc" defer></script>
+<script src="assets/memviz.js?v=d0d97881bc" defer></script>
+<script src="assets/rvsim.js?v=d0d97881bc" defer></script>
+<script src="assets/x86trace.js?v=d0d97881bc" defer></script>
+<script src="assets/widgets.js?v=d0d97881bc" defer></script>
+<script src="assets/app.js?v=d0d97881bc" defer></script>
 </body>
 </html>
