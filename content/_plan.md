@@ -1,15 +1,16 @@
 ## Study plan and how the course is weighted
 
-The course runs to about **364 hours** and is deliberately **unequal**. Assembly is learned on one architecture in depth, then carried to others. Part II (the x86-64 core) is the heaviest part, close to 40 % of the course: registers, addressing, flags, control flow, the stack and the ABI, strings, system calls, floating point and SIMD. Everything later builds on it: tools and performance (Part III), the systems view (Part IV), ARM64 and RISC-V (Part V), and real algorithms, kernels and a virtual machine (Part VI). Every module asks the same three questions: **what does the machine actually do, what does it cost, and how do I know it's correct?**
+The course runs to about **442 hours** and is deliberately **unequal**. Assembly is learned on one architecture in depth, then carried to others. Part II (the x86-64 core) is the heaviest part, about a third of the course: registers, addressing, flags, control flow, the stack and the ABI, strings, system calls, floating point and SIMD. Everything later builds on it: tools and performance (Part III), the systems view (Part IV), ARM64 and RISC-V (Part V), real algorithms, kernels and a virtual machine (Part VI), and the wider picture: gates, `malloc`, networks, images, devices, other languages and parallel machines (Part VII). Every module asks the same three questions: **what does the machine actually do, what does it cost, and how do I know it's correct?**
 
 | Part | Modules | Level | Hours | Share |
 |---|---|---|---|---|
-| I · Foundations | 01–04 | Beginner | 39 h | 11% |
-| II · x86-64 Core ★ | 05–16 | Core | 137 h | 38% |
-| III · Tools and Techniques | 17–22 | Core / Advanced | 66 h | 18% |
-| IV · Systems | 23–24 | Advanced | 21 h | 6% |
-| V · Other Architectures | 25–28 | Core / Advanced | 48 h | 13% |
-| VI · Putting It Together | 29–32 | Advanced / Expert | 53 h | 15% |
+| I · Foundations | 01–04 | Beginner | 39 h | 9% |
+| II · x86-64 Core ★ | 05–16 | Core | 139 h | 31% |
+| III · Tools and Techniques | 17–22 | Core / Advanced | 67 h | 15% |
+| IV · Systems | 23–24 | Advanced | 21 h | 5% |
+| V · Other Architectures | 25–28 | Core / Advanced | 48 h | 11% |
+| VI · Putting It Together | 29–32 | Advanced / Expert | 53 h | 12% |
+| VII · The Complete Picture | 33–41 | Core / Advanced | 75 h | 17% |
 
 **New to all this? Take two trips.** On the first trip, open each module's contents list and choose *First reading only*. The advanced sections fold away, and you get the ideas and the essential skills. Come back for the second trip when you want the depth. Nobody learns assembly in a single pass.
 
@@ -17,15 +18,19 @@ The course runs to about **364 hours** and is deliberately **unequal**. Assembly
 
 | Pace | Daily time | Finishes in | Suggested rhythm |
 |---|---|---|---|
-| Steady | 1 h/day | about 12 months | one section a day, the module project at the weekend |
-| Focused | 2 h/day | about 6 months | one module a week |
-| Intensive | 5 h/day | about 11 weeks | one module every 2 days, project included |
+| Steady | 1 h/day | about 15 months | one section a day, the module project at the weekend |
+| Focused | 2 h/day | about 7 to 8 months | one module a week |
+| Intensive | 5 h/day | about 13 weeks | one module every 2 days, project included |
 
 **Shorter routes**
 
 - **Read compiler output and debug crashes** (most programmers' real need): Modules 1–11, 13, 18, 19, 20.
-- **Performance and SIMD**: Modules 1–11, 14–16, 18, 20, 29, 30, 31.
-- **Systems and security**: Modules 1–13, 19, 21–24, 31.
+- **Performance and SIMD**: Modules 1–11, 14–16, 18, 20, 29–31, 35, 38, 41.
+- **Scientific computing**: Modules 1–11, 14–16, 20, 30, 34, 35, 38, 40, 41.
+- **Embedded devices**: Modules 1–4, 25–28, 23, 33, 39.
+- **Computer architecture**: Modules 1–3, 20, 21, 23, 27, 28, 33–35, 41.
+- **Along with one of the five books**: open [Five books, one course](five-books.html), choose the book, and follow its chapters.
+- **Systems and security**: Modules 1–13, 19, 21–24, 31, 35–37.
 - **ARM64 or RISC-V first** (you know another assembly language): Modules 1–4, then 25–26 (ARM64) or 27–28 (RISC-V), dipping into 5–16 for the concepts they reference.
 
 **When you are stuck**

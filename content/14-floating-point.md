@@ -817,12 +817,22 @@ sqrtsd:        1.41421356237309515
 The midpoint rule's error falls as h²: 100 times more points give 10 000 times less error (8.3 × 10⁻⁴ → 8.3 × 10⁻⁸), until at N = 10⁶ the rounding errors of a million additions dominate and the error stops following the formula. Newton's method roughly doubles the number of correct digits at each step (1, 3, 6, 12, 16 digits); step 6 produced the same value as step 5, so the loop stopped without printing it. Its fixed point, 1.41421356237309492, differs from `sqrtsd`'s correctly rounded 1.41421356237309515 in the last bit: the iteration settles on a value whose own rounding errors balance, one unit in the last place away. Hardware `sqrtsd` is required by IEEE 754 to be exactly rounded, which is why libraries use it rather than iterating.
 :::
 
-## Read more in the books
+## Five books, one chapter
+
+:::merge
+all: Nearly every operation rounds. Compare with a tolerance, beware of subtracting almost equal numbers, and know where NaN goes.
+csapp | derives the format from fractions in base 2, and reads compiled floating-point code.
+hyde | covers the old x87 unit as well as SSE, and translates whole formulas.
+kusswurm | works through scalar AVX code: conversions, comparisons, means.
+armsmith | does the same on ARM64, rounding errors included.
+cod | shows the algorithm *inside* the adder and the multiplier (Module 34).
+differ: Kusswurm writes three-operand AVX forms (`vaddsd xmm0, xmm1, xmm2`), and this module starts with two-operand SSE (`addsd xmm0, xmm1`). They calculate the same. Don't mix both styles with 256-bit code unless you use `vzeroupper`.
+:::
+
+**Further reading on this topic**
 
 :::books
 goldberg | The first half | Why rounding happens, and what you can still rely on
-csapp | Sections 2.4 and 3.11 | The format, then the instructions
 higham | Chapters 1, 2 and 4 | Error analysis and summation, for people who compute for a living
-kusswurm | Chapter 5 | Scalar floating point with AVX instructions
 hackers | Chapter 17 | Floating-point numbers seen as bit patterns
 :::

@@ -927,11 +927,21 @@ Output:
 It matches the expected value digit for digit. The whole computation is a few hundred `mul` and `div` instructions. Every arbitrary-precision library (GMP, OpenSSL's bignums, Python's integers) is built on exactly these two loops, with hand-optimized assembly for the inner `mul`/`adc` chains, since they dominate the running time of cryptography.
 :::
 
-## Read more in the books
+## Five books, one chapter
+
+:::merge
+all: Every operation has a result and a verdict on whether it fits. On x86-64 and ARM64 the verdict is in the flags, and on RISC-V you calculate it. Test it at once, before the next instruction erases it.
+csapp | connects C operators, condition codes and the instructions that compilers choose.
+hyde | goes furthest: complete expressions, and extended precision for numbers of any length.
+kusswurm | gives small, complete examples for each instruction, mixed sizes included.
+armsmith | covers multiply-accumulate, division, and the missing remainder instruction.
+cod | explains why RISC-V has no flags, and what overflow means without them.
+differ: Division by zero raises an exception on x86-64, gives 0 on ARM64, and gives all ones on RISC-V. Code translated from one book to another architecture must take care of this itself.
+:::
+
+**Further reading on this topic**
 
 :::books
-csapp | Sections 2.3, 3.5 and 3.6 | Integer arithmetic, then the instructions, then the condition codes
-hyde | Chapters 6 and 8 | Arithmetic expressions and extended precision
 hackers | Chapters 2, 8, 9 and 10 | Overflow tests, multiplication, and division by constants with proofs
 duntemann | Chapter 7 | `MUL`, `DIV`, `NEG` and the flags, gently
 :::

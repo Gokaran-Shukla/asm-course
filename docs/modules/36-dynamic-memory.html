@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dynamic Memory: Write Your Own malloc · Assembly Mastery</title>
+<meta name="description" content="Learn assembly language from the bits up: how the processor really works, x86-64 in depth, ARM64 and RISC-V, the calling conventions and system interfaces that connect assembly to C and the operating system, SIMD, performance, linking and debugging, and real programs written and run in your browser">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%232f5fb4'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>ASM</text></svg>">
+<script>try{var t=localStorage.getItem('asm-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
+<link rel="stylesheet" href="../assets/style.css?v=53c0636734">
+<link rel="stylesheet" href="../assets/pygments.css?v=53c0636734">
+
+</head>
+<body data-page="module" data-root="../">
+<div class="progress-bar" id="readbar"></div>
+<header class="topbar">
+  <button class="icon-btn" id="menu-btn" aria-label="Open navigation">☰</button>
+  <a class="brand" href="../index.html"><span class="logo">ASM</span> <span>Assembly Mastery</span></a>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Search the course…  ( / )" autocomplete="off" aria-label="Search">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <nav class="top-links">
+    <a href="../five-books.html">Five Books</a>
+    <a href="../glossary.html">Glossary</a>
+    <a href="../playground.html">Playground</a>
+    <a href="../arena.html">Practice Arena</a>
+    <a href="../progress.html">Progress</a>
+  </nav>
+  <button class="icon-btn" id="theme-btn" aria-label="Toggle dark mode">◐</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar"><div class="side-head">Course modules</div><ol class="modlist"><li class="side-part">Part I · Foundations</li><li class=""><a href="../modules/01-why-assembly.html" data-mod="01-why-assembly"><span class="mnum">1</span><span class="mtitle">Why Assembly? Your First Programs</span><span class="mprog" data-mod="01-why-assembly"></span></a></li><li class=""><a href="../modules/02-numbers.html" data-mod="02-numbers"><span class="mnum">2</span><span class="mtitle">Numbers in the Machine: Bits, Integers and Characters</span><span class="mprog" data-mod="02-numbers"></span></a></li><li class=""><a href="../modules/03-computer-organisation.html" data-mod="03-computer-organisation"><span class="mnum">3</span><span class="mtitle">How the Machine Runs Instructions</span><span class="mprog" data-mod="03-computer-organisation"></span></a></li><li class=""><a href="../modules/04-toolchain.html" data-mod="04-toolchain"><span class="mnum">4</span><span class="mtitle">The Toolchain: Assembler, Linker, ELF and Debugger</span><span class="mprog" data-mod="04-toolchain"></span></a></li><li class="side-part">Part II · x86-64 Core</li><li class=""><a href="../modules/05-registers-data-movement.html" data-mod="05-registers-data-movement"><span class="mnum">5</span><span class="mtitle">Registers and Data Movement</span><span class="mprog" data-mod="05-registers-data-movement"></span></a></li><li class=""><a href="../modules/06-addressing-modes.html" data-mod="06-addressing-modes"><span class="mnum">6</span><span class="mtitle">Memory and Addressing Modes</span><span class="mprog" data-mod="06-addressing-modes"></span></a></li><li class=""><a href="../modules/07-arithmetic-flags.html" data-mod="07-arithmetic-flags"><span class="mnum">7</span><span class="mtitle">Integer Arithmetic and the Flags</span><span class="mprog" data-mod="07-arithmetic-flags"></span></a></li><li class=""><a href="../modules/08-bitwise.html" data-mod="08-bitwise"><span class="mnum">8</span><span class="mtitle">Bitwise Operations, Shifts and Bit Manipulation</span><span class="mprog" data-mod="08-bitwise"></span></a></li><li class=""><a href="../modules/09-control-flow.html" data-mod="09-control-flow"><span class="mnum">9</span><span class="mtitle">Control Flow: Branches, Loops and Switches</span><span class="mprog" data-mod="09-control-flow"></span></a></li><li class=""><a href="../modules/10-stack-functions.html" data-mod="10-stack-functions"><span class="mnum">10</span><span class="mtitle">The Stack and Functions: the System V ABI</span><span class="mprog" data-mod="10-stack-functions"></span></a></li><li class=""><a href="../modules/11-interfacing-c.html" data-mod="11-interfacing-c"><span class="mnum">11</span><span class="mtitle">Assembly and C Together</span><span class="mprog" data-mod="11-interfacing-c"></span></a></li><li class=""><a href="../modules/12-strings.html" data-mod="12-strings"><span class="mnum">12</span><span class="mtitle">Strings and Memory Blocks</span><span class="mprog" data-mod="12-strings"></span></a></li><li class=""><a href="../modules/13-system-calls.html" data-mod="13-system-calls"><span class="mnum">13</span><span class="mtitle">System Calls and Programs Without libc</span><span class="mprog" data-mod="13-system-calls"></span></a></li><li class=""><a href="../modules/14-floating-point.html" data-mod="14-floating-point"><span class="mnum">14</span><span class="mtitle">Floating Point: SSE Scalar Arithmetic</span><span class="mprog" data-mod="14-floating-point"></span></a></li><li class=""><a href="../modules/15-simd-sse-avx.html" data-mod="15-simd-sse-avx"><span class="mnum">15</span><span class="mtitle">SIMD I: SSE and AVX</span><span class="mprog" data-mod="15-simd-sse-avx"></span></a></li><li class=""><a href="../modules/16-simd-avx2-avx512.html" data-mod="16-simd-avx2-avx512"><span class="mnum">16</span><span class="mtitle">SIMD II: AVX2 and AVX-512</span><span class="mprog" data-mod="16-simd-avx2-avx512"></span></a></li><li class="side-part">Part III · Tools and Techniques</li><li class=""><a href="../modules/17-macros-directives-syntax.html" data-mod="17-macros-directives-syntax"><span class="mnum">17</span><span class="mtitle">Macros, Directives, AT&amp;T Syntax and NASM</span><span class="mprog" data-mod="17-macros-directives-syntax"></span></a></li><li class=""><a href="../modules/18-reading-compiler-output.html" data-mod="18-reading-compiler-output"><span class="mnum">18</span><span class="mtitle">Reading Compiler Output</span><span class="mprog" data-mod="18-reading-compiler-output"></span></a></li><li class=""><a href="../modules/19-debugging-reverse-engineering.html" data-mod="19-debugging-reverse-engineering"><span class="mnum">19</span><span class="mtitle">Debugging and Reverse Engineering Your Own Programs</span><span class="mprog" data-mod="19-debugging-reverse-engineering"></span></a></li><li class=""><a href="../modules/20-performance.html" data-mod="20-performance"><span class="mnum">20</span><span class="mtitle">Performance: Pipelines, Latency and Measurement</span><span class="mprog" data-mod="20-performance"></span></a></li><li class=""><a href="../modules/21-atomics-concurrency.html" data-mod="21-atomics-concurrency"><span class="mnum">21</span><span class="mtitle">Atomics and Concurrency</span><span class="mprog" data-mod="21-atomics-concurrency"></span></a></li><li class=""><a href="../modules/22-linkers-loaders-elf.html" data-mod="22-linkers-loaders-elf"><span class="mnum">22</span><span class="mtitle">Linkers, Loaders and ELF</span><span class="mprog" data-mod="22-linkers-loaders-elf"></span></a></li><li class="side-part">Part IV · Systems</li><li class=""><a href="../modules/23-privilege-interrupts-paging.html" data-mod="23-privilege-interrupts-paging"><span class="mnum">23</span><span class="mtitle">Privilege, Interrupts, Paging and Booting</span><span class="mprog" data-mod="23-privilege-interrupts-paging"></span></a></li><li class=""><a href="../modules/24-security-aware-assembly.html" data-mod="24-security-aware-assembly"><span class="mnum">24</span><span class="mtitle">Security-Aware Assembly</span><span class="mprog" data-mod="24-security-aware-assembly"></span></a></li><li class="side-part">Part V · Other Architectures</li><li class=""><a href="../modules/25-arm64-fundamentals.html" data-mod="25-arm64-fundamentals"><span class="mnum">25</span><span class="mtitle">ARM64 I: Registers, Instructions and the Calling Convention</span><span class="mprog" data-mod="25-arm64-fundamentals"></span></a></li><li class=""><a href="../modules/26-arm64-advanced.html" data-mod="26-arm64-advanced"><span class="mnum">26</span><span class="mtitle">ARM64 II: Floating Point, NEON and the Memory Model</span><span class="mprog" data-mod="26-arm64-advanced"></span></a></li><li class=""><a href="../modules/27-riscv-fundamentals.html" data-mod="27-riscv-fundamentals"><span class="mnum">27</span><span class="mtitle">RISC-V I: The Base ISA and the Calling Convention</span><span class="mprog" data-mod="27-riscv-fundamentals"></span></a></li><li class=""><a href="../modules/28-riscv-advanced.html" data-mod="28-riscv-advanced"><span class="mnum">28</span><span class="mtitle">RISC-V II: Floating Point, Extensions and Multi-Precision</span><span class="mprog" data-mod="28-riscv-advanced"></span></a></li><li class="side-part">Part VI · Putting It Together</li><li class=""><a href="../modules/29-algorithms.html" data-mod="29-algorithms"><span class="mnum">29</span><span class="mtitle">Algorithms in Assembly</span><span class="mprog" data-mod="29-algorithms"></span></a></li><li class=""><a href="../modules/30-numerical-kernels.html" data-mod="30-numerical-kernels"><span class="mnum">30</span><span class="mtitle">Numerical Kernels with AVX2 and FMA</span><span class="mprog" data-mod="30-numerical-kernels"></span></a></li><li class=""><a href="../modules/31-assembly-in-practice.html" data-mod="31-assembly-in-practice"><span class="mnum">31</span><span class="mtitle">Assembly in Practice: Inline Assembly, Intrinsics, Dispatch and Testing</span><span class="mprog" data-mod="31-assembly-in-practice"></span></a></li><li class=""><a href="../modules/32-capstone-vm.html" data-mod="32-capstone-vm"><span class="mnum">32</span><span class="mtitle">Capstone: A Bytecode Virtual Machine</span><span class="mprog" data-mod="32-capstone-vm"></span></a></li><li class="side-part">Part VII · The Complete Picture</li><li class=""><a href="../modules/33-gates-to-processor.html" data-mod="33-gates-to-processor"><span class="mnum">33</span><span class="mtitle">From Gates to a Processor</span><span class="mprog" data-mod="33-gates-to-processor"></span></a></li><li class=""><a href="../modules/34-arithmetic-and-conversion.html" data-mod="34-arithmetic-and-conversion"><span class="mnum">34</span><span class="mtitle">How Hardware Does Arithmetic, and How Numbers Become Text</span><span class="mprog" data-mod="34-arithmetic-and-conversion"></span></a></li><li class=""><a href="../modules/35-caches-reliability-virtual-machines.html" data-mod="35-caches-reliability-virtual-machines"><span class="mnum">35</span><span class="mtitle">Caches in Depth, Reliable Memory and Virtual Machines</span><span class="mprog" data-mod="35-caches-reliability-virtual-machines"></span></a></li><li class="active"><a href="../modules/36-dynamic-memory.html" data-mod="36-dynamic-memory"><span class="mnum">36</span><span class="mtitle">Dynamic Memory: Write Your Own malloc</span><span class="mprog" data-mod="36-dynamic-memory"></span></a></li><li class=""><a href="../modules/37-processes-signals-network.html" data-mod="37-processes-signals-network"><span class="mnum">37</span><span class="mtitle">Files, Signals and the Network Without a Library</span><span class="mprog" data-mod="37-processes-signals-network"></span></a></li><li class=""><a href="../modules/38-images-and-signals.html" data-mod="38-images-and-signals"><span class="mnum">38</span><span class="mtitle">Images, Statistics and Signals with SIMD</span><span class="mprog" data-mod="38-images-and-signals"></span></a></li><li class=""><a href="../modules/39-bare-metal-devices.html" data-mod="39-bare-metal-devices"><span class="mnum">39</span><span class="mtitle">Talking to Devices: Bare Metal Programming</span><span class="mprog" data-mod="39-bare-metal-devices"></span></a></li><li class=""><a href="../modules/40-assembly-from-any-language.html" data-mod="40-assembly-from-any-language"><span class="mnum">40</span><span class="mtitle">Assembly from Any Language</span><span class="mprog" data-mod="40-assembly-from-any-language"></span></a></li><li class=""><a href="../modules/41-parallel-machines-gpus.html" data-mod="41-parallel-machines-gpus"><span class="mnum">41</span><span class="mtitle">Many Cores, GPUs and Clusters</span><span class="mprog" data-mod="41-parallel-machines-gpus"></span></a></li></ol><div class="side-foot"><a href="../index.html#plan">Study plan</a> · <a href="../cheatsheet.html">Cheat sheet</a> · <a href="../glossary.html">Glossary</a> · <a href="../five-books.html">Five books</a> · <a href="../bookshelf.html">Bookshelf</a> · <a href="../playground.html">Playground</a> · <a href="../arena.html">Practice Arena</a> · <a href="../progress.html">Progress</a></div></aside>
+  <main class="content" id="main">
+<article class="module" data-module="36-dynamic-memory">
+  <div class="module-hero">
+    <div class="kicker">Module 36 <span class="pill focus">★★★ Core</span><span class="pill">⏱ 9 h</span><span class="pill">3 quizzes</span><span class="pill">4 exercises</span></div>
+    <h1>Dynamic Memory: Write Your Own malloc</h1>
+    <p class="lede">What happens between malloc and free, and how a garbage collector knows what is garbage.</p><details class="covers"><summary>Everything this module covers</summary><p>Managing the heap by hand. What an allocator must promise - alignment, no overlap, reuse; internal and external fragmentation; the arena or bump allocator; block headers, the implicit free list and first fit; splitting and merging; size classes, thread caches and large blocks in real allocators; automatic memory management by reference counting and by mark and sweep; the classic memory bugs and the tools that find them. Project - my_malloc and my_free in x86-64 assembly, tested with 200,000 random operations.</p></details>
+    <div class="mod-score" data-mod="36-dynamic-memory"></div>
+  </div>
+  <details class="toc"><summary>In this module: 11 sections</summary><div class="pathbar" role="group" aria-label="How much to show"><button type="button" data-path="all">Everything</button><button type="button" data-path="first">First reading only</button></div><p class="small muted">New to assembly? Choose <b>First reading only</b>: the more advanced sections fold away until you want them.</p><ul class="toclist"><li class=""><a href="#36-1-the-promises-of-malloc">36.1 The promises of malloc</a> <span class="muted small">15 min</span></li><li class=""><a href="#36-2-the-simplest-allocator-an-arena">36.2 The simplest allocator: an arena</a> <span class="muted small">15 min</span></li><li class=""><a href="#36-3-blocks-with-labels-the-implicit-list">36.3 Blocks with labels: the implicit list</a> <span class="muted small">16 min</span></li><li class=""><a href="#36-4-splitting-and-merging">36.4 Splitting and merging</a> <span class="muted small">2 min</span></li><li class="t2"><a href="#36-5-how-real-allocators-get-fast">36.5 How real allocators get fast</a> <span class="muted small">2 min</span></li><li class="t2"><a href="#36-6-garbage-collection-who-still-needs-this">36.6 Garbage collection: who still needs this?</a> <span class="muted small">16 min</span></li><li class=""><a href="#36-7-memory-bugs-and-what-they-look-like">36.7 Memory bugs, and what they look like</a> <span class="muted small">2 min</span></li><li class=""><a href="#this-module-on-one-page">This module on one page</a> <span class="muted small">1 min</span></li><li class=""><a href="#challenge-questions">Challenge questions</a> <span class="muted small">1 min</span></li><li class=""><a href="#plan-your-project-malloc-and-free-in-assembly">Plan your project: malloc and free in assembly</a> <span class="muted small">5 min</span></li><li class=""><a href="#five-books-one-chapter">Five books, one chapter</a> <span class="muted small">1 min</span></li></ul></details>
+  <p>You have called <code>malloc</code> since Module 11. It isn't a <button type="button" class="gl" data-g="system-call">system call</button>, and it isn't magic. It is an ordinary function that manages one large piece of memory with a little bookkeeping. Writing one is the best way to understand memory bugs, because you'll see exactly what they destroy.</p>
+<div class="startcard"><div class="sc-h">In plain words</div><p>The heap is a long shelf. Customers ask for space ("I need 30 cm"), get a place, and later give it back. The shopkeeper must never give the same place to two people, should not leave useless little gaps, and has only small labels on the shelf itself to keep track. That is the whole job of <code>malloc</code>.</p><div class="sc-h">When you finish, you can</div><ul><li>write three allocators, from trivial to realistic</li><li>explain fragmentation, and what splitting and merging do about it</li><li>recognise a use-after-free by its symptoms</li></ul><div class="sc-h">Words you will meet <span class="sc-tip">tap one for its meaning</span></div><div class="chips"><button type="button" class="gl chip" data-g="heap">heap</button><button type="button" class="gl chip" data-g="alignment">alignment</button><button type="button" class="gl chip" data-g="arena">arena</button><button type="button" class="gl chip" data-g="page-fault">page fault</button><button type="button" class="gl chip" data-g="cache-line">cache line</button><button type="button" class="gl chip" data-g="virtual-memory">virtual memory</button><button type="button" class="gl chip" data-g="segmentation-fault">segmentation fault</button><button type="button" class="gl chip" data-g="stack">stack</button></div></div>
+<section class="msec" data-second="0"><h2 id="36-1-the-promises-of-malloc"><a class="anchor" href="#36-1-the-promises-of-malloc">#</a>36.1 The promises of malloc</h2><div class="sec-meta">about 15 min</div>
+<p><code>malloc(n)</code> promises:</p>
+<ul>
+<li>at least <code>n</code> bytes that nobody else is using, until you call <code>free</code>;</li>
+<li>an address that is a multiple of 16 on 64-bit systems, so that any type fits, SSE <button type="button" class="gl" data-g="register">registers</button> included;</li>
+<li>0 (NULL) if there is no space.</li>
+</ul>
+<p>It does <em>not</em> promise that the memory is zero, or that two blocks lie next to each other.</p>
+<p>The allocator asks the <button type="button" class="gl" data-g="kernel">kernel</button> for large pieces (<code>brk</code> and <code>mmap</code>, Module 13) and cuts them up itself, because a system call for each small request would be far too slow.</p>
+<p>Two kinds of waste limit it. <strong>Internal <button type="button" class="gl" data-g="fragmentation">fragmentation</button></strong> is space lost <em>inside</em> a block: rounding up, and the <button type="button" class="gl" data-g="label">label</button>. <strong>External fragmentation</strong> is free space that is useless because it is in small pieces: 1,000 gaps of 32 bytes don't help someone who needs 1,000 bytes.</p>
+<div class="exercise" data-eid="36-dynamic-memory-ex1" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">How large must the block be?</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Our allocator puts an 8-byte header in front of each block. The whole block (header included) must be a multiple of 16, and at least 32 bytes. Write <code>unsigned long block_size(unsigned long n)</code> in x86-64 for a request of <code>n</code> bytes.</p>
+<details class="hintbox"><summary>Need a hint?</summary><div><p>Rounding up to a multiple of 16: add 15, then clear the low four bits.</p></div></details></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .text
+    .globl block_size
+block_size:
+    lea rax, [rdi + 16]
+    and rax, -16
+    ret</textarea><textarea class="ex-tests" hidden>unsigned long block_size(unsigned long n);
+int main(void) {
+    CHECK_UINT(block_size(0), 32);
+    CHECK_UINT(block_size(1), 32);
+    CHECK_UINT(block_size(24), 32);
+    CHECK_UINT(block_size(25), 48);
+    CHECK_UINT(block_size(40), 48);
+    CHECK_UINT(block_size(1000), 1008);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 6 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_UINT(block_size(0), 32);</code></li><li><code>CHECK_UINT(block_size(1), 32);</code></li><li><code>CHECK_UINT(block_size(24), 32);</code></li><li><code>CHECK_UINT(block_size(25), 48);</code></li><li><code>CHECK_UINT(block_size(40), 48);</code></li><li><code>CHECK_UINT(block_size(1000), 1008);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="nf">block_size</span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">block_size</span><span class="p">(</span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="mi">32</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">block_size</span><span class="p">(</span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="mi">32</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">block_size</span><span class="p">(</span><span class="mi">24</span><span class="p">),</span><span class="w"> </span><span class="mi">32</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">block_size</span><span class="p">(</span><span class="mi">25</span><span class="p">),</span><span class="w"> </span><span class="mi">48</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">block_size</span><span class="p">(</span><span class="mi">40</span><span class="p">),</span><span class="w"> </span><span class="mi">48</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">block_size</span><span class="p">(</span><span class="mi">1000</span><span class="p">),</span><span class="w"> </span><span class="mi">1008</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>unsigned long block_size(unsigned long n);
+int main(void) {
+    CHECK_UINT(block_size(0), 32);
+    CHECK_UINT(block_size(1), 32);
+    CHECK_UINT(block_size(24), 32);
+    CHECK_UINT(block_size(25), 48);
+    CHECK_UINT(block_size(40), 48);
+    CHECK_UINT(block_size(1000), 1008);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">block_size</span>
+</span><span class="ln"><span class="nl">block_size:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">8</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">15</span><span class="p">]</span><span class="w">     </span><span class="c1"># the header, and round up ...</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">and</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="mi">-16</span><span class="w">                </span><span class="c1"># ... to a multiple of 16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">ecx</span><span class="p">,</span><span class="w"> </span><span class="mi">32</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rcx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmovb</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rcx</span><span class="w">              </span><span class="c1"># never less than 32</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .text
+    .globl block_size
+block_size:
+    lea rax, [rdi + 8 + 15]     # the header, and round up ...
+    and rax, -16                # ... to a multiple of 16
+    mov ecx, 32
+    cmp rax, rcx
+    cmovb rax, rcx              # never less than 32
+    ret</textarea></div><ul>
+<li><strong>L5</strong> n + 8 is what we need. Adding 15 makes sure that the next step never cuts below it.</li>
+<li><strong>L6</strong> −16 is a <button type="button" class="gl" data-g="mask">mask</button> of ones with four zeros at the end.</li>
+<li><strong>L8–L9</strong> A tiny block would be too small to be useful after <code>free</code>.</li>
+<li>A request for 25 bytes costs 48. That is internal fragmentation in one line.</li>
+</ul></div></details></div>
+</section><section class="msec" data-second="0"><h2 id="36-2-the-simplest-allocator-an-arena"><a class="anchor" href="#36-2-the-simplest-allocator-an-arena">#</a>36.2 The simplest allocator: an arena</h2><div class="sec-meta">about 15 min</div>
+<p>If everything dies at the same time, you don't need <code>free</code> at all. An <strong><button type="button" class="gl" data-g="arena">arena</button></strong> (or <em>bump allocator</em>) keeps one pointer. Allocation moves it forward, and at the end you throw away everything at once. Compilers, games (one arena per frame) and web servers (one per request) work like this, because it costs just a few instructions and there is no fragmentation.</p>
+<div class="exercise" data-eid="36-dynamic-memory-ex2" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">A bump allocator</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>The arena is <code>struct arena { char *next, *end; }</code>. Write <code>void *arena_alloc(struct arena *a, unsigned long n)</code> in x86-64: return <code>n</code> bytes, aligned to 16, or 0 if they don't fit. <code>next</code> is always a multiple of 16. Watch out for huge <code>n</code>.</p>
+<details class="hintbox"><summary>Need a hint?</summary><div><p>Compare <code>n</code> with the space that is left (<code>end − next</code>) <em>before</em> you round up or add anything.</p></div></details></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .text
+    .globl arena_alloc
+arena_alloc:
+    mov rax, qword ptr [rdi]
+    lea rcx, [rax + rsi + 15]
+    and rcx, -16
+    cmp rcx, qword ptr [rdi + 8]
+    ja 1f
+    mov qword ptr [rdi], rcx
+    ret
+1:  xor eax, eax
+    ret</textarea><textarea class="ex-tests" hidden>struct arena { char *next, *end; };
+void *arena_alloc(struct arena *a, unsigned long n);
+int main(void) {
+    static char mem[256] __attribute__((aligned(16)));
+    struct arena a = {mem, mem + sizeof mem};
+    CHECK((char *)arena_alloc(&amp;a, 10) == mem);
+    CHECK((char *)arena_alloc(&amp;a, 16) == mem + 16);
+    CHECK((char *)arena_alloc(&amp;a, 1) == mem + 32);
+    CHECK(arena_alloc(&amp;a, 1000) == 0);
+    CHECK(arena_alloc(&amp;a, -20UL) == 0);
+    CHECK((char *)arena_alloc(&amp;a, 208) == mem + 48);
+    CHECK(arena_alloc(&amp;a, 1) == 0);
+    a.next = mem;                                  /* free everything at once */
+    CHECK((char *)arena_alloc(&amp;a, 5) == mem);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 8 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK((char *)arena_alloc(&amp;a, 10) == mem);</code></li><li><code>CHECK((char *)arena_alloc(&amp;a, 16) == mem + 16);</code></li><li><code>CHECK((char *)arena_alloc(&amp;a, 1) == mem + 32);</code></li><li><code>CHECK(arena_alloc(&amp;a, 1000) == 0);</code></li><li><code>CHECK(arena_alloc(&amp;a, -20UL) == 0);</code></li><li><code>CHECK((char *)arena_alloc(&amp;a, 208) == mem + 48);</code></li><li><code>CHECK(arena_alloc(&amp;a, 1) == 0);</code></li><li><code>CHECK((char *)arena_alloc(&amp;a, 5) == mem);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="k">struct</span><span class="w"> </span><span class="nc">arena</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">next</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="n">end</span><span class="p">;</span><span class="w"> </span><span class="p">};</span>
+</span><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="nf">arena_alloc</span><span class="p">(</span><span class="k">struct</span><span class="w"> </span><span class="nc">arena</span><span class="w"> </span><span class="o">*</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">static</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="n">mem</span><span class="p">[</span><span class="mi">256</span><span class="p">]</span><span class="w"> </span><span class="n">__attribute__</span><span class="p">((</span><span class="n">aligned</span><span class="p">(</span><span class="mi">16</span><span class="p">)));</span>
+</span><span class="ln"><span class="w">    </span><span class="k">struct</span><span class="w"> </span><span class="nc">arena</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="n">mem</span><span class="p">,</span><span class="w"> </span><span class="n">mem</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="n">mem</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">((</span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="n">arena_alloc</span><span class="p">(</span><span class="o">&amp;</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">mem</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">((</span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="n">arena_alloc</span><span class="p">(</span><span class="o">&amp;</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">mem</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">16</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">((</span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="n">arena_alloc</span><span class="p">(</span><span class="o">&amp;</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">mem</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">32</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">arena_alloc</span><span class="p">(</span><span class="o">&amp;</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="mi">1000</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">arena_alloc</span><span class="p">(</span><span class="o">&amp;</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="mi">-20UL</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">((</span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="n">arena_alloc</span><span class="p">(</span><span class="o">&amp;</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="mi">208</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">mem</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">48</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">arena_alloc</span><span class="p">(</span><span class="o">&amp;</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">a</span><span class="p">.</span><span class="n">next</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">mem</span><span class="p">;</span><span class="w">                                  </span><span class="cm">/* free everything at once */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">((</span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="n">arena_alloc</span><span class="p">(</span><span class="o">&amp;</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">mem</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>struct arena { char *next, *end; };
+void *arena_alloc(struct arena *a, unsigned long n);
+int main(void) {
+    static char mem[256] __attribute__((aligned(16)));
+    struct arena a = {mem, mem + sizeof mem};
+    CHECK((char *)arena_alloc(&amp;a, 10) == mem);
+    CHECK((char *)arena_alloc(&amp;a, 16) == mem + 16);
+    CHECK((char *)arena_alloc(&amp;a, 1) == mem + 32);
+    CHECK(arena_alloc(&amp;a, 1000) == 0);
+    CHECK(arena_alloc(&amp;a, -20UL) == 0);
+    CHECK((char *)arena_alloc(&amp;a, 208) == mem + 48);
+    CHECK(arena_alloc(&amp;a, 1) == 0);
+    a.next = mem;                                  /* free everything at once */
+    CHECK((char *)arena_alloc(&amp;a, 5) == mem);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">arena_alloc</span>
+</span><span class="ln"><span class="nl">arena_alloc:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="p">]</span><span class="w">            </span><span class="c1"># next</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rdx</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">8</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sub</span><span class="w"> </span><span class="no">rdx</span><span class="p">,</span><span class="w"> </span><span class="no">rax</span><span class="w">                        </span><span class="c1"># the space that is left</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">rsi</span><span class="p">,</span><span class="w"> </span><span class="no">rdx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ja</span><span class="w"> </span><span class="mi">1</span><span class="no">f</span><span class="w">                               </span><span class="c1"># too much, however huge n is</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rcx</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rax</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">rsi</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">15</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">and</span><span class="w"> </span><span class="no">rcx</span><span class="p">,</span><span class="w"> </span><span class="mi">-16</span><span class="w">                        </span><span class="c1"># the new next, aligned</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">rcx</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">8</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ja</span><span class="w"> </span><span class="mi">1</span><span class="no">f</span><span class="w">                               </span><span class="c1"># the rounding went over the end</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="p">],</span><span class="w"> </span><span class="no">rcx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span><span class="w">                                 </span><span class="c1"># the old next is the block</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">xor</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">eax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .text
+    .globl arena_alloc
+arena_alloc:
+    mov rax, qword ptr [rdi]            # next
+    mov rdx, qword ptr [rdi + 8]
+    sub rdx, rax                        # the space that is left
+    cmp rsi, rdx
+    ja 1f                               # too much, however huge n is
+    lea rcx, [rax + rsi + 15]
+    and rcx, -16                        # the new next, aligned
+    cmp rcx, qword ptr [rdi + 8]
+    ja 1f                               # the rounding went over the end
+    mov qword ptr [rdi], rcx
+    ret                                 # the old next is the block
+1:  xor eax, eax
+    ret</textarea></div><ul>
+<li><strong>L6–L9</strong> The safe order from section 24.9: work out what is left, then compare. The starter added first. For n = 2⁶⁴ − 20 the sum wrapped around to a small address, and the check was fooled.</li>
+<li><strong>L10–L14</strong> Round up only now, when nothing can overflow.</li>
+<li>"Freeing" is a single assignment, whatever the number of objects.</li>
+</ul></div></details></div>
+</section><section class="msec" data-second="0"><h2 id="36-3-blocks-with-labels-the-implicit-list"><a class="anchor" href="#36-3-blocks-with-labels-the-implicit-list">#</a>36.3 Blocks with labels: the implicit list</h2><div class="sec-meta">about 16 min</div>
+<p>For a real <code>free</code>, every block needs a label. Put it directly in front of the memory that you hand out: 8 bytes with the <strong>size</strong> of the block. Sizes are multiples of 16, so the lowest four bits are always 0. One of them can store whether the block is <strong>in use</strong>:</p>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln"> header        payload (what the user gets)            next header
+</span><span class="ln">[ 48 | used ][ ................ 40 bytes ........... ][ 96 | free ][ ...
+</span><span class="ln">             ▲ the address that malloc returns
+</span></code></pre><textarea class="raw" hidden> header        payload (what the user gets)            next header
+[ 48 | used ][ ................ 40 bytes ........... ][ 96 | free ][ ...
+             ▲ the address that malloc returns</textarea></div>
+<p>Now <code>free(p)</code> is a single instruction: clear the bit at <code>p − 8</code>. And the blocks form a list <em>without any pointers</em>: header address + size = next header. This is an <strong>implicit free list</strong>. The end is marked with a block of size 0 that counts as "used".</p>
+<p>To allocate, walk along the list and take the first free block that is large enough (<strong>first fit</strong>). <em>Best fit</em> searches for the tightest one. It wastes less, takes longer, and leaves many tiny leftovers.</p>
+<div class="exercise" data-eid="36-dynamic-memory-ex3" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">First fit</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>unsigned long *first_fit(unsigned long *h, unsigned long need)</code> in x86-64: starting at header <code>h</code>, find the first free block of at least <code>need</code> bytes. Return the address of its header, or 0 if the end (size 0) is reached. Bit 0 of a header means "in use".</p>
+<details class="hintbox"><summary>Need a hint?</summary><div><p>Load the header. If bit 0 is clear and the size is at least <code>need</code>, you are done. Otherwise clear the low bit to get the size, stop if it is 0, and add it to the address.</p></div></details></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .text
+    .globl first_fit
+first_fit:
+    mov rax, rdi
+1:  mov rdx, qword ptr [rax]
+    cmp rdx, rsi
+    jae 2f
+    and rdx, -2
+    jz 3f
+    add rax, rdx
+    jmp 1b
+3:  xor eax, eax
+2:  ret</textarea><textarea class="ex-tests" hidden>unsigned long *first_fit(unsigned long *h, unsigned long need);
+int main(void) {
+    unsigned long m[64] = {0};
+    m[0] = 32 | 1;  m[4] = 48;  m[10] = 96 | 1;  m[22] = 128;  m[38] = 0 | 1;
+    CHECK(first_fit(m, 32) == m + 4);
+    CHECK(first_fit(m, 48) == m + 4);
+    CHECK(first_fit(m, 64) == m + 22);
+    CHECK(first_fit(m, 144) == 0);
+    m[4] |= 1;
+    CHECK(first_fit(m, 16) == m + 22);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 5 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK(first_fit(m, 32) == m + 4);</code></li><li><code>CHECK(first_fit(m, 48) == m + 4);</code></li><li><code>CHECK(first_fit(m, 64) == m + 22);</code></li><li><code>CHECK(first_fit(m, 144) == 0);</code></li><li><code>CHECK(first_fit(m, 16) == m + 22);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="o">*</span><span class="nf">first_fit</span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="o">*</span><span class="n">h</span><span class="p">,</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">need</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">m</span><span class="p">[</span><span class="mi">64</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">0</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="n">m</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">32</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w">  </span><span class="n">m</span><span class="p">[</span><span class="mi">4</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">48</span><span class="p">;</span><span class="w">  </span><span class="n">m</span><span class="p">[</span><span class="mi">10</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">96</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w">  </span><span class="n">m</span><span class="p">[</span><span class="mi">22</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">128</span><span class="p">;</span><span class="w">  </span><span class="n">m</span><span class="p">[</span><span class="mi">38</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">first_fit</span><span class="p">(</span><span class="n">m</span><span class="p">,</span><span class="w"> </span><span class="mi">32</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">m</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">4</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">first_fit</span><span class="p">(</span><span class="n">m</span><span class="p">,</span><span class="w"> </span><span class="mi">48</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">m</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">4</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">first_fit</span><span class="p">(</span><span class="n">m</span><span class="p">,</span><span class="w"> </span><span class="mi">64</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">m</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">22</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">first_fit</span><span class="p">(</span><span class="n">m</span><span class="p">,</span><span class="w"> </span><span class="mi">144</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">m</span><span class="p">[</span><span class="mi">4</span><span class="p">]</span><span class="w"> </span><span class="o">|=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">first_fit</span><span class="p">(</span><span class="n">m</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">m</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">22</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>unsigned long *first_fit(unsigned long *h, unsigned long need);
+int main(void) {
+    unsigned long m[64] = {0};
+    m[0] = 32 | 1;  m[4] = 48;  m[10] = 96 | 1;  m[22] = 128;  m[38] = 0 | 1;
+    CHECK(first_fit(m, 32) == m + 4);
+    CHECK(first_fit(m, 48) == m + 4);
+    CHECK(first_fit(m, 64) == m + 22);
+    CHECK(first_fit(m, 144) == 0);
+    m[4] |= 1;
+    CHECK(first_fit(m, 16) == m + 22);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">first_fit</span>
+</span><span class="ln"><span class="nl">first_fit:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">mov</span><span class="w"> </span><span class="no">rdx</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rax</span><span class="p">]</span><span class="w">        </span><span class="c1"># size | used</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">test</span><span class="w"> </span><span class="no">dl</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jnz</span><span class="w"> </span><span class="mi">4</span><span class="no">f</span><span class="w">                          </span><span class="c1"># in use</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">rdx</span><span class="p">,</span><span class="w"> </span><span class="no">rsi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jae</span><span class="w"> </span><span class="mi">2</span><span class="no">f</span><span class="w">                          </span><span class="c1"># free and large enough</span>
+</span><span class="ln"><span>4:</span><span class="w">  </span><span class="nf">and</span><span class="w"> </span><span class="no">rdx</span><span class="p">,</span><span class="w"> </span><span class="mi">-2</span><span class="w">                     </span><span class="c1"># the size alone</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jz</span><span class="w"> </span><span class="mi">3</span><span class="no">f</span><span class="w">                           </span><span class="c1"># size 0: the end</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdx</span><span class="w">                    </span><span class="c1"># the next header</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jmp</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span>
+</span><span class="ln"><span>3:</span><span class="w">  </span><span class="nf">xor</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">eax</span>
+</span><span class="ln"><span>2:</span><span class="w">  </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .text
+    .globl first_fit
+first_fit:
+    mov rax, rdi
+1:  mov rdx, qword ptr [rax]        # size | used
+    test dl, 1
+    jnz 4f                          # in use
+    cmp rdx, rsi
+    jae 2f                          # free and large enough
+4:  and rdx, -2                     # the size alone
+    jz 3f                           # size 0: the end
+    add rax, rdx                    # the next header
+    jmp 1b
+3:  xor eax, eax
+2:  ret</textarea></div><ul>
+<li><strong>L7–L8</strong> Only free blocks count. The starter ignored the bit and handed out memory that someone was already using.</li>
+<li><strong>L11</strong> Clearing bit 0 leaves the size, and the <button type="button" class="gl" data-g="flag">flags</button> tell at once whether it is 0.</li>
+<li><strong>L13</strong> <code>rdx</code> is a number of <em>bytes</em>, so it is added to the address directly.</li>
+<li>The search visits every block, used or free. With a million blocks that is slow, and section 36.5 shows what real allocators do.</li>
+</ul></div></details></div>
+</section><section class="msec" data-second="0"><h2 id="36-4-splitting-and-merging"><a class="anchor" href="#36-4-splitting-and-merging">#</a>36.4 Splitting and merging</h2><div class="sec-meta">about 2 min</div>
+<p>Two more operations keep the shelf tidy:</p>
+<ul>
+<li><strong>Split.</strong> If the block found is much larger than needed, cut it in two: the front is handed out, and the rest gets its own label and stays free.</li>
+<li><strong>Merge</strong> (<em>coalesce</em>). When two neighbouring blocks are both free, join them: add the sizes. Without this, the <button type="button" class="gl" data-g="heap">heap</button> crumbles into small pieces, and one day a large request fails although half the memory is free.</li>
+</ul>
+<p>Merging with the block <em>behind</em> is easy, because its header is at a known place. The block <em>in front</em> is the problem: where does it begin? Knuth's answer is the <strong>boundary tag</strong>: write the size at the <em>end</em> of each free block as well. Then 8 bytes before your own header you can read how large your neighbour is. The project uses a simpler way: it merges while it searches.</p>
+<div class="quiz" data-qid="36-dynamic-memory-q1" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>A heap contains the blocks <code>64 free | 64 used | 64 free | 64 free</code>. A request needs 128 bytes in total. What happens in an allocator that never merges?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="36-dynamic-memory-q1"><span class="opt-text">It returns the last two blocks</span></label><label class="opt" data-correct="1"><input type="radio" name="36-dynamic-memory-q1"><span class="opt-text">It fails, or asks the kernel for more memory, although 192 bytes are free</span></label><label class="opt" data-correct="0"><input type="radio" name="36-dynamic-memory-q1"><span class="opt-text">It moves the used block</span></label><label class="opt" data-correct="0"><input type="radio" name="36-dynamic-memory-q1"><span class="opt-text">It returns the first block, and 64 bytes overlap</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Each label says 64. Merging would turn the last two into one block of 128. Used blocks can't be moved, because the program holds pointers into them.</p></div></div>
+</section><section class="msec" data-second="1"><h2 id="36-5-how-real-allocators-get-fast"><a class="anchor" href="#36-5-how-real-allocators-get-fast">#</a>36.5 How real allocators get fast</h2><div class="sec-meta">about 2 min · <span class="second">second reading</span></div>
+<p>The allocators in real systems (glibc, jemalloc, tcmalloc, mimalloc) share a few ideas:</p>
+<table>
+<thead>
+<tr>
+<th>Idea</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Size classes</strong>: separate lists for 16, 32, 48, 64 … bytes</td>
+<td>no search: take the first element of the right list</td>
+</tr>
+<tr>
+<td><strong>Links inside the free blocks</strong>: the unused payload holds the pointers</td>
+<td>the lists cost no extra memory</td>
+</tr>
+<tr>
+<td><strong>A <button type="button" class="gl" data-g="cache">cache</button> for each thread</strong></td>
+<td>no lock in the common case</td>
+</tr>
+<tr>
+<td><strong>Large blocks</strong> (from about 128 KiB) directly with <code>mmap</code></td>
+<td>they go back to the kernel at once on <code>free</code></td>
+</tr>
+<tr>
+<td><strong>Pages for one size only</strong></td>
+<td>the size follows from the address, so no headers are needed</td>
+</tr>
+</tbody>
+</table>
+<p>In the common case, <code>malloc</code> is about 20 instructions: find the class, take the first block of this thread's list, done. <code>free</code> puts it back at the front, so the next <code>malloc</code> of that size returns the <em>same</em> memory, still warm in the cache.</p>
+<div class="quiz" data-qid="36-dynamic-memory-q2" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Why can a program use much more memory than all its live objects together?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="36-dynamic-memory-q2"><span class="opt-text">Rounding up to size classes</span></label><label class="opt" data-correct="1"><input type="checkbox" name="36-dynamic-memory-q2"><span class="opt-text">Free blocks scattered between used ones</span></label><label class="opt" data-correct="1"><input type="checkbox" name="36-dynamic-memory-q2"><span class="opt-text">Memory kept for each thread, for the next allocation</span></label><label class="opt" data-correct="0"><input type="checkbox" name="36-dynamic-memory-q2"><span class="opt-text"><code>free</code> writes a copy to the disk</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>A process rarely shrinks after <code>free</code>. That is not necessarily a leak: the allocator keeps the memory, because it expects you to ask again.</p></div></div>
+</section><section class="msec" data-second="1"><h2 id="36-6-garbage-collection-who-still-needs-this"><a class="anchor" href="#36-6-garbage-collection-who-still-needs-this">#</a>36.6 Garbage collection: who still needs this?</h2><div class="sec-meta">about 16 min · <span class="second">second reading</span></div>
+<p>Python, Java, Go and JavaScript call <code>free</code> for you. How can they know?</p>
+<p><strong>Reference counting.</strong> Each object counts how many pointers point to it. When the count falls to 0, it is garbage. It is simple and <button type="button" class="gl" data-g="immediate">immediate</button>, but every pointer copy costs an update, and two objects that point to <em>each other</em> never reach 0.</p>
+<p><strong>Tracing.</strong> An object is alive if you can <em>reach</em> it: start at the roots (registers, <button type="button" class="gl" data-g="stack">stack</button>, global variables), follow every pointer, and <strong>mark</strong> what you find. Then <strong>sweep</strong> over the heap and free whatever has no mark. <button type="button" class="gl" data-g="cycle">Cycles</button> are no problem, because an unreachable cycle is simply not found. The price is a pause, and modern collectors go to great lengths to keep it short.</p>
+<div class="exercise" data-eid="36-dynamic-memory-ex4" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Mark everything reachable</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Objects are <code>struct obj { long marked; struct obj *left, *right; }</code>. Write <code>void mark(struct obj *o)</code> in x86-64: set <code>marked</code> to 1 in every object reachable from <code>o</code>. There may be cycles, and <code>o</code> may be 0.</p>
+<details class="hintbox"><summary>Need a hint?</summary><div><p>Return at once if the pointer is 0 or the object is already marked. Mark <em>before</em> you follow the pointers, otherwise a cycle never ends. The last call can be a jump.</p></div></details></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .text
+    .globl mark
+mark:
+    test rdi, rdi
+    jz 1f
+    cmp qword ptr [rdi], 0
+    jne 1f
+    mov qword ptr [rdi], 1
+    mov rdi, qword ptr [rdi + 8]
+    jmp mark
+1:  ret</textarea><textarea class="ex-tests" hidden>struct obj { long marked; struct obj *left, *right; };
+void mark(struct obj *o);
+int main(void) {
+    struct obj a = {0}, b = {0}, c = {0}, d = {0}, lost1 = {0}, lost2 = {0};
+    a.left = &amp;b; a.right = &amp;c; c.left = &amp;d; d.right = &amp;a;          /* a cycle back to a */
+    lost1.left = &amp;lost2; lost2.left = &amp;lost1;                       /* garbage that points at itself */
+    mark(&amp;a);
+    CHECK_INT(a.marked + b.marked + c.marked + d.marked, 4);
+    CHECK_INT(lost1.marked + lost2.marked, 0);
+    mark(0);
+    mark(&amp;lost1);
+    CHECK_INT(lost1.marked + lost2.marked, 2);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 3 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(a.marked + b.marked + c.marked + d.marked, 4);</code></li><li><code>CHECK_INT(lost1.marked + lost2.marked, 0);</code></li><li><code>CHECK_INT(lost1.marked + lost2.marked, 2);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="k">struct</span><span class="w"> </span><span class="nc">obj</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">marked</span><span class="p">;</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">obj</span><span class="w"> </span><span class="o">*</span><span class="n">left</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="n">right</span><span class="p">;</span><span class="w"> </span><span class="p">};</span>
+</span><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="nf">mark</span><span class="p">(</span><span class="k">struct</span><span class="w"> </span><span class="nc">obj</span><span class="w"> </span><span class="o">*</span><span class="n">o</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">struct</span><span class="w"> </span><span class="nc">obj</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">0</span><span class="p">},</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">0</span><span class="p">},</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">0</span><span class="p">},</span><span class="w"> </span><span class="n">d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">0</span><span class="p">},</span><span class="w"> </span><span class="n">lost1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">0</span><span class="p">},</span><span class="w"> </span><span class="n">lost2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">0</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="n">a</span><span class="p">.</span><span class="n">left</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&amp;</span><span class="n">b</span><span class="p">;</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="n">right</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&amp;</span><span class="n">c</span><span class="p">;</span><span class="w"> </span><span class="n">c</span><span class="p">.</span><span class="n">left</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&amp;</span><span class="n">d</span><span class="p">;</span><span class="w"> </span><span class="n">d</span><span class="p">.</span><span class="n">right</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&amp;</span><span class="n">a</span><span class="p">;</span><span class="w">          </span><span class="cm">/* a cycle back to a */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">lost1</span><span class="p">.</span><span class="n">left</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&amp;</span><span class="n">lost2</span><span class="p">;</span><span class="w"> </span><span class="n">lost2</span><span class="p">.</span><span class="n">left</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&amp;</span><span class="n">lost1</span><span class="p">;</span><span class="w">                       </span><span class="cm">/* garbage that points at itself */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">mark</span><span class="p">(</span><span class="o">&amp;</span><span class="n">a</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">a</span><span class="p">.</span><span class="n">marked</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="n">marked</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">c</span><span class="p">.</span><span class="n">marked</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">d</span><span class="p">.</span><span class="n">marked</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">lost1</span><span class="p">.</span><span class="n">marked</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">lost2</span><span class="p">.</span><span class="n">marked</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">mark</span><span class="p">(</span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">mark</span><span class="p">(</span><span class="o">&amp;</span><span class="n">lost1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">lost1</span><span class="p">.</span><span class="n">marked</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">lost2</span><span class="p">.</span><span class="n">marked</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>struct obj { long marked; struct obj *left, *right; };
+void mark(struct obj *o);
+int main(void) {
+    struct obj a = {0}, b = {0}, c = {0}, d = {0}, lost1 = {0}, lost2 = {0};
+    a.left = &amp;b; a.right = &amp;c; c.left = &amp;d; d.right = &amp;a;          /* a cycle back to a */
+    lost1.left = &amp;lost2; lost2.left = &amp;lost1;                       /* garbage that points at itself */
+    mark(&amp;a);
+    CHECK_INT(a.marked + b.marked + c.marked + d.marked, 4);
+    CHECK_INT(lost1.marked + lost2.marked, 0);
+    mark(0);
+    mark(&amp;lost1);
+    CHECK_INT(lost1.marked + lost2.marked, 2);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">mark</span>
+</span><span class="ln"><span class="nl">mark:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">test</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jz</span><span class="w"> </span><span class="mi">1</span><span class="no">f</span><span class="w">                           </span><span class="c1"># no object</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="p">],</span><span class="w"> </span><span class="mi">0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jne</span><span class="w"> </span><span class="mi">1</span><span class="no">f</span><span class="w">                          </span><span class="c1"># been here: this also ends cycles</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="p">],</span><span class="w"> </span><span class="mi">1</span><span class="w">          </span><span class="c1"># mark first ...</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">push</span><span class="w"> </span><span class="no">rdi</span><span class="w">                        </span><span class="c1"># keep o (and align the stack)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">8</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">mark</span><span class="w">                       </span><span class="c1"># ... then everything on the left</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">pop</span><span class="w"> </span><span class="no">rdi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">16</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jmp</span><span class="w"> </span><span class="no">mark</span><span class="w">                        </span><span class="c1"># and on the right: a tail call</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .text
+    .globl mark
+mark:
+    test rdi, rdi
+    jz 1f                           # no object
+    cmp qword ptr [rdi], 0
+    jne 1f                          # been here: this also ends cycles
+    mov qword ptr [rdi], 1          # mark first ...
+    push rdi                        # keep o (and align the stack)
+    mov rdi, qword ptr [rdi + 8]
+    call mark                       # ... then everything on the left
+    pop rdi
+    mov rdi, qword ptr [rdi + 16]
+    jmp mark                        # and on the right: a tail call
+1:  ret</textarea></div><ul>
+<li><strong>L7–L8</strong> "Already marked" is what stops the recursion on a cycle.</li>
+<li><strong>L10–L13</strong> One <code>push</code> saves the pointer and also aligns the stack. The starter followed only the left side.</li>
+<li><strong>L15</strong> The second call is in tail position, so it can reuse the frame. For a long chain on the right, the stack doesn't grow at all.</li>
+<li>A real collector avoids recursion altogether, because a list of a million elements on the left would overflow the stack. It keeps its own list of objects to visit.</li>
+</ul></div></details></div>
+</section><section class="msec" data-second="0"><h2 id="36-7-memory-bugs-and-what-they-look-like"><a class="anchor" href="#36-7-memory-bugs-and-what-they-look-like">#</a>36.7 Memory bugs, and what they look like</h2><div class="sec-meta">about 2 min</div>
+<p>Now that you know where the labels are, the classic bugs explain themselves:</p>
+<table>
+<thead>
+<tr>
+<th>Bug</th>
+<th>What really happens</th>
+<th>Typical symptom</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Overflow</strong> by a few bytes</td>
+<td>the <em>next block's label</em> is overwritten</td>
+<td>a crash later, inside <code>malloc</code> or <code>free</code></td>
+</tr>
+<tr>
+<td><strong>Use after free</strong></td>
+<td>the memory already belongs to someone else</td>
+<td>data changes "by itself"</td>
+</tr>
+<tr>
+<td><strong>Double free</strong></td>
+<td>the same block is on the free list twice</td>
+<td>two owners of one block</td>
+</tr>
+<tr>
+<td><strong>Leak</strong></td>
+<td>nobody holds the pointer any more</td>
+<td>memory use grows for hours</td>
+</tr>
+<tr>
+<td><strong>Uninitialised read</strong></td>
+<td>you see what the last owner left</td>
+<td>works in the test, fails in production</td>
+</tr>
+<tr>
+<td><code>malloc(n)</code> instead of <code>malloc(n * 8)</code></td>
+<td>an overflow, sooner or later</td>
+<td>see the first line</td>
+</tr>
+</tbody>
+</table>
+<p>The crash is almost never where the bug is. So let tools look for it: <code>gcc -fsanitize=address</code> places forbidden zones around each block and keeps freed blocks closed for a while. <code>valgrind ./prog</code> does it without recompiling, and it also sees what your assembly code does.</p>
+<div class="quiz" data-qid="36-dynamic-memory-q3" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>A program crashes inside <code>free</code> with "corrupted size vs. prev_size". What is the most likely cause?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="36-dynamic-memory-q3"><span class="opt-text">A bug in the C library</span></label><label class="opt" data-correct="1"><input type="radio" name="36-dynamic-memory-q3"><span class="opt-text">Some earlier code wrote past the end of a block and damaged the label behind it</span></label><label class="opt" data-correct="0"><input type="radio" name="36-dynamic-memory-q3"><span class="opt-text">The computer has run out of memory</span></label><label class="opt" data-correct="0"><input type="radio" name="36-dynamic-memory-q3"><span class="opt-text"><code>free</code> was called with a null pointer</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>free</code> only discovers the damage. <code>free(NULL)</code> is allowed and does nothing. Run the program with <code>-fsanitize=address</code> to find the instruction that wrote too far.</p></div></div>
+</section><section class="msec" data-second="0"><h2 id="this-module-on-one-page"><a class="anchor" href="#this-module-on-one-page">#</a>This module on one page</h2><div class="sec-meta">about 1 min</div>
+<ul>
+<li>Block = header (size | used bit) + payload, rounded up to a multiple of 16.</li>
+<li>Arena: one pointer, free everything at once. Use it whenever lifetimes allow.</li>
+<li>First fit: walk, take the first one that fits. Split what is left over, merge free neighbours.</li>
+<li>Real allocators: one list per size class, one cache per thread.</li>
+<li>Collectors: count references, or mark what is reachable and free the rest.</li>
+<li>A crash in <code>malloc</code> or <code>free</code> means that somebody damaged a label earlier.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Habit</th>
+<th>Protects against</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Check <code>n * size</code> for overflow</td>
+<td>blocks that are far too small</td>
+</tr>
+<tr>
+<td>Set the pointer to 0 after <code>free</code></td>
+<td>use after free, double free</td>
+</tr>
+<tr>
+<td>One clear owner for each block</td>
+<td>leaks</td>
+</tr>
+<tr>
+<td>Test with AddressSanitizer</td>
+<td>all of the above</td>
+</tr>
+</tbody>
+</table>
+</section><section class="msec" data-second="0"><h2 id="challenge-questions"><a class="anchor" href="#challenge-questions">#</a>Challenge questions</h2><div class="sec-meta">about 1 min</div>
+<ol>
+<li><strong>Why not one list for everything?</strong> An allocator with one explicit free list always puts freed blocks at the front. Give a simple pattern of <code>malloc</code> and <code>free</code> that makes it slow, and say how size classes help.</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>Free 10,000 blocks of 32 bytes that aren't neighbours, then ask for 1,000 bytes again and again. Every search passes 10,000 small, useless blocks first, so each <code>malloc</code> costs 10,000 steps, and each step is probably a cache miss, since the blocks are scattered. With size classes the small blocks are in their own list, and the request for 1,000 bytes never sees them. The cost per operation becomes constant.</p></div></details>
+<ol start="2">
+<li><strong>The cost of a header.</strong> A program allocates a hundred million objects of 24 bytes with our allocator. How much memory is overhead? How do allocators without headers find the size at <code>free</code>?</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>24 + 8 = 32 bytes per block: 8 of 32 bytes, or 25 %, are the label: 800 MB. For 16-byte objects it would be half. Allocators without headers put only blocks of one size on a page (or a run of pages), and write the size once at the start of that page. <code>free(p)</code> clears the low bits of <code>p</code>, which gives the address of the page's description, and reads the size there. That costs one AND and one load, and serves thousands of blocks.</p></div></details>
+</section><section class="msec" data-second="0"><h2 id="plan-your-project-malloc-and-free-in-assembly"><a class="anchor" href="#plan-your-project-malloc-and-free-in-assembly">#</a>Plan your project: malloc and free in assembly</h2><div class="sec-meta">about 5 min</div>
+<p>Write <code>void *my_malloc(unsigned long n)</code> and <code>void my_free(void *p)</code> in x86-64 for a heap of 1 MiB in <code>.bss</code>. Use headers as in section 36.3, first fit, splitting, and merging of free neighbours.</p>
+<p><strong>Design decisions</strong></p>
+<ul>
+<li><em><button type="button" class="gl" data-g="alignment">Alignment</button>.</em> The payload has to be a multiple of 16, so the headers sit at addresses that are 8 more than a multiple of 16. Start the heap there.</li>
+<li><em>Merging lazily.</em> <code>free</code> only clears the bit. The search joins free neighbours whenever it meets them. That keeps <code>free</code> at two instructions, and needs no boundary tags.</li>
+<li><em>The end marker.</em> A header with size 0 that is "in use" stops both the search and the merging, with no extra test.</li>
+<li><em>First call.</em> A flag says whether the heap has been set up.</li>
+</ul>
+<p><strong>Milestones</strong>: (1) allocate without splitting; (2) split; (3) <code>free</code> and reuse; (4) merge; (5) a random test that fills each block with a pattern and checks it before freeing.</p>
+<p><strong>Extensions</strong>: size classes; grow the heap with <code>mmap</code>; <code>realloc</code>; check for double frees; make it safe for threads with the spinlock of Module 21.</p>
+<details class="answer"><summary>Full solution with line-by-line explanation</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.section</span><span class="w"> </span><span class="no">.note.GNU-stack</span><span class="p">,</span><span class="s">""</span><span class="p">,</span><span class="na">@progbits</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.equ</span><span class="w"> </span><span class="no">SIZE</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span>&lt;&lt;</span><span class="w"> </span><span class="mi">20</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.bss</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.balign</span><span class="w"> </span><span class="mi">16</span>
+</span><span class="ln"><span class="w">        </span><span class="na">.zero</span><span class="w"> </span><span class="mi">8</span><span class="w">                     </span><span class="c1"># so that payloads are 16-byte aligned</span>
+</span><span class="ln"><span class="nl">heap:</span><span class="w">   </span><span class="na">.zero</span><span class="w"> </span><span class="no">SIZE</span><span class="w"> </span><span class="p">-</span><span class="w"> </span><span class="mi">8</span>
+</span><span class="ln"><span class="nl">end:</span>
+</span><span class="ln"><span class="nl">ready:</span><span class="w">  </span><span class="na">.zero</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="c1"># Block: [header: size | used bit][payload ...]; the size includes the header.</span>
+</span><span class="ln"><span class="c1"># void *my_malloc(unsigned long n)</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">my_malloc</span>
+</span><span class="ln"><span class="nl">my_malloc:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">byte</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">ready</span><span class="p">],</span><span class="w"> </span><span class="mi">0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jne</span><span class="w"> </span><span class="mi">1</span><span class="no">f</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">heap</span><span class="p">]</span><span class="w">           </span><span class="c1"># first call: one big free block</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rax</span><span class="p">],</span><span class="w"> </span><span class="no">SIZE</span><span class="w"> </span><span class="p">-</span><span class="w"> </span><span class="mi">16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rax</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">SIZE</span><span class="w"> </span><span class="p">-</span><span class="w"> </span><span class="mi">16</span><span class="p">],</span><span class="w"> </span><span class="mi">1</span><span class="w">   </span><span class="c1"># end marker: size 0, "used"</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">byte</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">ready</span><span class="p">],</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">cmp</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="no">SIZE</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ja</span><span class="w"> </span><span class="mi">9</span><span class="no">f</span><span class="w">                           </span><span class="c1"># hopeless, and it could overflow below</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">15</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">and</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="mi">-16</span><span class="w">                    </span><span class="c1"># payload + header, rounded up</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">32</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="no">rax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmovb</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="no">rax</span><span class="w">                  </span><span class="c1"># never smaller than 32</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">heap</span><span class="p">]</span><span class="w">           </span><span class="c1"># first fit: walk over the blocks</span>
+</span><span class="ln"><span>2:</span><span class="w">  </span><span class="nf">mov</span><span class="w"> </span><span class="no">rdx</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rax</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">test</span><span class="w"> </span><span class="no">dl</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jnz</span><span class="w"> </span><span class="mi">4</span><span class="no">f</span><span class="w">                          </span><span class="c1"># used</span>
+</span><span class="ln"><span>3:</span><span class="w">  </span><span class="nf">mov</span><span class="w"> </span><span class="no">rcx</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rax</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">rdx</span><span class="p">]</span><span class="w">  </span><span class="c1"># the following block</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">test</span><span class="w"> </span><span class="no">cl</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jnz</span><span class="w"> </span><span class="mi">5</span><span class="no">f</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">rdx</span><span class="p">,</span><span class="w"> </span><span class="no">rcx</span><span class="w">                    </span><span class="c1"># it is free too: merge the two</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rax</span><span class="p">],</span><span class="w"> </span><span class="no">rdx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jmp</span><span class="w"> </span><span class="mi">3</span><span class="no">b</span>
+</span><span class="ln"><span>5:</span><span class="w">  </span><span class="nf">cmp</span><span class="w"> </span><span class="no">rdx</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jae</span><span class="w"> </span><span class="mi">6</span><span class="no">f</span><span class="w">                          </span><span class="c1"># large enough</span>
+</span><span class="ln"><span>4:</span><span class="w">  </span><span class="nf">and</span><span class="w"> </span><span class="no">rdx</span><span class="p">,</span><span class="w"> </span><span class="mi">-2</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jz</span><span class="w"> </span><span class="mi">9</span><span class="no">f</span><span class="w">                           </span><span class="c1"># the end marker: out of memory</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jmp</span><span class="w"> </span><span class="mi">2</span><span class="no">b</span>
+</span><span class="ln"><span>6:</span><span class="w">  </span><span class="nf">mov</span><span class="w"> </span><span class="no">rcx</span><span class="p">,</span><span class="w"> </span><span class="no">rdx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sub</span><span class="w"> </span><span class="no">rcx</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span><span class="w">                    </span><span class="c1"># what would be left over</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">rcx</span><span class="p">,</span><span class="w"> </span><span class="mi">32</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jb</span><span class="w"> </span><span class="mi">7</span><span class="no">f</span><span class="w">                           </span><span class="c1"># too little for a block of its own</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rax</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">rdi</span><span class="p">],</span><span class="w"> </span><span class="no">rcx</span><span class="w">  </span><span class="c1"># split: the rest stays free</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rdx</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span>
+</span><span class="ln"><span>7:</span><span class="w">  </span><span class="nf">or</span><span class="w"> </span><span class="no">rdx</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rax</span><span class="p">],</span><span class="w"> </span><span class="no">rdx</span><span class="w">        </span><span class="c1"># mark as used</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="w">                      </span><span class="c1"># the payload</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span><span class="ln"><span>9:</span><span class="w">  </span><span class="nf">xor</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">eax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span><span class="ln">
+</span><span class="ln"><span class="c1"># void my_free(void *p)</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">my_free</span>
+</span><span class="ln"><span class="nl">my_free:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">test</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jz</span><span class="w"> </span><span class="mi">1</span><span class="no">f</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">and</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="w"> </span><span class="p">-</span><span class="w"> </span><span class="mi">8</span><span class="p">],</span><span class="w"> </span><span class="mi">-2</span><span class="w">     </span><span class="c1"># clear the used bit</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .section .note.GNU-stack,&quot;&quot;,@progbits
+    .equ SIZE, 1 &lt;&lt; 20
+    .bss
+    .balign 16
+        .zero 8                     # so that payloads are 16-byte aligned
+heap:   .zero SIZE - 8
+end:
+ready:  .zero 1
+    .text
+# Block: [header: size | used bit][payload ...]; the size includes the header.
+# void *my_malloc(unsigned long n)
+    .globl my_malloc
+my_malloc:
+    cmp byte ptr [rip + ready], 0
+    jne 1f
+    lea rax, [rip + heap]           # first call: one big free block
+    mov qword ptr [rax], SIZE - 16
+    mov qword ptr [rax + SIZE - 16], 1   # end marker: size 0, &quot;used&quot;
+    mov byte ptr [rip + ready], 1
+1:  cmp rdi, SIZE
+    ja 9f                           # hopeless, and it could overflow below
+    add rdi, 8 + 15
+    and rdi, -16                    # payload + header, rounded up
+    mov eax, 32
+    cmp rdi, rax
+    cmovb rdi, rax                  # never smaller than 32
+    lea rax, [rip + heap]           # first fit: walk over the blocks
+2:  mov rdx, qword ptr [rax]
+    test dl, 1
+    jnz 4f                          # used
+3:  mov rcx, qword ptr [rax + rdx]  # the following block
+    test cl, 1
+    jnz 5f
+    add rdx, rcx                    # it is free too: merge the two
+    mov qword ptr [rax], rdx
+    jmp 3b
+5:  cmp rdx, rdi
+    jae 6f                          # large enough
+4:  and rdx, -2
+    jz 9f                           # the end marker: out of memory
+    add rax, rdx
+    jmp 2b
+6:  mov rcx, rdx
+    sub rcx, rdi                    # what would be left over
+    cmp rcx, 32
+    jb 7f                           # too little for a block of its own
+    mov qword ptr [rax + rdi], rcx  # split: the rest stays free
+    mov rdx, rdi
+7:  or rdx, 1
+    mov qword ptr [rax], rdx        # mark as used
+    add rax, 8                      # the payload
+    ret
+9:  xor eax, eax
+    ret
+
+# void my_free(void *p)
+    .globl my_free
+my_free:
+    test rdi, rdi
+    jz 1f
+    and qword ptr [rdi - 8], -2     # clear the used bit
+1:  ret</textarea></div>
+<ul>
+<li><strong>L4–L9</strong> <code>.zero 8</code> shifts the first header, so that every payload is a multiple of 16. <code>.bss</code> costs nothing in the file.</li>
+<li><strong>L15–L20</strong> The first call creates one big free block and the end marker behind it.</li>
+<li><strong>L21–L22</strong> Refuse absurd sizes at once. This also makes the addition below safe.</li>
+<li><strong>L23–L27</strong> The block size from section 36.1.</li>
+<li><strong>L28–L31</strong> The walk. Used blocks are skipped.</li>
+<li><strong>L32–L37</strong> Merging: as long as the block behind is free too, swallow it. The end marker counts as used, so the loop can't run past the end.</li>
+<li><strong>L38–L39</strong> Large enough? The check comes <em>after</em> merging.</li>
+<li><strong>L40–L43</strong> On to the next block. Size 0 means that there is none.</li>
+<li><strong>L44–L49</strong> Split, if the rest can stand on its own (32 bytes).</li>
+<li><strong>L50–L53</strong> Mark as used, and return the address behind the header.</li>
+<li><strong>L59–L63</strong> <code>free</code>: one <code>and</code>. <code>free(0)</code> is allowed.</li>
+</ul>
+<p>The test program checks distances, reuse and merging. Then it performs 200,000 random steps, fills every block with a pattern, and verifies the pattern before freeing:</p>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">b - a = 112, c - b = 208, aligned: 1
+</span><span class="ln">a and b were merged and reused: 1
+</span><span class="ln">too large: (nil)
+</span><span class="ln">200000 random steps: 0 damaged bytes, 0 failed requests
+</span><span class="ln">everything free again, one large block fits: 1
+</span></code></pre><textarea class="raw" hidden>b - a = 112, c - b = 208, aligned: 1
+a and b were merged and reused: 1
+too large: (nil)
+200000 random steps: 0 damaged bytes, 0 failed requests
+everything free again, one large block fits: 1</textarea></div>
+<p>No damaged byte means that no two blocks ever overlapped. The last line shows that merging works: after 200,000 random steps, one block nearly as large as the whole heap can still be allocated.</p></div></details>
+</section><section class="msec" data-second="0"><h2 id="five-books-one-chapter"><a class="anchor" href="#five-books-one-chapter">#</a>Five books, one chapter</h2><div class="sec-meta">about 1 min</div>
+<div class="mergebox"><div class="sc-h">The main idea</div><p>Hand out memory quickly, waste little, and never give the same byte to two owners.</p><div class="sc-h">What the book adds</div><ul class="mergelist"><li><a href="../five-books.html#five-csapp"><b>CS:APP</b></a> is the only one of the five with a chapter about it: from an implicit list to segregated lists and garbage collection. Its Malloc Lab is legendary.<div class="chaps"><span class="chap" title="Virtual Memory">Ch. 9 <span class="muted">→ 36.1, 36.3, 36.4, 36.5, 36.6, 36.7</span></span></div></li></ul><div class="sc-h">Good to know</div><p>The other four simply call <code>malloc</code>. That is an interesting gap: a program can be written for years without knowing what it costs. The exercises here do in assembly what CS:APP does in C.</p><p class="small muted">"Ch. 3 → 5.1" means: topics of Chapter 3 of that book are taught in section 5.1 here.</p></div></section>
+  <div class="module-done"><button class="btn" id="mark-done" data-mod="36-dynamic-memory">Mark module as completed ✓</button></div>
+  <nav class="prevnext"><a class="prev" href="35-caches-reliability-virtual-machines.html">← 35. Caches in Depth, Reliable Memory and Virtual Machines</a><a class="next" href="37-processes-signals-network.html">37. Files, Signals and the Network Without a Library →</a></nav>
+</article></main>
+</div>
+<div id="toast" class="toast" hidden></div>
+<div id="glpop" class="glpop" role="tooltip" hidden></div>
+<script src="../assets/glossary.js?v=53c0636734" defer></script>
+<script src="../assets/search-index.js?v=53c0636734" defer></script>
+<script src="../assets/memviz.js?v=53c0636734" defer></script>
+<script src="../assets/rvsim.js?v=53c0636734" defer></script>
+<script src="../assets/x86trace.js?v=53c0636734" defer></script>
+<script src="../assets/widgets.js?v=53c0636734" defer></script>
+<script src="../assets/app.js?v=53c0636734" defer></script>
+</body>
+</html>

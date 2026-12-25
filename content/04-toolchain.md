@@ -1007,11 +1007,19 @@ clean:
 **The planted bug**: deleting `xor edx, edx` from `print_udec` makes the program die with "Floating point exception" while printing the first number. Under gdb, `run` stops at the faulting `div rcx`; `info registers rdx` shows a large value left over from the previous `write` (the length of the banner, 18, so `rdx:rax` = 18 × 2⁶⁴ + 1), and the quotient of that by 10 doesn't fit in 64 bits, which raises the #DE divide error. The fix is the missing line. The session, in four commands: `run`, `x/i $rip`, `info registers rax rdx rcx`, and a look at the source.
 :::
 
-## Read more in the books
+## Five books, one chapter
+
+:::merge
+all: Assembling and linking are separate jobs. Let `make` remember the commands, and learn the debugger on the first day, not on the day of the first disaster.
+csapp | explains what the linker really does with symbols and addresses.
+hyde | shows how to split a growing project into files and automate the build.
+armsmith | covers make, gdb, cross-compiling and version control for ARM.
+differ: The tools have different names: `ml64` and `link` on Windows, `as` and `ld` on Linux. The steps are identical, and error messages fall into the same three groups (section 4.9).
+:::
+
+**Further reading on this topic**
 
 :::books
 duntemann | Chapters 5 and 6 | Edit, assemble, link and debug, described at walking pace
-csapp | Chapter 7 | What the linker does and why its rules are as they are
-hyde | Chapter 15 | Organising programs that have grown to several files
 levine | Chapters 1–3 | The history and the details, for the curious
 :::

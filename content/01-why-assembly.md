@@ -882,10 +882,18 @@ newline: .ascii "\n"
 The output of both programs is the 9 × 9 table. In the debugger the RISC-V version executes about 3 000 instructions: roughly 37 per number, most of them in the digit loop. On x86-64 each `printf` call executes several hundred instructions inside the C library: convenience has a cost, which is one reason system software sometimes avoids `printf` in hot paths.
 :::
 
-## Read more in the books
+## Five books, one chapter
+
+:::merge
+all: A program is translated in steps into bytes, and the processor carries out those bytes one instruction after another. Learn by running a tiny program first and explaining it afterwards.
+csapp | follows one small C program through compiler, linker, loader, caches and operating system. It gives you the map of the whole country.
+hyde | starts with a program that prints a line, calls it from C++, and introduces the x86-64 family and its memory. It ends (Chapter 16) with programs that need no C library at all.
+armsmith | does the same first steps on an ARM board with GNU tools.
+differ: Hyde works with MASM on Windows, Smith with GNU `as` on ARM, and CS:APP begins in C. This module shows the first program in three instruction sets side by side, so that you see what is an *idea* and what is only *spelling*.
+:::
+
+**Further reading on this topic**
 
 :::books
 duntemann | Chapters 1–3 | The gentlest introduction there is to what computers do underneath
-csapp | Chapter 1 | Follows a tiny "hello" program through the whole machine
-hyde | Chapter 1 | The same first steps in Microsoft's toolchain, useful if you work on Windows
 :::

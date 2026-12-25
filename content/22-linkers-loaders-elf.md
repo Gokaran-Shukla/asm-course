@@ -758,10 +758,18 @@ greet_count in section .bss of /tmp/q22/main
 The last two lines confirm the copy relocation: the one `greet_count` both modules use is in the executable's `.bss`, and the library reaches it through its GOT slot, which the loader pointed there.
 :::
 
-## Read more in the books
+## Five books, one chapter
+
+:::merge
+all: The linker combines sections, resolves names and patches addresses. The loader maps the result. Everything else is detail.
+csapp | covers it completely in one chapter: symbols, relocation, shared libraries, interposition (section 22.9 here).
+hyde | shows libraries, external symbols and header files in practice, and what they do to the size of a program.
+differ: CS:APP describes ELF on Linux, Hyde the PE format on Windows. Sections, symbols and relocations exist in both. The tables have other names: *import table* instead of GOT and PLT.
+:::
+
+**Further reading on this topic**
 
 :::books
-csapp | Chapter 7 | The clearest short account of linking there is
 levine | Chapters 3 to 10 | The complete story: formats, symbols, relocation, shared libraries
 andriesse | Chapter 2 | ELF, field by field
 ostep | Chapter 13 | What an address space is, before you fill one

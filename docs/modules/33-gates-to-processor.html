@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>From Gates to a Processor · Assembly Mastery</title>
+<meta name="description" content="Learn assembly language from the bits up: how the processor really works, x86-64 in depth, ARM64 and RISC-V, the calling conventions and system interfaces that connect assembly to C and the operating system, SIMD, performance, linking and debugging, and real programs written and run in your browser">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%232f5fb4'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>ASM</text></svg>">
+<script>try{var t=localStorage.getItem('asm-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
+<link rel="stylesheet" href="../assets/style.css?v=53c0636734">
+<link rel="stylesheet" href="../assets/pygments.css?v=53c0636734">
+
+</head>
+<body data-page="module" data-root="../">
+<div class="progress-bar" id="readbar"></div>
+<header class="topbar">
+  <button class="icon-btn" id="menu-btn" aria-label="Open navigation">☰</button>
+  <a class="brand" href="../index.html"><span class="logo">ASM</span> <span>Assembly Mastery</span></a>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Search the course…  ( / )" autocomplete="off" aria-label="Search">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <nav class="top-links">
+    <a href="../five-books.html">Five Books</a>
+    <a href="../glossary.html">Glossary</a>
+    <a href="../playground.html">Playground</a>
+    <a href="../arena.html">Practice Arena</a>
+    <a href="../progress.html">Progress</a>
+  </nav>
+  <button class="icon-btn" id="theme-btn" aria-label="Toggle dark mode">◐</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar"><div class="side-head">Course modules</div><ol class="modlist"><li class="side-part">Part I · Foundations</li><li class=""><a href="../modules/01-why-assembly.html" data-mod="01-why-assembly"><span class="mnum">1</span><span class="mtitle">Why Assembly? Your First Programs</span><span class="mprog" data-mod="01-why-assembly"></span></a></li><li class=""><a href="../modules/02-numbers.html" data-mod="02-numbers"><span class="mnum">2</span><span class="mtitle">Numbers in the Machine: Bits, Integers and Characters</span><span class="mprog" data-mod="02-numbers"></span></a></li><li class=""><a href="../modules/03-computer-organisation.html" data-mod="03-computer-organisation"><span class="mnum">3</span><span class="mtitle">How the Machine Runs Instructions</span><span class="mprog" data-mod="03-computer-organisation"></span></a></li><li class=""><a href="../modules/04-toolchain.html" data-mod="04-toolchain"><span class="mnum">4</span><span class="mtitle">The Toolchain: Assembler, Linker, ELF and Debugger</span><span class="mprog" data-mod="04-toolchain"></span></a></li><li class="side-part">Part II · x86-64 Core</li><li class=""><a href="../modules/05-registers-data-movement.html" data-mod="05-registers-data-movement"><span class="mnum">5</span><span class="mtitle">Registers and Data Movement</span><span class="mprog" data-mod="05-registers-data-movement"></span></a></li><li class=""><a href="../modules/06-addressing-modes.html" data-mod="06-addressing-modes"><span class="mnum">6</span><span class="mtitle">Memory and Addressing Modes</span><span class="mprog" data-mod="06-addressing-modes"></span></a></li><li class=""><a href="../modules/07-arithmetic-flags.html" data-mod="07-arithmetic-flags"><span class="mnum">7</span><span class="mtitle">Integer Arithmetic and the Flags</span><span class="mprog" data-mod="07-arithmetic-flags"></span></a></li><li class=""><a href="../modules/08-bitwise.html" data-mod="08-bitwise"><span class="mnum">8</span><span class="mtitle">Bitwise Operations, Shifts and Bit Manipulation</span><span class="mprog" data-mod="08-bitwise"></span></a></li><li class=""><a href="../modules/09-control-flow.html" data-mod="09-control-flow"><span class="mnum">9</span><span class="mtitle">Control Flow: Branches, Loops and Switches</span><span class="mprog" data-mod="09-control-flow"></span></a></li><li class=""><a href="../modules/10-stack-functions.html" data-mod="10-stack-functions"><span class="mnum">10</span><span class="mtitle">The Stack and Functions: the System V ABI</span><span class="mprog" data-mod="10-stack-functions"></span></a></li><li class=""><a href="../modules/11-interfacing-c.html" data-mod="11-interfacing-c"><span class="mnum">11</span><span class="mtitle">Assembly and C Together</span><span class="mprog" data-mod="11-interfacing-c"></span></a></li><li class=""><a href="../modules/12-strings.html" data-mod="12-strings"><span class="mnum">12</span><span class="mtitle">Strings and Memory Blocks</span><span class="mprog" data-mod="12-strings"></span></a></li><li class=""><a href="../modules/13-system-calls.html" data-mod="13-system-calls"><span class="mnum">13</span><span class="mtitle">System Calls and Programs Without libc</span><span class="mprog" data-mod="13-system-calls"></span></a></li><li class=""><a href="../modules/14-floating-point.html" data-mod="14-floating-point"><span class="mnum">14</span><span class="mtitle">Floating Point: SSE Scalar Arithmetic</span><span class="mprog" data-mod="14-floating-point"></span></a></li><li class=""><a href="../modules/15-simd-sse-avx.html" data-mod="15-simd-sse-avx"><span class="mnum">15</span><span class="mtitle">SIMD I: SSE and AVX</span><span class="mprog" data-mod="15-simd-sse-avx"></span></a></li><li class=""><a href="../modules/16-simd-avx2-avx512.html" data-mod="16-simd-avx2-avx512"><span class="mnum">16</span><span class="mtitle">SIMD II: AVX2 and AVX-512</span><span class="mprog" data-mod="16-simd-avx2-avx512"></span></a></li><li class="side-part">Part III · Tools and Techniques</li><li class=""><a href="../modules/17-macros-directives-syntax.html" data-mod="17-macros-directives-syntax"><span class="mnum">17</span><span class="mtitle">Macros, Directives, AT&amp;T Syntax and NASM</span><span class="mprog" data-mod="17-macros-directives-syntax"></span></a></li><li class=""><a href="../modules/18-reading-compiler-output.html" data-mod="18-reading-compiler-output"><span class="mnum">18</span><span class="mtitle">Reading Compiler Output</span><span class="mprog" data-mod="18-reading-compiler-output"></span></a></li><li class=""><a href="../modules/19-debugging-reverse-engineering.html" data-mod="19-debugging-reverse-engineering"><span class="mnum">19</span><span class="mtitle">Debugging and Reverse Engineering Your Own Programs</span><span class="mprog" data-mod="19-debugging-reverse-engineering"></span></a></li><li class=""><a href="../modules/20-performance.html" data-mod="20-performance"><span class="mnum">20</span><span class="mtitle">Performance: Pipelines, Latency and Measurement</span><span class="mprog" data-mod="20-performance"></span></a></li><li class=""><a href="../modules/21-atomics-concurrency.html" data-mod="21-atomics-concurrency"><span class="mnum">21</span><span class="mtitle">Atomics and Concurrency</span><span class="mprog" data-mod="21-atomics-concurrency"></span></a></li><li class=""><a href="../modules/22-linkers-loaders-elf.html" data-mod="22-linkers-loaders-elf"><span class="mnum">22</span><span class="mtitle">Linkers, Loaders and ELF</span><span class="mprog" data-mod="22-linkers-loaders-elf"></span></a></li><li class="side-part">Part IV · Systems</li><li class=""><a href="../modules/23-privilege-interrupts-paging.html" data-mod="23-privilege-interrupts-paging"><span class="mnum">23</span><span class="mtitle">Privilege, Interrupts, Paging and Booting</span><span class="mprog" data-mod="23-privilege-interrupts-paging"></span></a></li><li class=""><a href="../modules/24-security-aware-assembly.html" data-mod="24-security-aware-assembly"><span class="mnum">24</span><span class="mtitle">Security-Aware Assembly</span><span class="mprog" data-mod="24-security-aware-assembly"></span></a></li><li class="side-part">Part V · Other Architectures</li><li class=""><a href="../modules/25-arm64-fundamentals.html" data-mod="25-arm64-fundamentals"><span class="mnum">25</span><span class="mtitle">ARM64 I: Registers, Instructions and the Calling Convention</span><span class="mprog" data-mod="25-arm64-fundamentals"></span></a></li><li class=""><a href="../modules/26-arm64-advanced.html" data-mod="26-arm64-advanced"><span class="mnum">26</span><span class="mtitle">ARM64 II: Floating Point, NEON and the Memory Model</span><span class="mprog" data-mod="26-arm64-advanced"></span></a></li><li class=""><a href="../modules/27-riscv-fundamentals.html" data-mod="27-riscv-fundamentals"><span class="mnum">27</span><span class="mtitle">RISC-V I: The Base ISA and the Calling Convention</span><span class="mprog" data-mod="27-riscv-fundamentals"></span></a></li><li class=""><a href="../modules/28-riscv-advanced.html" data-mod="28-riscv-advanced"><span class="mnum">28</span><span class="mtitle">RISC-V II: Floating Point, Extensions and Multi-Precision</span><span class="mprog" data-mod="28-riscv-advanced"></span></a></li><li class="side-part">Part VI · Putting It Together</li><li class=""><a href="../modules/29-algorithms.html" data-mod="29-algorithms"><span class="mnum">29</span><span class="mtitle">Algorithms in Assembly</span><span class="mprog" data-mod="29-algorithms"></span></a></li><li class=""><a href="../modules/30-numerical-kernels.html" data-mod="30-numerical-kernels"><span class="mnum">30</span><span class="mtitle">Numerical Kernels with AVX2 and FMA</span><span class="mprog" data-mod="30-numerical-kernels"></span></a></li><li class=""><a href="../modules/31-assembly-in-practice.html" data-mod="31-assembly-in-practice"><span class="mnum">31</span><span class="mtitle">Assembly in Practice: Inline Assembly, Intrinsics, Dispatch and Testing</span><span class="mprog" data-mod="31-assembly-in-practice"></span></a></li><li class=""><a href="../modules/32-capstone-vm.html" data-mod="32-capstone-vm"><span class="mnum">32</span><span class="mtitle">Capstone: A Bytecode Virtual Machine</span><span class="mprog" data-mod="32-capstone-vm"></span></a></li><li class="side-part">Part VII · The Complete Picture</li><li class="active"><a href="../modules/33-gates-to-processor.html" data-mod="33-gates-to-processor"><span class="mnum">33</span><span class="mtitle">From Gates to a Processor</span><span class="mprog" data-mod="33-gates-to-processor"></span></a></li><li class=""><a href="../modules/34-arithmetic-and-conversion.html" data-mod="34-arithmetic-and-conversion"><span class="mnum">34</span><span class="mtitle">How Hardware Does Arithmetic, and How Numbers Become Text</span><span class="mprog" data-mod="34-arithmetic-and-conversion"></span></a></li><li class=""><a href="../modules/35-caches-reliability-virtual-machines.html" data-mod="35-caches-reliability-virtual-machines"><span class="mnum">35</span><span class="mtitle">Caches in Depth, Reliable Memory and Virtual Machines</span><span class="mprog" data-mod="35-caches-reliability-virtual-machines"></span></a></li><li class=""><a href="../modules/36-dynamic-memory.html" data-mod="36-dynamic-memory"><span class="mnum">36</span><span class="mtitle">Dynamic Memory: Write Your Own malloc</span><span class="mprog" data-mod="36-dynamic-memory"></span></a></li><li class=""><a href="../modules/37-processes-signals-network.html" data-mod="37-processes-signals-network"><span class="mnum">37</span><span class="mtitle">Files, Signals and the Network Without a Library</span><span class="mprog" data-mod="37-processes-signals-network"></span></a></li><li class=""><a href="../modules/38-images-and-signals.html" data-mod="38-images-and-signals"><span class="mnum">38</span><span class="mtitle">Images, Statistics and Signals with SIMD</span><span class="mprog" data-mod="38-images-and-signals"></span></a></li><li class=""><a href="../modules/39-bare-metal-devices.html" data-mod="39-bare-metal-devices"><span class="mnum">39</span><span class="mtitle">Talking to Devices: Bare Metal Programming</span><span class="mprog" data-mod="39-bare-metal-devices"></span></a></li><li class=""><a href="../modules/40-assembly-from-any-language.html" data-mod="40-assembly-from-any-language"><span class="mnum">40</span><span class="mtitle">Assembly from Any Language</span><span class="mprog" data-mod="40-assembly-from-any-language"></span></a></li><li class=""><a href="../modules/41-parallel-machines-gpus.html" data-mod="41-parallel-machines-gpus"><span class="mnum">41</span><span class="mtitle">Many Cores, GPUs and Clusters</span><span class="mprog" data-mod="41-parallel-machines-gpus"></span></a></li></ol><div class="side-foot"><a href="../index.html#plan">Study plan</a> · <a href="../cheatsheet.html">Cheat sheet</a> · <a href="../glossary.html">Glossary</a> · <a href="../five-books.html">Five books</a> · <a href="../bookshelf.html">Bookshelf</a> · <a href="../playground.html">Playground</a> · <a href="../arena.html">Practice Arena</a> · <a href="../progress.html">Progress</a></div></aside>
+  <main class="content" id="main">
+<article class="module" data-module="33-gates-to-processor">
+  <div class="module-hero">
+    <div class="kicker">Module 33 <span class="pill focus">★★ Deeper</span><span class="pill">⏱ 9 h</span><span class="pill">4 quizzes</span><span class="pill">3 exercises</span></div>
+    <h1>From Gates to a Processor</h1>
+    <p class="lede">Build a processor on paper and in code: from a single gate to a pipeline that runs real machine code.</p><details class="covers"><summary>Everything this module covers</summary><p>What is under the instruction set. Logic gates and truth tables; half and full adders, ripple carry and carry lookahead; the arithmetic-logic unit and the multiplexer; the control unit as a table; flip-flops, registers, the clock and the critical path; the single-cycle datapath and its five steps; pipeline registers, forwarding and stalling as logic equations. Project - a processor written in C that executes real RISC-V machine code.</p></details>
+    <div class="mod-score" data-mod="33-gates-to-processor"></div>
+  </div>
+  <details class="toc"><summary>In this module: 10 sections</summary><div class="pathbar" role="group" aria-label="How much to show"><button type="button" data-path="all">Everything</button><button type="button" data-path="first">First reading only</button></div><p class="small muted">New to assembly? Choose <b>First reading only</b>: the more advanced sections fold away until you want them.</p><ul class="toclist"><li class=""><a href="#33-1-three-gates-and-a-table">33.1 Three gates and a table</a> <span class="muted small">2 min</span></li><li class=""><a href="#33-2-how-gates-add">33.2 How gates add</a> <span class="muted small">16 min</span></li><li class="t2"><a href="#33-3-the-alu-and-the-control-unit">33.3 The ALU and the control unit</a> <span class="muted small">16 min</span></li><li class=""><a href="#33-4-remembering-and-the-beat-of-the-clock">33.4 Remembering, and the beat of the clock</a> <span class="muted small">2 min</span></li><li class=""><a href="#33-5-the-datapath-five-steps-for-every-instruction">33.5 The datapath: five steps for every instruction</a> <span class="muted small">2 min</span></li><li class="t2"><a href="#33-6-hazards-as-logic-equations">33.6 Hazards as logic equations</a> <span class="muted small">17 min</span></li><li class=""><a href="#this-module-on-one-page">This module on one page</a> <span class="muted small">1 min</span></li><li class=""><a href="#challenge-questions">Challenge questions</a> <span class="muted small">2 min</span></li><li class=""><a href="#plan-your-project-a-processor-in-40-lines">Plan your project: a processor in 40 lines</a> <span class="muted small">5 min</span></li><li class=""><a href="#five-books-one-chapter">Five books, one chapter</a> <span class="muted small">1 min</span></li></ul></details>
+  <p>You have been giving orders to a processor for 32 modules. This one opens the lid. You will find surprisingly little inside: a few kinds of gates, a way to remember bits, and a clock. Everything else is arrangement.</p>
+<div class="startcard"><div class="sc-h">In plain words</div><p>A light that shines only if <em>both</em> switches are on is an AND gate. A light that shines if <em>at least one</em> is on is an OR gate. Put a few thousand such lights together so that they add numbers, add some memory and a drummer who gives the beat, and you have a processor.</p><div class="sc-h">When you finish, you can</div><ul><li>build an adder from AND, OR and XOR</li><li>explain what sets the clock speed of a processor</li><li>follow one instruction through fetch, decode, execute, memory and write-back</li></ul><div class="sc-h">Words you will meet <span class="sc-tip">tap one for its meaning</span></div><div class="chips"><button type="button" class="gl chip" data-g="register">register</button><button type="button" class="gl chip" data-g="pipeline">pipeline</button><button type="button" class="gl chip" data-g="cycle">cycles</button><button type="button" class="gl chip" data-g="opcode">opcode</button><button type="button" class="gl chip" data-g="carry-flag">carry flag</button><button type="button" class="gl chip" data-g="two-s-complement">two&#x27;s complement</button><button type="button" class="gl chip" data-g="latency">latency</button><button type="button" class="gl chip" data-g="throughput">throughput</button></div></div>
+<section class="msec" data-second="0"><h2 id="33-1-three-gates-and-a-table"><a class="anchor" href="#33-1-three-gates-and-a-table">#</a>33.1 Three gates and a table</h2><div class="sec-meta">about 2 min</div>
+<p>A <strong>gate</strong> takes one or two bits and gives one bit. Its complete behaviour fits in a truth table:</p>
+<table>
+<thead>
+<tr>
+<th>a</th>
+<th>b</th>
+<th>a AND b</th>
+<th>a OR b</th>
+<th>a XOR b</th>
+<th>NOT a</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>1</td>
+</tr>
+<tr>
+<td>0</td>
+<td>1</td>
+<td>0</td>
+<td>1</td>
+<td>1</td>
+<td>1</td>
+</tr>
+<tr>
+<td>1</td>
+<td>0</td>
+<td>0</td>
+<td>1</td>
+<td>1</td>
+<td>0</td>
+</tr>
+<tr>
+<td>1</td>
+<td>1</td>
+<td>1</td>
+<td>1</td>
+<td>0</td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+<p>These are the instructions <code>and</code>, <code>or</code>, <code>xor</code> and <code>not</code>, for one bit. A 64-bit <code>and</code> is simply 64 AND gates side by side.</p>
+<p>Any table that you can write down can be built from gates, by a simple recipe: for each row with a 1 in the result, build an AND of the inputs (with a NOT where the input is 0), and OR all of these together. This "sum of products" is not always the shortest circuit, but it always exists. That is why hardware can compute anything a table can describe.</p>
+<p>The most useful small circuit is the <strong>multiplexer</strong>, a switch: <em>if s is 1 take b, otherwise a</em>. In logic: <code>(a AND NOT s) OR (b AND s)</code>. You have already written it, as the <button type="button" class="gl" data-g="branch-free">branch-free</button> select in Modules 9 and 24.</p>
+<div class="quiz" data-qid="33-gates-to-processor-q1" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Which expression gives 1 exactly when a and b are <em>equal</em>?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="33-gates-to-processor-q1"><span class="opt-text">a AND b</span></label><label class="opt" data-correct="0"><input type="radio" name="33-gates-to-processor-q1"><span class="opt-text">a XOR b</span></label><label class="opt" data-correct="1"><input type="radio" name="33-gates-to-processor-q1"><span class="opt-text">NOT (a XOR b)</span></label><label class="opt" data-correct="0"><input type="radio" name="33-gates-to-processor-q1"><span class="opt-text">NOT (a AND b)</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>XOR is "different", so its opposite is "equal". Sixty-four of these with one big AND behind them make the comparator behind <code>beq</code>.</p></div></div>
+</section><section class="msec" data-second="0"><h2 id="33-2-how-gates-add"><a class="anchor" href="#33-2-how-gates-add">#</a>33.2 How gates add</h2><div class="sec-meta">about 16 min</div>
+<p>Adding two bits gives 0, 1 or 2, so we need two result bits. The <strong>sum</strong> bit is <code>a XOR b</code>, and the <strong>carry</strong> is <code>a AND b</code>. Compare them with the table above: they fit. This is a <em>half adder</em>.</p>
+<p>In a longer number each column also receives a carry from the right. A <strong>full adder</strong> adds three bits:</p>
+<ul>
+<li>sum = a XOR b XOR carry-in</li>
+<li>carry-out = (a AND b) OR (carry-in AND (a XOR b))</li>
+</ul>
+<p>Chain 64 full adders, each carry feeding the next, and you have an <code>add</code>. For subtraction, invert b and set the first carry-in to 1. That is <button type="button" class="gl" data-g="two-s-complement">two's complement</button> at work (Module 2), and it is why one circuit does both.</p>
+<p><strong>The problem: the carry has to walk.</strong> In the worst case (<code>0xFFFF…FF + 1</code>) it passes through all 64 stages, each two gates deep. Real adders look ahead. For each column they compute two facts that need no carry:</p>
+<ul>
+<li><strong>generate</strong> g = a AND b: this column makes a carry whatever arrives</li>
+<li><strong>propagate</strong> p = a XOR b: this column passes on a carry that arrives</li>
+</ul>
+<p>Two neighbouring columns combine into one block: it generates if the upper one generates, or if the lower one generates and the upper one propagates. Combining in pairs, then pairs of pairs, takes log₂ 64 = 6 steps instead of 64. It is the same doubling idea as in the <button type="button" class="gl" data-g="simd">SIMD</button> prefix sum of section 16.9. Hardware designers call it a <em>parallel prefix adder</em>.</p>
+<div class="exercise" data-eid="33-gates-to-processor-ex1" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Add without add</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>unsigned long add_gates(unsigned long a, unsigned long b)</code> in x86-64 using only <code>mov</code>, <code>and</code>, <code>xor</code>, <code>shl</code> by 1, <code>test</code> and jumps. Do what the adder does: sum without carries is <code>a ^ b</code>, the carries are <code>(a &amp; b) &lt;&lt; 1</code>, and repeat until no carry is left.</p>
+<details class="hintbox"><summary>Need a hint?</summary><div><p>Keep the partial sum in <code>rdi</code> and the carries in <code>rsi</code>. In each round you need the old values of both, so work out the new carries in a third <button type="button" class="gl" data-g="register">register</button> first.</p></div></details></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .text
+    .globl add_gates
+add_gates:
+    mov rax, rdi
+    and rax, rsi
+    shl rax, 1
+    xor rdi, rsi
+    xor rax, rdi
+    ret</textarea><textarea class="ex-tests" hidden>unsigned long add_gates(unsigned long a, unsigned long b);
+int main(void) {
+    CHECK_UINT(add_gates(5, 7), 12);
+    CHECK_UINT(add_gates(0, 0), 0);
+    CHECK_UINT(add_gates(0xFFFF, 1), 0x10000);
+    CHECK_UINT(add_gates(~0UL, 1), 0);
+    CHECK_UINT(add_gates(123456789012UL, 987654321098UL), 1111111110110UL);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 5 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_UINT(add_gates(5, 7), 12);</code></li><li><code>CHECK_UINT(add_gates(0, 0), 0);</code></li><li><code>CHECK_UINT(add_gates(0xFFFF, 1), 0x10000);</code></li><li><code>CHECK_UINT(add_gates(~0UL, 1), 0);</code></li><li><code>CHECK_UINT(add_gates(123456789012UL, 987654321098UL), 1111111110110UL);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="nf">add_gates</span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">b</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">add_gates</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="mi">7</span><span class="p">),</span><span class="w"> </span><span class="mi">12</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">add_gates</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">add_gates</span><span class="p">(</span><span class="mh">0xFFFF</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="mh">0x10000</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">add_gates</span><span class="p">(</span><span class="o">~</span><span class="mi">0UL</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">add_gates</span><span class="p">(</span><span class="mi">123456789012UL</span><span class="p">,</span><span class="w"> </span><span class="mi">987654321098UL</span><span class="p">),</span><span class="w"> </span><span class="mi">1111111110110UL</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>unsigned long add_gates(unsigned long a, unsigned long b);
+int main(void) {
+    CHECK_UINT(add_gates(5, 7), 12);
+    CHECK_UINT(add_gates(0, 0), 0);
+    CHECK_UINT(add_gates(0xFFFF, 1), 0x10000);
+    CHECK_UINT(add_gates(~0UL, 1), 0);
+    CHECK_UINT(add_gates(123456789012UL, 987654321098UL), 1111111110110UL);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">add_gates</span>
+</span><span class="ln"><span class="nl">add_gates:</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">test</span><span class="w"> </span><span class="no">rsi</span><span class="p">,</span><span class="w"> </span><span class="no">rsi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jz</span><span class="w"> </span><span class="mi">2</span><span class="no">f</span><span class="w">                   </span><span class="c1"># no carries left: finished</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">and</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rsi</span><span class="w">            </span><span class="c1"># where both have a 1, a carry is made</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">shl</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="w">              </span><span class="c1"># it belongs to the next column</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="no">rsi</span><span class="w">            </span><span class="c1"># the sum without carries</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rsi</span><span class="p">,</span><span class="w"> </span><span class="no">rax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jmp</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span>
+</span><span class="ln"><span>2:</span><span class="w">  </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .text
+    .globl add_gates
+add_gates:
+1:  test rsi, rsi
+    jz 2f                   # no carries left: finished
+    mov rax, rdi
+    and rax, rsi            # where both have a 1, a carry is made
+    shl rax, 1              # it belongs to the next column
+    xor rdi, rsi            # the sum without carries
+    mov rsi, rax
+    jmp 1b
+2:  mov rax, rdi
+    ret</textarea></div><ul>
+<li><strong>L5–L6</strong> When there are no carries, the partial sum is the answer.</li>
+<li><strong>L7–L9</strong> The AND finds the columns that generate a carry, and the shift moves each carry one column up.</li>
+<li><strong>L10</strong> XOR adds without carrying: 64 half adders at once.</li>
+<li>The starter did a single round, so it fails as soon as a carry causes another carry. The number of rounds depends on the data, and the slowest case needs 64: the ripple problem, made visible.</li>
+</ul></div></details></div>
+</section><section class="msec" data-second="1"><h2 id="33-3-the-alu-and-the-control-unit"><a class="anchor" href="#33-3-the-alu-and-the-control-unit">#</a>33.3 The ALU and the control unit</h2><div class="sec-meta">about 16 min · <span class="second">second reading</span></div>
+<p>The <strong>arithmetic-logic unit</strong> (ALU) computes <em>everything at the same time</em>: an adder, a row of AND gates, a row of XOR gates and a shifter all receive the same two inputs. A multiplexer at the end picks the one result that the instruction asked for. It sounds wasteful, but all the units work in parallel, so choosing at the end costs no time.</p>
+<p>Who tells the multiplexer what to pick? The <strong>control unit</strong>. It looks at the <button type="button" class="gl" data-g="opcode">opcode</button> and sets a handful of wires. For a small RISC-V processor the whole control unit is this table:</p>
+<table>
+<thead>
+<tr>
+<th>Instruction</th>
+<th>opcode</th>
+<th>RegWrite</th>
+<th>ALUSrc</th>
+<th>MemRead</th>
+<th>MemWrite</th>
+<th>Branch</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>add</code>, <code>sub</code> … (R-type)</td>
+<td><code>0x33</code></td>
+<td>1</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>addi</code> … (I-type)</td>
+<td><code>0x13</code></td>
+<td>1</td>
+<td>1</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>ld</code></td>
+<td><code>0x03</code></td>
+<td>1</td>
+<td>1</td>
+<td>1</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>sd</code></td>
+<td><code>0x23</code></td>
+<td>0</td>
+<td>1</td>
+<td>0</td>
+<td>1</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>beq</code> …</td>
+<td><code>0x63</code></td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>1</td>
+</tr>
+</tbody>
+</table>
+<p><em>RegWrite</em> means that a result goes into a register. <em>ALUSrc</em> means that the second ALU input is the <button type="button" class="gl" data-g="immediate">immediate</button> instead of a register. The rest say what they mean. A table is a truth table, and a truth table is gates. So "understanding an instruction" is, in hardware, just looking up a row.</p>
+<div class="exercise" data-eid="33-gates-to-processor-ex2" data-lang="riscv"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Write the control unit</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>control</code> in RISC-V assembly. <code>a0</code> holds a 32-bit instruction word. Return the five control bits as one number: RegWrite = 16, ALUSrc = 8, MemRead = 4, MemWrite = 2, Branch = 1. Return 0 for any other opcode.</p>
+<details class="hintbox"><summary>Need a hint?</summary><div><p>The opcode is <code>word &amp; 0x7f</code>. Compare it with each row and return the sum of the bits, for example 16 + 8 + 4 = 28 for <code>ld</code>.</p></div></details></div><textarea class="ex-starter" hidden>    .globl control
+    .text
+control:
+    andi t0, a0, 0x7f
+    li a0, 16
+    li t1, 0x33
+    beq t0, t1, 1f
+    li a0, 24
+    li t1, 0x13
+    beq t0, t1, 1f
+    li a0, 24
+    li t1, 0x03
+    beq t0, t1, 1f
+    li a0, 26
+    li t1, 0x23
+    beq t0, t1, 1f
+    li a0, 1
+    li t1, 0x63
+    beq t0, t1, 1f
+    li a0, 0
+1:  ret</textarea><textarea class="ex-tests" hidden>    .globl tests
+    .text
+tests:
+    addi sp, sp, -16
+    sd ra, 8(sp)
+    li a0, 0x00a585b3
+    call control
+    CHECK_EQ a0, 16, &quot;add a1, a1, a0&quot;
+    li a0, 0xfff50513
+    call control
+    CHECK_EQ a0, 24, &quot;addi a0, a0, -1&quot;
+    li a0, 0x04003603
+    call control
+    CHECK_EQ a0, 28, &quot;ld a2, 64(zero)&quot;
+    li a0, 0x04b03023
+    call control
+    CHECK_EQ a0, 10, &quot;sd a1, 64(zero)&quot;
+    li a0, 0xfe051ce3
+    call control
+    CHECK_EQ a0, 1, &quot;bnez a0, loop&quot;
+    li a0, 0x73
+    call control
+    CHECK_EQ a0, 0, &quot;ecall&quot;
+    ld ra, 8(sp)
+    addi sp, sp, 16
+    ret</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · assembled and run in this page by the course's RISC-V simulator · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 6 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_EQ a0, 16, &quot;add a1, a1, a0&quot;</code></li><li><code>CHECK_EQ a0, 24, &quot;addi a0, a0, -1&quot;</code></li><li><code>CHECK_EQ a0, 28, &quot;ld a2, 64(zero)&quot;</code></li><li><code>CHECK_EQ a0, 10, &quot;sd a1, 64(zero)&quot;</code></li><li><code>CHECK_EQ a0, 1, &quot;bnez a0, loop&quot;</code></li><li><code>CHECK_EQ a0, 0, &quot;ecall&quot;</code></li></ul><div class="code" data-lang="riscv" data-mode="norun"><div class="code-head"><span class="code-label">RISC-V (RV64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">tests</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="nl">tests:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">-16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sd</span><span class="w"> </span><span class="no">ra</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">0x00a585b3</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">control</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">CHECK_EQ</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span><span class="p">,</span><span class="w"> </span><span>"</span><span class="no">add</span><span class="w"> </span><span class="no">a1</span><span class="p">,</span><span class="w"> </span><span class="no">a1</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span>"</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">0xfff50513</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">control</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">CHECK_EQ</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">24</span><span class="p">,</span><span class="w"> </span><span>"</span><span class="no">addi</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">-1</span><span>"</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">0x04003603</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">control</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">CHECK_EQ</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">28</span><span class="p">,</span><span class="w"> </span><span>"</span><span class="no">ld</span><span class="w"> </span><span class="no">a2</span><span class="p">,</span><span class="w"> </span><span class="mi">64</span><span class="p">(</span><span class="no">zero</span><span class="p">)</span><span>"</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">0x04b03023</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">control</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">CHECK_EQ</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span>"</span><span class="no">sd</span><span class="w"> </span><span class="no">a1</span><span class="p">,</span><span class="w"> </span><span class="mi">64</span><span class="p">(</span><span class="no">zero</span><span class="p">)</span><span>"</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">0xfe051ce3</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">control</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">CHECK_EQ</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span>"</span><span class="no">bnez</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">loop</span><span>"</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">0x73</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">control</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">CHECK_EQ</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span>"</span><span class="no">ecall</span><span>"</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ld</span><span class="w"> </span><span class="no">ra</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .globl tests
+    .text
+tests:
+    addi sp, sp, -16
+    sd ra, 8(sp)
+    li a0, 0x00a585b3
+    call control
+    CHECK_EQ a0, 16, &quot;add a1, a1, a0&quot;
+    li a0, 0xfff50513
+    call control
+    CHECK_EQ a0, 24, &quot;addi a0, a0, -1&quot;
+    li a0, 0x04003603
+    call control
+    CHECK_EQ a0, 28, &quot;ld a2, 64(zero)&quot;
+    li a0, 0x04b03023
+    call control
+    CHECK_EQ a0, 10, &quot;sd a1, 64(zero)&quot;
+    li a0, 0xfe051ce3
+    call control
+    CHECK_EQ a0, 1, &quot;bnez a0, loop&quot;
+    li a0, 0x73
+    call control
+    CHECK_EQ a0, 0, &quot;ecall&quot;
+    ld ra, 8(sp)
+    addi sp, sp, 16
+    ret</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="riscv" data-mode="norun"><div class="code-head"><span class="code-label">RISC-V (RV64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">control</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="nl">control:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">andi</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">0x7f</span><span class="w">       </span><span class="c1"># the opcode: the low 7 bits</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span><span class="w">               </span><span class="c1"># R-type: RegWrite</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">t1</span><span class="p">,</span><span class="w"> </span><span class="mi">0x33</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">beq</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="no">t1</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="no">f</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">24</span><span class="w">               </span><span class="c1"># I-type: RegWrite + ALUSrc</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">t1</span><span class="p">,</span><span class="w"> </span><span class="mi">0x13</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">beq</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="no">t1</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="no">f</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">28</span><span class="w">               </span><span class="c1"># load: RegWrite + ALUSrc + MemRead</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">t1</span><span class="p">,</span><span class="w"> </span><span class="mi">0x03</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">beq</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="no">t1</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="no">f</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="w">               </span><span class="c1"># store: ALUSrc + MemWrite</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">t1</span><span class="p">,</span><span class="w"> </span><span class="mi">0x23</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">beq</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="no">t1</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="no">f</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="w">                </span><span class="c1"># branch</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">t1</span><span class="p">,</span><span class="w"> </span><span class="mi">0x63</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">beq</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="no">t1</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="no">f</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="w">                </span><span class="c1"># unknown: do nothing at all</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .globl control
+    .text
+control:
+    andi t0, a0, 0x7f       # the opcode: the low 7 bits
+    li a0, 16               # R-type: RegWrite
+    li t1, 0x33
+    beq t0, t1, 1f
+    li a0, 24               # I-type: RegWrite + ALUSrc
+    li t1, 0x13
+    beq t0, t1, 1f
+    li a0, 28               # load: RegWrite + ALUSrc + MemRead
+    li t1, 0x03
+    beq t0, t1, 1f
+    li a0, 10               # store: ALUSrc + MemWrite
+    li t1, 0x23
+    beq t0, t1, 1f
+    li a0, 1                # branch
+    li t1, 0x63
+    beq t0, t1, 1f
+    li a0, 0                # unknown: do nothing at all
+1:  ret</textarea></div><ul>
+<li><strong>L4</strong> RISC-V keeps the opcode in the same seven bits of every instruction, so decoding can start at once.</li>
+<li><strong>L11</strong> A load needs the ALU too: it adds the offset to the <button type="button" class="gl" data-g="base-register">base register</button>. The starter forgot MemRead.</li>
+<li><strong>L14</strong> A store writes no register. The starter's 26 would have overwritten a register with an address, a bug that a simulator finds and a finished chip does not forgive.</li>
+<li><strong>L20</strong> The safe default is "change nothing".</li>
+</ul></div></details></div>
+</section><section class="msec" data-second="0"><h2 id="33-4-remembering-and-the-beat-of-the-clock"><a class="anchor" href="#33-4-remembering-and-the-beat-of-the-clock">#</a>33.4 Remembering, and the beat of the clock</h2><div class="sec-meta">about 2 min</div>
+<p>Gates forget: change the input, and the output changes. To remember, a <strong><button type="button" class="gl" data-g="flip-flop">flip-flop</button></strong> feeds its output back to its input. It takes over a new value only at one moment, the rising edge of the <strong>clock</strong>, and holds it until the next edge. Sixty-four flip-flops are a register. Thirty-two registers with two reading multiplexers and one writing decoder are the register file.</p>
+<p>Now the clock makes sense. Between two beats, signals run through the gates from one register to the next. The next beat may come only when the <em>slowest</em> path has settled. This <strong><button type="button" class="gl" data-g="critical-path">critical path</button></strong> sets the clock speed:</p>
+<p><strong>highest frequency = 1 / (delay of the longest path between two registers)</strong></p>
+<div class="quiz" data-qid="33-gates-to-processor-q2" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>In a processor, the slowest path between two registers takes 500 ps, including the registers themselves. How fast can the clock run?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="33-gates-to-processor-q2"><span class="opt-text">500 MHz</span></label><label class="opt" data-correct="1"><input type="radio" name="33-gates-to-processor-q2"><span class="opt-text">2 GHz</span></label><label class="opt" data-correct="0"><input type="radio" name="33-gates-to-processor-q2"><span class="opt-text">5 GHz</span></label><label class="opt" data-correct="0"><input type="radio" name="33-gates-to-processor-q2"><span class="opt-text">As fast as the average path allows</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>1 / 500 ps = 2 · 10⁹ per second. The average doesn't matter. One slow path holds everybody up, so designers spend months on the last few.</p></div></div>
+</section><section class="msec" data-second="0"><h2 id="33-5-the-datapath-five-steps-for-every-instruction"><a class="anchor" href="#33-5-the-datapath-five-steps-for-every-instruction">#</a>33.5 The datapath: five steps for every instruction</h2><div class="sec-meta">about 2 min</div>
+<p>Connect the pieces, and an instruction flows through them in five steps:</p>
+<figure class="diagram dg-flow"><div class="svgbox"><svg class="dg" viewBox="0 0 667 58" width="667" role="img"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ahead"/></marker></defs><rect class="ffile" x="10" y="10" width="70" height="38" rx="6"/><text class="ffile-t" x="45" y="34" text-anchor="middle">Fetch</text><line class="farrow" x1="83" y1="29" x2="107" y2="29" marker-end="url(#ah)"/><rect class="fproc" x="112" y="10" width="174" height="38" rx="20"/><text class="fproc-t" x="199" y="34" text-anchor="middle">Decode + registers</text><line class="farrow" x1="289" y1="29" x2="313" y2="29" marker-end="url(#ah)"/><rect class="fproc" x="317.6" y="10" width="70" height="38" rx="20"/><text class="fproc-t" x="353" y="34" text-anchor="middle">ALU</text><line class="farrow" x1="391" y1="29" x2="415" y2="29" marker-end="url(#ah)"/><rect class="fproc" x="419.6" y="10" width="75" height="38" rx="20"/><text class="fproc-t" x="457" y="34" text-anchor="middle">Memory</text><line class="farrow" x1="498" y1="29" x2="522" y2="29" marker-end="url(#ah)"/><rect class="ffile" x="526.8" y="10" width="108" height="38" rx="6"/><text class="ffile-t" x="581" y="34" text-anchor="middle">Write back</text></svg></div></figure>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th><code>add x1, x2, x3</code></th>
+<th><code>ld x1, 16(x2)</code></th>
+<th><code>sd x3, 16(x2)</code></th>
+<th><code>beq x2, x3, L</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Fetch</td>
+<td>read the word at <code>pc</code></td>
+<td>same</td>
+<td>same</td>
+<td>same</td>
+</tr>
+<tr>
+<td>Decode</td>
+<td>read x2, x3</td>
+<td>read x2</td>
+<td>read x2, x3</td>
+<td>read x2, x3</td>
+</tr>
+<tr>
+<td>ALU</td>
+<td>x2 + x3</td>
+<td>x2 + 16</td>
+<td>x2 + 16</td>
+<td>x2 − x3: zero?</td>
+</tr>
+<tr>
+<td>Memory</td>
+<td>—</td>
+<td>read</td>
+<td>write x3</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Write back</td>
+<td>x1</td>
+<td>x1</td>
+<td>—</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p>A <strong>single-cycle</strong> processor does all of this between two beats. It is correct and simple, and slow, because the clock has to wait for the longest case, the load.</p>
+<p><strong>Pipelining</strong> puts registers between the steps. If each step takes 200 ps, the clock can tick every 200 ps instead of every 1,000. A single instruction is no faster. (It is even slightly slower, because the extra registers cost time.) But five are in progress at once, so one finishes on every beat. <em><button type="button" class="gl" data-g="latency">Latency</button> stays, <button type="button" class="gl" data-g="throughput">throughput</button> grows.</em></p>
+<div class="quiz" data-qid="33-gates-to-processor-q3" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>The five steps of a processor take 200, 100, 200, 200 and 100 ps. How much faster is a pipelined version at best, ignoring the pipeline registers?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="33-gates-to-processor-q3"><span class="opt-text">5×</span></label><label class="opt" data-correct="1"><input type="radio" name="33-gates-to-processor-q3"><span class="opt-text">4×</span></label><label class="opt" data-correct="0"><input type="radio" name="33-gates-to-processor-q3"><span class="opt-text">8×</span></label><label class="opt" data-correct="0"><input type="radio" name="33-gates-to-processor-q3"><span class="opt-text">2×</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Single-cycle: 800 ps per instruction. Pipelined: the clock follows the slowest step, 200 ps. 800 / 200 = 4. Unequal steps waste part of the gain.</p></div></div>
+</section><section class="msec" data-second="1"><h2 id="33-6-hazards-as-logic-equations"><a class="anchor" href="#33-6-hazards-as-logic-equations">#</a>33.6 Hazards as logic equations</h2><div class="sec-meta">about 17 min · <span class="second">second reading</span></div>
+<p>Section 3.9 described forwarding in words. In hardware it is a comparison of register numbers. The instruction in the ALU stage needs register <code>rs</code>. Two older instructions may hold a newer value: the one just ahead (in the Memory stage) and the one before that (in Write back).</p>
+<ul>
+<li>If the instruction in <strong>Memory</strong> writes a register, and it isn't x0, and its <code>rd</code> equals <code>rs</code>: take that value (it is the newest).</li>
+<li>Otherwise, the same question for <strong>Write back</strong>.</li>
+<li>Otherwise, use the value read from the register file.</li>
+</ul>
+<p>One case can't be saved: a <em>load</em> directly ahead. Its value doesn't exist yet. Then the control unit inserts a bubble: it holds the fetch and decode stages for one beat.</p>
+<div class="exercise" data-eid="33-gates-to-processor-ex3" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">The forwarding unit</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>int forward(int rs, int mem_rd, int mem_writes, int wb_rd, int wb_writes)</code> in x86-64. Return 2 to forward from the Memory stage, 1 from Write back, and 0 for no forwarding. Register 0 is never forwarded. <code>mem_writes</code> and <code>wb_writes</code> are 0 or 1.</p>
+<details class="hintbox"><summary>Need a hint?</summary><div><p>Arguments: <code>edi</code>, <code>esi</code>, <code>edx</code>, <code>ecx</code>, <code>r8d</code>. Check the Memory stage first, because it holds the newer value.</p></div></details></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .text
+    .globl forward
+forward:
+    xor eax, eax
+    test edi, edi
+    jz 9f
+    test r8d, r8d
+    jz 1f
+    cmp edi, ecx
+    jne 1f
+    mov eax, 1
+    ret
+1:  test edx, edx
+    jz 9f
+    cmp edi, esi
+    jne 9f
+    mov eax, 2
+9:  ret</textarea><textarea class="ex-tests" hidden>int forward(int rs, int mem_rd, int mem_writes, int wb_rd, int wb_writes);
+int main(void) {
+    CHECK_INT(forward(5, 5, 1, 9, 1), 2);
+    CHECK_INT(forward(5, 9, 1, 5, 1), 1);
+    CHECK_INT(forward(5, 5, 1, 5, 1), 2);
+    CHECK_INT(forward(5, 5, 0, 5, 1), 1);
+    CHECK_INT(forward(5, 6, 1, 7, 1), 0);
+    CHECK_INT(forward(0, 0, 1, 0, 1), 0);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 6 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(forward(5, 5, 1, 9, 1), 2);</code></li><li><code>CHECK_INT(forward(5, 9, 1, 5, 1), 1);</code></li><li><code>CHECK_INT(forward(5, 5, 1, 5, 1), 2);</code></li><li><code>CHECK_INT(forward(5, 5, 0, 5, 1), 1);</code></li><li><code>CHECK_INT(forward(5, 6, 1, 7, 1), 0);</code></li><li><code>CHECK_INT(forward(0, 0, 1, 0, 1), 0);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">forward</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">rs</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">mem_rd</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">mem_writes</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">wb_rd</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">wb_writes</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">forward</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">9</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">forward</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="mi">9</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">forward</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">forward</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">forward</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="mi">6</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">7</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">forward</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int forward(int rs, int mem_rd, int mem_writes, int wb_rd, int wb_writes);
+int main(void) {
+    CHECK_INT(forward(5, 5, 1, 9, 1), 2);
+    CHECK_INT(forward(5, 9, 1, 5, 1), 1);
+    CHECK_INT(forward(5, 5, 1, 5, 1), 2);
+    CHECK_INT(forward(5, 5, 0, 5, 1), 1);
+    CHECK_INT(forward(5, 6, 1, 7, 1), 0);
+    CHECK_INT(forward(0, 0, 1, 0, 1), 0);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">forward</span>
+</span><span class="ln"><span class="nl">forward:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">eax</span><span class="w">            </span><span class="c1"># 0: use the register file</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">test</span><span class="w"> </span><span class="no">edi</span><span class="p">,</span><span class="w"> </span><span class="no">edi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jz</span><span class="w"> </span><span class="mi">9</span><span class="no">f</span><span class="w">                   </span><span class="c1"># x0 is always 0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">test</span><span class="w"> </span><span class="no">edx</span><span class="p">,</span><span class="w"> </span><span class="no">edx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jz</span><span class="w"> </span><span class="mi">1</span><span class="no">f</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">edi</span><span class="p">,</span><span class="w"> </span><span class="no">esi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jne</span><span class="w"> </span><span class="mi">1</span><span class="no">f</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="w">              </span><span class="c1"># the newest value is in the Memory stage</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">test</span><span class="w"> </span><span class="no">r8d</span><span class="p">,</span><span class="w"> </span><span class="no">r8d</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jz</span><span class="w"> </span><span class="mi">9</span><span class="no">f</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">edi</span><span class="p">,</span><span class="w"> </span><span class="no">ecx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jne</span><span class="w"> </span><span class="mi">9</span><span class="no">f</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="w">              </span><span class="c1"># otherwise the one in Write back</span>
+</span><span class="ln"><span>9:</span><span class="w">  </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .text
+    .globl forward
+forward:
+    xor eax, eax            # 0: use the register file
+    test edi, edi
+    jz 9f                   # x0 is always 0
+    test edx, edx
+    jz 1f
+    cmp edi, esi
+    jne 1f
+    mov eax, 2              # the newest value is in the Memory stage
+    ret
+1:  test r8d, r8d
+    jz 9f
+    cmp edi, ecx
+    jne 9f
+    mov eax, 1              # otherwise the one in Write back
+9:  ret</textarea></div><ul>
+<li><strong>L6–L7</strong> x0 can be named as a destination, but its value stays 0.</li>
+<li><strong>L8–L13</strong> The younger producer first. For <code>add x5,…; add x5,…; sub …, x5</code>, both older instructions write x5, and only the second is right. The starter asked them in the wrong order, and the third test catches it.</li>
+<li><strong>L9</strong> An instruction that writes nothing (a store, a branch) must not forward, even if its <code>rd</code> bits happen to match.</li>
+</ul></div></details></div>
+<div class="quiz" data-qid="33-gates-to-processor-q4" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Why does the hardware compare register <em>numbers</em> and not values?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="33-gates-to-processor-q4"><span class="opt-text">The numbers are known early, in the Decode stage</span></label><label class="opt" data-correct="1"><input type="checkbox" name="33-gates-to-processor-q4"><span class="opt-text">A 5-bit comparison is much smaller and faster than a 64-bit one</span></label><label class="opt" data-correct="0"><input type="checkbox" name="33-gates-to-processor-q4"><span class="opt-text">Two registers never hold equal values</span></label><label class="opt" data-correct="1"><input type="checkbox" name="33-gates-to-processor-q4"><span class="opt-text">Equal values in different registers would not mean a dependency</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>A dependency is about <em>which register</em>, not about what is in it.</p></div></div>
+</section><section class="msec" data-second="0"><h2 id="this-module-on-one-page"><a class="anchor" href="#this-module-on-one-page">#</a>This module on one page</h2><div class="sec-meta">about 1 min</div>
+<ul>
+<li>Gates compute, flip-flops remember, and the clock says when.</li>
+<li>Full adder: sum = a ⊕ b ⊕ c, carry = ab + c(a ⊕ b). Looking ahead reduces 64 steps to 6.</li>
+<li>The ALU computes everything, and a multiplexer picks one result.</li>
+<li>The control unit is a table from opcodes to wires.</li>
+<li>Clock speed = 1 / longest path. Pipelining shortens the path.</li>
+<li>Forwarding = comparing register numbers. A load followed by its user costs one bubble.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>People think</th>
+<th>In fact</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>"Pipelining makes an instruction faster"</td>
+<td>it lets more of them overlap</td>
+</tr>
+<tr>
+<td>"The processor understands instructions"</td>
+<td>it looks up a row of control bits</td>
+</tr>
+<tr>
+<td>"More stages are always better"</td>
+<td>longer pipelines lose more on a wrong branch</td>
+</tr>
+</tbody>
+</table>
+</section><section class="msec" data-second="0"><h2 id="challenge-questions"><a class="anchor" href="#challenge-questions">#</a>Challenge questions</h2><div class="sec-meta">about 2 min</div>
+<ol>
+<li><strong>Overflow in gates.</strong> The adder has 64 carries. Show that signed overflow is the XOR of the last two (the carry into bit 63 and the carry out of it).</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>Overflow happens in two cases. Two positive numbers (sign bits 0 and 0) overflow if a carry <em>enters</em> bit 63 and makes the sign 1. Then the carry out is 0, because 0 + 0 + 1 = 1. Two negative numbers (1 and 1) overflow if <em>no</em> carry enters: 1 + 1 + 0 = 0 with a carry out of 1. In both cases exactly one of the two carries is 1. With different signs, 0 + 1 + c gives a carry out of c, so the two carries are equal, and indeed such a sum can't overflow. Hence <button type="button" class="gl" data-g="overflow-flag">OF</button> = carry-in XOR carry-out. <button type="button" class="gl" data-g="carry-flag">CF</button> is simply the carry out (inverted for a subtraction on x86).</p></div></details>
+<ol start="2">
+<li><strong>How many bubbles?</strong> In the five-stage <button type="button" class="gl" data-g="pipeline">pipeline</button> with forwarding, how many <button type="button" class="gl" data-g="cycle">cycles</button> does this take, counted from the first fetch to the last <button type="button" class="gl" data-g="write-back">write-back</button>? <code>ld x1, 0(x2)</code>, <code>add x3, x1, x1</code>, <code>sd x3, 8(x2)</code>, <code>add x4, x3, x1</code>.</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>Without bubbles, n instructions take n + 4 cycles, here 8. The <code>add</code> right behind the load needs <code>x1</code> one cycle too early, so there is one bubble: 9 cycles. <code>sd</code> needs <code>x3</code>, which the <code>add</code> computed in its ALU stage: forwarding is enough. The last <code>add</code> needs <code>x3</code> from two instructions back, forwarded from Write back, and <code>x1</code> from the register file. So the answer is 9. Moving an independent instruction between the load and the first <code>add</code> would fill the bubble.</p></div></details>
+</section><section class="msec" data-second="0"><h2 id="plan-your-project-a-processor-in-40-lines"><a class="anchor" href="#plan-your-project-a-processor-in-40-lines">#</a>Plan your project: a processor in 40 lines</h2><div class="sec-meta">about 5 min</div>
+<p>Write a program that executes real RISC-V <button type="button" class="gl" data-g="machine-code">machine code</button>, using the five steps of section 33.5: fetch, decode, execute, memory, write back. Support <code>add</code>, <code>sub</code>, <code>addi</code>, <code>ld</code>, <code>sd</code>, <code>beq</code> and <code>bne</code>. That is enough for loops, sums and arrays.</p>
+<p><strong>Design decisions</strong></p>
+<ul>
+<li><em>Mirror the hardware.</em> Decode every field of every instruction, whether it is needed or not. That is what wires do.</li>
+<li><em>One ALU.</em> Addresses, sums and comparisons all go through the same line of code, with a multiplexer in front of it.</li>
+<li><em>Test program</em>: sum the numbers 1 to 10, store the result, and load it back. Get the machine code from the <button type="button" class="gl" data-g="assembler">assembler</button> (<code>riscv64-linux-gnu-as</code> and <code>objdump -d</code>, or the <strong>Machine code</strong> button).</li>
+</ul>
+<p><strong>Milestones</strong>: (1) fetch and print the fields; (2) <code>addi</code> and <code>add</code>; (3) branches; (4) loads and stores.</p>
+<p><strong>Extensions</strong>: add <code>lui</code>, <code>jal</code> and shifts; count the bubbles that a pipeline would need; print each step like the tracer in this course.</p>
+<details class="answer"><summary>Full solution with line-by-line explanation</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdint.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">x</span><span class="p">[</span><span class="mi">32</span><span class="p">],</span><span class="w"> </span><span class="n">pc</span><span class="p">;</span><span class="w">                 </span><span class="c1">// the state: registers and program counter</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">uint8_t</span><span class="w"> </span><span class="n">mem</span><span class="p">[</span><span class="mi">4096</span><span class="p">];</span><span class="w">                  </span><span class="c1">// data memory</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">int32_t</span><span class="w"> </span><span class="nf">bits</span><span class="p">(</span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">i</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">hi</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">lo</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="p">(</span><span class="n">i</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">lo</span><span class="p">)</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="p">((</span><span class="mi">1u</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="p">(</span><span class="n">hi</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">lo</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">))</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">static</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">rom</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w">        </span><span class="c1">// the program, as machine code</span>
+</span><span class="ln"><span class="w">        </span><span class="mh">0x00a00513</span><span class="p">,</span><span class="w">                        </span><span class="c1">//  0: li   a0, 10</span>
+</span><span class="ln"><span class="w">        </span><span class="mh">0x00000593</span><span class="p">,</span><span class="w">                        </span><span class="c1">//  4: li   a1, 0</span>
+</span><span class="ln"><span class="w">        </span><span class="mh">0x00a585b3</span><span class="p">,</span><span class="w">                        </span><span class="c1">//  8: add  a1, a1, a0</span>
+</span><span class="ln"><span class="w">        </span><span class="mh">0xfff50513</span><span class="p">,</span><span class="w">                        </span><span class="c1">// 12: addi a0, a0, -1</span>
+</span><span class="ln"><span class="w">        </span><span class="mh">0xfe051ce3</span><span class="p">,</span><span class="w">                        </span><span class="c1">// 16: bnez a0, 8</span>
+</span><span class="ln"><span class="w">        </span><span class="mh">0x04b03023</span><span class="p">,</span><span class="w">                        </span><span class="c1">// 20: sd   a1, 64(zero)</span>
+</span><span class="ln"><span class="w">        </span><span class="mh">0x04003603</span><span class="p">,</span><span class="w">                        </span><span class="c1">// 24: ld   a2, 64(zero)</span>
+</span><span class="ln"><span class="w">        </span><span class="mh">0x00000073</span><span class="w"> </span><span class="p">};</span><span class="w">                      </span><span class="c1">// 28: ecall (stop)</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">cycles</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(;;)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">rom</span><span class="p">[</span><span class="n">pc</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">4</span><span class="p">];</span><span class="w">                              </span><span class="c1">// 1. fetch</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">op</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">bits</span><span class="p">(</span><span class="n">i</span><span class="p">,</span><span class="w"> </span><span class="mi">6</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="n">rd</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">bits</span><span class="p">(</span><span class="n">i</span><span class="p">,</span><span class="w"> </span><span class="mi">11</span><span class="p">,</span><span class="w"> </span><span class="mi">7</span><span class="p">),</span><span class="w"> </span><span class="n">f3</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">bits</span><span class="p">(</span><span class="n">i</span><span class="p">,</span><span class="w"> </span><span class="mi">14</span><span class="p">,</span><span class="w"> </span><span class="mi">12</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">rs1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">bits</span><span class="p">(</span><span class="n">i</span><span class="p">,</span><span class="w"> </span><span class="mi">19</span><span class="p">,</span><span class="w"> </span><span class="mi">15</span><span class="p">),</span><span class="w"> </span><span class="n">rs2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">bits</span><span class="p">(</span><span class="n">i</span><span class="p">,</span><span class="w"> </span><span class="mi">24</span><span class="p">,</span><span class="w"> </span><span class="mi">20</span><span class="p">);</span><span class="w">      </span><span class="c1">// 2. decode</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">int64_t</span><span class="w"> </span><span class="n">immI</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="kt">int32_t</span><span class="p">)</span><span class="n">i</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">20</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">int64_t</span><span class="w"> </span><span class="n">immS</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">((</span><span class="kt">int32_t</span><span class="p">)</span><span class="n">i</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">25</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">32</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">rd</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">int64_t</span><span class="w"> </span><span class="n">immB</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">((</span><span class="kt">int32_t</span><span class="p">)</span><span class="n">i</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">31</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">4096</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">bits</span><span class="p">(</span><span class="n">i</span><span class="p">,</span><span class="w"> </span><span class="mi">7</span><span class="p">,</span><span class="w"> </span><span class="mi">7</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">2048</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">bits</span><span class="p">(</span><span class="n">i</span><span class="p">,</span><span class="w"> </span><span class="mi">30</span><span class="p">,</span><span class="w"> </span><span class="mi">25</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">32</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">bits</span><span class="p">(</span><span class="n">i</span><span class="p">,</span><span class="w"> </span><span class="mi">11</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">isR</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">op</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mh">0x33</span><span class="p">,</span><span class="w"> </span><span class="n">isI</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">op</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mh">0x13</span><span class="p">,</span><span class="w"> </span><span class="n">isLd</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">op</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mh">0x03</span><span class="p">,</span><span class="w"> </span><span class="n">isSt</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">op</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mh">0x23</span><span class="p">,</span><span class="w"> </span><span class="n">isBr</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">op</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mh">0x63</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="p">(</span><span class="n">isR</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">isI</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">isLd</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">isSt</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">isBr</span><span class="p">))</span><span class="w"> </span><span class="k">break</span><span class="p">;</span><span class="w">          </span><span class="c1">// ecall: stop</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">x</span><span class="p">[</span><span class="n">rs1</span><span class="p">];</span><span class="w">                                   </span><span class="c1">// 3. execute: the ALU and its input multiplexer</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">isR</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">isBr</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">x</span><span class="p">[</span><span class="n">rs2</span><span class="p">]</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="kt">uint64_t</span><span class="p">)(</span><span class="n">isSt</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">immS</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">immI</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">alu</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">isBr</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="p">(</span><span class="n">isR</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">bits</span><span class="p">(</span><span class="n">i</span><span class="p">,</span><span class="w"> </span><span class="mi">30</span><span class="p">,</span><span class="w"> </span><span class="mi">30</span><span class="p">))</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">b</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">data</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w">                                     </span><span class="c1">// 4. memory</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">isLd</span><span class="p">)</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">7</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="o">--</span><span class="p">)</span><span class="w"> </span><span class="n">data</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">data</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="mi">8</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">mem</span><span class="p">[</span><span class="n">alu</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">k</span><span class="p">];</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">isSt</span><span class="p">)</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">8</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">mem</span><span class="p">[</span><span class="n">alu</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">k</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">x</span><span class="p">[</span><span class="n">rs2</span><span class="p">]</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">8</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">k</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">((</span><span class="n">isR</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">isI</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">isLd</span><span class="p">)</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">rd</span><span class="p">)</span><span class="w"> </span><span class="n">x</span><span class="p">[</span><span class="n">rd</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">isLd</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">data</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">alu</span><span class="p">;</span><span class="w">   </span><span class="c1">// 5. write back; x0 stays 0</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">taken</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">isBr</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="p">(</span><span class="n">f3</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">alu</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">alu</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span><span class="w">   </span><span class="c1">// beq or bne</span>
+</span><span class="ln"><span class="w">        </span><span class="n">pc</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">taken</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="p">(</span><span class="kt">uint64_t</span><span class="p">)</span><span class="n">immB</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="mi">4</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="n">cycles</span><span class="o">++</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"a1 = %lu, a2 = %lu after %ld instructions</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">x</span><span class="p">[</span><span class="mi">11</span><span class="p">],</span><span class="w"> </span><span class="n">x</span><span class="p">[</span><span class="mi">12</span><span class="p">],</span><span class="w"> </span><span class="n">cycles</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+#include &lt;stdint.h&gt;
+
+static uint64_t x[32], pc;                 // the state: registers and program counter
+static uint8_t mem[4096];                  // data memory
+
+static int32_t bits(uint32_t i, int hi, int lo) { return (i &gt;&gt; lo) &amp; ((1u &lt;&lt; (hi - lo + 1)) - 1); }
+
+int main(void) {
+    static const uint32_t rom[] = {        // the program, as machine code
+        0x00a00513,                        //  0: li   a0, 10
+        0x00000593,                        //  4: li   a1, 0
+        0x00a585b3,                        //  8: add  a1, a1, a0
+        0xfff50513,                        // 12: addi a0, a0, -1
+        0xfe051ce3,                        // 16: bnez a0, 8
+        0x04b03023,                        // 20: sd   a1, 64(zero)
+        0x04003603,                        // 24: ld   a2, 64(zero)
+        0x00000073 };                      // 28: ecall (stop)
+    long cycles = 0;
+    for (;;) {
+        uint32_t i = rom[pc / 4];                              // 1. fetch
+        int op = bits(i, 6, 0), rd = bits(i, 11, 7), f3 = bits(i, 14, 12);
+        int rs1 = bits(i, 19, 15), rs2 = bits(i, 24, 20);      // 2. decode
+        int64_t immI = (int32_t)i &gt;&gt; 20;
+        int64_t immS = ((int32_t)i &gt;&gt; 25) * 32 + rd;
+        int64_t immB = ((int32_t)i &gt;&gt; 31) * 4096 + bits(i, 7, 7) * 2048 + bits(i, 30, 25) * 32 + bits(i, 11, 8) * 2;
+        int isR = op == 0x33, isI = op == 0x13, isLd = op == 0x03, isSt = op == 0x23, isBr = op == 0x63;
+        if (!(isR | isI | isLd | isSt | isBr)) break;          // ecall: stop
+        uint64_t a = x[rs1];                                   // 3. execute: the ALU and its input multiplexer
+        uint64_t b = isR | isBr ? x[rs2] : (uint64_t)(isSt ? immS : immI);
+        uint64_t alu = isBr || (isR &amp;&amp; bits(i, 30, 30)) ? a - b : a + b;
+        uint64_t data = 0;                                     // 4. memory
+        if (isLd) for (int k = 7; k &gt;= 0; k--) data = data &lt;&lt; 8 | mem[alu + k];
+        if (isSt) for (int k = 0; k &lt; 8; k++) mem[alu + k] = x[rs2] &gt;&gt; 8 * k;
+        if ((isR | isI | isLd) &amp;&amp; rd) x[rd] = isLd ? data : alu;   // 5. write back; x0 stays 0
+        int taken = isBr &amp;&amp; (f3 == 0 ? alu == 0 : alu != 0);   // beq or bne
+        pc += taken ? (uint64_t)immB : 4;
+        cycles++;
+    }
+    printf(&quot;a1 = %lu, a2 = %lu after %ld instructions\n&quot;, x[11], x[12], cycles);
+    return 0;
+}</textarea></div>
+<ul>
+<li><strong>L4–L5</strong> The entire state of the machine: 32 registers, a program counter and memory.</li>
+<li><strong>L7</strong> Picks out a field, as wires would.</li>
+<li><strong>L10–L18</strong> The program is an array of numbers. Compare the first with the encoding exercise in section 27.8.</li>
+<li><strong>L21–L23</strong> <em>Fetch</em> and <em>decode</em>. All the register fields are at fixed places.</li>
+<li><strong>L24–L26</strong> The immediates. The casts to a signed type repeat bit 31, which is the <button type="button" class="gl" data-g="sign-extension">sign extension</button>. The branch offset is scrambled so that most of its bits share their places with the store format.</li>
+<li><strong>L27–L28</strong> The control unit, as a few comparisons.</li>
+<li><strong>L29–L31</strong> The multiplexer in front of the ALU, and the ALU itself. A branch subtracts, in order to compare.</li>
+<li><strong>L32–L34</strong> Memory, byte by byte in <button type="button" class="gl" data-g="little-endian">little-endian</button> order.</li>
+<li><strong>L35</strong> <em>Write back</em>, with x0 protected.</li>
+<li><strong>L36–L37</strong> The next program counter: another multiplexer.</li>
+</ul>
+<p>Output:</p>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">$ gcc -O2 cpu.c -o cpu &amp;&amp; ./cpu
+</span><span class="ln">a1 = 55, a2 = 55 after 34 instructions
+</span></code></pre><textarea class="raw" hidden>$ gcc -O2 cpu.c -o cpu &amp;&amp; ./cpu
+a1 = 55, a2 = 55 after 34 instructions</textarea></div>
+<p>Check the count by hand: 2 instructions to set up, 10 rounds of 3, then the store and the load: 2 + 30 + 2 = 34.</p></div></details>
+</section><section class="msec" data-second="0"><h2 id="five-books-one-chapter"><a class="anchor" href="#five-books-one-chapter">#</a>Five books, one chapter</h2><div class="sec-meta">about 1 min</div>
+<div class="mergebox"><div class="sc-h">What they agree on</div><p>A processor is a table of control bits, an ALU, and registers that wait for the clock. Pipelining overlaps the steps, and forwarding repairs the consequences.</p><div class="sc-h">What each book adds</div><ul class="mergelist"><li><a href="../five-books.html#five-csapp"><b>CS:APP</b></a> writes the control logic in a small language (HCL) and arrives at a working pipelined processor for Y86-64.<div class="chaps"><span class="chap" title="Processor Architecture">Ch. 4 <span class="muted">→ 33.1, 33.3, 33.4, 33.5, 33.6</span></span></div></li><li><a href="../five-books.html#five-cod"><b>Patterson &amp; Hennessy</b></a> builds the datapath for RISC-V wire by wire. The appendices add the gates, the fast adder and the control unit.<div class="chaps"><span class="chap" title="The Processor">Ch. 4 <span class="muted">→ 33.3, 33.4, 33.5, 33.6</span></span> <span class="chap" title="Appendix A: The Basics of Logic Design">App. A <span class="muted">→ 33.1, 33.2, 33.3, 33.4</span></span> <span class="chap" title="Appendix C: Mapping Control to Hardware">App. C <span class="muted">→ 33.3, 33.6</span></span></div></li></ul><div class="sc-h">Where they differ</div><p>One uses a simplified x86, the other RISC-V. The x86 variant shows why instructions of different lengths make decoding hard, and the RISC-V variant why regular formats make it easy. Read one of them completely, and the other for comparison.</p><p class="small muted">"Ch. 3 → 5.1" means: topics of Chapter 3 of that book are taught in section 5.1 here.</p></div></section>
+  <div class="module-done"><button class="btn" id="mark-done" data-mod="33-gates-to-processor">Mark module as completed ✓</button></div>
+  <nav class="prevnext"><a class="prev" href="32-capstone-vm.html">← 32. Capstone: A Bytecode Virtual Machine</a><a class="next" href="34-arithmetic-and-conversion.html">34. How Hardware Does Arithmetic, and How Numbers Become Text →</a></nav>
+</article></main>
+</div>
+<div id="toast" class="toast" hidden></div>
+<div id="glpop" class="glpop" role="tooltip" hidden></div>
+<script src="../assets/glossary.js?v=53c0636734" defer></script>
+<script src="../assets/search-index.js?v=53c0636734" defer></script>
+<script src="../assets/memviz.js?v=53c0636734" defer></script>
+<script src="../assets/rvsim.js?v=53c0636734" defer></script>
+<script src="../assets/x86trace.js?v=53c0636734" defer></script>
+<script src="../assets/widgets.js?v=53c0636734" defer></script>
+<script src="../assets/app.js?v=53c0636734" defer></script>
+</body>
+</html>

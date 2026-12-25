@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Caches in Depth, Reliable Memory and Virtual Machines · Assembly Mastery</title>
+<meta name="description" content="Learn assembly language from the bits up: how the processor really works, x86-64 in depth, ARM64 and RISC-V, the calling conventions and system interfaces that connect assembly to C and the operating system, SIMD, performance, linking and debugging, and real programs written and run in your browser">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%232f5fb4'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>ASM</text></svg>">
+<script>try{var t=localStorage.getItem('asm-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
+<link rel="stylesheet" href="../assets/style.css?v=53c0636734">
+<link rel="stylesheet" href="../assets/pygments.css?v=53c0636734">
+
+</head>
+<body data-page="module" data-root="../">
+<div class="progress-bar" id="readbar"></div>
+<header class="topbar">
+  <button class="icon-btn" id="menu-btn" aria-label="Open navigation">☰</button>
+  <a class="brand" href="../index.html"><span class="logo">ASM</span> <span>Assembly Mastery</span></a>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Search the course…  ( / )" autocomplete="off" aria-label="Search">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <nav class="top-links">
+    <a href="../five-books.html">Five Books</a>
+    <a href="../glossary.html">Glossary</a>
+    <a href="../playground.html">Playground</a>
+    <a href="../arena.html">Practice Arena</a>
+    <a href="../progress.html">Progress</a>
+  </nav>
+  <button class="icon-btn" id="theme-btn" aria-label="Toggle dark mode">◐</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar"><div class="side-head">Course modules</div><ol class="modlist"><li class="side-part">Part I · Foundations</li><li class=""><a href="../modules/01-why-assembly.html" data-mod="01-why-assembly"><span class="mnum">1</span><span class="mtitle">Why Assembly? Your First Programs</span><span class="mprog" data-mod="01-why-assembly"></span></a></li><li class=""><a href="../modules/02-numbers.html" data-mod="02-numbers"><span class="mnum">2</span><span class="mtitle">Numbers in the Machine: Bits, Integers and Characters</span><span class="mprog" data-mod="02-numbers"></span></a></li><li class=""><a href="../modules/03-computer-organisation.html" data-mod="03-computer-organisation"><span class="mnum">3</span><span class="mtitle">How the Machine Runs Instructions</span><span class="mprog" data-mod="03-computer-organisation"></span></a></li><li class=""><a href="../modules/04-toolchain.html" data-mod="04-toolchain"><span class="mnum">4</span><span class="mtitle">The Toolchain: Assembler, Linker, ELF and Debugger</span><span class="mprog" data-mod="04-toolchain"></span></a></li><li class="side-part">Part II · x86-64 Core</li><li class=""><a href="../modules/05-registers-data-movement.html" data-mod="05-registers-data-movement"><span class="mnum">5</span><span class="mtitle">Registers and Data Movement</span><span class="mprog" data-mod="05-registers-data-movement"></span></a></li><li class=""><a href="../modules/06-addressing-modes.html" data-mod="06-addressing-modes"><span class="mnum">6</span><span class="mtitle">Memory and Addressing Modes</span><span class="mprog" data-mod="06-addressing-modes"></span></a></li><li class=""><a href="../modules/07-arithmetic-flags.html" data-mod="07-arithmetic-flags"><span class="mnum">7</span><span class="mtitle">Integer Arithmetic and the Flags</span><span class="mprog" data-mod="07-arithmetic-flags"></span></a></li><li class=""><a href="../modules/08-bitwise.html" data-mod="08-bitwise"><span class="mnum">8</span><span class="mtitle">Bitwise Operations, Shifts and Bit Manipulation</span><span class="mprog" data-mod="08-bitwise"></span></a></li><li class=""><a href="../modules/09-control-flow.html" data-mod="09-control-flow"><span class="mnum">9</span><span class="mtitle">Control Flow: Branches, Loops and Switches</span><span class="mprog" data-mod="09-control-flow"></span></a></li><li class=""><a href="../modules/10-stack-functions.html" data-mod="10-stack-functions"><span class="mnum">10</span><span class="mtitle">The Stack and Functions: the System V ABI</span><span class="mprog" data-mod="10-stack-functions"></span></a></li><li class=""><a href="../modules/11-interfacing-c.html" data-mod="11-interfacing-c"><span class="mnum">11</span><span class="mtitle">Assembly and C Together</span><span class="mprog" data-mod="11-interfacing-c"></span></a></li><li class=""><a href="../modules/12-strings.html" data-mod="12-strings"><span class="mnum">12</span><span class="mtitle">Strings and Memory Blocks</span><span class="mprog" data-mod="12-strings"></span></a></li><li class=""><a href="../modules/13-system-calls.html" data-mod="13-system-calls"><span class="mnum">13</span><span class="mtitle">System Calls and Programs Without libc</span><span class="mprog" data-mod="13-system-calls"></span></a></li><li class=""><a href="../modules/14-floating-point.html" data-mod="14-floating-point"><span class="mnum">14</span><span class="mtitle">Floating Point: SSE Scalar Arithmetic</span><span class="mprog" data-mod="14-floating-point"></span></a></li><li class=""><a href="../modules/15-simd-sse-avx.html" data-mod="15-simd-sse-avx"><span class="mnum">15</span><span class="mtitle">SIMD I: SSE and AVX</span><span class="mprog" data-mod="15-simd-sse-avx"></span></a></li><li class=""><a href="../modules/16-simd-avx2-avx512.html" data-mod="16-simd-avx2-avx512"><span class="mnum">16</span><span class="mtitle">SIMD II: AVX2 and AVX-512</span><span class="mprog" data-mod="16-simd-avx2-avx512"></span></a></li><li class="side-part">Part III · Tools and Techniques</li><li class=""><a href="../modules/17-macros-directives-syntax.html" data-mod="17-macros-directives-syntax"><span class="mnum">17</span><span class="mtitle">Macros, Directives, AT&amp;T Syntax and NASM</span><span class="mprog" data-mod="17-macros-directives-syntax"></span></a></li><li class=""><a href="../modules/18-reading-compiler-output.html" data-mod="18-reading-compiler-output"><span class="mnum">18</span><span class="mtitle">Reading Compiler Output</span><span class="mprog" data-mod="18-reading-compiler-output"></span></a></li><li class=""><a href="../modules/19-debugging-reverse-engineering.html" data-mod="19-debugging-reverse-engineering"><span class="mnum">19</span><span class="mtitle">Debugging and Reverse Engineering Your Own Programs</span><span class="mprog" data-mod="19-debugging-reverse-engineering"></span></a></li><li class=""><a href="../modules/20-performance.html" data-mod="20-performance"><span class="mnum">20</span><span class="mtitle">Performance: Pipelines, Latency and Measurement</span><span class="mprog" data-mod="20-performance"></span></a></li><li class=""><a href="../modules/21-atomics-concurrency.html" data-mod="21-atomics-concurrency"><span class="mnum">21</span><span class="mtitle">Atomics and Concurrency</span><span class="mprog" data-mod="21-atomics-concurrency"></span></a></li><li class=""><a href="../modules/22-linkers-loaders-elf.html" data-mod="22-linkers-loaders-elf"><span class="mnum">22</span><span class="mtitle">Linkers, Loaders and ELF</span><span class="mprog" data-mod="22-linkers-loaders-elf"></span></a></li><li class="side-part">Part IV · Systems</li><li class=""><a href="../modules/23-privilege-interrupts-paging.html" data-mod="23-privilege-interrupts-paging"><span class="mnum">23</span><span class="mtitle">Privilege, Interrupts, Paging and Booting</span><span class="mprog" data-mod="23-privilege-interrupts-paging"></span></a></li><li class=""><a href="../modules/24-security-aware-assembly.html" data-mod="24-security-aware-assembly"><span class="mnum">24</span><span class="mtitle">Security-Aware Assembly</span><span class="mprog" data-mod="24-security-aware-assembly"></span></a></li><li class="side-part">Part V · Other Architectures</li><li class=""><a href="../modules/25-arm64-fundamentals.html" data-mod="25-arm64-fundamentals"><span class="mnum">25</span><span class="mtitle">ARM64 I: Registers, Instructions and the Calling Convention</span><span class="mprog" data-mod="25-arm64-fundamentals"></span></a></li><li class=""><a href="../modules/26-arm64-advanced.html" data-mod="26-arm64-advanced"><span class="mnum">26</span><span class="mtitle">ARM64 II: Floating Point, NEON and the Memory Model</span><span class="mprog" data-mod="26-arm64-advanced"></span></a></li><li class=""><a href="../modules/27-riscv-fundamentals.html" data-mod="27-riscv-fundamentals"><span class="mnum">27</span><span class="mtitle">RISC-V I: The Base ISA and the Calling Convention</span><span class="mprog" data-mod="27-riscv-fundamentals"></span></a></li><li class=""><a href="../modules/28-riscv-advanced.html" data-mod="28-riscv-advanced"><span class="mnum">28</span><span class="mtitle">RISC-V II: Floating Point, Extensions and Multi-Precision</span><span class="mprog" data-mod="28-riscv-advanced"></span></a></li><li class="side-part">Part VI · Putting It Together</li><li class=""><a href="../modules/29-algorithms.html" data-mod="29-algorithms"><span class="mnum">29</span><span class="mtitle">Algorithms in Assembly</span><span class="mprog" data-mod="29-algorithms"></span></a></li><li class=""><a href="../modules/30-numerical-kernels.html" data-mod="30-numerical-kernels"><span class="mnum">30</span><span class="mtitle">Numerical Kernels with AVX2 and FMA</span><span class="mprog" data-mod="30-numerical-kernels"></span></a></li><li class=""><a href="../modules/31-assembly-in-practice.html" data-mod="31-assembly-in-practice"><span class="mnum">31</span><span class="mtitle">Assembly in Practice: Inline Assembly, Intrinsics, Dispatch and Testing</span><span class="mprog" data-mod="31-assembly-in-practice"></span></a></li><li class=""><a href="../modules/32-capstone-vm.html" data-mod="32-capstone-vm"><span class="mnum">32</span><span class="mtitle">Capstone: A Bytecode Virtual Machine</span><span class="mprog" data-mod="32-capstone-vm"></span></a></li><li class="side-part">Part VII · The Complete Picture</li><li class=""><a href="../modules/33-gates-to-processor.html" data-mod="33-gates-to-processor"><span class="mnum">33</span><span class="mtitle">From Gates to a Processor</span><span class="mprog" data-mod="33-gates-to-processor"></span></a></li><li class=""><a href="../modules/34-arithmetic-and-conversion.html" data-mod="34-arithmetic-and-conversion"><span class="mnum">34</span><span class="mtitle">How Hardware Does Arithmetic, and How Numbers Become Text</span><span class="mprog" data-mod="34-arithmetic-and-conversion"></span></a></li><li class="active"><a href="../modules/35-caches-reliability-virtual-machines.html" data-mod="35-caches-reliability-virtual-machines"><span class="mnum">35</span><span class="mtitle">Caches in Depth, Reliable Memory and Virtual Machines</span><span class="mprog" data-mod="35-caches-reliability-virtual-machines"></span></a></li><li class=""><a href="../modules/36-dynamic-memory.html" data-mod="36-dynamic-memory"><span class="mnum">36</span><span class="mtitle">Dynamic Memory: Write Your Own malloc</span><span class="mprog" data-mod="36-dynamic-memory"></span></a></li><li class=""><a href="../modules/37-processes-signals-network.html" data-mod="37-processes-signals-network"><span class="mnum">37</span><span class="mtitle">Files, Signals and the Network Without a Library</span><span class="mprog" data-mod="37-processes-signals-network"></span></a></li><li class=""><a href="../modules/38-images-and-signals.html" data-mod="38-images-and-signals"><span class="mnum">38</span><span class="mtitle">Images, Statistics and Signals with SIMD</span><span class="mprog" data-mod="38-images-and-signals"></span></a></li><li class=""><a href="../modules/39-bare-metal-devices.html" data-mod="39-bare-metal-devices"><span class="mnum">39</span><span class="mtitle">Talking to Devices: Bare Metal Programming</span><span class="mprog" data-mod="39-bare-metal-devices"></span></a></li><li class=""><a href="../modules/40-assembly-from-any-language.html" data-mod="40-assembly-from-any-language"><span class="mnum">40</span><span class="mtitle">Assembly from Any Language</span><span class="mprog" data-mod="40-assembly-from-any-language"></span></a></li><li class=""><a href="../modules/41-parallel-machines-gpus.html" data-mod="41-parallel-machines-gpus"><span class="mnum">41</span><span class="mtitle">Many Cores, GPUs and Clusters</span><span class="mprog" data-mod="41-parallel-machines-gpus"></span></a></li></ol><div class="side-foot"><a href="../index.html#plan">Study plan</a> · <a href="../cheatsheet.html">Cheat sheet</a> · <a href="../glossary.html">Glossary</a> · <a href="../five-books.html">Five books</a> · <a href="../bookshelf.html">Bookshelf</a> · <a href="../playground.html">Playground</a> · <a href="../arena.html">Practice Arena</a> · <a href="../progress.html">Progress</a></div></aside>
+  <main class="content" id="main">
+<article class="module" data-module="35-caches-reliability-virtual-machines">
+  <div class="module-hero">
+    <div class="kicker">Module 35 <span class="pill focus">★★ Deeper</span><span class="pill">⏱ 8 h</span><span class="pill">2 quizzes</span><span class="pill">4 exercises</span></div>
+    <h1>Caches in Depth, Reliable Memory and Virtual Machines</h1>
+    <p class="lede">How a cache decides what to keep, how memory repairs its own errors, and how one computer pretends to be many.</p><details class="covers"><summary>Everything this module covers</summary><p>The memory system behind a load instruction. Tags, sets and offsets; direct-mapped, set-associative and fully associative caches; replacement; write-through and write-back; cache-friendly loops and blocking, counted miss by miss; parity, Hamming codes and SEC-DED memory; RAID and rebuilding a lost disk with XOR; virtual machines, trap and emulate, and nested page tables. Project - a cache simulator that explains why the order of three loops changes the speed.</p></details>
+    <div class="mod-score" data-mod="35-caches-reliability-virtual-machines"></div>
+  </div>
+  <details class="toc"><summary>In this module: 10 sections</summary><div class="pathbar" role="group" aria-label="How much to show"><button type="button" data-path="all">Everything</button><button type="button" data-path="first">First reading only</button></div><p class="small muted">New to assembly? Choose <b>First reading only</b>: the more advanced sections fold away until you want them.</p><ul class="toclist"><li class=""><a href="#35-1-where-can-a-line-live">35.1 Where can a line live?</a> <span class="muted small">15 min</span></li><li class=""><a href="#35-2-what-to-throw-out-and-when-to-write">35.2 What to throw out, and when to write</a> <span class="muted small">16 min</span></li><li class=""><a href="#35-3-counting-misses-and-blocking">35.3 Counting misses, and blocking</a> <span class="muted small">2 min</span></li><li class="t2"><a href="#35-4-memory-that-repairs-itself">35.4 Memory that repairs itself</a> <span class="muted small">16 min</span></li><li class="t2"><a href="#35-5-disks-rebuilding-what-was-lost">35.5 Disks: rebuilding what was lost</a> <span class="muted small">15 min</span></li><li class="t2"><a href="#35-6-a-computer-inside-a-computer">35.6 A computer inside a computer</a> <span class="muted small">3 min</span></li><li class=""><a href="#this-module-on-one-page">This module on one page</a> <span class="muted small">1 min</span></li><li class=""><a href="#challenge-questions">Challenge questions</a> <span class="muted small">1 min</span></li><li class=""><a href="#plan-your-project-a-cache-simulator">Plan your project: a cache simulator</a> <span class="muted small">5 min</span></li><li class=""><a href="#five-books-one-chapter">Five books, one chapter</a> <span class="muted small">1 min</span></li></ul></details>
+  <p>Module 3 introduced the <button type="button" class="gl" data-g="cache">cache</button> as "a small, fast copy". That is enough to write decent code. To predict which loop is slow, and by how much, you need to know how the cache <em>finds</em> things and what it throws away.</p>
+<div class="startcard"><div class="sc-h">In plain words</div><p>Think of a cloakroom with 64 rows of 8 hooks. The last two digits of your ticket tell you the row, so the attendant never searches the whole room. But if nine guests have tickets for the same row, someone's coat goes back to the car park, even if the rest of the room is empty. A cache works like this.</p><div class="sc-h">When you finish, you can</div><ul><li>split an address into tag, set and offset</li><li>count the misses of a loop with pencil and paper</li><li>explain how a computer corrects a flipped bit</li></ul><div class="sc-h">Words you will meet <span class="sc-tip">tap one for its meaning</span></div><div class="chips"><button type="button" class="gl chip" data-g="cache">cache</button><button type="button" class="gl chip" data-g="cache-line">cache line</button><button type="button" class="gl chip" data-g="latency">latency</button><button type="button" class="gl chip" data-g="virtual-memory">virtual memory</button><button type="button" class="gl chip" data-g="page-table">page table</button><button type="button" class="gl chip" data-g="tlb">TLB</button><button type="button" class="gl chip" data-g="false-sharing">false sharing</button><button type="button" class="gl chip" data-g="kernel">kernel</button></div></div>
+<section class="msec" data-second="0"><h2 id="35-1-where-can-a-line-live"><a class="anchor" href="#35-1-where-can-a-line-live">#</a>35.1 Where can a line live?</h2><div class="sec-meta">about 15 min</div>
+<p>A cache is divided into <strong>sets</strong>, and each set has a few places, called <strong>ways</strong>. A line may go only into one particular set, but there it may use any way. An address splits into three parts:</p>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Purpose</th>
+<th>32 KiB, 8 ways, 64-byte lines</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>offset</strong></td>
+<td>which byte in the line</td>
+<td>bits 0–5 (64 bytes)</td>
+</tr>
+<tr>
+<td><strong>set index</strong></td>
+<td>which set</td>
+<td>bits 6–11 (64 sets)</td>
+</tr>
+<tr>
+<td><strong>tag</strong></td>
+<td>which line is it really?</td>
+<td>bits 12 and up</td>
+</tr>
+</tbody>
+</table>
+<p>Number of sets = size / (ways × line size) = 32768 / (8 × 64) = 64.</p>
+<p>To look something up, the hardware goes to the set, compares all 8 tags <em>at the same time</em>, and picks the way that matches. One way per set is a <strong><button type="button" class="gl" data-g="direct-mapped">direct-mapped</button></strong> cache: simple and fast, with frequent collisions. A single set with all the lines is <strong>fully associative</strong>: no collisions, but too many comparisons for anything large. Eight or twelve ways are the usual compromise.</p>
+<div class="exercise" data-eid="35-caches-reliability-virtual-machines-ex1" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Do two addresses collide?</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>int same_set(unsigned long a, unsigned long b)</code> in x86-64: return 1 if the two addresses belong to <em>different</em> lines that compete for the <em>same</em> set of a 32 KiB, 8-way cache with 64-byte lines. Otherwise return 0.</p>
+<details class="hintbox"><summary>Need a hint?</summary><div><p>XOR shows where two numbers differ. Same set: bits 6–11 of the XOR are all 0. Different line: some bit from 6 upwards is 1.</p></div></details></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .text
+    .globl same_set
+same_set:
+    xor rdi, rsi
+    xor eax, eax
+    test edi, 0xfc0
+    sete al
+    ret</textarea><textarea class="ex-tests" hidden>int same_set(unsigned long a, unsigned long b);
+int main(void) {
+    CHECK_INT(same_set(0x1000, 0x2000), 1);
+    CHECK_INT(same_set(0x1000, 0x1040), 0);
+    CHECK_INT(same_set(0x1000, 0x1008), 0);
+    CHECK_INT(same_set(0x12340, 0x99940 + 0x400), 0);
+    CHECK_INT(same_set(0x7f0000000040UL, 0x55000000007fUL), 1);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 5 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(same_set(0x1000, 0x2000), 1);</code></li><li><code>CHECK_INT(same_set(0x1000, 0x1040), 0);</code></li><li><code>CHECK_INT(same_set(0x1000, 0x1008), 0);</code></li><li><code>CHECK_INT(same_set(0x12340, 0x99940 + 0x400), 0);</code></li><li><code>CHECK_INT(same_set(0x7f0000000040UL, 0x55000000007fUL), 1);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">same_set</span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">b</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">same_set</span><span class="p">(</span><span class="mh">0x1000</span><span class="p">,</span><span class="w"> </span><span class="mh">0x2000</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">same_set</span><span class="p">(</span><span class="mh">0x1000</span><span class="p">,</span><span class="w"> </span><span class="mh">0x1040</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">same_set</span><span class="p">(</span><span class="mh">0x1000</span><span class="p">,</span><span class="w"> </span><span class="mh">0x1008</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">same_set</span><span class="p">(</span><span class="mh">0x12340</span><span class="p">,</span><span class="w"> </span><span class="mh">0x99940</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mh">0x400</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">same_set</span><span class="p">(</span><span class="mh">0x7f0000000040UL</span><span class="p">,</span><span class="w"> </span><span class="mh">0x55000000007fUL</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int same_set(unsigned long a, unsigned long b);
+int main(void) {
+    CHECK_INT(same_set(0x1000, 0x2000), 1);
+    CHECK_INT(same_set(0x1000, 0x1040), 0);
+    CHECK_INT(same_set(0x1000, 0x1008), 0);
+    CHECK_INT(same_set(0x12340, 0x99940 + 0x400), 0);
+    CHECK_INT(same_set(0x7f0000000040UL, 0x55000000007fUL), 1);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">same_set</span>
+</span><span class="ln"><span class="nl">same_set:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="no">rsi</span><span class="w">            </span><span class="c1"># a 1 wherever the addresses differ</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">eax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">test</span><span class="w"> </span><span class="no">edi</span><span class="p">,</span><span class="w"> </span><span class="mi">0xfc0</span><span class="w">         </span><span class="c1"># bits 6 to 11: the set</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jnz</span><span class="w"> </span><span class="mi">1</span><span class="no">f</span><span class="w">                  </span><span class="c1"># different sets</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">shr</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="mi">6</span><span class="w">              </span><span class="c1"># the line number: do they differ at all?</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">setne</span><span class="w"> </span><span class="no">al</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .text
+    .globl same_set
+same_set:
+    xor rdi, rsi            # a 1 wherever the addresses differ
+    xor eax, eax
+    test edi, 0xfc0         # bits 6 to 11: the set
+    jnz 1f                  # different sets
+    shr rdi, 6              # the line number: do they differ at all?
+    setne al
+1:  ret</textarea></div><ul>
+<li><strong>L5</strong> One XOR compares all the fields at once.</li>
+<li><strong>L7</strong> <code>0xfc0</code> is six ones, starting at bit 6. <code>test</code> with a 32-bit <button type="button" class="gl" data-g="register">register</button> is enough, because the <button type="button" class="gl" data-g="mask">mask</button> is small.</li>
+<li><strong>L9–L10</strong> <code>shr</code> sets ZF if nothing is left, so <code>setne</code> says "different lines". The starter called two bytes of the <em>same</em> line a collision.</li>
+<li>The conclusion for programmers: addresses that differ by a multiple of 4096 fight for one set. That is why matrices with rows of exactly 4096 bytes are slow by columns, and why adding a little padding helps.</li>
+</ul></div></details></div>
+</section><section class="msec" data-second="0"><h2 id="35-2-what-to-throw-out-and-when-to-write"><a class="anchor" href="#35-2-what-to-throw-out-and-when-to-write">#</a>35.2 What to throw out, and when to write</h2><div class="sec-meta">about 16 min</div>
+<p><strong>Replacement.</strong> When a set is full, one line must go. The ideal victim is the one that won't be needed for the longest time, but nobody can see the future. <em>Least recently used</em> (LRU) is a good guess, and hardware uses cheap approximations of it.</p>
+<p>LRU has a famous bad day: walk in a circle through <em>nine</em> lines of a set with <em>eight</em> ways. Each new line throws out exactly the one you'll need next, and every access misses. With eight lines, every access would hit. Speed falls off a cliff at the moment the data no longer fits.</p>
+<p><strong>Writing.</strong> What happens on a store?</p>
+<table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Option A</th>
+<th>Option B</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The line is in the cache</td>
+<td><strong>write-through</strong>: also write to the next level at once</td>
+<td><strong><button type="button" class="gl" data-g="write-back">write-back</button></strong>: mark it <em>dirty</em>, and write it when it is thrown out</td>
+</tr>
+<tr>
+<td>It isn't</td>
+<td><strong>write-allocate</strong>: load it first, then change it</td>
+<td>write around the cache</td>
+</tr>
+</tbody>
+</table>
+<p>Nearly all processors use write-back with write-allocate. This has a consequence that few people know: <em>storing</em> to a new line first <strong>reads</strong> it from memory. Filling a large array costs twice the bandwidth that you'd expect. Non-temporal stores (Module 38) exist to avoid that.</p>
+<div class="exercise" data-eid="35-caches-reliability-virtual-machines-ex2" data-lang="c"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">A cache with two ways</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Complete <code>long misses(const unsigned long *addr, long n)</code> in C: simulate a small cache with 4 sets, 2 ways, 64-byte lines and true LRU replacement, starting empty. Return the number of misses. In each set, way 0 is the most recently used line, and way 1 the older one. The starter replaces, but it forgets to update the order on a hit.</p></div><textarea class="ex-starter" hidden>long misses(const unsigned long *addr, long n) {
+    unsigned long set[4][2];
+    long miss = 0;
+    memset(set, 0xff, sizeof set);
+    for (long i = 0; i &lt; n; i++) {
+        unsigned long line = addr[i] / 64, *s = set[line % 4];
+        if (s[0] == line || s[1] == line) continue;
+        s[1] = s[0];
+        s[0] = line;
+        miss++;
+    }
+    return miss;
+}</textarea><textarea class="ex-tests" hidden>int main(void) {
+    unsigned long a[] = {0, 8, 63, 64, 0};
+    CHECK_INT(misses(a, 5), 2);
+    unsigned long b[] = {0, 256, 0, 512, 0};              /* 0 is used again and again: it must stay */
+    CHECK_INT(misses(b, 5), 3);
+    unsigned long c[] = {0, 256, 512, 0, 256, 512};       /* three lines, two ways: always wrong */
+    CHECK_INT(misses(c, 6), 6);
+    unsigned long d[] = {0, 256, 0, 256, 0, 256};
+    CHECK_INT(misses(d, 6), 2);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with gcc and run on Compiler Explorer · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 4 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(misses(a, 5), 2);</code></li><li><code>CHECK_INT(misses(b, 5), 3);</code></li><li><code>CHECK_INT(misses(c, 6), 6);</code></li><li><code>CHECK_INT(misses(d, 6), 2);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">a</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">,</span><span class="w"> </span><span class="mi">63</span><span class="p">,</span><span class="w"> </span><span class="mi">64</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">misses</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">),</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">b</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">256</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">512</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">};</span><span class="w">              </span><span class="cm">/* 0 is used again and again: it must stay */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">misses</span><span class="p">(</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">),</span><span class="w"> </span><span class="mi">3</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">c</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">256</span><span class="p">,</span><span class="w"> </span><span class="mi">512</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">256</span><span class="p">,</span><span class="w"> </span><span class="mi">512</span><span class="p">};</span><span class="w">       </span><span class="cm">/* three lines, two ways: always wrong */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">misses</span><span class="p">(</span><span class="n">c</span><span class="p">,</span><span class="w"> </span><span class="mi">6</span><span class="p">),</span><span class="w"> </span><span class="mi">6</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">d</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">256</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">256</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">256</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">misses</span><span class="p">(</span><span class="n">d</span><span class="p">,</span><span class="w"> </span><span class="mi">6</span><span class="p">),</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int main(void) {
+    unsigned long a[] = {0, 8, 63, 64, 0};
+    CHECK_INT(misses(a, 5), 2);
+    unsigned long b[] = {0, 256, 0, 512, 0};              /* 0 is used again and again: it must stay */
+    CHECK_INT(misses(b, 5), 3);
+    unsigned long c[] = {0, 256, 512, 0, 256, 512};       /* three lines, two ways: always wrong */
+    CHECK_INT(misses(c, 6), 6);
+    unsigned long d[] = {0, 256, 0, 256, 0, 256};
+    CHECK_INT(misses(d, 6), 2);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">long</span><span class="w"> </span><span class="nf">misses</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="o">*</span><span class="n">addr</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">set</span><span class="p">[</span><span class="mi">4</span><span class="p">][</span><span class="mi">2</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">miss</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">memset</span><span class="p">(</span><span class="n">set</span><span class="p">,</span><span class="w"> </span><span class="mh">0xff</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="n">set</span><span class="p">);</span><span class="w">                        </span><span class="c1">// no address has this line number</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">line</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">addr</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">64</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">set</span><span class="p">[</span><span class="n">line</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">4</span><span class="p">];</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">s</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">line</span><span class="p">)</span><span class="w"> </span><span class="k">continue</span><span class="p">;</span><span class="w">                       </span><span class="c1">// hit, and already the newest</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">s</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">line</span><span class="p">)</span><span class="w"> </span><span class="n">miss</span><span class="o">++</span><span class="p">;</span><span class="w">                         </span><span class="c1">// in neither way: a miss</span>
+</span><span class="ln"><span class="w">        </span><span class="n">s</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">s</span><span class="p">[</span><span class="mi">0</span><span class="p">];</span><span class="w">                                      </span><span class="c1">// hit in way 1 or miss: both end the same way,</span>
+</span><span class="ln"><span class="w">        </span><span class="n">s</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">line</span><span class="p">;</span><span class="w">                                      </span><span class="c1">// with this line as the newest</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">miss</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>long misses(const unsigned long *addr, long n) {
+    unsigned long set[4][2];
+    long miss = 0;
+    memset(set, 0xff, sizeof set);                        // no address has this line number
+    for (long i = 0; i &lt; n; i++) {
+        unsigned long line = addr[i] / 64, *s = set[line % 4];
+        if (s[0] == line) continue;                       // hit, and already the newest
+        if (s[1] != line) miss++;                         // in neither way: a miss
+        s[1] = s[0];                                      // hit in way 1 or miss: both end the same way,
+        s[0] = line;                                      // with this line as the newest
+    }
+    return miss;
+}</textarea></div><ul>
+<li><strong>L6</strong> Line number, then set: the two divisions are the shifts from section 35.1.</li>
+<li><strong>L7–L8</strong> Three cases: newest, older, absent.</li>
+<li><strong>L9–L10</strong> The neat part: a hit in way 1 and a miss change the set in the same way. The starter left the order alone on a hit, which is not LRU but "first in, first out", and it threw out line 0 although it had just been used.</li>
+<li>The third test is the cliff: three lines in rotation, two ways, no hit at all.</li>
+</ul></div></details></div>
+</section><section class="msec" data-second="0"><h2 id="35-3-counting-misses-and-blocking"><a class="anchor" href="#35-3-counting-misses-and-blocking">#</a>35.3 Counting misses, and blocking</h2><div class="sec-meta">about 2 min</div>
+<p>Take the product of two n × n matrices of doubles, too large for the cache, with 8 doubles in each line. In the textbook order the inner loop runs along a row of A and down a column of B:</p>
+<table>
+<thead>
+<tr>
+<th>Order of the loops</th>
+<th>Misses in one round of the inner loop</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>i, j, k</td>
+<td>1/8 + 1</td>
+<td>A along a row, B down a column: a new line every time</td>
+</tr>
+<tr>
+<td>i, k, j</td>
+<td>1/8 + 1/8</td>
+<td>B and C both along rows</td>
+</tr>
+<tr>
+<td>j, k, i</td>
+<td>1 + 1</td>
+<td>two columns: the worst choice</td>
+</tr>
+</tbody>
+</table>
+<p>The same arithmetic, the same result, and up to nine times as many misses.</p>
+<p><strong>Blocking</strong> goes further. Even in the best order, a row of B is read again for each i, and by then it has left the cache. So cut the matrices into tiles small enough that three of them fit into the cache together, and finish the work on them before moving on. For tiles of size b the misses fall to roughly n³ / b, instead of n³ / 8. The rule of thumb is 3 · b² · 8 bytes ≤ the cache size.</p>
+<div class="quiz" data-qid="35-caches-reliability-virtual-machines-q1" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Three tiles of b × b doubles should fit in a 32 KiB cache. Which is the largest sensible b?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="35-caches-reliability-virtual-machines-q1"><span class="opt-text">16</span></label><label class="opt" data-correct="1"><input type="radio" name="35-caches-reliability-virtual-machines-q1"><span class="opt-text">32</span></label><label class="opt" data-correct="0"><input type="radio" name="35-caches-reliability-virtual-machines-q1"><span class="opt-text">64</span></label><label class="opt" data-correct="0"><input type="radio" name="35-caches-reliability-virtual-machines-q1"><span class="opt-text">128</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>3 · 32² · 8 = 24 KiB fits. 3 · 64² · 8 = 96 KiB doesn't. In practice one stays a little below the limit, since other data and collisions need room too.</p></div></div>
+</section><section class="msec" data-second="1"><h2 id="35-4-memory-that-repairs-itself"><a class="anchor" href="#35-4-memory-that-repairs-itself">#</a>35.4 Memory that repairs itself</h2><div class="sec-meta">about 16 min · <span class="second">second reading</span></div>
+<p>Bits flip. Cosmic rays, heat and ageing change about one bit now and then in a large memory, and servers run for years with terabytes of it. How do you <em>notice</em>, and how do you <em>repair</em>?</p>
+<p><strong>Parity</strong>: one extra bit that makes the number of ones even. A single flipped bit makes it odd, so you notice. But you don't know which bit it was.</p>
+<p><strong>Hamming code</strong>: use several parity bits, each guarding a different group. The groups are chosen so cleverly that the set of failed checks spells out the <em>position</em> of the error in binary.</p>
+<p>There is a wonderfully short way to see it. Number the positions from 1. Store the data in such a way that <strong>the XOR of the positions of all the ones is 0</strong>. (The positions 1, 2, 4, 8 … are free, and they are used to make it so.) If one bit at position p flips, then p enters the XOR, or leaves it. Either way the result is now exactly <strong>p</strong>.</p>
+<p>One more parity bit over everything distinguishes one error from two. Such memory <strong>corrects one error and detects two</strong> (SEC-DED). It needs 8 extra bits for 64, which is why server memory modules have nine chips instead of eight.</p>
+<div class="exercise" data-eid="35-caches-reliability-virtual-machines-ex3" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Find and repair the flipped bit</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>unsigned hamming_fix(unsigned w)</code> in x86-64. In a correct word, the XOR of the positions (1 to 31) of all ones is 0. At most one bit has flipped. Return the repaired word. Bit 0 isn't used.</p>
+<details class="hintbox"><summary>Need a hint?</summary><div><p>Visit every set bit with <code>bsf</code> and clear it with <code>x &amp; (x − 1)</code>, collecting the XOR of the positions. If the result is not 0, flip that bit with <code>btc</code>.</p></div></details></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .text
+    .globl hamming_fix
+hamming_fix:
+    mov eax, edi
+    xor edx, edx
+1:  test edi, edi
+    jz 2f
+    bsf ecx, edi
+    add edx, ecx
+    lea ecx, [rdi - 1]
+    and edi, ecx
+    jmp 1b
+2:  test edx, edx
+    jz 3f
+    btc eax, edx
+3:  ret</textarea><textarea class="ex-tests" hidden>unsigned hamming_fix(unsigned w);
+static unsigned encode(unsigned data) {                   /* 26 data bits in the positions that aren&#x27;t powers of two */
+    unsigned w = 0, x = 0;
+    for (int p = 3, k = 0; p &lt; 32; p++) if (p &amp; (p - 1)) { if (data &gt;&gt; k++ &amp; 1) { w |= 1u &lt;&lt; p; x ^= p; } }
+    for (int b = 0; b &lt; 5; b++) if (x &gt;&gt; b &amp; 1) w |= 1u &lt;&lt; (1 &lt;&lt; b);
+    return w;
+}
+int main(void) {
+    unsigned good = encode(0x2ABCDE);
+    CHECK_HEX(hamming_fix(good), good);
+    CHECK_HEX(hamming_fix(good ^ 1u &lt;&lt; 13), good);
+    CHECK_HEX(hamming_fix(good ^ 1u &lt;&lt; 31), good);
+    int bad = 0;
+    for (unsigned d = 0; d &lt; 1000; d++)
+        for (int p = 1; p &lt; 32; p++) bad += hamming_fix(encode(d * 65537) ^ 1u &lt;&lt; p) != encode(d * 65537);
+    CHECK_INT(bad, 0);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 4 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_HEX(hamming_fix(good), good);</code></li><li><code>CHECK_HEX(hamming_fix(good ^ 1u &lt;&lt; 13), good);</code></li><li><code>CHECK_HEX(hamming_fix(good ^ 1u &lt;&lt; 31), good);</code></li><li><code>CHECK_INT(bad, 0);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">unsigned</span><span class="w"> </span><span class="nf">hamming_fix</span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="n">w</span><span class="p">);</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="nf">encode</span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="n">data</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">                   </span><span class="cm">/* 26 data bits in the positions that aren't powers of two */</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="n">w</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">32</span><span class="p">;</span><span class="w"> </span><span class="n">p</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">p</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="p">(</span><span class="n">p</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">))</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">data</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">k</span><span class="o">++</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">w</span><span class="w"> </span><span class="o">|=</span><span class="w"> </span><span class="mi">1u</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">p</span><span class="p">;</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">^=</span><span class="w"> </span><span class="n">p</span><span class="p">;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">5</span><span class="p">;</span><span class="w"> </span><span class="n">b</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">x</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="n">w</span><span class="w"> </span><span class="o">|=</span><span class="w"> </span><span class="mi">1u</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="p">(</span><span class="mi">1</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">b</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">w</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="n">good</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">encode</span><span class="p">(</span><span class="mh">0x2ABCDE</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_HEX</span><span class="p">(</span><span class="n">hamming_fix</span><span class="p">(</span><span class="n">good</span><span class="p">),</span><span class="w"> </span><span class="n">good</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_HEX</span><span class="p">(</span><span class="n">hamming_fix</span><span class="p">(</span><span class="n">good</span><span class="w"> </span><span class="o">^</span><span class="w"> </span><span class="mi">1u</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="mi">13</span><span class="p">),</span><span class="w"> </span><span class="n">good</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_HEX</span><span class="p">(</span><span class="n">hamming_fix</span><span class="p">(</span><span class="n">good</span><span class="w"> </span><span class="o">^</span><span class="w"> </span><span class="mi">1u</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="mi">31</span><span class="p">),</span><span class="w"> </span><span class="n">good</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">bad</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="n">d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">d</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">1000</span><span class="p">;</span><span class="w"> </span><span class="n">d</span><span class="o">++</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">32</span><span class="p">;</span><span class="w"> </span><span class="n">p</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">bad</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">hamming_fix</span><span class="p">(</span><span class="n">encode</span><span class="p">(</span><span class="n">d</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">65537</span><span class="p">)</span><span class="w"> </span><span class="o">^</span><span class="w"> </span><span class="mi">1u</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">p</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">encode</span><span class="p">(</span><span class="n">d</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">65537</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">bad</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>unsigned hamming_fix(unsigned w);
+static unsigned encode(unsigned data) {                   /* 26 data bits in the positions that aren&#x27;t powers of two */
+    unsigned w = 0, x = 0;
+    for (int p = 3, k = 0; p &lt; 32; p++) if (p &amp; (p - 1)) { if (data &gt;&gt; k++ &amp; 1) { w |= 1u &lt;&lt; p; x ^= p; } }
+    for (int b = 0; b &lt; 5; b++) if (x &gt;&gt; b &amp; 1) w |= 1u &lt;&lt; (1 &lt;&lt; b);
+    return w;
+}
+int main(void) {
+    unsigned good = encode(0x2ABCDE);
+    CHECK_HEX(hamming_fix(good), good);
+    CHECK_HEX(hamming_fix(good ^ 1u &lt;&lt; 13), good);
+    CHECK_HEX(hamming_fix(good ^ 1u &lt;&lt; 31), good);
+    int bad = 0;
+    for (unsigned d = 0; d &lt; 1000; d++)
+        for (int p = 1; p &lt; 32; p++) bad += hamming_fix(encode(d * 65537) ^ 1u &lt;&lt; p) != encode(d * 65537);
+    CHECK_INT(bad, 0);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">hamming_fix</span>
+</span><span class="ln"><span class="nl">hamming_fix:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">edi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">edx</span><span class="p">,</span><span class="w"> </span><span class="no">edx</span><span class="w">                </span><span class="c1"># the XOR of the positions ("syndrome")</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">test</span><span class="w"> </span><span class="no">edi</span><span class="p">,</span><span class="w"> </span><span class="no">edi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jz</span><span class="w"> </span><span class="mi">2</span><span class="no">f</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">bsf</span><span class="w"> </span><span class="no">ecx</span><span class="p">,</span><span class="w"> </span><span class="no">edi</span><span class="w">                </span><span class="c1"># the position of the lowest 1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">edx</span><span class="p">,</span><span class="w"> </span><span class="no">ecx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">ecx</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="w"> </span><span class="p">-</span><span class="w"> </span><span class="mi">1</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">and</span><span class="w"> </span><span class="no">edi</span><span class="p">,</span><span class="w"> </span><span class="no">ecx</span><span class="w">                </span><span class="c1"># remove it</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jmp</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span>
+</span><span class="ln"><span>2:</span><span class="w">  </span><span class="nf">test</span><span class="w"> </span><span class="no">edx</span><span class="p">,</span><span class="w"> </span><span class="no">edx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jz</span><span class="w"> </span><span class="mi">3</span><span class="no">f</span><span class="w">                       </span><span class="c1"># 0: nothing is wrong</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">btc</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">edx</span><span class="w">                </span><span class="c1"># flip the bit that the syndrome names</span>
+</span><span class="ln"><span>3:</span><span class="w">  </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .text
+    .globl hamming_fix
+hamming_fix:
+    mov eax, edi
+    xor edx, edx                # the XOR of the positions (&quot;syndrome&quot;)
+1:  test edi, edi
+    jz 2f
+    bsf ecx, edi                # the position of the lowest 1
+    xor edx, ecx
+    lea ecx, [rdi - 1]
+    and edi, ecx                # remove it
+    jmp 1b
+2:  test edx, edx
+    jz 3f                       # 0: nothing is wrong
+    btc eax, edx                # flip the bit that the syndrome names
+3:  ret</textarea></div><ul>
+<li><strong>L6</strong> In a correct word this ends at 0.</li>
+<li><strong>L9–L12</strong> The "visit every set bit" loop from section 8.7.</li>
+<li><strong>L10</strong> XOR, not addition: a position that appears twice must cancel. The starter's sum is almost never 0, so it "repaired" good words.</li>
+<li><strong>L16</strong> <code>btc</code> flips one bit. If the check bits themselves are hit, the same code repairs them, because they have positions as well.</li>
+</ul></div></details></div>
+</section><section class="msec" data-second="1"><h2 id="35-5-disks-rebuilding-what-was-lost"><a class="anchor" href="#35-5-disks-rebuilding-what-was-lost">#</a>35.5 Disks: rebuilding what was lost</h2><div class="sec-meta">about 15 min · <span class="second">second reading</span></div>
+<p>Disks fail as a whole. <strong>RAID 5</strong> protects a group of disks with a single extra one. Each block of the extra disk is the XOR of the corresponding blocks of the others: P = A ⊕ B ⊕ C. If disk B dies, then B = A ⊕ C ⊕ P, because everything else cancels. Any one disk can be lost.</p>
+<p>A small write needs four disk operations (read the old data and the old parity, write the new data and the new parity), but not all the disks: P_new = P_old ⊕ B_old ⊕ B_new.</p>
+<p>RAID isn't a backup. It protects against a broken disk, and not against a deleted file.</p>
+<div class="exercise" data-eid="35-caches-reliability-virtual-machines-ex4" data-lang="arm64"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">ARM64: rebuild a block with NEON</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>void rebuild(unsigned char *out, const unsigned char *a, const unsigned char *b, const unsigned char *p, long n)</code> in ARM64: out = a ⊕ b ⊕ p, for n bytes, where n is a multiple of 16.</p></div><textarea class="ex-starter" hidden>    .text
+    .globl rebuild
+rebuild:
+1:  subs x4, x4, 16
+    b.lt 2f
+    ldr q0, [x1], 16
+    ldr q1, [x2], 16
+    ldr q2, [x3], 16
+    eor v0.16b, v0.16b, v1.16b
+    str q0, [x0], 16
+    b 1b
+2:  ret</textarea><textarea class="ex-tests" hidden>void rebuild(unsigned char *out, const unsigned char *a, const unsigned char *b, const unsigned char *p, long n);
+int main(void) {
+    unsigned char a[64], b[64], c[64], p[64], r[64];
+    for (int i = 0; i &lt; 64; i++) { a[i] = i * 7; b[i] = i * i; c[i] = 200 - i; p[i] = a[i] ^ b[i] ^ c[i]; }
+    rebuild(r, a, b, p, 64);
+    CHECK_MEM(r, c, 64);
+    rebuild(r, b, c, p, 48);
+    CHECK_MEM(r, a, 48);
+    CHECK_INT(r[63], c[63]);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by an AArch64 gcc and run on Compiler Explorer's ARM runner · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 3 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_MEM(r, c, 64);</code></li><li><code>CHECK_MEM(r, a, 48);</code></li><li><code>CHECK_INT(r[63], c[63]);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="nf">rebuild</span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">out</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="mi">64</span><span class="p">],</span><span class="w"> </span><span class="n">b</span><span class="p">[</span><span class="mi">64</span><span class="p">],</span><span class="w"> </span><span class="n">c</span><span class="p">[</span><span class="mi">64</span><span class="p">],</span><span class="w"> </span><span class="n">p</span><span class="p">[</span><span class="mi">64</span><span class="p">],</span><span class="w"> </span><span class="n">r</span><span class="p">[</span><span class="mi">64</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">64</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">7</span><span class="p">;</span><span class="w"> </span><span class="n">b</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">i</span><span class="p">;</span><span class="w"> </span><span class="n">c</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">200</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">i</span><span class="p">;</span><span class="w"> </span><span class="n">p</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">^</span><span class="w"> </span><span class="n">b</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">^</span><span class="w"> </span><span class="n">c</span><span class="p">[</span><span class="n">i</span><span class="p">];</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="n">rebuild</span><span class="p">(</span><span class="n">r</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="mi">64</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_MEM</span><span class="p">(</span><span class="n">r</span><span class="p">,</span><span class="w"> </span><span class="n">c</span><span class="p">,</span><span class="w"> </span><span class="mi">64</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">rebuild</span><span class="p">(</span><span class="n">r</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="n">c</span><span class="p">,</span><span class="w"> </span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="mi">48</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_MEM</span><span class="p">(</span><span class="n">r</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="mi">48</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="mi">63</span><span class="p">],</span><span class="w"> </span><span class="n">c</span><span class="p">[</span><span class="mi">63</span><span class="p">]);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>void rebuild(unsigned char *out, const unsigned char *a, const unsigned char *b, const unsigned char *p, long n);
+int main(void) {
+    unsigned char a[64], b[64], c[64], p[64], r[64];
+    for (int i = 0; i &lt; 64; i++) { a[i] = i * 7; b[i] = i * i; c[i] = 200 - i; p[i] = a[i] ^ b[i] ^ c[i]; }
+    rebuild(r, a, b, p, 64);
+    CHECK_MEM(r, c, 64);
+    rebuild(r, b, c, p, 48);
+    CHECK_MEM(r, a, 48);
+    CHECK_INT(r[63], c[63]);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="arm64" data-mode="norun"><div class="code-head"><span class="code-label">ARM64 (AArch64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">rebuild</span>
+</span><span class="ln"><span class="nl">rebuild:</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">subs</span><span class="w"> </span><span class="no">x4</span><span class="p">,</span><span class="w"> </span><span class="no">x4</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">b.lt</span><span class="w"> </span><span class="mi">2</span><span class="no">f</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ldr</span><span class="w"> </span><span class="no">q0</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">x1</span><span class="p">],</span><span class="w"> </span><span class="mi">16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ldr</span><span class="w"> </span><span class="no">q1</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">x2</span><span class="p">],</span><span class="w"> </span><span class="mi">16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ldr</span><span class="w"> </span><span class="no">q2</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">x3</span><span class="p">],</span><span class="w"> </span><span class="mi">16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">eor</span><span class="w"> </span><span class="no">v0.16b</span><span class="p">,</span><span class="w"> </span><span class="no">v0.16b</span><span class="p">,</span><span class="w"> </span><span class="no">v1.16b</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">eor</span><span class="w"> </span><span class="no">v0.16b</span><span class="p">,</span><span class="w"> </span><span class="no">v0.16b</span><span class="p">,</span><span class="w"> </span><span class="no">v2.16b</span><span class="w">      </span><span class="c1">// the parity as well</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">str</span><span class="w"> </span><span class="no">q0</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">x0</span><span class="p">],</span><span class="w"> </span><span class="mi">16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">b</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span>
+</span><span class="ln"><span>2:</span><span class="w">  </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .text
+    .globl rebuild
+rebuild:
+1:  subs x4, x4, 16
+    b.lt 2f
+    ldr q0, [x1], 16
+    ldr q1, [x2], 16
+    ldr q2, [x3], 16
+    eor v0.16b, v0.16b, v1.16b
+    eor v0.16b, v0.16b, v2.16b      // the parity as well
+    str q0, [x0], 16
+    b 1b
+2:  ret</textarea></div><ul>
+<li><strong>L6–L8</strong> Three streams, each with post-indexing.</li>
+<li><strong>L9–L10</strong> The order doesn't matter, and any block can take the place of any other: XOR treats them all alike. The starter forgot the parity, and that is where the information about the lost block is.</li>
+<li>Newer cores have <code>eor3</code>, which XORs three registers in one instruction, for exactly this job.</li>
+</ul></div></details></div>
+</section><section class="msec" data-second="1"><h2 id="35-6-a-computer-inside-a-computer"><a class="anchor" href="#35-6-a-computer-inside-a-computer">#</a>35.6 A computer inside a computer</h2><div class="sec-meta">about 3 min · <span class="second">second reading</span></div>
+<p>A <strong>virtual machine</strong> makes an operating system believe that it owns the hardware. The <em><button type="button" class="gl" data-g="hypervisor">hypervisor</button></em> underneath keeps control with three ideas:</p>
+<ol>
+<li><strong>Run the guest directly.</strong> Ordinary instructions run at full speed on the real processor. Nothing is translated.</li>
+<li><strong>Trap and emulate.</strong> When the guest <button type="button" class="gl" data-g="kernel">kernel</button> does something privileged (changes <code>CR3</code>, talks to a device), the processor stops it and calls the hypervisor. The hypervisor does what is safe, pretends that it worked, and continues the guest.</li>
+<li><strong>Translate twice.</strong> The guest's <button type="button" class="gl" data-g="page-table">page tables</button> turn guest-virtual into guest-physical addresses. A second set, controlled by the hypervisor, turns those into real ones. The hardware follows both.</li>
+</ol>
+<p>Double translation has a price. On a <button type="button" class="gl" data-g="tlb">TLB</button> miss, each of the four guest levels needs a walk through the four host levels, so up to 24 memory reads instead of 4. This is why large pages matter so much in the cloud.</p>
+<p>A <strong>container</strong> is something else: an ordinary process with a restricted view of files, processes and network. It has no second kernel and no second translation, so it is lighter, and separated less strictly.</p>
+<div class="quiz" data-qid="35-caches-reliability-virtual-machines-q2" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which of these make the processor leave the guest and enter the hypervisor?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="checkbox" name="35-caches-reliability-virtual-machines-q2"><span class="opt-text">An <code>add</code> in a guest program</span></label><label class="opt" data-correct="1"><input type="checkbox" name="35-caches-reliability-virtual-machines-q2"><span class="opt-text">The guest kernel accesses a (pretended) network card</span></label><label class="opt" data-correct="0"><input type="checkbox" name="35-caches-reliability-virtual-machines-q2"><span class="opt-text">A system call from a guest program to its guest kernel</span></label><label class="opt" data-correct="1"><input type="checkbox" name="35-caches-reliability-virtual-machines-q2"><span class="opt-text">The guest touches a guest-physical page that the hypervisor hasn't provided yet</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Guest programs and the guest kernel talk to each other directly. Only what concerns the <em>real</em> machine leads outside. That is why computing in a virtual machine costs almost nothing, and heavy input and output costs more.</p></div></div>
+</section><section class="msec" data-second="0"><h2 id="this-module-on-one-page"><a class="anchor" href="#this-module-on-one-page">#</a>This module on one page</h2><div class="sec-meta">about 1 min</div>
+<ul>
+<li>Address = tag | set | offset. Sets = size / (ways × line).</li>
+<li>Distances that are multiples of 4 KiB compete for the same set.</li>
+<li>Write-back, write-allocate: a store to a new line reads it first.</li>
+<li>Go along rows in the inner loop. Then block, so that 3 · b² elements fit.</li>
+<li>The Hamming syndrome <em>is</em> the position of the error.</li>
+<li>RAID: lost block = XOR of all the others.</li>
+<li>Virtual machines: run directly, trap the privileged, translate twice.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Likely cause</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Slow for n = 512, fast for n = 500</td>
+<td>conflict misses from power-of-two strides</td>
+</tr>
+<tr>
+<td>Sudden slowdown when the data grows</td>
+<td>it no longer fits a cache level</td>
+</tr>
+<tr>
+<td><code>memset</code> slower than the memory bandwidth suggests</td>
+<td>write-allocate reads</td>
+</tr>
+<tr>
+<td>Everything slower in a virtual machine, with random access</td>
+<td>nested TLB misses</td>
+</tr>
+</tbody>
+</table>
+</section><section class="msec" data-second="0"><h2 id="challenge-questions"><a class="anchor" href="#challenge-questions">#</a>Challenge questions</h2><div class="sec-meta">about 1 min</div>
+<ol>
+<li><strong>Reverse-engineer a cache.</strong> You can time single loads. How do you find out the number of ways of the L1 cache?</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>Choose addresses that all belong to one set, for example with a distance of 4096 bytes (for 64 sets of 64 bytes). Load k such addresses in a circle many times, and measure the average time. As long as k is at most the number of ways, all of them stay in the cache, and a load takes about 5 <button type="button" class="gl" data-g="cycle">cycles</button>. With one more, LRU throws out exactly the next one needed, and the time jumps to the L2 <button type="button" class="gl" data-g="latency">latency</button>. The largest fast k is the number of ways. Use a chain of pointers (each load gives the address of the next), so that the processor can't overlap the loads, and shuffle the order against the prefetcher.</p></div></details>
+<ol start="2">
+<li><strong>Two errors.</strong> What does the Hamming decoder without the extra parity bit do if <em>two</em> bits have flipped, and how does the extra bit help?</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>The syndrome is the XOR of the two positions, p ⊕ q. It isn't 0, and it names some third position. The decoder "repairs" that one, and now three bits are wrong: worse than before. With a parity bit over the whole word, one error makes the total parity odd, and two errors leave it even. So: syndrome ≠ 0 and parity odd means one error, repair it. Syndrome ≠ 0 and parity even means two errors: report them, and don't touch anything. A server then stops the affected program instead of continuing with wrong data.</p></div></details>
+</section><section class="msec" data-second="0"><h2 id="plan-your-project-a-cache-simulator"><a class="anchor" href="#plan-your-project-a-cache-simulator">#</a>Plan your project: a cache simulator</h2><div class="sec-meta">about 5 min</div>
+<p>Write a program that imitates a 32 KiB, 8-way cache with LRU, and feed it the memory accesses of a matrix product in three versions: the textbook order i-j-k, the order i-k-j, and i-k-j with 16 × 16 blocks. No numbers are calculated, only addresses.</p>
+<p><strong>Design decisions</strong></p>
+<ul>
+<li><em>Time stamps for LRU.</em> Each access gets a number, and the victim is the way with the oldest one.</li>
+<li><em>Tags.</em> Store line number + 1, so that 0 means "empty".</li>
+<li><em>Addresses.</em> Give the three matrices made-up starting addresses that are far apart.</li>
+<li><em>Prediction first.</em> Work out the expected miss rates from section 35.3 before you run it.</li>
+</ul>
+<p><strong>Extensions</strong>: count write-backs; make the size and the number of ways parameters, and plot the curve; add a second level; compare with <code>perf stat -e L1-dcache-load-misses</code> on a real run.</p>
+<details class="answer"><summary>Full solution with line-by-line explanation</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;string.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">enum</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">SETS</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">64</span><span class="p">,</span><span class="w"> </span><span class="n">WAYS</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">8</span><span class="p">,</span><span class="w"> </span><span class="n">LINE</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">64</span><span class="w"> </span><span class="p">};</span><span class="w">                 </span><span class="c1">// 32 KiB, like a typical L1 cache</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">tag</span><span class="p">[</span><span class="n">SETS</span><span class="p">][</span><span class="n">WAYS</span><span class="p">],</span><span class="w"> </span><span class="n">stamp</span><span class="p">[</span><span class="n">SETS</span><span class="p">][</span><span class="n">WAYS</span><span class="p">],</span><span class="w"> </span><span class="n">now</span><span class="p">,</span><span class="w"> </span><span class="n">misses</span><span class="p">,</span><span class="w"> </span><span class="n">refs</span><span class="p">;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">touch</span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">addr</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">line</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">addr</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">LINE</span><span class="p">,</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">line</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="n">SETS</span><span class="p">;</span><span class="w">   </span><span class="c1">// which set?</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">lru</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">refs</span><span class="o">++</span><span class="p">;</span><span class="w"> </span><span class="n">now</span><span class="o">++</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">w</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">w</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">WAYS</span><span class="p">;</span><span class="w"> </span><span class="n">w</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">tag</span><span class="p">[</span><span class="n">s</span><span class="p">][</span><span class="n">w</span><span class="p">]</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">line</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">stamp</span><span class="p">[</span><span class="n">s</span><span class="p">][</span><span class="n">w</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">now</span><span class="p">;</span><span class="w"> </span><span class="k">return</span><span class="p">;</span><span class="w"> </span><span class="p">}</span><span class="w">   </span><span class="c1">// hit</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">stamp</span><span class="p">[</span><span class="n">s</span><span class="p">][</span><span class="n">w</span><span class="p">]</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">stamp</span><span class="p">[</span><span class="n">s</span><span class="p">][</span><span class="n">lru</span><span class="p">])</span><span class="w"> </span><span class="n">lru</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">w</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="n">misses</span><span class="o">++</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">tag</span><span class="p">[</span><span class="n">s</span><span class="p">][</span><span class="n">lru</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">line</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">stamp</span><span class="p">[</span><span class="n">s</span><span class="p">][</span><span class="n">lru</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">now</span><span class="p">;</span><span class="w">         </span><span class="c1">// replace the oldest</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">reset</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">memset</span><span class="p">(</span><span class="n">tag</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="n">tag</span><span class="p">);</span><span class="w"> </span><span class="n">memset</span><span class="p">(</span><span class="n">stamp</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="n">stamp</span><span class="p">);</span><span class="w"> </span><span class="n">now</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">misses</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">refs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">enum</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">N</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">128</span><span class="w"> </span><span class="p">};</span>
+</span><span class="ln"><span class="cp">#define A(i, j) (0x100000 + 8UL * ((i) * N + (j)))</span>
+</span><span class="ln"><span class="cp">#define B(i, j) (0x200000 + 8UL * ((i) * N + (j)))</span>
+</span><span class="ln"><span class="cp">#define C(i, j) (0x300000 + 8UL * ((i) * N + (j)))</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">report</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">name</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"%-22s %8lu accesses  %7lu misses  %5.2f %%</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="n">refs</span><span class="p">,</span><span class="w"> </span><span class="n">misses</span><span class="p">,</span><span class="w"> </span><span class="mf">100.0</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">misses</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">refs</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">reset</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">N</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">N</span><span class="p">;</span><span class="w"> </span><span class="n">j</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">N</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">touch</span><span class="p">(</span><span class="n">A</span><span class="p">(</span><span class="n">i</span><span class="p">,</span><span class="w"> </span><span class="n">k</span><span class="p">));</span><span class="w"> </span><span class="n">touch</span><span class="p">(</span><span class="n">B</span><span class="p">(</span><span class="n">k</span><span class="p">,</span><span class="w"> </span><span class="n">j</span><span class="p">));</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="n">touch</span><span class="p">(</span><span class="n">C</span><span class="p">(</span><span class="n">i</span><span class="p">,</span><span class="w"> </span><span class="n">j</span><span class="p">));</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="n">report</span><span class="p">(</span><span class="s">"i-j-k (textbook)"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">N</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">N</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">touch</span><span class="p">(</span><span class="n">A</span><span class="p">(</span><span class="n">i</span><span class="p">,</span><span class="w"> </span><span class="n">k</span><span class="p">));</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">N</span><span class="p">;</span><span class="w"> </span><span class="n">j</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">touch</span><span class="p">(</span><span class="n">B</span><span class="p">(</span><span class="n">k</span><span class="p">,</span><span class="w"> </span><span class="n">j</span><span class="p">));</span><span class="w"> </span><span class="n">touch</span><span class="p">(</span><span class="n">C</span><span class="p">(</span><span class="n">i</span><span class="p">,</span><span class="w"> </span><span class="n">j</span><span class="p">));</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="n">report</span><span class="p">(</span><span class="s">"i-k-j (reordered)"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">enum</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">T</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">16</span><span class="w"> </span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">ii</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">ii</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">N</span><span class="p">;</span><span class="w"> </span><span class="n">ii</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">T</span><span class="p">)</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">kk</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">kk</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">N</span><span class="p">;</span><span class="w"> </span><span class="n">kk</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">T</span><span class="p">)</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">jj</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">jj</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">N</span><span class="p">;</span><span class="w"> </span><span class="n">jj</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">T</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ii</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">ii</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">T</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">kk</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">kk</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">T</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">touch</span><span class="p">(</span><span class="n">A</span><span class="p">(</span><span class="n">i</span><span class="p">,</span><span class="w"> </span><span class="n">k</span><span class="p">));</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">jj</span><span class="p">;</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">jj</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">T</span><span class="p">;</span><span class="w"> </span><span class="n">j</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">touch</span><span class="p">(</span><span class="n">B</span><span class="p">(</span><span class="n">k</span><span class="p">,</span><span class="w"> </span><span class="n">j</span><span class="p">));</span><span class="w"> </span><span class="n">touch</span><span class="p">(</span><span class="n">C</span><span class="p">(</span><span class="n">i</span><span class="p">,</span><span class="w"> </span><span class="n">j</span><span class="p">));</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="n">report</span><span class="p">(</span><span class="s">"blocked, 16 x 16"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+#include &lt;string.h&gt;
+
+enum { SETS = 64, WAYS = 8, LINE = 64 };                 // 32 KiB, like a typical L1 cache
+static unsigned long tag[SETS][WAYS], stamp[SETS][WAYS], now, misses, refs;
+
+static void touch(unsigned long addr) {
+    unsigned long line = addr / LINE, s = line % SETS;   // which set?
+    int lru = 0;
+    refs++; now++;
+    for (int w = 0; w &lt; WAYS; w++) {
+        if (tag[s][w] == line + 1) { stamp[s][w] = now; return; }   // hit
+        if (stamp[s][w] &lt; stamp[s][lru]) lru = w;
+    }
+    misses++;
+    tag[s][lru] = line + 1; stamp[s][lru] = now;         // replace the oldest
+}
+static void reset(void) { memset(tag, 0, sizeof tag); memset(stamp, 0, sizeof stamp); now = misses = refs = 0; }
+
+enum { N = 128 };
+#define A(i, j) (0x100000 + 8UL * ((i) * N + (j)))
+#define B(i, j) (0x200000 + 8UL * ((i) * N + (j)))
+#define C(i, j) (0x300000 + 8UL * ((i) * N + (j)))
+static void report(const char *name) {
+    printf(&quot;%-22s %8lu accesses  %7lu misses  %5.2f %%\n&quot;, name, refs, misses, 100.0 * misses / refs);
+    reset();
+}
+int main(void) {
+    for (int i = 0; i &lt; N; i++) for (int j = 0; j &lt; N; j++) { for (int k = 0; k &lt; N; k++) { touch(A(i, k)); touch(B(k, j)); } touch(C(i, j)); }
+    report(&quot;i-j-k (textbook)&quot;);
+    for (int i = 0; i &lt; N; i++) for (int k = 0; k &lt; N; k++) { touch(A(i, k)); for (int j = 0; j &lt; N; j++) { touch(B(k, j)); touch(C(i, j)); } }
+    report(&quot;i-k-j (reordered)&quot;);
+    enum { T = 16 };
+    for (int ii = 0; ii &lt; N; ii += T) for (int kk = 0; kk &lt; N; kk += T) for (int jj = 0; jj &lt; N; jj += T)
+        for (int i = ii; i &lt; ii + T; i++) for (int k = kk; k &lt; kk + T; k++) { touch(A(i, k)); for (int j = jj; j &lt; jj + T; j++) { touch(B(k, j)); touch(C(i, j)); } }
+    report(&quot;blocked, 16 x 16&quot;);
+    return 0;
+}</textarea></div>
+<ul>
+<li><strong>L4–L5</strong> 64 sets, 8 ways: tags, and the time of the last use.</li>
+<li><strong>L8</strong> Line number, then set.</li>
+<li><strong>L11–L14</strong> Look at all the ways. On the way through, remember the oldest one, in case it is needed.</li>
+<li><strong>L15–L16</strong> A miss replaces the oldest line.</li>
+<li><strong>L20–L23</strong> <button type="button" class="gl" data-g="macro">Macros</button> that calculate addresses, exactly as <code>lea</code> would.</li>
+<li><strong>L29–L32</strong> The two orders. In the second one, B and C are read along rows.</li>
+<li><strong>L33–L36</strong> The blocked version: six loops, but the inner three stay within three small tiles.</li>
+</ul>
+<p>Output:</p>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">i-j-k (textbook)        4210688 accesses  2133024 misses  50.66 %
+</span><span class="ln">i-k-j (reordered)       4210688 accesses   266240 misses   6.32 %
+</span><span class="ln">blocked, 16 x 16        4325376 accesses    37336 misses   0.86 %
+</span></code></pre><textarea class="raw" hidden>i-j-k (textbook)        4210688 accesses  2133024 misses  50.66 %
+i-k-j (reordered)       4210688 accesses   266240 misses   6.32 %
+blocked, 16 x 16        4325376 accesses    37336 misses   0.86 %</textarea></div>
+<p>Compare with the prediction. In i-j-k, half of the accesses go down a column of B and nearly all of them miss: about 50 %. In i-k-j everything runs along rows. One access in eight would be 12.5 %, but the simulator reports half of that, because one of the two rows (the one of C) stays in the cache from round to round. Blocking makes misses rare: 57 times fewer than the textbook version, for the same calculation.</p></div></details>
+</section><section class="msec" data-second="0"><h2 id="five-books-one-chapter"><a class="anchor" href="#five-books-one-chapter">#</a>Five books, one chapter</h2><div class="sec-meta">about 1 min</div>
+<div class="mergebox"><div class="sc-h">What they agree on</div><p>Go along rows, work in blocks, and avoid strides that are powers of two.</p><div class="sc-h">What each book adds</div><ul class="mergelist"><li><a href="../five-books.html#five-csapp"><b>CS:APP</b></a> explains the parts of a cache by hand-simulated examples, and measures a "memory mountain" on a real machine.<div class="chaps"><span class="chap" title="The Memory Hierarchy">Ch. 6 <span class="muted">→ 35.1, 35.2, 35.3</span></span></div></li><li><a href="../five-books.html#five-cod"><b>Patterson &amp; Hennessy</b></a> goes further: writing strategies, error correction, disks, virtual machines, all in a common framework with four questions.<div class="chaps"><span class="chap" title="Large and Fast: Exploiting Memory Hierarchy">Ch. 5 <span class="muted">→ 35.1, 35.2, 35.3, 35.4, 35.5, 35.6</span></span></div></li></ul><div class="sc-h">Where they differ</div><p>CS:APP asks "how do I write fast code for this cache?", Patterson and Hennessy ask "how do I build a good cache?". Sections 35.1 to 35.3 belong to both, and 35.4 to 35.6 come from the second question.</p><p class="small muted">"Ch. 3 → 5.1" means: topics of Chapter 3 of that book are taught in section 5.1 here.</p></div></section>
+  <div class="module-done"><button class="btn" id="mark-done" data-mod="35-caches-reliability-virtual-machines">Mark module as completed ✓</button></div>
+  <nav class="prevnext"><a class="prev" href="34-arithmetic-and-conversion.html">← 34. How Hardware Does Arithmetic, and How Numbers Become Text</a><a class="next" href="36-dynamic-memory.html">36. Dynamic Memory: Write Your Own malloc →</a></nav>
+</article></main>
+</div>
+<div id="toast" class="toast" hidden></div>
+<div id="glpop" class="glpop" role="tooltip" hidden></div>
+<script src="../assets/glossary.js?v=53c0636734" defer></script>
+<script src="../assets/search-index.js?v=53c0636734" defer></script>
+<script src="../assets/memviz.js?v=53c0636734" defer></script>
+<script src="../assets/rvsim.js?v=53c0636734" defer></script>
+<script src="../assets/x86trace.js?v=53c0636734" defer></script>
+<script src="../assets/widgets.js?v=53c0636734" defer></script>
+<script src="../assets/app.js?v=53c0636734" defer></script>
+</body>
+</html>

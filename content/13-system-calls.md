@@ -837,11 +837,19 @@ Output for that input:
 5 newlines, 11 words ("hello", "world", "the", "quick", "brown", "fox", "jumps", "over", "the", "lazy", "dog") and 60 bytes, the same as `wc` prints. The whole program is a few hundred bytes of code; `strace` shows exactly one `read` per 64 KiB, one `write` and one `exit_group`.
 :::
 
-## Read more in the books
+## Five books, one chapter
+
+:::merge
+all: The kernel is a function library behind a wall. Know the register convention, check every result, and expect short reads and writes.
+csapp | teaches error handling, processes, and robust input and output that copes with short counts (section 13.7 here).
+hyde | turns numbers into text by hand, and shows the Windows way: always through a DLL, never by number.
+armsmith | wraps Linux calls on ARM64, with file access and error checks.
+differ: The *numbers* of the system calls differ between x86-64 and ARM64, and on Windows they aren't stable at all. The *ideas* are the same everywhere: descriptor, buffer, length, result.
+:::
+
+**Further reading on this topic**
 
 :::books
-csapp | Chapters 8 and 10 | Processes, signals, and robust input and output with short counts
 ostep | Chapters 4 to 6 | What a process is, `fork` and `exec`, and how the kernel stays in control
 duntemann | Chapter 8 | Your first system calls, in small steps
-armsmith | Chapter 7 | Linux services on ARM64
 :::

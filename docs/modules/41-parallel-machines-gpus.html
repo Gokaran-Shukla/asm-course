@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Many Cores, GPUs and Clusters · Assembly Mastery</title>
+<meta name="description" content="Learn assembly language from the bits up: how the processor really works, x86-64 in depth, ARM64 and RISC-V, the calling conventions and system interfaces that connect assembly to C and the operating system, SIMD, performance, linking and debugging, and real programs written and run in your browser">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%232f5fb4'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>ASM</text></svg>">
+<script>try{var t=localStorage.getItem('asm-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
+<link rel="stylesheet" href="../assets/style.css?v=53c0636734">
+<link rel="stylesheet" href="../assets/pygments.css?v=53c0636734">
+
+</head>
+<body data-page="module" data-root="../">
+<div class="progress-bar" id="readbar"></div>
+<header class="topbar">
+  <button class="icon-btn" id="menu-btn" aria-label="Open navigation">☰</button>
+  <a class="brand" href="../index.html"><span class="logo">ASM</span> <span>Assembly Mastery</span></a>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Search the course…  ( / )" autocomplete="off" aria-label="Search">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <nav class="top-links">
+    <a href="../five-books.html">Five Books</a>
+    <a href="../glossary.html">Glossary</a>
+    <a href="../playground.html">Playground</a>
+    <a href="../arena.html">Practice Arena</a>
+    <a href="../progress.html">Progress</a>
+  </nav>
+  <button class="icon-btn" id="theme-btn" aria-label="Toggle dark mode">◐</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar"><div class="side-head">Course modules</div><ol class="modlist"><li class="side-part">Part I · Foundations</li><li class=""><a href="../modules/01-why-assembly.html" data-mod="01-why-assembly"><span class="mnum">1</span><span class="mtitle">Why Assembly? Your First Programs</span><span class="mprog" data-mod="01-why-assembly"></span></a></li><li class=""><a href="../modules/02-numbers.html" data-mod="02-numbers"><span class="mnum">2</span><span class="mtitle">Numbers in the Machine: Bits, Integers and Characters</span><span class="mprog" data-mod="02-numbers"></span></a></li><li class=""><a href="../modules/03-computer-organisation.html" data-mod="03-computer-organisation"><span class="mnum">3</span><span class="mtitle">How the Machine Runs Instructions</span><span class="mprog" data-mod="03-computer-organisation"></span></a></li><li class=""><a href="../modules/04-toolchain.html" data-mod="04-toolchain"><span class="mnum">4</span><span class="mtitle">The Toolchain: Assembler, Linker, ELF and Debugger</span><span class="mprog" data-mod="04-toolchain"></span></a></li><li class="side-part">Part II · x86-64 Core</li><li class=""><a href="../modules/05-registers-data-movement.html" data-mod="05-registers-data-movement"><span class="mnum">5</span><span class="mtitle">Registers and Data Movement</span><span class="mprog" data-mod="05-registers-data-movement"></span></a></li><li class=""><a href="../modules/06-addressing-modes.html" data-mod="06-addressing-modes"><span class="mnum">6</span><span class="mtitle">Memory and Addressing Modes</span><span class="mprog" data-mod="06-addressing-modes"></span></a></li><li class=""><a href="../modules/07-arithmetic-flags.html" data-mod="07-arithmetic-flags"><span class="mnum">7</span><span class="mtitle">Integer Arithmetic and the Flags</span><span class="mprog" data-mod="07-arithmetic-flags"></span></a></li><li class=""><a href="../modules/08-bitwise.html" data-mod="08-bitwise"><span class="mnum">8</span><span class="mtitle">Bitwise Operations, Shifts and Bit Manipulation</span><span class="mprog" data-mod="08-bitwise"></span></a></li><li class=""><a href="../modules/09-control-flow.html" data-mod="09-control-flow"><span class="mnum">9</span><span class="mtitle">Control Flow: Branches, Loops and Switches</span><span class="mprog" data-mod="09-control-flow"></span></a></li><li class=""><a href="../modules/10-stack-functions.html" data-mod="10-stack-functions"><span class="mnum">10</span><span class="mtitle">The Stack and Functions: the System V ABI</span><span class="mprog" data-mod="10-stack-functions"></span></a></li><li class=""><a href="../modules/11-interfacing-c.html" data-mod="11-interfacing-c"><span class="mnum">11</span><span class="mtitle">Assembly and C Together</span><span class="mprog" data-mod="11-interfacing-c"></span></a></li><li class=""><a href="../modules/12-strings.html" data-mod="12-strings"><span class="mnum">12</span><span class="mtitle">Strings and Memory Blocks</span><span class="mprog" data-mod="12-strings"></span></a></li><li class=""><a href="../modules/13-system-calls.html" data-mod="13-system-calls"><span class="mnum">13</span><span class="mtitle">System Calls and Programs Without libc</span><span class="mprog" data-mod="13-system-calls"></span></a></li><li class=""><a href="../modules/14-floating-point.html" data-mod="14-floating-point"><span class="mnum">14</span><span class="mtitle">Floating Point: SSE Scalar Arithmetic</span><span class="mprog" data-mod="14-floating-point"></span></a></li><li class=""><a href="../modules/15-simd-sse-avx.html" data-mod="15-simd-sse-avx"><span class="mnum">15</span><span class="mtitle">SIMD I: SSE and AVX</span><span class="mprog" data-mod="15-simd-sse-avx"></span></a></li><li class=""><a href="../modules/16-simd-avx2-avx512.html" data-mod="16-simd-avx2-avx512"><span class="mnum">16</span><span class="mtitle">SIMD II: AVX2 and AVX-512</span><span class="mprog" data-mod="16-simd-avx2-avx512"></span></a></li><li class="side-part">Part III · Tools and Techniques</li><li class=""><a href="../modules/17-macros-directives-syntax.html" data-mod="17-macros-directives-syntax"><span class="mnum">17</span><span class="mtitle">Macros, Directives, AT&amp;T Syntax and NASM</span><span class="mprog" data-mod="17-macros-directives-syntax"></span></a></li><li class=""><a href="../modules/18-reading-compiler-output.html" data-mod="18-reading-compiler-output"><span class="mnum">18</span><span class="mtitle">Reading Compiler Output</span><span class="mprog" data-mod="18-reading-compiler-output"></span></a></li><li class=""><a href="../modules/19-debugging-reverse-engineering.html" data-mod="19-debugging-reverse-engineering"><span class="mnum">19</span><span class="mtitle">Debugging and Reverse Engineering Your Own Programs</span><span class="mprog" data-mod="19-debugging-reverse-engineering"></span></a></li><li class=""><a href="../modules/20-performance.html" data-mod="20-performance"><span class="mnum">20</span><span class="mtitle">Performance: Pipelines, Latency and Measurement</span><span class="mprog" data-mod="20-performance"></span></a></li><li class=""><a href="../modules/21-atomics-concurrency.html" data-mod="21-atomics-concurrency"><span class="mnum">21</span><span class="mtitle">Atomics and Concurrency</span><span class="mprog" data-mod="21-atomics-concurrency"></span></a></li><li class=""><a href="../modules/22-linkers-loaders-elf.html" data-mod="22-linkers-loaders-elf"><span class="mnum">22</span><span class="mtitle">Linkers, Loaders and ELF</span><span class="mprog" data-mod="22-linkers-loaders-elf"></span></a></li><li class="side-part">Part IV · Systems</li><li class=""><a href="../modules/23-privilege-interrupts-paging.html" data-mod="23-privilege-interrupts-paging"><span class="mnum">23</span><span class="mtitle">Privilege, Interrupts, Paging and Booting</span><span class="mprog" data-mod="23-privilege-interrupts-paging"></span></a></li><li class=""><a href="../modules/24-security-aware-assembly.html" data-mod="24-security-aware-assembly"><span class="mnum">24</span><span class="mtitle">Security-Aware Assembly</span><span class="mprog" data-mod="24-security-aware-assembly"></span></a></li><li class="side-part">Part V · Other Architectures</li><li class=""><a href="../modules/25-arm64-fundamentals.html" data-mod="25-arm64-fundamentals"><span class="mnum">25</span><span class="mtitle">ARM64 I: Registers, Instructions and the Calling Convention</span><span class="mprog" data-mod="25-arm64-fundamentals"></span></a></li><li class=""><a href="../modules/26-arm64-advanced.html" data-mod="26-arm64-advanced"><span class="mnum">26</span><span class="mtitle">ARM64 II: Floating Point, NEON and the Memory Model</span><span class="mprog" data-mod="26-arm64-advanced"></span></a></li><li class=""><a href="../modules/27-riscv-fundamentals.html" data-mod="27-riscv-fundamentals"><span class="mnum">27</span><span class="mtitle">RISC-V I: The Base ISA and the Calling Convention</span><span class="mprog" data-mod="27-riscv-fundamentals"></span></a></li><li class=""><a href="../modules/28-riscv-advanced.html" data-mod="28-riscv-advanced"><span class="mnum">28</span><span class="mtitle">RISC-V II: Floating Point, Extensions and Multi-Precision</span><span class="mprog" data-mod="28-riscv-advanced"></span></a></li><li class="side-part">Part VI · Putting It Together</li><li class=""><a href="../modules/29-algorithms.html" data-mod="29-algorithms"><span class="mnum">29</span><span class="mtitle">Algorithms in Assembly</span><span class="mprog" data-mod="29-algorithms"></span></a></li><li class=""><a href="../modules/30-numerical-kernels.html" data-mod="30-numerical-kernels"><span class="mnum">30</span><span class="mtitle">Numerical Kernels with AVX2 and FMA</span><span class="mprog" data-mod="30-numerical-kernels"></span></a></li><li class=""><a href="../modules/31-assembly-in-practice.html" data-mod="31-assembly-in-practice"><span class="mnum">31</span><span class="mtitle">Assembly in Practice: Inline Assembly, Intrinsics, Dispatch and Testing</span><span class="mprog" data-mod="31-assembly-in-practice"></span></a></li><li class=""><a href="../modules/32-capstone-vm.html" data-mod="32-capstone-vm"><span class="mnum">32</span><span class="mtitle">Capstone: A Bytecode Virtual Machine</span><span class="mprog" data-mod="32-capstone-vm"></span></a></li><li class="side-part">Part VII · The Complete Picture</li><li class=""><a href="../modules/33-gates-to-processor.html" data-mod="33-gates-to-processor"><span class="mnum">33</span><span class="mtitle">From Gates to a Processor</span><span class="mprog" data-mod="33-gates-to-processor"></span></a></li><li class=""><a href="../modules/34-arithmetic-and-conversion.html" data-mod="34-arithmetic-and-conversion"><span class="mnum">34</span><span class="mtitle">How Hardware Does Arithmetic, and How Numbers Become Text</span><span class="mprog" data-mod="34-arithmetic-and-conversion"></span></a></li><li class=""><a href="../modules/35-caches-reliability-virtual-machines.html" data-mod="35-caches-reliability-virtual-machines"><span class="mnum">35</span><span class="mtitle">Caches in Depth, Reliable Memory and Virtual Machines</span><span class="mprog" data-mod="35-caches-reliability-virtual-machines"></span></a></li><li class=""><a href="../modules/36-dynamic-memory.html" data-mod="36-dynamic-memory"><span class="mnum">36</span><span class="mtitle">Dynamic Memory: Write Your Own malloc</span><span class="mprog" data-mod="36-dynamic-memory"></span></a></li><li class=""><a href="../modules/37-processes-signals-network.html" data-mod="37-processes-signals-network"><span class="mnum">37</span><span class="mtitle">Files, Signals and the Network Without a Library</span><span class="mprog" data-mod="37-processes-signals-network"></span></a></li><li class=""><a href="../modules/38-images-and-signals.html" data-mod="38-images-and-signals"><span class="mnum">38</span><span class="mtitle">Images, Statistics and Signals with SIMD</span><span class="mprog" data-mod="38-images-and-signals"></span></a></li><li class=""><a href="../modules/39-bare-metal-devices.html" data-mod="39-bare-metal-devices"><span class="mnum">39</span><span class="mtitle">Talking to Devices: Bare Metal Programming</span><span class="mprog" data-mod="39-bare-metal-devices"></span></a></li><li class=""><a href="../modules/40-assembly-from-any-language.html" data-mod="40-assembly-from-any-language"><span class="mnum">40</span><span class="mtitle">Assembly from Any Language</span><span class="mprog" data-mod="40-assembly-from-any-language"></span></a></li><li class="active"><a href="../modules/41-parallel-machines-gpus.html" data-mod="41-parallel-machines-gpus"><span class="mnum">41</span><span class="mtitle">Many Cores, GPUs and Clusters</span><span class="mprog" data-mod="41-parallel-machines-gpus"></span></a></li></ol><div class="side-foot"><a href="../index.html#plan">Study plan</a> · <a href="../cheatsheet.html">Cheat sheet</a> · <a href="../glossary.html">Glossary</a> · <a href="../five-books.html">Five books</a> · <a href="../bookshelf.html">Bookshelf</a> · <a href="../playground.html">Playground</a> · <a href="../arena.html">Practice Arena</a> · <a href="../progress.html">Progress</a></div></aside>
+  <main class="content" id="main">
+<article class="module" data-module="41-parallel-machines-gpus">
+  <div class="module-hero">
+    <div class="kicker">Module 41 <span class="pill focus">★★ Deeper</span><span class="pill">⏱ 8 h</span><span class="pill">3 quizzes</span><span class="pill">2 exercises</span></div>
+    <h1>Many Cores, GPUs and Clusters</h1>
+    <p class="lede">What changes when not one processor works on your problem, but eight, ten thousand or a whole hall.</p><details class="covers"><summary>Everything this module covers</summary><p>Parallel machines from the instruction upwards. The four kinds of parallelism and where each one lives; strong and weak scaling, and the laws of Amdahl and Gustafson; dividing work fairly; hardware threads, shared memory and NUMA; how a GPU runs one instruction for many threads and handles branches with masks; clusters, message passing, latency and bandwidth, tree-shaped reductions; the roofline model as a map. Project - compute π with several threads and an AVX2 kernel, and measure the speed-up.</p></details>
+    <div class="mod-score" data-mod="41-parallel-machines-gpus"></div>
+  </div>
+  <details class="toc"><summary>In this module: 10 sections</summary><div class="pathbar" role="group" aria-label="How much to show"><button type="button" data-path="all">Everything</button><button type="button" data-path="first">First reading only</button></div><p class="small muted">New to assembly? Choose <b>First reading only</b>: the more advanced sections fold away until you want them.</p><ul class="toclist"><li class=""><a href="#41-1-five-levels-of-parallelism">41.1 Five levels of parallelism</a> <span class="muted small">1 min</span></li><li class=""><a href="#41-2-two-laws-two-questions">41.2 Two laws, two questions</a> <span class="muted small">2 min</span></li><li class=""><a href="#41-3-dividing-the-work">41.3 Dividing the work</a> <span class="muted small">15 min</span></li><li class="t2"><a href="#41-4-cores-that-share-memory">41.4 Cores that share memory</a> <span class="muted small">2 min</span></li><li class="t2"><a href="#41-5-how-a-gpu-thinks">41.5 How a GPU thinks</a> <span class="muted small">17 min</span></li><li class="t2"><a href="#41-6-computers-that-send-letters">41.6 Computers that send letters</a> <span class="muted small">1 min</span></li><li class=""><a href="#this-module-on-one-page">This module on one page</a> <span class="muted small">1 min</span></li><li class=""><a href="#challenge-questions">Challenge questions</a> <span class="muted small">1 min</span></li><li class=""><a href="#plan-your-project-π-with-several-threads">Plan your project: π with several threads</a> <span class="muted small">5 min</span></li><li class=""><a href="#five-books-one-chapter">Five books, one chapter</a> <span class="muted small">1 min</span></li></ul></details>
+  <p>Since about 2005 single cores have become faster only slowly. The growth is in their number. This module puts everything you know into the larger picture: the instruction, the vector, the core, the GPU and the cluster are five levels of the same idea.</p>
+<div class="startcard"><div class="sc-h">In plain words</div><p>One painter needs eight days for a house. Eight painters don't need exactly one day: they get in each other's way, somebody has to buy the paint first, and the last coat can start only when the first is dry. Parallel computing is the art of organising painters.</p><div class="sc-h">When you finish, you can</div><ul><li>predict how much faster a program can get with more cores</li><li>divide work so that no thread waits for another</li><li>explain how a GPU deals with an <code>if</code></li></ul><div class="sc-h">Words you will meet <span class="sc-tip">tap one for its meaning</span></div><div class="chips"><button type="button" class="gl chip" data-g="simd">SIMD</button><button type="button" class="gl chip" data-g="throughput">throughput</button><button type="button" class="gl chip" data-g="latency">latency</button><button type="button" class="gl chip" data-g="data-race">data race</button><button type="button" class="gl chip" data-g="false-sharing">false sharing</button><button type="button" class="gl chip" data-g="reduction">reduction</button><button type="button" class="gl chip" data-g="cache-line">cache line</button><button type="button" class="gl chip" data-g="mask">mask</button><button type="button" class="gl chip" data-g="atomic">atomic</button></div></div>
+<section class="msec" data-second="0"><h2 id="41-1-five-levels-of-parallelism"><a class="anchor" href="#41-1-five-levels-of-parallelism">#</a>41.1 Five levels of parallelism</h2><div class="sec-meta">about 1 min</div>
+<table>
+<thead>
+<tr>
+<th>Level</th>
+<th>Who does it</th>
+<th>Typical factor</th>
+<th>Module</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Instructions overlap</td>
+<td>the core, by itself</td>
+<td>4–8</td>
+<td>3, 20, 33</td>
+</tr>
+<tr>
+<td><button type="button" class="gl" data-g="simd">SIMD</button> <button type="button" class="gl" data-g="lane">lanes</button></td>
+<td>you, or the compiler</td>
+<td>4–16</td>
+<td>15, 16, 38</td>
+</tr>
+<tr>
+<td>Hardware threads and cores</td>
+<td>threads</td>
+<td>4–200</td>
+<td>21</td>
+</tr>
+<tr>
+<td>GPU</td>
+<td>thousands of small threads</td>
+<td>1,000–20,000</td>
+<td>this one</td>
+</tr>
+<tr>
+<td>Cluster</td>
+<td>many computers with messages</td>
+<td>10–1,000,000</td>
+<td>this one</td>
+</tr>
+</tbody>
+</table>
+<p>The factors <em>multiply</em>. A program that uses one lane of one core of a modern desktop processor uses about 1 % of what is there.</p>
+<p>An old classification by Michael Flynn (1966) still helps: <strong>SISD</strong> is one instruction for one piece of data. <strong>SIMD</strong> is one instruction for many. <strong>MIMD</strong> is many processors, each with its own program. Practically all large machines are MIMD machines whose cores have SIMD units.</p>
+</section><section class="msec" data-second="0"><h2 id="41-2-two-laws-two-questions"><a class="anchor" href="#41-2-two-laws-two-questions">#</a>41.2 Two laws, two questions</h2><div class="sec-meta">about 2 min</div>
+<p><strong>Strong scaling</strong> asks: the <em>same</em> problem, more cores. How much faster? <button type="button" class="gl" data-g="amdahl-s-law">Amdahl's law</button> (section 20.9) answers: with a serial fraction s, never more than 1/s.</p>
+<p><strong>Weak scaling</strong> asks: more cores for a <em>larger</em> problem. Can I do twice as much in the same time? Gustafson's answer is more friendly: speed-up = s + (1 − s) · P. If the serial part stays constant while the work grows, large machines pay off. A weather model with twice the resolution is worth more than the same model in half the time.</p>
+<div class="widget" data-widget="scaling" data-args="s=5"><div class="widget-loading muted">Loading interactive widget…</div></div>
+<div class="quiz" data-qid="41-parallel-machines-gpus-q1" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>5 % of a program is serial. What is the limit of its speed-up on the same problem, with any number of cores?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="41-parallel-machines-gpus-q1"><span class="opt-text">5×</span></label><label class="opt" data-correct="0"><input type="radio" name="41-parallel-machines-gpus-q1"><span class="opt-text">95×</span></label><label class="opt" data-correct="1"><input type="radio" name="41-parallel-machines-gpus-q1"><span class="opt-text">20×</span></label><label class="opt" data-correct="0"><input type="radio" name="41-parallel-machines-gpus-q1"><span class="opt-text">There is no limit</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>1 / 0.05 = 20. With 64 cores you reach 1 / (0.05 + 0.95/64) = 15.4. From there on, work on the serial part instead.</p></div></div>
+</section><section class="msec" data-second="0"><h2 id="41-3-dividing-the-work"><a class="anchor" href="#41-3-dividing-the-work">#</a>41.3 Dividing the work</h2><div class="sec-meta">about 15 min</div>
+<p>Dividing n elements among p threads sounds trivial, until n isn't a multiple of p. The naive way, "n / p each and the rest for the last one", can give the last thread nearly twice as much work, and everybody waits for it.</p>
+<p>A neat formula has no special cases: thread i works from <strong>⌊i · n / p⌋</strong> to <strong>⌊(i + 1) · n / p⌋</strong> − 1. The pieces fit together without gaps, and their sizes differ by at most 1.</p>
+<p>This is a <em>static</em> division. If the elements take different times (a Mandelbrot row inside the set and one outside), use a <em>dynamic</em> one: a shared counter hands out the next piece with an <button type="button" class="gl" data-g="atomic">atomic</button> <code>lock xadd</code>. Large pieces mean little overhead, and small ones good balance. In between lies the art.</p>
+<p>Two more rules from earlier modules: give each thread its <em>own</em> partial result on its own <button type="button" class="gl" data-g="cache-line">cache line</button> (<button type="button" class="gl" data-g="false-sharing">false sharing</button>, Module 21), and combine them once at the end.</p>
+<div class="exercise" data-eid="41-parallel-machines-gpus-ex1" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">A fair share</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>long share(long n, long p, long i)</code> in x86-64: the first element of thread i, ⌊i · n / p⌋. The product may need more than 64 bits. All the values are non-negative, and i ≤ p.</p>
+<details class="hintbox"><summary>Need a hint?</summary><div><p>One-operand <code>mul</code> gives a 128-bit product in <code>rdx:rax</code>, which is exactly what <code>div</code> expects. Save p before <code>mul</code> overwrites <code>rdx</code>.</p></div></details></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .text
+    .globl share
+share:
+    mov rcx, rsi
+    mov rax, rdi
+    imul rax, rdx
+    cqo
+    idiv rcx
+    ret</textarea><textarea class="ex-tests" hidden>long share(long n, long p, long i);
+int main(void) {
+    CHECK_INT(share(10, 4, 0), 0);
+    CHECK_INT(share(10, 4, 1), 2);
+    CHECK_INT(share(10, 4, 2), 5);
+    CHECK_INT(share(10, 4, 4), 10);
+    CHECK_INT(share(4000000000000000000L, 1000, 999), 3996000000000000000L);
+    int bad = 0;
+    for (long n = 0; n &lt; 50; n++) for (long p = 1; p &lt; 20; p++) {
+        long total = 0;
+        for (long i = 0; i &lt; p; i++) { long s = share(n, p, i + 1) - share(n, p, i); total += s; bad += s &lt; n / p || s &gt; n / p + 1; }
+        bad += total != n;
+    }
+    CHECK_INT(bad, 0);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 6 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(share(10, 4, 0), 0);</code></li><li><code>CHECK_INT(share(10, 4, 1), 2);</code></li><li><code>CHECK_INT(share(10, 4, 2), 5);</code></li><li><code>CHECK_INT(share(10, 4, 4), 10);</code></li><li><code>CHECK_INT(share(4000000000000000000L, 1000, 999), 3996000000000000000L);</code></li><li><code>CHECK_INT(bad, 0);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">long</span><span class="w"> </span><span class="nf">share</span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">i</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">share</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">share</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">share</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">),</span><span class="w"> </span><span class="mi">5</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">share</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">),</span><span class="w"> </span><span class="mi">10</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">share</span><span class="p">(</span><span class="mf">4000000000000000000L</span><span class="p">,</span><span class="w"> </span><span class="mi">1000</span><span class="p">,</span><span class="w"> </span><span class="mi">999</span><span class="p">),</span><span class="w"> </span><span class="mf">3996000000000000000L</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">bad</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">50</span><span class="p">;</span><span class="w"> </span><span class="n">n</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">20</span><span class="p">;</span><span class="w"> </span><span class="n">p</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">long</span><span class="w"> </span><span class="n">total</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">p</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">share</span><span class="p">(</span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">share</span><span class="p">(</span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="n">i</span><span class="p">);</span><span class="w"> </span><span class="n">total</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">s</span><span class="p">;</span><span class="w"> </span><span class="n">bad</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="w">        </span><span class="n">bad</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">total</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">n</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">bad</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>long share(long n, long p, long i);
+int main(void) {
+    CHECK_INT(share(10, 4, 0), 0);
+    CHECK_INT(share(10, 4, 1), 2);
+    CHECK_INT(share(10, 4, 2), 5);
+    CHECK_INT(share(10, 4, 4), 10);
+    CHECK_INT(share(4000000000000000000L, 1000, 999), 3996000000000000000L);
+    int bad = 0;
+    for (long n = 0; n &lt; 50; n++) for (long p = 1; p &lt; 20; p++) {
+        long total = 0;
+        for (long i = 0; i &lt; p; i++) { long s = share(n, p, i + 1) - share(n, p, i); total += s; bad += s &lt; n / p || s &gt; n / p + 1; }
+        bad += total != n;
+    }
+    CHECK_INT(bad, 0);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">share</span>
+</span><span class="ln"><span class="nl">share:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rcx</span><span class="p">,</span><span class="w"> </span><span class="no">rsi</span><span class="w">            </span><span class="c1"># p</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mul</span><span class="w"> </span><span class="no">rdx</span><span class="w">                 </span><span class="c1"># rdx:rax = n * i, all 128 bits</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">div</span><span class="w"> </span><span class="no">rcx</span><span class="w">                 </span><span class="c1"># fits, because i &lt;= p</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .text
+    .globl share
+share:
+    mov rcx, rsi            # p
+    mov rax, rdi
+    mul rdx                 # rdx:rax = n * i, all 128 bits
+    div rcx                 # fits, because i &lt;= p
+    ret</textarea></div><ul>
+<li><strong>L5</strong> <code>mul</code> destroys <code>rdx</code>, but p is in <code>rsi</code>. Copying it to <code>rcx</code> just makes the code easier to read.</li>
+<li><strong>L7–L8</strong> A 128-bit intermediate result without any extra effort. In C you would need <code>__int128</code>. The starter's product overflowed for large n.</li>
+<li>The last test checks two properties: the pieces add up to n, and their sizes differ by at most one.</li>
+</ul></div></details></div>
+</section><section class="msec" data-second="1"><h2 id="41-4-cores-that-share-memory"><a class="anchor" href="#41-4-cores-that-share-memory">#</a>41.4 Cores that share memory</h2><div class="sec-meta">about 2 min · <span class="second">second reading</span></div>
+<p><strong>Hardware threads</strong> (Hyper-Threading, SMT): one core pretends to be two. Each has its own <button type="button" class="gl" data-g="register">registers</button>, but they share the execution units and the caches. If one waits for memory, the other calculates. That brings perhaps 20–30 % for ordinary programs, and nothing (or less) for a well-tuned <button type="button" class="gl" data-g="kernel">kernel</button> that already keeps all units busy. So "8 cores, 16 threads" is not 16 cores.</p>
+<p><strong><button type="button" class="gl" data-g="numa">NUMA</button></strong>: a large server has several processors, each with its own memory. All of it can be reached, but the neighbour's memory takes about twice as long. Linux gives a page to the processor that <em>touches it first</em>. So let each thread initialise the data that it will use later. A loop in the main thread that fills everything with zeros first can halve the speed of the whole program.</p>
+<p><strong>Memory bandwidth</strong> is shared by all the cores. For simple loops over large arrays, 4 cores may already use all of it, and the other 60 change nothing. The <em><button type="button" class="gl" data-g="roofline-model">roofline model</button></em> shows this limit in one picture:</p>
+<div class="widget" data-widget="roofline" data-args=""><div class="widget-loading muted">Loading interactive widget…</div></div>
+<div class="quiz" data-qid="41-parallel-machines-gpus-q2" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>A loop over a huge array runs 3 times faster with 4 threads, and 3 times faster with 32 threads. What is the most likely limit?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="41-parallel-machines-gpus-q2"><span class="opt-text">A lock</span></label><label class="opt" data-correct="1"><input type="radio" name="41-parallel-machines-gpus-q2"><span class="opt-text">Memory bandwidth</span></label><label class="opt" data-correct="0"><input type="radio" name="41-parallel-machines-gpus-q2"><span class="opt-text">Too few SIMD registers</span></label><label class="opt" data-correct="0"><input type="radio" name="41-parallel-machines-gpus-q2"><span class="opt-text">The operating system</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>A constant speed-up from a few threads onwards is the typical picture. Blocking (section 35.3), or more calculation per loaded byte, would help. A lock usually makes things <em>worse</em> with more threads.</p></div></div>
+</section><section class="msec" data-second="1"><h2 id="41-5-how-a-gpu-thinks"><a class="anchor" href="#41-5-how-a-gpu-thinks">#</a>41.5 How a GPU thinks</h2><div class="sec-meta">about 17 min · <span class="second">second reading</span></div>
+<p>A CPU core spends most of its area on finishing <em>one</em> thread quickly: <button type="button" class="gl" data-g="branch-prediction">branch prediction</button>, reordering, large caches. A GPU uses the area for arithmetic instead, and hides the waiting by having thousands of threads ready. When some wait for memory, others calculate.</p>
+<p>The hardware runs threads in groups of 32 or 64 (a <em>warp</em> or <em>wavefront</em>) that execute <strong>the same instruction at the same time</strong>. It is SIMD, but each lane is programmed as if it were a thread of its own.</p>
+<p>What happens at an <code>if</code>? Some lanes want to go left and some right, but the group has only one program counter. So the group runs <strong>both</strong> sides, one after the other, and a <button type="button" class="gl" data-g="mask">mask</button> switches off the lanes that don't belong. This is <em>divergence</em>. If all the lanes agree, only one side runs. You know this technique: it is exactly the masking of Module 16.</p>
+<div class="exercise" data-eid="41-parallel-machines-gpus-ex2" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">An if, the way a GPU does it</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>void leaky(float *x, long n)</code> in x86-64 with AVX2, for n a multiple of 8: if x &gt; 0 keep x, otherwise replace it by x / 8. (This is the "leaky ReLU" of neural networks.) Calculate both sides for all the lanes, then choose with a mask.</p>
+<details class="hintbox"><summary>Need a hint?</summary><div><p><code>vcmpps ymm2, ymm0, ymm3, 14</code> compares "greater than" (ymm3 = 0). <code>vblendvps ymm0, A, B, mask</code> takes B where the mask is set.</p></div></details></div><textarea class="ex-starter" hidden># gcc-flags: -mavx2
+    .intel_syntax noprefix
+    .section .rodata
+    .balign 4
+eighth: .float 0.125
+    .text
+    .globl leaky
+leaky:
+    vbroadcastss ymm4, dword ptr [rip + eighth]
+    vxorps xmm3, xmm3, xmm3
+1:  sub rsi, 8
+    jl 2f
+    vmovups ymm0, ymmword ptr [rdi]
+    vmulps ymm1, ymm0, ymm4
+    vcmpps ymm2, ymm0, ymm3, 14
+    vblendvps ymm0, ymm0, ymm1, ymm2
+    vmovups ymmword ptr [rdi], ymm0
+    add rdi, 32
+    jmp 1b
+2:  vzeroupper
+    ret</textarea><textarea class="ex-tests" hidden>void leaky(float *x, long n);
+int main(void) {
+    float a[16], want[16];
+    for (int i = 0; i &lt; 16; i++) { a[i] = (float)(i * 5 % 16 - 8); want[i] = a[i] &gt; 0 ? a[i] : a[i] / 8; }
+    leaky(a, 16);
+    int bad = 0;
+    for (int i = 0; i &lt; 16; i++) bad += a[i] != want[i];
+    CHECK_INT(bad, 0);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The check your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(bad, 0);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="nf">leaky</span><span class="p">(</span><span class="kt">float</span><span class="w"> </span><span class="o">*</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">float</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="mi">16</span><span class="p">],</span><span class="w"> </span><span class="n">want</span><span class="p">[</span><span class="mi">16</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">16</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="kt">float</span><span class="p">)(</span><span class="n">i</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">5</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">16</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">8</span><span class="p">);</span><span class="w"> </span><span class="n">want</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">8</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="n">leaky</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">bad</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">16</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">bad</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">want</span><span class="p">[</span><span class="n">i</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">bad</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>void leaky(float *x, long n);
+int main(void) {
+    float a[16], want[16];
+    for (int i = 0; i &lt; 16; i++) { a[i] = (float)(i * 5 % 16 - 8); want[i] = a[i] &gt; 0 ? a[i] : a[i] / 8; }
+    leaky(a, 16);
+    int bad = 0;
+    for (int i = 0; i &lt; 16; i++) bad += a[i] != want[i];
+    CHECK_INT(bad, 0);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="c1"># gcc-flags: -mavx2</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.section</span><span class="w"> </span><span class="no">.rodata</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.balign</span><span class="w"> </span><span class="mi">4</span>
+</span><span class="ln"><span class="nl">eighth:</span><span class="w"> </span><span class="na">.float</span><span class="w"> </span><span class="mi">0</span><span class="no">.125</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">leaky</span>
+</span><span class="ln"><span class="nl">leaky:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vbroadcastss</span><span class="w"> </span><span class="no">ymm4</span><span class="p">,</span><span class="w"> </span><span class="no">dword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">eighth</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vxorps</span><span class="w"> </span><span class="no">xmm3</span><span class="p">,</span><span class="w"> </span><span class="no">xmm3</span><span class="p">,</span><span class="w"> </span><span class="no">xmm3</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">sub</span><span class="w"> </span><span class="no">rsi</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jl</span><span class="w"> </span><span class="mi">2</span><span class="no">f</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vmovups</span><span class="w"> </span><span class="no">ymm0</span><span class="p">,</span><span class="w"> </span><span class="no">ymmword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="p">]</span><span class="w">      </span><span class="c1"># "then": x itself</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vmulps</span><span class="w"> </span><span class="no">ymm1</span><span class="p">,</span><span class="w"> </span><span class="no">ymm0</span><span class="p">,</span><span class="w"> </span><span class="no">ymm4</span><span class="w">              </span><span class="c1"># "else": x / 8, calculated for all lanes</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vcmpps</span><span class="w"> </span><span class="no">ymm2</span><span class="p">,</span><span class="w"> </span><span class="no">ymm0</span><span class="p">,</span><span class="w"> </span><span class="no">ymm3</span><span class="p">,</span><span class="w"> </span><span class="mi">14</span><span class="w">          </span><span class="c1"># the mask: x &gt; 0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vblendvps</span><span class="w"> </span><span class="no">ymm0</span><span class="p">,</span><span class="w"> </span><span class="no">ymm1</span><span class="p">,</span><span class="w"> </span><span class="no">ymm0</span><span class="p">,</span><span class="w"> </span><span class="no">ymm2</span><span class="w">     </span><span class="c1"># where set: x, otherwise x / 8</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vmovups</span><span class="w"> </span><span class="no">ymmword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="p">],</span><span class="w"> </span><span class="no">ymm0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="mi">32</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jmp</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span>
+</span><span class="ln"><span>2:</span><span class="w">  </span><span class="nf">vzeroupper</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden># gcc-flags: -mavx2
+    .intel_syntax noprefix
+    .section .rodata
+    .balign 4
+eighth: .float 0.125
+    .text
+    .globl leaky
+leaky:
+    vbroadcastss ymm4, dword ptr [rip + eighth]
+    vxorps xmm3, xmm3, xmm3
+1:  sub rsi, 8
+    jl 2f
+    vmovups ymm0, ymmword ptr [rdi]      # &quot;then&quot;: x itself
+    vmulps ymm1, ymm0, ymm4              # &quot;else&quot;: x / 8, calculated for all lanes
+    vcmpps ymm2, ymm0, ymm3, 14          # the mask: x &gt; 0
+    vblendvps ymm0, ymm1, ymm0, ymm2     # where set: x, otherwise x / 8
+    vmovups ymmword ptr [rdi], ymm0
+    add rdi, 32
+    jmp 1b
+2:  vzeroupper
+    ret</textarea></div><ul>
+<li><strong>L13–L14</strong> Both sides are calculated, needed or not. For a cheap body that is far better than an unpredictable branch.</li>
+<li><strong>L15</strong> The mask, one lane per "thread".</li>
+<li><strong>L16</strong> <code>vblendvps</code> takes the <em>second</em> source where the mask is set. The starter had the two sources the wrong way round, the classic mistake with blends.</li>
+<li>On a GPU, the compiler and the hardware produce this mask for you. The costs are the same: both sides, one after the other.</li>
+</ul></div></details></div>
+<p><strong>When does a GPU pay off?</strong> When there are at least tens of thousands of independent elements, when the paths rarely diverge, and when the data stays on the card. Moving it there costs time. Matrices, pictures, neural networks and particle simulations: yes. A compiler, a database query with many decisions, or a linked list: no.</p>
+<div class="quiz" data-qid="41-parallel-machines-gpus-q3" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which properties make a task suitable for a GPU?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="41-parallel-machines-gpus-q3"><span class="opt-text">The same calculation for millions of independent elements</span></label><label class="opt" data-correct="0"><input type="checkbox" name="41-parallel-machines-gpus-q3"><span class="opt-text">Each step depends on the previous one</span></label><label class="opt" data-correct="0"><input type="checkbox" name="41-parallel-machines-gpus-q3"><span class="opt-text">Many unpredictable branches</span></label><label class="opt" data-correct="1"><input type="checkbox" name="41-parallel-machines-gpus-q3"><span class="opt-text">Much arithmetic per transferred byte</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>A chain of dependencies leaves all the lanes but one idle. Divergent branches make the group run every path. And if the transfer takes longer than the calculation, the CPU would already have finished.</p></div></div>
+</section><section class="msec" data-second="1"><h2 id="41-6-computers-that-send-letters"><a class="anchor" href="#41-6-computers-that-send-letters">#</a>41.6 Computers that send letters</h2><div class="sec-meta">about 1 min · <span class="second">second reading</span></div>
+<p>In a <strong>cluster</strong>, no processor can read the memory of another computer. They send messages, usually with the library MPI. The time for one message is roughly</p>
+<p><strong>T = α + n / β</strong></p>
+<p>with the <button type="button" class="gl" data-g="latency">latency</button> α (about 1 µs in a good network) and the bandwidth β (some 10 GB/s). In 1 µs a core could do several thousand additions. So the most important rule is: <em>a few large messages, not many small ones.</em></p>
+<div class="widget" data-widget="alphabeta" data-args=""><div class="widget-loading muted">Loading interactive widget…</div></div>
+<p><strong>Adding up over all computers</strong> (a <em><button type="button" class="gl" data-g="reduction">reduction</button></em>) shows how much the pattern matters. If all send their part to number 0, it receives P − 1 messages one after the other. In a <strong>tree</strong>, pairs add first, then pairs of pairs: log₂ P steps. For 1,024 computers, that is 10 instead of 1,023. It is the same tree as in the SIMD reduction, the prefix adder and the Hamming decoder. Doubling is the most useful idea in this whole part of the course.</p>
+<p>Specialised processors for neural networks (such as Google's TPU) go one step further. They have a grid of tens of thousands of small multiply-add units that pass their results directly to their neighbours, with hardly any control logic in between. They do a single job, matrix products, extremely well.</p>
+</section><section class="msec" data-second="0"><h2 id="this-module-on-one-page"><a class="anchor" href="#this-module-on-one-page">#</a>This module on one page</h2><div class="sec-meta">about 1 min</div>
+<ul>
+<li>Five levels multiply: instructions, lanes, cores, GPU, cluster.</li>
+<li>Same problem: Amdahl. Growing problem: Gustafson.</li>
+<li>Fair shares: from ⌊i·n/p⌋ to ⌊(i+1)·n/p⌋.</li>
+<li>Own partial results, own cache line, combine once.</li>
+<li>GPU: one instruction for a group of threads, masks for branches.</li>
+<li>Messages: latency plus size over bandwidth. Send few, large ones. Reduce in a tree.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Likely cause</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>More threads make it slower</td>
+<td>false sharing, or a contested lock</td>
+</tr>
+<tr>
+<td>No gain beyond 4 threads</td>
+<td>memory bandwidth</td>
+</tr>
+<tr>
+<td>Good on 1 processor, bad on 2</td>
+<td>NUMA: the data lies in the wrong memory</td>
+</tr>
+<tr>
+<td>The GPU is slower than the CPU</td>
+<td>too little data, or too many transfers</td>
+</tr>
+</tbody>
+</table>
+</section><section class="msec" data-second="0"><h2 id="challenge-questions"><a class="anchor" href="#challenge-questions">#</a>Challenge questions</h2><div class="sec-meta">about 1 min</div>
+<ol>
+<li><strong>Super-linear?</strong> Four threads make a program 5 times faster. Is that possible, or a measurement error?</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>It is possible. Four cores have four times the L2 <button type="button" class="gl" data-g="cache">cache</button>. If the whole problem didn't fit into one cache, but a quarter of it fits, each core works faster than the single one did. Another reason is a search: with four starting points, one may happen to find the answer early. It says something about the <em>single-threaded</em> version, too: it could have been improved by blocking, and then the comparison would become normal. Always compare with the best serial version, not with the parallel one on one thread.</p></div></details>
+<ol start="2">
+<li><strong>How many threads?</strong> The serial part takes 1 ms, the parallel part 64 ms on one thread, and starting and joining each thread costs 0.1 ms. How many threads are best?</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>T(p) = 1 + 64/p + 0.1·p. The minimum is where the derivative vanishes: 64/p² = 0.1, so p = √640 ≈ 25. T(25) = 1 + 2.56 + 2.5 ≈ 6.1 ms, a speed-up of about 10.7. With 64 threads: 1 + 1 + 6.4 = 8.4 ms, which is <em>slower</em>. More threads aren't better in general: overhead that grows with p always creates an optimum. A tree-shaped start (threads that start threads) turns 0.1·p into 0.1·log₂ p, and moves the optimum up.</p></div></details>
+</section><section class="msec" data-second="0"><h2 id="plan-your-project-π-with-several-threads"><a class="anchor" href="#plan-your-project-π-with-several-threads">#</a>Plan your project: π with several threads</h2><div class="sec-meta">about 5 min</div>
+<p>The area under 4 / (1 + x²) between 0 and 1 is π. Divide it into 400 million thin strips, let each thread add up its share with an AVX2 kernel in assembly, and measure the speed-up for 1, 2 and 4 threads.</p>
+<p><strong>Design decisions</strong></p>
+<ul>
+<li><em>Levels.</em> Four lanes in the kernel, threads around it: the factors multiply.</li>
+<li><em>Independent parts.</em> The kernel calculates x from the index, so each thread can start anywhere.</li>
+<li><em>No sharing.</em> Each thread writes one result, on a cache line of its own.</li>
+<li><em>Prediction.</em> The loop hardly touches memory, so the speed-up should be nearly equal to the number of <em>cores</em>.</li>
+</ul>
+<p><strong>Milestones</strong>: (1) a scalar version; (2) the kernel; (3) threads; (4) the table.</p>
+<p><strong>Extensions</strong>: a dynamic division with <code>lock xadd</code>; start the threads with the <code>clone</code> <button type="button" class="gl" data-g="system-call">system call</button> instead of the library; compare hardware threads with real cores.</p>
+<details class="answer"><summary>Full solution with line-by-line explanation</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.section</span><span class="w"> </span><span class="no">.note.GNU-stack</span><span class="p">,</span><span class="s">""</span><span class="p">,</span><span class="na">@progbits</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.section</span><span class="w"> </span><span class="no">.rodata</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.balign</span><span class="w"> </span><span class="mi">32</span>
+</span><span class="ln"><span class="nl">start4:</span><span class="w"> </span><span class="na">.double</span><span class="w"> </span><span class="mi">0</span><span class="no">.5</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="no">.5</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="no">.5</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="no">.5</span>
+</span><span class="ln"><span class="nl">four:</span><span class="w">   </span><span class="na">.double</span><span class="w"> </span><span class="mi">4</span><span class="no">.0</span>
+</span><span class="ln"><span class="nl">ones:</span><span class="w">   </span><span class="na">.double</span><span class="w"> </span><span class="mi">1</span><span class="no">.0</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="c1"># double slice(long lo, long hi, double h): sum of 4/(1+x*x), x = (i+0.5)*h, i = lo .. hi-1; hi-lo is a multiple of 4</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">slice</span>
+</span><span class="ln"><span class="nl">slice:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vbroadcastsd</span><span class="w"> </span><span class="no">ymm6</span><span class="p">,</span><span class="w"> </span><span class="no">xmm0</span><span class="w">                  </span><span class="c1"># h</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vbroadcastsd</span><span class="w"> </span><span class="no">ymm4</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">four</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vbroadcastsd</span><span class="w"> </span><span class="no">ymm5</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">ones</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vxorpd</span><span class="w"> </span><span class="no">xmm7</span><span class="p">,</span><span class="w"> </span><span class="no">xmm7</span><span class="p">,</span><span class="w"> </span><span class="no">xmm7</span><span class="w">                  </span><span class="c1"># the sum</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vcvtsi2sd</span><span class="w"> </span><span class="no">xmm1</span><span class="p">,</span><span class="w"> </span><span class="no">xmm1</span><span class="p">,</span><span class="w"> </span><span class="no">rdi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vbroadcastsd</span><span class="w"> </span><span class="no">ymm1</span><span class="p">,</span><span class="w"> </span><span class="no">xmm1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vaddpd</span><span class="w"> </span><span class="no">ymm1</span><span class="p">,</span><span class="w"> </span><span class="no">ymm1</span><span class="p">,</span><span class="w"> </span><span class="no">ymmword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">start4</span><span class="p">]</span><span class="w">   </span><span class="c1"># i + 0.5 for four values of i</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">cmp</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="no">rsi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jge</span><span class="w"> </span><span class="mi">2</span><span class="no">f</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vmulpd</span><span class="w"> </span><span class="no">ymm2</span><span class="p">,</span><span class="w"> </span><span class="no">ymm1</span><span class="p">,</span><span class="w"> </span><span class="no">ymm6</span><span class="w">                  </span><span class="c1"># x</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vfmadd213pd</span><span class="w"> </span><span class="no">ymm2</span><span class="p">,</span><span class="w"> </span><span class="no">ymm2</span><span class="p">,</span><span class="w"> </span><span class="no">ymm5</span><span class="w">             </span><span class="c1"># x*x + 1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vdivpd</span><span class="w"> </span><span class="no">ymm2</span><span class="p">,</span><span class="w"> </span><span class="no">ymm4</span><span class="p">,</span><span class="w"> </span><span class="no">ymm2</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vaddpd</span><span class="w"> </span><span class="no">ymm7</span><span class="p">,</span><span class="w"> </span><span class="no">ymm7</span><span class="p">,</span><span class="w"> </span><span class="no">ymm2</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vaddpd</span><span class="w"> </span><span class="no">ymm1</span><span class="p">,</span><span class="w"> </span><span class="no">ymm1</span><span class="p">,</span><span class="w"> </span><span class="no">ymm4</span><span class="w">                  </span><span class="c1"># i += 4 (the constant 4.0 again)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jmp</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span>
+</span><span class="ln"><span>2:</span><span class="w">  </span><span class="nf">vextractf128</span><span class="w"> </span><span class="no">xmm0</span><span class="p">,</span><span class="w"> </span><span class="no">ymm7</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vaddpd</span><span class="w"> </span><span class="no">xmm0</span><span class="p">,</span><span class="w"> </span><span class="no">xmm0</span><span class="p">,</span><span class="w"> </span><span class="no">xmm7</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vunpckhpd</span><span class="w"> </span><span class="no">xmm1</span><span class="p">,</span><span class="w"> </span><span class="no">xmm0</span><span class="p">,</span><span class="w"> </span><span class="no">xmm0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vaddsd</span><span class="w"> </span><span class="no">xmm0</span><span class="p">,</span><span class="w"> </span><span class="no">xmm0</span><span class="p">,</span><span class="w"> </span><span class="no">xmm1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">vzeroupper</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .section .note.GNU-stack,&quot;&quot;,@progbits
+    .section .rodata
+    .balign 32
+start4: .double 0.5, 1.5, 2.5, 3.5
+four:   .double 4.0
+ones:   .double 1.0
+    .text
+# double slice(long lo, long hi, double h): sum of 4/(1+x*x), x = (i+0.5)*h, i = lo .. hi-1; hi-lo is a multiple of 4
+    .globl slice
+slice:
+    vbroadcastsd ymm6, xmm0                  # h
+    vbroadcastsd ymm4, qword ptr [rip + four]
+    vbroadcastsd ymm5, qword ptr [rip + ones]
+    vxorpd xmm7, xmm7, xmm7                  # the sum
+    vcvtsi2sd xmm1, xmm1, rdi
+    vbroadcastsd ymm1, xmm1
+    vaddpd ymm1, ymm1, ymmword ptr [rip + start4]   # i + 0.5 for four values of i
+1:  cmp rdi, rsi
+    jge 2f
+    vmulpd ymm2, ymm1, ymm6                  # x
+    vfmadd213pd ymm2, ymm2, ymm5             # x*x + 1
+    vdivpd ymm2, ymm4, ymm2
+    vaddpd ymm7, ymm7, ymm2
+    vaddpd ymm1, ymm1, ymm4                  # i += 4 (the constant 4.0 again)
+    add rdi, 4
+    jmp 1b
+2:  vextractf128 xmm0, ymm7, 1
+    vaddpd xmm0, xmm0, xmm7
+    vunpckhpd xmm1, xmm0, xmm0
+    vaddsd xmm0, xmm0, xmm1
+    vzeroupper
+    ret</textarea></div>
+<ul>
+<li><strong>L5–L7</strong> The first four midpoints, and two constants.</li>
+<li><strong>L12–L18</strong> Broadcast h and the constants, and turn the starting index into four values i + 0.5.</li>
+<li><strong>L21–L24</strong> x = (i + 0.5) · h, then 4 / (x² + 1). The division takes most of the time, and it works on four lanes.</li>
+<li><strong>L25</strong> i grows by 4, and the constant 4.0 is already in a register.</li>
+<li><strong>L28–L31</strong> Reduce four lanes to one.</li>
+</ul>
+<div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;pthread.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;time.h&gt;</span>
+</span><span class="ln"><span class="kt">double</span><span class="w"> </span><span class="nf">slice</span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">lo</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">hi</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">h</span><span class="p">);</span>
+</span><span class="ln"><span class="k">struct</span><span class="w"> </span><span class="nc">job</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">lo</span><span class="p">,</span><span class="w"> </span><span class="n">hi</span><span class="p">;</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">h</span><span class="p">,</span><span class="w"> </span><span class="n">sum</span><span class="p">;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="n">__attribute__</span><span class="p">((</span><span class="n">aligned</span><span class="p">(</span><span class="mi">64</span><span class="p">)));</span><span class="w">     </span><span class="cm">/* one cache line each */</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="nf">work</span><span class="p">(</span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">p</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">job</span><span class="w"> </span><span class="o">*</span><span class="n">j</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">p</span><span class="p">;</span><span class="w"> </span><span class="n">j</span><span class="o">-&gt;</span><span class="n">sum</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">slice</span><span class="p">(</span><span class="n">j</span><span class="o">-&gt;</span><span class="n">lo</span><span class="p">,</span><span class="w"> </span><span class="n">j</span><span class="o">-&gt;</span><span class="n">hi</span><span class="p">,</span><span class="w"> </span><span class="n">j</span><span class="o">-&gt;</span><span class="n">h</span><span class="p">);</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="nf">now</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">timespec</span><span class="w"> </span><span class="n">t</span><span class="p">;</span><span class="w"> </span><span class="n">clock_gettime</span><span class="p">(</span><span class="n">CLOCK_MONOTONIC</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">t</span><span class="p">);</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">t</span><span class="p">.</span><span class="n">tv_sec</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">1e-9</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">t</span><span class="p">.</span><span class="n">tv_nsec</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">400000000</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">t1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="mi">4</span><span class="p">;</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="o">*=</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="n">pthread_t</span><span class="w"> </span><span class="n">th</span><span class="p">[</span><span class="mi">4</span><span class="p">];</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">job</span><span class="w"> </span><span class="n">j</span><span class="p">[</span><span class="mi">4</span><span class="p">];</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">double</span><span class="w"> </span><span class="n">t0</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">now</span><span class="p">(),</span><span class="w"> </span><span class="n">sum</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">p</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">            </span><span class="n">j</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="k">struct</span><span class="w"> </span><span class="nc">job</span><span class="p">){</span><span class="n">n</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">4</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">4</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="n">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mf">1.0</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">};</span>
+</span><span class="ln"><span class="w">            </span><span class="n">pthread_create</span><span class="p">(</span><span class="o">&amp;</span><span class="n">th</span><span class="p">[</span><span class="n">i</span><span class="p">],</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">work</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">j</span><span class="p">[</span><span class="n">i</span><span class="p">]);</span>
+</span><span class="ln"><span class="w">        </span><span class="p">}</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">p</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">pthread_join</span><span class="p">(</span><span class="n">th</span><span class="p">[</span><span class="n">i</span><span class="p">],</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span><span class="w"> </span><span class="n">sum</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">j</span><span class="p">[</span><span class="n">i</span><span class="p">].</span><span class="n">sum</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">double</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">now</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">t0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">p</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="n">t1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">t</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"%d thread%s  pi = %.12f  %.3f s  speed-up %.2f</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s">"s"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s">" "</span><span class="p">,</span><span class="w"> </span><span class="n">sum</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="n">t</span><span class="p">,</span><span class="w"> </span><span class="n">t1</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">t</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+#include &lt;pthread.h&gt;
+#include &lt;time.h&gt;
+double slice(long lo, long hi, double h);
+struct job { long lo, hi; double h, sum; } __attribute__((aligned(64)));     /* one cache line each */
+static void *work(void *p) { struct job *j = p; j-&gt;sum = slice(j-&gt;lo, j-&gt;hi, j-&gt;h); return 0; }
+static double now(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &amp;t); return t.tv_sec + 1e-9 * t.tv_nsec; }
+int main(void) {
+    long n = 400000000;
+    double t1 = 0;
+    for (int p = 1; p &lt;= 4; p *= 2) {
+        pthread_t th[4]; struct job j[4];
+        double t0 = now(), sum = 0;
+        for (int i = 0; i &lt; p; i++) {
+            j[i] = (struct job){n / 4 * i / p * 4, n / 4 * (i + 1) / p * 4, 1.0 / n, 0};
+            pthread_create(&amp;th[i], 0, work, &amp;j[i]);
+        }
+        for (int i = 0; i &lt; p; i++) { pthread_join(th[i], 0); sum += j[i].sum; }
+        double t = now() - t0;
+        if (p == 1) t1 = t;
+        printf(&quot;%d thread%s  pi = %.12f  %.3f s  speed-up %.2f\n&quot;, p, p &gt; 1 ? &quot;s&quot; : &quot; &quot;, sum / n, t, t1 / t);
+    }
+    return 0;
+}</textarea></div>
+<ul>
+<li><strong>L5</strong> <code>aligned(64)</code> puts each job on its own cache line.</li>
+<li><strong>L15</strong> The fair shares of section 41.3, in units of 4 elements.</li>
+<li><strong>L18</strong> Combining happens once, after all have finished.</li>
+</ul>
+<p>Output on a machine with <strong>two</strong> cores:</p>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">1 thread   pi = 3.141592653590  0.205 s  speed-up 1.00
+</span><span class="ln">2 threads  pi = 3.141592653590  0.101 s  speed-up 2.03
+</span><span class="ln">4 threads  pi = 3.141592653590  0.101 s  speed-up 2.02
+</span></code></pre><textarea class="raw" hidden>1 thread   pi = 3.141592653590  0.205 s  speed-up 1.00
+2 threads  pi = 3.141592653590  0.101 s  speed-up 2.03
+4 threads  pi = 3.141592653590  0.101 s  speed-up 2.02</textarea></div>
+<p>Two threads give twice the speed: this loop is limited by arithmetic, not by memory. Four threads on two cores bring nothing more. The laws of this module fit into three lines of output.</p></div></details>
+</section><section class="msec" data-second="0"><h2 id="five-books-one-chapter"><a class="anchor" href="#five-books-one-chapter">#</a>Five books, one chapter</h2><div class="sec-meta">about 1 min</div>
+<div class="mergebox"><div class="sc-h">What they agree on</div><p>Divide the work fairly, share as little as possible, and know the law that limits you.</p><div class="sc-h">What each book adds</div><ul class="mergelist"><li><a href="../five-books.html#five-csapp"><b>CS:APP</b></a> shows threads for parallelism, and measures how the speed-up ends at the number of cores.<div class="chaps"><span class="chap" title="Concurrent Programming">Ch. 12 <span class="muted">→ 41.2, 41.3</span></span></div></li><li><a href="../five-books.html#five-cod"><b>Patterson &amp; Hennessy</b></a> draws the large map: from SIMD through multicore and GPUs to warehouse-sized computers, with an appendix on GPU hardware.<div class="chaps"><span class="chap" title="Computer Abstractions and Technology">Ch. 1 <span class="muted">→ 41.1</span></span> <span class="chap" title="Parallel Processors from Client to Cloud">Ch. 6 <span class="muted">→ 41.1, 41.2, 41.4, 41.5, 41.6</span></span> <span class="chap" title="Appendix B: Graphics and Computing GPUs">App. B <span class="muted">→ 41.5</span></span></div></li></ul><div class="sc-h">Where they differ</div><p>CS:APP stays within one computer, Patterson and Hennessy leave it. The laws of section 41.2 hold for both.</p><p class="small muted">"Ch. 3 → 5.1" means: topics of Chapter 3 of that book are taught in section 5.1 here.</p></div></section>
+  <div class="module-done"><button class="btn" id="mark-done" data-mod="41-parallel-machines-gpus">Mark module as completed ✓</button></div>
+  <nav class="prevnext"><a class="prev" href="40-assembly-from-any-language.html">← 40. Assembly from Any Language</a><a class="next" href="../progress.html">See your progress →</a></nav>
+</article></main>
+</div>
+<div id="toast" class="toast" hidden></div>
+<div id="glpop" class="glpop" role="tooltip" hidden></div>
+<script src="../assets/glossary.js?v=53c0636734" defer></script>
+<script src="../assets/search-index.js?v=53c0636734" defer></script>
+<script src="../assets/memviz.js?v=53c0636734" defer></script>
+<script src="../assets/rvsim.js?v=53c0636734" defer></script>
+<script src="../assets/x86trace.js?v=53c0636734" defer></script>
+<script src="../assets/widgets.js?v=53c0636734" defer></script>
+<script src="../assets/app.js?v=53c0636734" defer></script>
+</body>
+</html>

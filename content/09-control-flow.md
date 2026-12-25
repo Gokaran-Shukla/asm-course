@@ -1028,11 +1028,20 @@ random   cmov         sum   6268200     0.70 cycles/element
 The sums match for each array, so the kernels are equivalent (for the ramp, 256 × (128 + 129 + … + 255) = 6 275 072). On the ramp both run at around one cycle per element or less. On random data the branchy kernel is about 12 times slower: about half of its 65 536 data-dependent branches mispredict, and at roughly 16 cycles per misprediction that adds about 8 cycles per element, exactly the difference measured. The `cmov` kernel doesn't care about the data: same instructions, same data size, same caches, and the entire difference is the branch predictor.
 :::
 
-## Read more in the books
+## Five books, one chapter
+
+:::merge
+all: Every control structure is a pattern of compare and jump. Write the C version with `goto` first if you are unsure, then translate line by line.
+csapp | makes exactly this its method: `if`, loops and `switch` as goto code, then as assembly. It also explains when a conditional move is safe.
+hyde | adds state machines, jump tables, and moving work out of loops.
+kusswurm | shows compact loops around array code.
+armsmith | covers ARM64's branches, and design patterns for loops.
+cod | uses RISC-V's compare-and-branch in one instruction.
+differ: Hyde builds structures with macros, and CS:APP reads them out of compiler output. One goes from the idea to the code, the other backwards. You need both directions, so this module asks you to write *and* to recognise.
+:::
+
+**Further reading on this topic**
 
 :::books
-csapp | Section 3.6 | Every C control structure as `goto` code, then as assembly. The method of this module
 duntemann | Chapters 7 and 9 | Flags, tests and jumps for beginners
-hyde | Chapter 7 | Low-level control structures, including state machines and jump tables
-cod | Section 2.7 | The same ideas on RISC-V
 :::

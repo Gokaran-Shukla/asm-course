@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Files, Signals and the Network Without a Library · Assembly Mastery</title>
+<meta name="description" content="Learn assembly language from the bits up: how the processor really works, x86-64 in depth, ARM64 and RISC-V, the calling conventions and system interfaces that connect assembly to C and the operating system, SIMD, performance, linking and debugging, and real programs written and run in your browser">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%232f5fb4'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>ASM</text></svg>">
+<script>try{var t=localStorage.getItem('asm-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
+<link rel="stylesheet" href="../assets/style.css?v=53c0636734">
+<link rel="stylesheet" href="../assets/pygments.css?v=53c0636734">
+
+</head>
+<body data-page="module" data-root="../">
+<div class="progress-bar" id="readbar"></div>
+<header class="topbar">
+  <button class="icon-btn" id="menu-btn" aria-label="Open navigation">☰</button>
+  <a class="brand" href="../index.html"><span class="logo">ASM</span> <span>Assembly Mastery</span></a>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Search the course…  ( / )" autocomplete="off" aria-label="Search">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <nav class="top-links">
+    <a href="../five-books.html">Five Books</a>
+    <a href="../glossary.html">Glossary</a>
+    <a href="../playground.html">Playground</a>
+    <a href="../arena.html">Practice Arena</a>
+    <a href="../progress.html">Progress</a>
+  </nav>
+  <button class="icon-btn" id="theme-btn" aria-label="Toggle dark mode">◐</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar"><div class="side-head">Course modules</div><ol class="modlist"><li class="side-part">Part I · Foundations</li><li class=""><a href="../modules/01-why-assembly.html" data-mod="01-why-assembly"><span class="mnum">1</span><span class="mtitle">Why Assembly? Your First Programs</span><span class="mprog" data-mod="01-why-assembly"></span></a></li><li class=""><a href="../modules/02-numbers.html" data-mod="02-numbers"><span class="mnum">2</span><span class="mtitle">Numbers in the Machine: Bits, Integers and Characters</span><span class="mprog" data-mod="02-numbers"></span></a></li><li class=""><a href="../modules/03-computer-organisation.html" data-mod="03-computer-organisation"><span class="mnum">3</span><span class="mtitle">How the Machine Runs Instructions</span><span class="mprog" data-mod="03-computer-organisation"></span></a></li><li class=""><a href="../modules/04-toolchain.html" data-mod="04-toolchain"><span class="mnum">4</span><span class="mtitle">The Toolchain: Assembler, Linker, ELF and Debugger</span><span class="mprog" data-mod="04-toolchain"></span></a></li><li class="side-part">Part II · x86-64 Core</li><li class=""><a href="../modules/05-registers-data-movement.html" data-mod="05-registers-data-movement"><span class="mnum">5</span><span class="mtitle">Registers and Data Movement</span><span class="mprog" data-mod="05-registers-data-movement"></span></a></li><li class=""><a href="../modules/06-addressing-modes.html" data-mod="06-addressing-modes"><span class="mnum">6</span><span class="mtitle">Memory and Addressing Modes</span><span class="mprog" data-mod="06-addressing-modes"></span></a></li><li class=""><a href="../modules/07-arithmetic-flags.html" data-mod="07-arithmetic-flags"><span class="mnum">7</span><span class="mtitle">Integer Arithmetic and the Flags</span><span class="mprog" data-mod="07-arithmetic-flags"></span></a></li><li class=""><a href="../modules/08-bitwise.html" data-mod="08-bitwise"><span class="mnum">8</span><span class="mtitle">Bitwise Operations, Shifts and Bit Manipulation</span><span class="mprog" data-mod="08-bitwise"></span></a></li><li class=""><a href="../modules/09-control-flow.html" data-mod="09-control-flow"><span class="mnum">9</span><span class="mtitle">Control Flow: Branches, Loops and Switches</span><span class="mprog" data-mod="09-control-flow"></span></a></li><li class=""><a href="../modules/10-stack-functions.html" data-mod="10-stack-functions"><span class="mnum">10</span><span class="mtitle">The Stack and Functions: the System V ABI</span><span class="mprog" data-mod="10-stack-functions"></span></a></li><li class=""><a href="../modules/11-interfacing-c.html" data-mod="11-interfacing-c"><span class="mnum">11</span><span class="mtitle">Assembly and C Together</span><span class="mprog" data-mod="11-interfacing-c"></span></a></li><li class=""><a href="../modules/12-strings.html" data-mod="12-strings"><span class="mnum">12</span><span class="mtitle">Strings and Memory Blocks</span><span class="mprog" data-mod="12-strings"></span></a></li><li class=""><a href="../modules/13-system-calls.html" data-mod="13-system-calls"><span class="mnum">13</span><span class="mtitle">System Calls and Programs Without libc</span><span class="mprog" data-mod="13-system-calls"></span></a></li><li class=""><a href="../modules/14-floating-point.html" data-mod="14-floating-point"><span class="mnum">14</span><span class="mtitle">Floating Point: SSE Scalar Arithmetic</span><span class="mprog" data-mod="14-floating-point"></span></a></li><li class=""><a href="../modules/15-simd-sse-avx.html" data-mod="15-simd-sse-avx"><span class="mnum">15</span><span class="mtitle">SIMD I: SSE and AVX</span><span class="mprog" data-mod="15-simd-sse-avx"></span></a></li><li class=""><a href="../modules/16-simd-avx2-avx512.html" data-mod="16-simd-avx2-avx512"><span class="mnum">16</span><span class="mtitle">SIMD II: AVX2 and AVX-512</span><span class="mprog" data-mod="16-simd-avx2-avx512"></span></a></li><li class="side-part">Part III · Tools and Techniques</li><li class=""><a href="../modules/17-macros-directives-syntax.html" data-mod="17-macros-directives-syntax"><span class="mnum">17</span><span class="mtitle">Macros, Directives, AT&amp;T Syntax and NASM</span><span class="mprog" data-mod="17-macros-directives-syntax"></span></a></li><li class=""><a href="../modules/18-reading-compiler-output.html" data-mod="18-reading-compiler-output"><span class="mnum">18</span><span class="mtitle">Reading Compiler Output</span><span class="mprog" data-mod="18-reading-compiler-output"></span></a></li><li class=""><a href="../modules/19-debugging-reverse-engineering.html" data-mod="19-debugging-reverse-engineering"><span class="mnum">19</span><span class="mtitle">Debugging and Reverse Engineering Your Own Programs</span><span class="mprog" data-mod="19-debugging-reverse-engineering"></span></a></li><li class=""><a href="../modules/20-performance.html" data-mod="20-performance"><span class="mnum">20</span><span class="mtitle">Performance: Pipelines, Latency and Measurement</span><span class="mprog" data-mod="20-performance"></span></a></li><li class=""><a href="../modules/21-atomics-concurrency.html" data-mod="21-atomics-concurrency"><span class="mnum">21</span><span class="mtitle">Atomics and Concurrency</span><span class="mprog" data-mod="21-atomics-concurrency"></span></a></li><li class=""><a href="../modules/22-linkers-loaders-elf.html" data-mod="22-linkers-loaders-elf"><span class="mnum">22</span><span class="mtitle">Linkers, Loaders and ELF</span><span class="mprog" data-mod="22-linkers-loaders-elf"></span></a></li><li class="side-part">Part IV · Systems</li><li class=""><a href="../modules/23-privilege-interrupts-paging.html" data-mod="23-privilege-interrupts-paging"><span class="mnum">23</span><span class="mtitle">Privilege, Interrupts, Paging and Booting</span><span class="mprog" data-mod="23-privilege-interrupts-paging"></span></a></li><li class=""><a href="../modules/24-security-aware-assembly.html" data-mod="24-security-aware-assembly"><span class="mnum">24</span><span class="mtitle">Security-Aware Assembly</span><span class="mprog" data-mod="24-security-aware-assembly"></span></a></li><li class="side-part">Part V · Other Architectures</li><li class=""><a href="../modules/25-arm64-fundamentals.html" data-mod="25-arm64-fundamentals"><span class="mnum">25</span><span class="mtitle">ARM64 I: Registers, Instructions and the Calling Convention</span><span class="mprog" data-mod="25-arm64-fundamentals"></span></a></li><li class=""><a href="../modules/26-arm64-advanced.html" data-mod="26-arm64-advanced"><span class="mnum">26</span><span class="mtitle">ARM64 II: Floating Point, NEON and the Memory Model</span><span class="mprog" data-mod="26-arm64-advanced"></span></a></li><li class=""><a href="../modules/27-riscv-fundamentals.html" data-mod="27-riscv-fundamentals"><span class="mnum">27</span><span class="mtitle">RISC-V I: The Base ISA and the Calling Convention</span><span class="mprog" data-mod="27-riscv-fundamentals"></span></a></li><li class=""><a href="../modules/28-riscv-advanced.html" data-mod="28-riscv-advanced"><span class="mnum">28</span><span class="mtitle">RISC-V II: Floating Point, Extensions and Multi-Precision</span><span class="mprog" data-mod="28-riscv-advanced"></span></a></li><li class="side-part">Part VI · Putting It Together</li><li class=""><a href="../modules/29-algorithms.html" data-mod="29-algorithms"><span class="mnum">29</span><span class="mtitle">Algorithms in Assembly</span><span class="mprog" data-mod="29-algorithms"></span></a></li><li class=""><a href="../modules/30-numerical-kernels.html" data-mod="30-numerical-kernels"><span class="mnum">30</span><span class="mtitle">Numerical Kernels with AVX2 and FMA</span><span class="mprog" data-mod="30-numerical-kernels"></span></a></li><li class=""><a href="../modules/31-assembly-in-practice.html" data-mod="31-assembly-in-practice"><span class="mnum">31</span><span class="mtitle">Assembly in Practice: Inline Assembly, Intrinsics, Dispatch and Testing</span><span class="mprog" data-mod="31-assembly-in-practice"></span></a></li><li class=""><a href="../modules/32-capstone-vm.html" data-mod="32-capstone-vm"><span class="mnum">32</span><span class="mtitle">Capstone: A Bytecode Virtual Machine</span><span class="mprog" data-mod="32-capstone-vm"></span></a></li><li class="side-part">Part VII · The Complete Picture</li><li class=""><a href="../modules/33-gates-to-processor.html" data-mod="33-gates-to-processor"><span class="mnum">33</span><span class="mtitle">From Gates to a Processor</span><span class="mprog" data-mod="33-gates-to-processor"></span></a></li><li class=""><a href="../modules/34-arithmetic-and-conversion.html" data-mod="34-arithmetic-and-conversion"><span class="mnum">34</span><span class="mtitle">How Hardware Does Arithmetic, and How Numbers Become Text</span><span class="mprog" data-mod="34-arithmetic-and-conversion"></span></a></li><li class=""><a href="../modules/35-caches-reliability-virtual-machines.html" data-mod="35-caches-reliability-virtual-machines"><span class="mnum">35</span><span class="mtitle">Caches in Depth, Reliable Memory and Virtual Machines</span><span class="mprog" data-mod="35-caches-reliability-virtual-machines"></span></a></li><li class=""><a href="../modules/36-dynamic-memory.html" data-mod="36-dynamic-memory"><span class="mnum">36</span><span class="mtitle">Dynamic Memory: Write Your Own malloc</span><span class="mprog" data-mod="36-dynamic-memory"></span></a></li><li class="active"><a href="../modules/37-processes-signals-network.html" data-mod="37-processes-signals-network"><span class="mnum">37</span><span class="mtitle">Files, Signals and the Network Without a Library</span><span class="mprog" data-mod="37-processes-signals-network"></span></a></li><li class=""><a href="../modules/38-images-and-signals.html" data-mod="38-images-and-signals"><span class="mnum">38</span><span class="mtitle">Images, Statistics and Signals with SIMD</span><span class="mprog" data-mod="38-images-and-signals"></span></a></li><li class=""><a href="../modules/39-bare-metal-devices.html" data-mod="39-bare-metal-devices"><span class="mnum">39</span><span class="mtitle">Talking to Devices: Bare Metal Programming</span><span class="mprog" data-mod="39-bare-metal-devices"></span></a></li><li class=""><a href="../modules/40-assembly-from-any-language.html" data-mod="40-assembly-from-any-language"><span class="mnum">40</span><span class="mtitle">Assembly from Any Language</span><span class="mprog" data-mod="40-assembly-from-any-language"></span></a></li><li class=""><a href="../modules/41-parallel-machines-gpus.html" data-mod="41-parallel-machines-gpus"><span class="mnum">41</span><span class="mtitle">Many Cores, GPUs and Clusters</span><span class="mprog" data-mod="41-parallel-machines-gpus"></span></a></li></ol><div class="side-foot"><a href="../index.html#plan">Study plan</a> · <a href="../cheatsheet.html">Cheat sheet</a> · <a href="../glossary.html">Glossary</a> · <a href="../five-books.html">Five books</a> · <a href="../bookshelf.html">Bookshelf</a> · <a href="../playground.html">Playground</a> · <a href="../arena.html">Practice Arena</a> · <a href="../progress.html">Progress</a></div></aside>
+  <main class="content" id="main">
+<article class="module" data-module="37-processes-signals-network">
+  <div class="module-hero">
+    <div class="kicker">Module 37 <span class="pill focus">★★ Deeper</span><span class="pill">⏱ 9 h</span><span class="pill">3 quizzes</span><span class="pill">2 exercises</span></div>
+    <h1>Files, Signals and the Network Without a Library</h1>
+    <p class="lede">Connect programs with pipes, react to signals, and answer a web browser from pure assembly.</p><details class="covers"><summary>Everything this module covers</summary><p>How programs talk to each other and to the world, seen from the system calls. File descriptors, the open-file table, redirection with dup2 and pipes; file information with fstat; signals - installing a handler with rt_sigaction, the restorer, what a handler may do; network byte order, socket addresses, and the life of a server (socket, bind, listen, accept); reading an HTTP request safely; serving many clients with processes, threads or poll. Project - a web server in under 120 lines of x86-64 assembly without any library.</p></details>
+    <div class="mod-score" data-mod="37-processes-signals-network"></div>
+  </div>
+  <details class="toc"><summary>In this module: 9 sections</summary><div class="pathbar" role="group" aria-label="How much to show"><button type="button" data-path="all">Everything</button><button type="button" data-path="first">First reading only</button></div><p class="small muted">New to assembly? Choose <b>First reading only</b>: the more advanced sections fold away until you want them.</p><ul class="toclist"><li class=""><a href="#37-1-file-descriptors-redirection-and-pipes">37.1 File descriptors, redirection and pipes</a> <span class="muted small">5 min</span></li><li class="t2"><a href="#37-2-signals-a-tap-on-the-shoulder">37.2 Signals: a tap on the shoulder</a> <span class="muted small">5 min</span></li><li class=""><a href="#37-3-addresses-for-the-network">37.3 Addresses for the network</a> <span class="muted small">15 min</span></li><li class=""><a href="#37-4-the-life-of-a-server-and-distrust">37.4 The life of a server, and distrust</a> <span class="muted small">16 min</span></li><li class="t2"><a href="#37-5-many-visitors-at-once">37.5 Many visitors at once</a> <span class="muted small">2 min</span></li><li class=""><a href="#this-module-on-one-page">This module on one page</a> <span class="muted small">1 min</span></li><li class=""><a href="#challenge-questions">Challenge questions</a> <span class="muted small">1 min</span></li><li class=""><a href="#plan-your-project-a-web-server-without-a-library">Plan your project: a web server without a library</a> <span class="muted small">5 min</span></li><li class=""><a href="#five-books-one-chapter">Five books, one chapter</a> <span class="muted small">1 min</span></li></ul></details>
+  <p>Module 13 made single <button type="button" class="gl" data-g="system-call">system calls</button>. This one combines them into the things that real programs do: pass data to each other, notice events, and speak over a network. There is no new instruction in this module. It is <code>syscall</code> all the way down.</p>
+<div class="startcard"><div class="sc-h">In plain words</div><p>To the kernel, a file, a keyboard, a pipe to another program and a connection to a computer in another country are nearly the same: numbered plugs that you can read from and write to. Once you know how to get such a plug, you can already use it.</p><div class="sc-h">When you finish, you can</div><ul><li>explain what <code>ls | wc</code> does, plug by plug</li><li>catch a signal, and know what is forbidden inside a handler</li><li>write a small server from scratch</li></ul><div class="sc-h">Words you will meet <span class="sc-tip">tap one for its meaning</span></div><div class="chips"><button type="button" class="gl chip" data-g="system-call">system call</button><button type="button" class="gl chip" data-g="kernel">kernel</button><button type="button" class="gl chip" data-g="errno">errno</button><button type="button" class="gl chip" data-g="interrupt">interrupt</button><button type="button" class="gl chip" data-g="big-endian">big-endian</button><button type="button" class="gl chip" data-g="context-switch">context switch</button><button type="button" class="gl chip" data-g="stack">stack</button><button type="button" class="gl chip" data-g="red-zone">red zone</button></div></div>
+<section class="msec" data-second="0"><h2 id="37-1-file-descriptors-redirection-and-pipes"><a class="anchor" href="#37-1-file-descriptors-redirection-and-pipes">#</a>37.1 File descriptors, redirection and pipes</h2><div class="sec-meta">about 5 min</div>
+<p>A <strong><button type="button" class="gl" data-g="file-descriptor">file descriptor</button></strong> is a small number: an index into a table that the <button type="button" class="gl" data-g="kernel">kernel</button> keeps for each process. Each entry points to an <em>open file</em>, which holds the current position. By convention 0 is the input, 1 the output and 2 the error messages.</p>
+<p>A program that writes to 1 doesn't know where 1 leads. That is the whole secret of redirection: <code>./prog &gt; out.txt</code> means that the shell opens the file, and then uses <strong><code>dup2(fd, 1)</code></strong> to make entry 1 point to it, <em>before</em> it starts the program.</p>
+<p>A <strong>pipe</strong> is a small buffer in the kernel with two ends. <code>pipe</code> gives you two descriptors: one to read from, and one to write to. For <code>ls | wc</code>, the shell creates a pipe, starts two processes, connects output 1 of the first to the writing end, and input 0 of the second to the reading end.</p>
+<p>This program sends itself a message through a pipe:</p>
+<div class="code runnable" data-lang="asm" data-mode=""><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="c1"># gcc-flags: -nostdlib -static</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.bss</span>
+</span><span class="ln"><span class="nl">fds:</span><span class="w">    </span><span class="na">.zero</span><span class="w"> </span><span class="mi">8</span><span class="w">                       </span><span class="c1"># two 32-bit descriptors</span>
+</span><span class="ln"><span class="nl">buf:</span><span class="w">    </span><span class="na">.zero</span><span class="w"> </span><span class="mi">64</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.section</span><span class="w"> </span><span class="no">.rodata</span>
+</span><span class="ln"><span class="nl">msg:</span><span class="w">    </span><span class="na">.ascii</span><span class="w"> </span><span class="s">"through the pipe\n"</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.equ</span><span class="w"> </span><span class="no">len</span><span class="p">,</span><span class="w"> </span><span class="p">.</span><span class="w"> </span><span class="p">-</span><span class="w"> </span><span class="no">msg</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">_start</span>
+</span><span class="ln"><span class="nl">_start:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">fds</span><span class="p">]</span><span class="w">              </span><span class="c1"># pipe(fds)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">22</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">syscall</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">edi</span><span class="p">,</span><span class="w"> </span><span class="no">dword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">fds</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">4</span><span class="p">]</span><span class="w">    </span><span class="c1"># write(fds[1], msg, len)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rsi</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">msg</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">edx</span><span class="p">,</span><span class="w"> </span><span class="no">len</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">syscall</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">edi</span><span class="p">,</span><span class="w"> </span><span class="no">dword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">fds</span><span class="p">]</span><span class="w">        </span><span class="c1"># read(fds[0], buf, 64)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rsi</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">buf</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">edx</span><span class="p">,</span><span class="w"> </span><span class="mi">64</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">eax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">syscall</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">edx</span><span class="p">,</span><span class="w"> </span><span class="no">eax</span><span class="w">                      </span><span class="c1"># as many bytes as arrived</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">edi</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="w">                        </span><span class="c1"># write(1, buf, n)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rsi</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">buf</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">syscall</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">edi</span><span class="p">,</span><span class="w"> </span><span class="no">edi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">60</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">syscall</span>
+</span></code></pre><textarea class="raw" hidden># gcc-flags: -nostdlib -static
+    .intel_syntax noprefix
+    .bss
+fds:    .zero 8                       # two 32-bit descriptors
+buf:    .zero 64
+    .section .rodata
+msg:    .ascii &quot;through the pipe\n&quot;
+    .equ len, . - msg
+    .text
+    .globl _start
+_start:
+    lea rdi, [rip + fds]              # pipe(fds)
+    mov eax, 22
+    syscall
+    mov edi, dword ptr [rip + fds + 4]    # write(fds[1], msg, len)
+    lea rsi, [rip + msg]
+    mov edx, len
+    mov eax, 1
+    syscall
+    mov edi, dword ptr [rip + fds]        # read(fds[0], buf, 64)
+    lea rsi, [rip + buf]
+    mov edx, 64
+    xor eax, eax
+    syscall
+    mov edx, eax                      # as many bytes as arrived
+    mov edi, 1                        # write(1, buf, n)
+    lea rsi, [rip + buf]
+    mov eax, 1
+    syscall
+    xor edi, edi
+    mov eax, 60
+    syscall</textarea></div>
+<p><strong>Two rules for pipes.</strong> A reader sees the end (0 bytes) only when <em>every</em> copy of the writing end is closed, so close the ends you don't need. And writing to a pipe whose reader is gone sends you the signal SIGPIPE, which ends the program unless you ignore it.</p>
+<div class="quiz" data-qid="37-processes-signals-network-q1" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>A parent creates a pipe and forks. The child writes and exits. The parent reads in a loop until <code>read</code> returns 0, but it hangs. Why?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="37-processes-signals-network-q1"><span class="opt-text">The pipe is too small</span></label><label class="opt" data-correct="1"><input type="radio" name="37-processes-signals-network-q1"><span class="opt-text">The parent still has the writing end open itself, so the kernel expects more data</span></label><label class="opt" data-correct="0"><input type="radio" name="37-processes-signals-network-q1"><span class="opt-text"><code>read</code> never returns 0 for a pipe</span></label><label class="opt" data-correct="0"><input type="radio" name="37-processes-signals-network-q1"><span class="opt-text">The child must send a newline</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>After <code>fork</code> there are two copies of each end. The end of the data is reached when the last writer has closed, and that includes the parent.</p></div></div>
+</section><section class="msec" data-second="1"><h2 id="37-2-signals-a-tap-on-the-shoulder"><a class="anchor" href="#37-2-signals-a-tap-on-the-shoulder">#</a>37.2 Signals: a tap on the shoulder</h2><div class="sec-meta">about 5 min · <span class="second">second reading</span></div>
+<p>A <strong>signal</strong> is a small message from the kernel: "the user pressed Ctrl-C" (SIGINT), "you touched forbidden memory" (SIGSEGV), "your child has finished" (SIGCHLD). It can arrive between <em>any</em> two instructions. You can ignore it, accept the default (usually the end of the program), or run a function of your own, a <strong>handler</strong>.</p>
+<p>To deliver one, the kernel saves all the <button type="button" class="gl" data-g="register">registers</button> on your <button type="button" class="gl" data-g="stack">stack</button> (it skips the <button type="button" class="gl" data-g="red-zone">red zone</button>), sets <code>rdi</code> to the signal number and jumps to the handler. When the handler returns, it lands in a little piece of code, the <em>restorer</em>, whose only job is the system call <code>rt_sigreturn</code>. This puts all the registers back, and the program continues as if nothing had happened.</p>
+<div class="code runnable" data-lang="asm" data-mode=""><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="c1"># gcc-flags: -nostdlib -static</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.data</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.balign</span><span class="w"> </span><span class="mi">8</span>
+</span><span class="ln"><span class="nl">act:</span><span class="w">    </span><span class="na">.quad</span><span class="w"> </span><span class="no">handler</span><span class="w">                 </span><span class="c1"># struct sigaction, as the kernel wants it</span>
+</span><span class="ln"><span class="w">        </span><span class="na">.quad</span><span class="w"> </span><span class="mi">0x04000000</span><span class="w">              </span><span class="c1"># SA_RESTORER</span>
+</span><span class="ln"><span class="w">        </span><span class="na">.quad</span><span class="w"> </span><span class="no">restorer</span>
+</span><span class="ln"><span class="w">        </span><span class="na">.quad</span><span class="w"> </span><span class="mi">0</span><span class="w">                       </span><span class="c1"># no other signals blocked</span>
+</span><span class="ln"><span class="nl">count:</span><span class="w">  </span><span class="na">.long</span><span class="w"> </span><span class="mi">0</span>
+</span><span class="ln"><span class="nl">m1:</span><span class="w">     </span><span class="na">.ascii</span><span class="w"> </span><span class="s">"in the handler\n"</span>
+</span><span class="ln"><span class="nl">m2:</span><span class="w">     </span><span class="na">.ascii</span><span class="w"> </span><span class="s">"back in the program\n"</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">_start</span>
+</span><span class="ln"><span class="nl">_start:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">edi</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="w">                       </span><span class="c1"># rt_sigaction(SIGUSR1, &amp;act, 0, 8)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rsi</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">act</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">edx</span><span class="p">,</span><span class="w"> </span><span class="no">edx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">r10d</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">13</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">syscall</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">39</span><span class="w">                       </span><span class="c1"># getpid()</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">syscall</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">edi</span><span class="p">,</span><span class="w"> </span><span class="no">eax</span><span class="w">                      </span><span class="c1"># kill(pid, SIGUSR1): send it to ourselves</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">esi</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">62</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">syscall</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">edi</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="w">                        </span><span class="c1"># we come here after the handler</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rsi</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">m2</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">edx</span><span class="p">,</span><span class="w"> </span><span class="mi">20</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">syscall</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">edi</span><span class="p">,</span><span class="w"> </span><span class="no">dword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">count</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">dec</span><span class="w"> </span><span class="no">edi</span><span class="w">                           </span><span class="c1"># exit status 0 if it ran exactly once</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">60</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">syscall</span>
+</span><span class="ln"><span class="nl">handler:</span><span class="w">                              </span><span class="c1"># edi = the signal number</span>
+</span><span class="ln"><span class="w">    </span><span class="na">lock</span><span class="w"> </span><span class="nf">inc</span><span class="w"> </span><span class="no">dword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">count</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">edi</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rsi</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">m1</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">edx</span><span class="p">,</span><span class="w"> </span><span class="mi">15</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">syscall</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span><span class="w">                               </span><span class="c1"># "returns" to the restorer</span>
+</span><span class="ln"><span class="nl">restorer:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">15</span><span class="w">                       </span><span class="c1"># rt_sigreturn: the kernel restores everything</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">syscall</span>
+</span></code></pre><textarea class="raw" hidden># gcc-flags: -nostdlib -static
+    .intel_syntax noprefix
+    .data
+    .balign 8
+act:    .quad handler                 # struct sigaction, as the kernel wants it
+        .quad 0x04000000              # SA_RESTORER
+        .quad restorer
+        .quad 0                       # no other signals blocked
+count:  .long 0
+m1:     .ascii &quot;in the handler\n&quot;
+m2:     .ascii &quot;back in the program\n&quot;
+    .text
+    .globl _start
+_start:
+    mov edi, 10                       # rt_sigaction(SIGUSR1, &amp;act, 0, 8)
+    lea rsi, [rip + act]
+    xor edx, edx
+    mov r10d, 8
+    mov eax, 13
+    syscall
+    mov eax, 39                       # getpid()
+    syscall
+    mov edi, eax                      # kill(pid, SIGUSR1): send it to ourselves
+    mov esi, 10
+    mov eax, 62
+    syscall
+    mov edi, 1                        # we come here after the handler
+    lea rsi, [rip + m2]
+    mov edx, 20
+    mov eax, 1
+    syscall
+    mov edi, dword ptr [rip + count]
+    dec edi                           # exit status 0 if it ran exactly once
+    mov eax, 60
+    syscall
+handler:                              # edi = the signal number
+    lock inc dword ptr [rip + count]
+    mov edi, 1
+    lea rsi, [rip + m1]
+    mov edx, 15
+    mov eax, 1
+    syscall
+    ret                               # &quot;returns&quot; to the restorer
+restorer:
+    mov eax, 15                       # rt_sigreturn: the kernel restores everything
+    syscall</textarea></div>
+<p><strong>What may a handler do?</strong> Very little. The interrupted code may be in the middle of <code>malloc</code>, with its lists half updated. If the handler calls <code>malloc</code> or <code>printf</code>, the result can be a deadlock or a damaged <button type="button" class="gl" data-g="heap">heap</button>. Only <em>async-signal-safe</em> functions are allowed, mostly plain system calls such as <code>write</code>. The golden rule: <strong>set a <button type="button" class="gl" data-g="flag">flag</button> in the handler, and do the work in the main program.</strong></p>
+<div class="quiz" data-qid="37-processes-signals-network-q2" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which actions are safe in a signal handler?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="37-processes-signals-network-q2"><span class="opt-text">Storing 1 in a flag that the main loop checks</span></label><label class="opt" data-correct="1"><input type="checkbox" name="37-processes-signals-network-q2"><span class="opt-text">The system call <code>write</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="37-processes-signals-network-q2"><span class="opt-text"><code>printf</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="37-processes-signals-network-q2"><span class="opt-text"><code>malloc</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>printf</code> and <code>malloc</code> use locks and shared data. If the signal interrupts the same function, the handler waits for a lock that its own thread holds: for ever.</p></div></div>
+</section><section class="msec" data-second="0"><h2 id="37-3-addresses-for-the-network"><a class="anchor" href="#37-3-addresses-for-the-network">#</a>37.3 Addresses for the network</h2><div class="sec-meta">about 15 min</div>
+<p>A network connection needs two numbers: the <strong>IP address</strong> (which computer) and the <strong>port</strong> (which program on it). They travel in <strong><button type="button" class="gl" data-g="network-byte-order">network byte order</button></strong>, which is <button type="button" class="gl" data-g="big-endian">big-endian</button>, while your processor is <button type="button" class="gl" data-g="little-endian">little-endian</button>. So every port and address has to be turned around (<code>htons</code> and <code>htonl</code> in C, <code>bswap</code> or <code>rol</code> for you). Forgetting this is the most common first mistake: port 8080 is <code>0x1F90</code>, and with the bytes in the wrong order you listen on 36895.</p>
+<p>For IPv4, the kernel wants 16 bytes:</p>
+<table>
+<thead>
+<tr>
+<th>Offset</th>
+<th>Size</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>2</td>
+<td>family, 2 = AF_INET (in <em>your</em> <button type="button" class="gl" data-g="endianness">byte order</button>)</td>
+</tr>
+<tr>
+<td>2</td>
+<td>2</td>
+<td>port, big-endian</td>
+</tr>
+<tr>
+<td>4</td>
+<td>4</td>
+<td>address, big-endian</td>
+</tr>
+<tr>
+<td>8</td>
+<td>8</td>
+<td>zeros</td>
+</tr>
+</tbody>
+</table>
+<div class="exercise" data-eid="37-processes-signals-network-ex1" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Fill in a socket address</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>void make_addr(unsigned char out[16], unsigned ip, unsigned port)</code> in x86-64. <code>ip</code> is given as a normal number: 127.0.0.1 is <code>0x7F000001</code>.</p>
+<details class="hintbox"><summary>Need a hint?</summary><div><p><code>bswap</code> reverses 32 bits. For 16 bits, <code>rol dx, 8</code> swaps the two bytes.</p></div></details></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .text
+    .globl make_addr
+make_addr:
+    mov word ptr [rdi], 2
+    mov word ptr [rdi + 2], dx
+    mov dword ptr [rdi + 4], esi
+    mov qword ptr [rdi + 8], 0
+    ret</textarea><textarea class="ex-tests" hidden>void make_addr(unsigned char out[16], unsigned ip, unsigned port);
+int main(void) {
+    unsigned char a[16];
+    memset(a, 0xAA, 16);
+    make_addr(a, 0x7F000001, 8080);
+    unsigned char want[16] = {2, 0, 0x1F, 0x90, 127, 0, 0, 1};
+    CHECK_MEM(a, want, 16);
+    make_addr(a, 0xC0A80105, 80);
+    CHECK_INT(a[3], 80);
+    CHECK_INT(a[4], 192);
+    CHECK_INT(a[7], 5);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 4 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_MEM(a, want, 16);</code></li><li><code>CHECK_INT(a[3], 80);</code></li><li><code>CHECK_INT(a[4], 192);</code></li><li><code>CHECK_INT(a[7], 5);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="nf">make_addr</span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="n">out</span><span class="p">[</span><span class="mi">16</span><span class="p">],</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="n">ip</span><span class="p">,</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="n">port</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="mi">16</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="n">memset</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="mh">0xAA</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">make_addr</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="mh">0x7F000001</span><span class="p">,</span><span class="w"> </span><span class="mi">8080</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="n">want</span><span class="p">[</span><span class="mi">16</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mh">0x1F</span><span class="p">,</span><span class="w"> </span><span class="mh">0x90</span><span class="p">,</span><span class="w"> </span><span class="mi">127</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_MEM</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">want</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">make_addr</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="mh">0xC0A80105</span><span class="p">,</span><span class="w"> </span><span class="mi">80</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">a</span><span class="p">[</span><span class="mi">3</span><span class="p">],</span><span class="w"> </span><span class="mi">80</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">a</span><span class="p">[</span><span class="mi">4</span><span class="p">],</span><span class="w"> </span><span class="mi">192</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">a</span><span class="p">[</span><span class="mi">7</span><span class="p">],</span><span class="w"> </span><span class="mi">5</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>void make_addr(unsigned char out[16], unsigned ip, unsigned port);
+int main(void) {
+    unsigned char a[16];
+    memset(a, 0xAA, 16);
+    make_addr(a, 0x7F000001, 8080);
+    unsigned char want[16] = {2, 0, 0x1F, 0x90, 127, 0, 0, 1};
+    CHECK_MEM(a, want, 16);
+    make_addr(a, 0xC0A80105, 80);
+    CHECK_INT(a[3], 80);
+    CHECK_INT(a[4], 192);
+    CHECK_INT(a[7], 5);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">make_addr</span>
+</span><span class="ln"><span class="nl">make_addr:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">word</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="p">],</span><span class="w"> </span><span class="mi">2</span><span class="w">           </span><span class="c1"># AF_INET, in our own byte order</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">rol</span><span class="w"> </span><span class="no">dx</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="w">                       </span><span class="c1"># the port: high byte first</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">word</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">2</span><span class="p">],</span><span class="w"> </span><span class="no">dx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">bswap</span><span class="w"> </span><span class="no">esi</span><span class="w">                       </span><span class="c1"># the address: high byte first</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">dword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">4</span><span class="p">],</span><span class="w"> </span><span class="no">esi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">8</span><span class="p">],</span><span class="w"> </span><span class="mi">0</span><span class="w">      </span><span class="c1"># padding must be zero</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .text
+    .globl make_addr
+make_addr:
+    mov word ptr [rdi], 2           # AF_INET, in our own byte order
+    rol dx, 8                       # the port: high byte first
+    mov word ptr [rdi + 2], dx
+    bswap esi                       # the address: high byte first
+    mov dword ptr [rdi + 4], esi
+    mov qword ptr [rdi + 8], 0      # padding must be zero
+    ret</textarea></div><ul>
+<li><strong>L5</strong> Only the family is in the byte order of the machine, because it never leaves the computer.</li>
+<li><strong>L6</strong> A rotation by 8 swaps the two bytes of a 16-bit register.</li>
+<li><strong>L8</strong> <code>bswap</code> for four bytes. The starter stored both numbers in little-endian order.</li>
+<li><strong>L10</strong> Some systems reject an address whose padding isn't zero.</li>
+</ul></div></details></div>
+</section><section class="msec" data-second="0"><h2 id="37-4-the-life-of-a-server-and-distrust"><a class="anchor" href="#37-4-the-life-of-a-server-and-distrust">#</a>37.4 The life of a server, and distrust</h2><div class="sec-meta">about 16 min</div>
+<p>A server makes a fixed series of calls:</p>
+<figure class="diagram dg-flow"><div class="svgbox"><svg class="dg" viewBox="0 0 740 58" width="740" role="img"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ahead"/></marker></defs><rect class="ffile" x="10" y="10" width="75" height="38" rx="6"/><text class="ffile-t" x="48" y="34" text-anchor="middle">socket</text><line class="farrow" x1="88" y1="29" x2="112" y2="29" marker-end="url(#ah)"/><rect class="ffile" x="117.19999999999999" y="10" width="70" height="38" rx="6"/><text class="ffile-t" x="152" y="34" text-anchor="middle">bind</text><line class="farrow" x1="190" y1="29" x2="214" y2="29" marker-end="url(#ah)"/><rect class="ffile" x="219.2" y="10" width="75" height="38" rx="6"/><text class="ffile-t" x="257" y="34" text-anchor="middle">listen</text><line class="farrow" x1="297" y1="29" x2="321" y2="29" marker-end="url(#ah)"/><rect class="fproc" x="326.4" y="10" width="75" height="38" rx="20"/><text class="fproc-t" x="364" y="34" text-anchor="middle">accept</text><line class="farrow" x1="405" y1="29" x2="429" y2="29" marker-end="url(#ah)"/><rect class="ffile" x="433.59999999999997" y="10" width="70" height="38" rx="6"/><text class="ffile-t" x="469" y="34" text-anchor="middle">read</text><line class="farrow" x1="507" y1="29" x2="531" y2="29" marker-end="url(#ah)"/><rect class="ffile" x="535.5999999999999" y="10" width="70" height="38" rx="6"/><text class="ffile-t" x="571" y="34" text-anchor="middle">write</text><line class="farrow" x1="609" y1="29" x2="633" y2="29" marker-end="url(#ah)"/><rect class="ffile" x="637.5999999999999" y="10" width="70" height="38" rx="6"/><text class="ffile-t" x="673" y="34" text-anchor="middle">close</text></svg></div></figure>
+<p><code>socket</code> creates the plug, <code>bind</code> gives it an address, <code>listen</code> makes it a doorbell, and <strong><code>accept</code></strong> waits for a visitor. It returns a <em>new</em> descriptor for the conversation with this client. The first one goes on listening.</p>
+<p>What arrives is only bytes. A browser sends text like this:</p>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">GET /hello HTTP/1.1
+</span><span class="ln">Host: localhost:8080
+</span></code></pre><textarea class="raw" hidden>GET /hello HTTP/1.1
+Host: localhost:8080
+</textarea></div>
+<p>And now the most important lesson: <strong>these bytes come from a stranger.</strong> They may be too long, cut off in the middle, or malicious. TCP also guarantees no message boundaries: one <code>read</code> may bring half a request. So a parser needs the <em>end</em> of the data at every step, and must never look for a terminating 0 that nobody promised.</p>
+<div class="exercise" data-eid="37-processes-signals-network-ex2" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Find the path in a request</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>long http_path(const char *p, long n, const char **path)</code> in x86-64: the <code>n</code> bytes at <code>p</code> should start with <code>GET</code>, followed by a path and a space. Store the start of the path in <code>*path</code> and return its length. Return −1 for anything else, for instance if the space is missing within the <code>n</code> bytes.</p>
+<details class="hintbox"><summary>Need a hint?</summary><div><p>First check n ≥ 4, then compare four bytes at once with <code>0x20544547</code>. In the loop, compare the pointer with the end <em>before</em> you load.</p></div></details></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .text
+    .globl http_path
+http_path:
+    cmp dword ptr [rdi], 0x20544547
+    jne 9f
+    lea rax, [rdi + 4]
+    mov qword ptr [rdx], rax
+1:  cmp byte ptr [rax], &#x27; &#x27;
+    je 2f
+    inc rax
+    jmp 1b
+2:  sub rax, qword ptr [rdx]
+    ret
+9:  mov rax, -1
+    ret</textarea><textarea class="ex-tests" hidden>long http_path(const char *p, long n, const char **path);
+int main(void) {
+    const char *q = 0, *r = &quot;GET /hello HTTP/1.1\r\n\r\n&quot;;
+    CHECK_INT(http_path(r, (long)strlen(r), &amp;q), 6);
+    CHECK(q == r + 4);
+    CHECK_INT(http_path(r, 8, &amp;q), -1);
+    CHECK_INT(http_path(r, 11, &amp;q), 6);
+    CHECK_INT(http_path(r, 10, &amp;q), -1);
+    CHECK_INT(http_path(&quot;POST /x HTTP/1.1&quot;, 16, &amp;q), -1);
+    CHECK_INT(http_path(&quot;GE&quot;, 2, &amp;q), -1);
+    CHECK_INT(http_path(&quot;GET  HTTP/1.1&quot;, 13, &amp;q), 0);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 8 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(http_path(r, (long)strlen(r), &amp;q), 6);</code></li><li><code>CHECK(q == r + 4);</code></li><li><code>CHECK_INT(http_path(r, 8, &amp;q), -1);</code></li><li><code>CHECK_INT(http_path(r, 11, &amp;q), 6);</code></li><li><code>CHECK_INT(http_path(r, 10, &amp;q), -1);</code></li><li><code>CHECK_INT(http_path(&quot;POST /x HTTP/1.1&quot;, 16, &amp;q), -1);</code></li><li><code>CHECK_INT(http_path(&quot;GE&quot;, 2, &amp;q), -1);</code></li><li><code>CHECK_INT(http_path(&quot;GET  HTTP/1.1&quot;, 13, &amp;q), 0);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">long</span><span class="w"> </span><span class="nf">http_path</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">**</span><span class="n">path</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">q</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="n">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"GET /hello HTTP/1.1</span><span class="se">\r\n\r\n</span><span class="s">"</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">http_path</span><span class="p">(</span><span class="n">r</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="p">)</span><span class="n">strlen</span><span class="p">(</span><span class="n">r</span><span class="p">),</span><span class="w"> </span><span class="o">&amp;</span><span class="n">q</span><span class="p">),</span><span class="w"> </span><span class="mi">6</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">q</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">4</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">http_path</span><span class="p">(</span><span class="n">r</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">q</span><span class="p">),</span><span class="w"> </span><span class="mi">-1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">http_path</span><span class="p">(</span><span class="n">r</span><span class="p">,</span><span class="w"> </span><span class="mi">11</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">q</span><span class="p">),</span><span class="w"> </span><span class="mi">6</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">http_path</span><span class="p">(</span><span class="n">r</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">q</span><span class="p">),</span><span class="w"> </span><span class="mi">-1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">http_path</span><span class="p">(</span><span class="s">"POST /x HTTP/1.1"</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">q</span><span class="p">),</span><span class="w"> </span><span class="mi">-1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">http_path</span><span class="p">(</span><span class="s">"GE"</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">q</span><span class="p">),</span><span class="w"> </span><span class="mi">-1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">http_path</span><span class="p">(</span><span class="s">"GET  HTTP/1.1"</span><span class="p">,</span><span class="w"> </span><span class="mi">13</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">q</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>long http_path(const char *p, long n, const char **path);
+int main(void) {
+    const char *q = 0, *r = &quot;GET /hello HTTP/1.1\r\n\r\n&quot;;
+    CHECK_INT(http_path(r, (long)strlen(r), &amp;q), 6);
+    CHECK(q == r + 4);
+    CHECK_INT(http_path(r, 8, &amp;q), -1);
+    CHECK_INT(http_path(r, 11, &amp;q), 6);
+    CHECK_INT(http_path(r, 10, &amp;q), -1);
+    CHECK_INT(http_path(&quot;POST /x HTTP/1.1&quot;, 16, &amp;q), -1);
+    CHECK_INT(http_path(&quot;GE&quot;, 2, &amp;q), -1);
+    CHECK_INT(http_path(&quot;GET  HTTP/1.1&quot;, 13, &amp;q), 0);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">http_path</span>
+</span><span class="ln"><span class="nl">http_path:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">rsi</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jl</span><span class="w"> </span><span class="mi">9</span><span class="no">f</span><span class="w">                               </span><span class="c1"># not even "GET "</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">dword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="p">],</span><span class="w"> </span><span class="mi">0x20544547</span><span class="w">     </span><span class="c1"># "GET " as a little-endian number</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jne</span><span class="w"> </span><span class="mi">9</span><span class="no">f</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">r8</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">rsi</span><span class="p">]</span><span class="w">                 </span><span class="c1"># the end: never read here or beyond</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">4</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rcx</span><span class="p">,</span><span class="w"> </span><span class="no">rax</span><span class="w">                        </span><span class="c1"># the start of the path</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">cmp</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">r8</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jae</span><span class="w"> </span><span class="mi">9</span><span class="no">f</span><span class="w">                              </span><span class="c1"># no space before the end</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">byte</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rax</span><span class="p">],</span><span class="w"> </span><span>'</span><span class="w"> </span><span>'</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">je</span><span class="w"> </span><span class="mi">2</span><span class="no">f</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">inc</span><span class="w"> </span><span class="no">rax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jmp</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span>
+</span><span class="ln"><span>2:</span><span class="w">  </span><span class="nf">mov</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdx</span><span class="p">],</span><span class="w"> </span><span class="no">rcx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sub</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">rcx</span><span class="w">                        </span><span class="c1"># the length</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span><span class="ln"><span>9:</span><span class="w">  </span><span class="nf">mov</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="mi">-1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .text
+    .globl http_path
+http_path:
+    cmp rsi, 4
+    jl 9f                               # not even &quot;GET &quot;
+    cmp dword ptr [rdi], 0x20544547     # &quot;GET &quot; as a little-endian number
+    jne 9f
+    lea r8, [rdi + rsi]                 # the end: never read here or beyond
+    lea rax, [rdi + 4]
+    mov rcx, rax                        # the start of the path
+1:  cmp rax, r8
+    jae 9f                              # no space before the end
+    cmp byte ptr [rax], &#x27; &#x27;
+    je 2f
+    inc rax
+    jmp 1b
+2:  mov qword ptr [rdx], rcx
+    sub rax, rcx                        # the length
+    ret
+9:  mov rax, -1
+    ret</textarea></div><ul>
+<li><strong>L5–L6</strong> Even the four-byte comparison may read beyond a very short request.</li>
+<li><strong>L9</strong> One pointer to the end is easier to handle than a counter.</li>
+<li><strong>L12–L13</strong> First "is there anything left?", then the load. The starter searched on, straight through memory that isn't part of the request, until it found a space somewhere. In a real server an attacker decides what lies there.</li>
+<li><strong>L18</strong> <code>*path</code> is written only on success.</li>
+</ul></div></details></div>
+</section><section class="msec" data-second="1"><h2 id="37-5-many-visitors-at-once"><a class="anchor" href="#37-5-many-visitors-at-once">#</a>37.5 Many visitors at once</h2><div class="sec-meta">about 2 min · <span class="second">second reading</span></div>
+<p>A server that handles one client at a time can be blocked by a single slow one. There are three classic answers:</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>How</th>
+<th>Good for</th>
+<th>Price</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>A process for each client</strong></td>
+<td><code>fork</code> after <code>accept</code></td>
+<td>strong separation</td>
+<td>memory, slow start</td>
+</tr>
+<tr>
+<td><strong>A thread for each client</strong></td>
+<td><code>clone</code> / <code>pthread_create</code></td>
+<td>shared data</td>
+<td>locks (Module 21)</td>
+</tr>
+<tr>
+<td><strong>One loop, many descriptors</strong></td>
+<td><code>poll</code> or <code>epoll</code>: "tell me which of these are ready"</td>
+<td>tens of thousands of clients</td>
+<td>the program becomes a state machine (section 9.10)</td>
+</tr>
+</tbody>
+</table>
+<p>Modern servers combine them: one event loop per core.</p>
+<div class="quiz" data-qid="37-processes-signals-network-q3" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>A chat server has 50,000 connected clients, of which only a few send something at any moment. Which design fits best?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="37-processes-signals-network-q3"><span class="opt-text">50,000 processes</span></label><label class="opt" data-correct="0"><input type="radio" name="37-processes-signals-network-q3"><span class="opt-text">50,000 threads</span></label><label class="opt" data-correct="1"><input type="radio" name="37-processes-signals-network-q3"><span class="opt-text">A few threads, each with an <code>epoll</code> loop</span></label><label class="opt" data-correct="0"><input type="radio" name="37-processes-signals-network-q3"><span class="opt-text">One thread that reads from each client in turn</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Idle clients should cost next to nothing. With <code>epoll</code>, the kernel reports only the active ones. Reading in turn would block at the first client that is silent.</p></div></div>
+</section><section class="msec" data-second="0"><h2 id="this-module-on-one-page"><a class="anchor" href="#this-module-on-one-page">#</a>This module on one page</h2><div class="sec-meta">about 1 min</div>
+<ul>
+<li>A descriptor is an index. <code>dup2</code> redirects, <code>pipe</code> connects.</li>
+<li>The end of a pipe comes when <em>all</em> writers have closed.</li>
+<li>A signal can arrive anywhere. In the handler: set a flag, nothing more.</li>
+<li>Ports and addresses are big-endian.</li>
+<li>Server: socket, bind, listen, then accept in a loop.</li>
+<li>Data from outside: always carry the end of the buffer along.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Mistake</th>
+<th>Remedy</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>"Address already in use" after a restart</td>
+<td>set <code>SO_REUSEADDR</code> before <code>bind</code></td>
+</tr>
+<tr>
+<td>The server dies when a browser closes early</td>
+<td>ignore SIGPIPE</td>
+</tr>
+<tr>
+<td>Expecting a whole request from one <code>read</code></td>
+<td>read in a loop until the blank line</td>
+</tr>
+<tr>
+<td>Running out of descriptors</td>
+<td>close every connection, on error paths too</td>
+</tr>
+</tbody>
+</table>
+</section><section class="msec" data-second="0"><h2 id="challenge-questions"><a class="anchor" href="#challenge-questions">#</a>Challenge questions</h2><div class="sec-meta">about 1 min</div>
+<ol>
+<li><strong><code>ls | wc</code> by hand.</strong> List the system calls the shell makes, in order, and say who closes what.</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p><code>pipe</code> gives r and w. First <code>fork</code>: the child calls <code>dup2(w, 1)</code>, closes r and w, and calls <code>execve("ls")</code>. Second <code>fork</code>: the child calls <code>dup2(r, 0)</code>, closes r and w, and calls <code>execve("wc")</code>. The shell itself closes <em>both</em> r and w, and then calls <code>wait4</code> twice. If the shell kept w open, <code>wc</code> would never see the end of its input. If the first child kept r open, <code>ls</code> wouldn't get SIGPIPE when <code>wc</code> ends early. Descriptors survive <code>execve</code>, and that is what makes the whole arrangement work.</p></div></details>
+<ol start="2">
+<li><strong>The kernel and the red zone.</strong> Why does the kernel subtract 128 from <code>rsp</code> before it builds the signal frame?</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>The <button type="button" class="gl" data-g="abi">ABI</button> allows a <button type="button" class="gl" data-g="leaf-function">leaf function</button> to use the 128 bytes <em>below</em> <code>rsp</code> without moving <code>rsp</code>. A signal can arrive just when such data lies there. If the kernel put its frame directly at <code>rsp</code>, it would overwrite it, and after the handler the function would continue with wrong values: a bug that shows up once in a million runs. So the kernel leaves these 128 bytes alone. Code that runs in the kernel itself can't rely on that: the <em>processor</em> pushes <button type="button" class="gl" data-g="interrupt">interrupt</button> frames directly at <code>rsp</code>. That is why kernels are compiled with <code>-mno-red-zone</code>.</p></div></details>
+</section><section class="msec" data-second="0"><h2 id="plan-your-project-a-web-server-without-a-library"><a class="anchor" href="#plan-your-project-a-web-server-without-a-library">#</a>Plan your project: a web server without a library</h2><div class="sec-meta">about 5 min</div>
+<p>Write a server in x86-64 assembly that listens on <code>127.0.0.1:8080</code> and answers every <code>GET</code> request with a short text that contains the path. Malformed requests get "400 Bad Request". No C library, only system calls.</p>
+<p><strong>Design decisions</strong></p>
+<ul>
+<li><em>Only local.</em> Bind to 127.0.0.1, so that nobody else on the network can reach your experiment.</li>
+<li><em><button type="button" class="gl" data-g="callee-saved">Callee-saved</button> registers</em> hold what must survive the system calls: the two descriptors, the start and the length of the path.</li>
+<li><em>Distrust.</em> Length checks before every read of the buffer, as in the exercise.</li>
+<li><em>Robustness.</em> Ignore SIGPIPE, or a client that hangs up early ends your server.</li>
+</ul>
+<p><strong>Milestones</strong>: (1) accept and close; (2) a fixed answer; (3) the path; (4) malformed requests. Test with a browser and with <code>curl -i http://127.0.0.1:8080/hello</code>.</p>
+<p><strong>Extensions</strong>: read until the blank line; send a file (and think hard about <code>..</code> in the path!); <code>fork</code> for each client; a <code>poll</code> loop.</p>
+<details class="answer"><summary>Full solution with line-by-line explanation</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="c1"># httpd.s: a web server without any library. Linux, x86-64.</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.section</span><span class="w"> </span><span class="no">.rodata</span>
+</span><span class="ln"><span class="nl">addr:</span><span class="w">   </span><span class="na">.short</span><span class="w"> </span><span class="mi">2</span><span class="w">                        </span><span class="c1"># AF_INET</span>
+</span><span class="ln"><span class="w">        </span><span class="na">.byte</span><span class="w"> </span><span class="mi">0x1f</span><span class="p">,</span><span class="w"> </span><span class="mi">0x90</span><span class="w">                </span><span class="c1"># port 8080, big-endian</span>
+</span><span class="ln"><span class="w">        </span><span class="na">.byte</span><span class="w"> </span><span class="mi">127</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="w">              </span><span class="c1"># only this computer</span>
+</span><span class="ln"><span class="w">        </span><span class="na">.zero</span><span class="w"> </span><span class="mi">8</span>
+</span><span class="ln"><span class="nl">one:</span><span class="w">    </span><span class="na">.long</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="nl">ok:</span><span class="w">     </span><span class="na">.ascii</span><span class="w"> </span><span class="s">"HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nConnection: close\r\n\r\nYou asked for "</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.equ</span><span class="w"> </span><span class="no">oklen</span><span class="p">,</span><span class="w"> </span><span class="p">.</span><span class="w"> </span><span class="p">-</span><span class="w"> </span><span class="no">ok</span>
+</span><span class="ln"><span class="nl">bad:</span><span class="w">    </span><span class="na">.ascii</span><span class="w"> </span><span class="s">"HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n"</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.equ</span><span class="w"> </span><span class="no">badlen</span><span class="p">,</span><span class="w"> </span><span class="p">.</span><span class="w"> </span><span class="p">-</span><span class="w"> </span><span class="no">bad</span>
+</span><span class="ln"><span class="nl">nl:</span><span class="w">     </span><span class="na">.ascii</span><span class="w"> </span><span class="s">"\n"</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.bss</span>
+</span><span class="ln"><span class="nl">buf:</span><span class="w">    </span><span class="na">.zero</span><span class="w"> </span><span class="mi">4096</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">_start</span>
+</span><span class="ln"><span class="nl">_start:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">edi</span><span class="p">,</span><span class="w"> </span><span class="mi">13</span><span class="w">                         </span><span class="c1"># SIGPIPE: ignore it, or a client that hangs up kills us</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rsi</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">ign</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">edx</span><span class="p">,</span><span class="w"> </span><span class="no">edx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">r10d</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">13</span><span class="w">                         </span><span class="c1"># rt_sigaction</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">syscall</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">edi</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="w">                          </span><span class="c1"># socket(AF_INET, SOCK_STREAM, 0)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">esi</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">edx</span><span class="p">,</span><span class="w"> </span><span class="no">edx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">41</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">syscall</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">test</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">eax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">js</span><span class="w"> </span><span class="no">fail</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">ebx</span><span class="p">,</span><span class="w"> </span><span class="no">eax</span><span class="w">                        </span><span class="c1"># rbx = the listening socket</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">edi</span><span class="p">,</span><span class="w"> </span><span class="no">ebx</span><span class="w">                        </span><span class="c1"># setsockopt(s, SOL_SOCKET, SO_REUSEADDR, &amp;one, 4)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">esi</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">edx</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">r10</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">one</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">r8d</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">54</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">syscall</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">edi</span><span class="p">,</span><span class="w"> </span><span class="no">ebx</span><span class="w">                        </span><span class="c1"># bind(s, &amp;addr, 16)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rsi</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">addr</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">edx</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">49</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">syscall</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">test</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">eax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">js</span><span class="w"> </span><span class="no">fail</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">edi</span><span class="p">,</span><span class="w"> </span><span class="no">ebx</span><span class="w">                        </span><span class="c1"># listen(s, 16)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">esi</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">50</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">syscall</span>
+</span><span class="ln"><span class="nl">serve:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">edi</span><span class="p">,</span><span class="w"> </span><span class="no">ebx</span><span class="w">                        </span><span class="c1"># accept(s, 0, 0)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">esi</span><span class="p">,</span><span class="w"> </span><span class="no">esi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">edx</span><span class="p">,</span><span class="w"> </span><span class="no">edx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">43</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">syscall</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">test</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">eax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">js</span><span class="w"> </span><span class="no">serve</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">ebp</span><span class="p">,</span><span class="w"> </span><span class="no">eax</span><span class="w">                        </span><span class="c1"># rbp = the connection</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">edi</span><span class="p">,</span><span class="w"> </span><span class="no">ebp</span><span class="w">                        </span><span class="c1"># read(c, buf, 4096)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rsi</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">buf</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">edx</span><span class="p">,</span><span class="w"> </span><span class="mi">4096</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">eax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">syscall</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="mi">14</span><span class="w">                         </span><span class="c1"># shortest request: "GET / HTTP/1.1"</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jl</span><span class="w"> </span><span class="no">reject</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">r12</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">buf</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">r13</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">r12</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">rax</span><span class="p">]</span><span class="w">                </span><span class="c1"># r13 = end of what we received</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">dword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">r12</span><span class="p">],</span><span class="w"> </span><span class="mi">0x20544547</span><span class="w">     </span><span class="c1"># "GET "</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jne</span><span class="w"> </span><span class="no">reject</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">r12</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="w">                          </span><span class="c1"># r12 = start of the path</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">r14</span><span class="p">,</span><span class="w"> </span><span class="no">r12</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">cmp</span><span class="w"> </span><span class="no">r14</span><span class="p">,</span><span class="w"> </span><span class="no">r13</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jae</span><span class="w"> </span><span class="no">reject</span><span class="w">                          </span><span class="c1"># no space before the end: malformed</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">byte</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">r14</span><span class="p">],</span><span class="w"> </span><span>'</span><span class="w"> </span><span>'</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">je</span><span class="w"> </span><span class="mi">2</span><span class="no">f</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">inc</span><span class="w"> </span><span class="no">r14</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jmp</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span>
+</span><span class="ln"><span>2:</span><span class="w">  </span><span class="nf">sub</span><span class="w"> </span><span class="no">r14</span><span class="p">,</span><span class="w"> </span><span class="no">r12</span><span class="w">                        </span><span class="c1"># r14 = length of the path</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rsi</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">ok</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">edx</span><span class="p">,</span><span class="w"> </span><span class="no">oklen</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">send</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rsi</span><span class="p">,</span><span class="w"> </span><span class="no">r12</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">rdx</span><span class="p">,</span><span class="w"> </span><span class="no">r14</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">send</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rsi</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">nl</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">edx</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">send</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jmp</span><span class="w"> </span><span class="no">done</span>
+</span><span class="ln"><span class="nl">reject:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rsi</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">bad</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">edx</span><span class="p">,</span><span class="w"> </span><span class="no">badlen</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">send</span>
+</span><span class="ln"><span class="nl">done:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">edi</span><span class="p">,</span><span class="w"> </span><span class="no">ebp</span><span class="w">                        </span><span class="c1"># close(c)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">syscall</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jmp</span><span class="w"> </span><span class="no">serve</span>
+</span><span class="ln"><span class="nl">send:</span><span class="w">                                   </span><span class="c1"># write(c, rsi, rdx)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">edi</span><span class="p">,</span><span class="w"> </span><span class="no">ebp</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">syscall</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span><span class="ln"><span class="nl">fail:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">edi</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="mi">60</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">syscall</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.data</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.balign</span><span class="w"> </span><span class="mi">8</span>
+</span><span class="ln"><span class="nl">ign:</span><span class="w">    </span><span class="na">.quad</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="w">                </span><span class="c1"># struct sigaction with SIG_IGN</span>
+</span></code></pre><textarea class="raw" hidden># httpd.s: a web server without any library. Linux, x86-64.
+    .intel_syntax noprefix
+    .section .rodata
+addr:   .short 2                        # AF_INET
+        .byte 0x1f, 0x90                # port 8080, big-endian
+        .byte 127, 0, 0, 1              # only this computer
+        .zero 8
+one:    .long 1
+ok:     .ascii &quot;HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nConnection: close\r\n\r\nYou asked for &quot;
+    .equ oklen, . - ok
+bad:    .ascii &quot;HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n&quot;
+    .equ badlen, . - bad
+nl:     .ascii &quot;\n&quot;
+    .bss
+buf:    .zero 4096
+    .text
+    .globl _start
+_start:
+    mov edi, 13                         # SIGPIPE: ignore it, or a client that hangs up kills us
+    lea rsi, [rip + ign]
+    xor edx, edx
+    mov r10d, 8
+    mov eax, 13                         # rt_sigaction
+    syscall
+    mov edi, 2                          # socket(AF_INET, SOCK_STREAM, 0)
+    mov esi, 1
+    xor edx, edx
+    mov eax, 41
+    syscall
+    test eax, eax
+    js fail
+    mov ebx, eax                        # rbx = the listening socket
+    mov edi, ebx                        # setsockopt(s, SOL_SOCKET, SO_REUSEADDR, &amp;one, 4)
+    mov esi, 1
+    mov edx, 2
+    lea r10, [rip + one]
+    mov r8d, 4
+    mov eax, 54
+    syscall
+    mov edi, ebx                        # bind(s, &amp;addr, 16)
+    lea rsi, [rip + addr]
+    mov edx, 16
+    mov eax, 49
+    syscall
+    test eax, eax
+    js fail
+    mov edi, ebx                        # listen(s, 16)
+    mov esi, 16
+    mov eax, 50
+    syscall
+serve:
+    mov edi, ebx                        # accept(s, 0, 0)
+    xor esi, esi
+    xor edx, edx
+    mov eax, 43
+    syscall
+    test eax, eax
+    js serve
+    mov ebp, eax                        # rbp = the connection
+    mov edi, ebp                        # read(c, buf, 4096)
+    lea rsi, [rip + buf]
+    mov edx, 4096
+    xor eax, eax
+    syscall
+    cmp rax, 14                         # shortest request: &quot;GET / HTTP/1.1&quot;
+    jl reject
+    lea r12, [rip + buf]
+    lea r13, [r12 + rax]                # r13 = end of what we received
+    cmp dword ptr [r12], 0x20544547     # &quot;GET &quot;
+    jne reject
+    add r12, 4                          # r12 = start of the path
+    mov r14, r12
+1:  cmp r14, r13
+    jae reject                          # no space before the end: malformed
+    cmp byte ptr [r14], &#x27; &#x27;
+    je 2f
+    inc r14
+    jmp 1b
+2:  sub r14, r12                        # r14 = length of the path
+    lea rsi, [rip + ok]
+    mov edx, oklen
+    call send
+    mov rsi, r12
+    mov rdx, r14
+    call send
+    lea rsi, [rip + nl]
+    mov edx, 1
+    call send
+    jmp done
+reject:
+    lea rsi, [rip + bad]
+    mov edx, badlen
+    call send
+done:
+    mov edi, ebp                        # close(c)
+    mov eax, 3
+    syscall
+    jmp serve
+send:                                   # write(c, rsi, rdx)
+    mov edi, ebp
+    mov eax, 1
+    syscall
+    ret
+fail:
+    mov edi, 1
+    mov eax, 60
+    syscall
+    .data
+    .balign 8
+ign:    .quad 1, 0, 0, 0                # struct sigaction with SIG_IGN</textarea></div>
+<ul>
+<li><strong>L4–L7</strong> The socket address, prepared by the <button type="button" class="gl" data-g="assembler">assembler</button>. The port is written byte by byte, high byte first.</li>
+<li><strong>L19–L24</strong> <code>rt_sigaction(SIGPIPE, SIG_IGN)</code>. No handler runs, so no restorer is needed.</li>
+<li><strong>L25–L32</strong> Create the socket. Check for an error, as always with a negative result.</li>
+<li><strong>L33–L39</strong> <code>SO_REUSEADDR</code> lets you restart the server at once.</li>
+<li><strong>L40–L50</strong> <code>bind</code> and <code>listen</code>.</li>
+<li><strong>L51–L59</strong> <code>accept</code> waits. If it fails (say, interrupted by a signal), just try again.</li>
+<li><strong>L60–L64</strong> One <code>read</code>. Our buffer takes at most 4096 bytes, and the kernel never writes more than we allow.</li>
+<li><strong>L65–L70</strong> The first checks: long enough, and "GET ".</li>
+<li><strong>L71–L78</strong> Search for the space, but only within the bytes that arrived.</li>
+<li><strong>L79–L89</strong> The answer in three parts: header, path, newline.</li>
+<li><strong>L90–L98</strong> Malformed requests, and closing the connection on every path.</li>
+<li><strong>L99–L103</strong> <code>send</code> uses the connection in <code>ebp</code>.</li>
+<li><strong>L108–L110</strong> <code>SIG_IGN</code> is the value 1 in place of a handler address.</li>
+</ul>
+<p>A session:</p>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">$ gcc -nostdlib -static httpd.s -o httpd &amp;&amp; ./httpd &amp;
+</span><span class="ln">$ curl -i http://127.0.0.1:8080/hello/world
+</span><span class="ln">HTTP/1.1 200 OK
+</span><span class="ln">Content-Type: text/plain
+</span><span class="ln">Connection: close
+</span><span class="ln">
+</span><span class="ln">You asked for /hello/world
+</span><span class="ln">$ curl -i -X POST http://127.0.0.1:8080/x
+</span><span class="ln">HTTP/1.1 400 Bad Request
+</span><span class="ln">Connection: close
+</span></code></pre><textarea class="raw" hidden>$ gcc -nostdlib -static httpd.s -o httpd &amp;&amp; ./httpd &amp;
+$ curl -i http://127.0.0.1:8080/hello/world
+HTTP/1.1 200 OK
+Content-Type: text/plain
+Connection: close
+
+You asked for /hello/world
+$ curl -i -X POST http://127.0.0.1:8080/x
+HTTP/1.1 400 Bad Request
+Connection: close</textarea></div>
+<p>The finished program is under 10 KB. It still has simplifications: it assumes that a request arrives in one piece and that <code>write</code> takes everything at once (sections 37.4 and 13.7). Don't put it on the open internet.</p></div></details>
+</section><section class="msec" data-second="0"><h2 id="five-books-one-chapter"><a class="anchor" href="#five-books-one-chapter">#</a>Five books, one chapter</h2><div class="sec-meta">about 1 min</div>
+<div class="mergebox"><div class="sc-h">What they agree on</div><p>Everything is a descriptor. Check every result, expect interruptions, and distrust the other side.</p><div class="sc-h">What each book adds</div><ul class="mergelist"><li><a href="../five-books.html#five-csapp"><b>CS:APP</b></a> leads from files and signals to a small web server in C, and then makes it handle many clients.<div class="chaps"><span class="chap" title="Exceptional Control Flow">Ch. 8 <span class="muted">→ 37.2</span></span> <span class="chap" title="System-Level I/O">Ch. 10 <span class="muted">→ 37.1</span></span> <span class="chap" title="Network Programming">Ch. 11 <span class="muted">→ 37.3, 37.4, 37.5</span></span> <span class="chap" title="Concurrent Programming">Ch. 12 <span class="muted">→ 37.5</span></span></div></li><li><a href="../five-books.html#five-armsmith"><b>Smith (ARM64)</b></a> contributes files and error checks through raw system calls.<div class="chaps"><span class="chap" title="Linux Operating System Services">Ch. 7 <span class="muted">→ 37.1</span></span></div></li></ul><div class="sc-h">Where they differ</div><p>CS:APP wraps each call in a helper that ends the program on an error. That is fine for teaching, and wrong for a server. The project here has to survive bad clients.</p><p class="small muted">"Ch. 3 → 5.1" means: topics of Chapter 3 of that book are taught in section 5.1 here.</p></div></section>
+  <div class="module-done"><button class="btn" id="mark-done" data-mod="37-processes-signals-network">Mark module as completed ✓</button></div>
+  <nav class="prevnext"><a class="prev" href="36-dynamic-memory.html">← 36. Dynamic Memory: Write Your Own malloc</a><a class="next" href="38-images-and-signals.html">38. Images, Statistics and Signals with SIMD →</a></nav>
+</article></main>
+</div>
+<div id="toast" class="toast" hidden></div>
+<div id="glpop" class="glpop" role="tooltip" hidden></div>
+<script src="../assets/glossary.js?v=53c0636734" defer></script>
+<script src="../assets/search-index.js?v=53c0636734" defer></script>
+<script src="../assets/memviz.js?v=53c0636734" defer></script>
+<script src="../assets/rvsim.js?v=53c0636734" defer></script>
+<script src="../assets/x86trace.js?v=53c0636734" defer></script>
+<script src="../assets/widgets.js?v=53c0636734" defer></script>
+<script src="../assets/app.js?v=53c0636734" defer></script>
+</body>
+</html>

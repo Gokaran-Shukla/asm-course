@@ -690,10 +690,18 @@ results: leaky 1, ct 1 (equal); leaky 0, ct 0 (different)
 The leaky comparison's time grows steadily with the length of the matching prefix, about 1 tick per matching byte: an observer who can time it learns how many leading bytes of a guess are right, and can recover the secret one byte at a time with 256 guesses per byte instead of 256⁶⁴ guesses in total. The constant-time version takes the same ~100 ticks for every guess (within ±2 ticks of noise), so its timing reveals nothing about where the difference is. It's slower than the leaky version for early mismatches, and that cost is the price of not leaking. Both return the same results.
 :::
 
-## Read more in the books
+## Five books, one chapter
+
+:::merge
+all: Never trust a length, protect the return address, and don't let secrets decide the timing.
+csapp | shows what an overflow does to the stack, and the three standard answers: canaries, random addresses, non-executable memory.
+armsmith | shows the same weakness on ARM64 and how to prevent it.
+differ: Both explain the problem with a deliberate overflow. This course describes the defences, the checks that prevent it (section 24.9) and constant-time code, which neither of them covers.
+:::
+
+**Further reading on this topic**
 
 :::books
-csapp | Section 3.10 | Out-of-bounds memory references, and the standard protections
 andriesse | Chapter 1 and the parts on instrumentation | Tools that analyse and harden programs
 ostep | Chapters 13 to 16 | Memory protection from the point of view of the system
 agner | Manual 5 | The details of the ABI that protections rely on

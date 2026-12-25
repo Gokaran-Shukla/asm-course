@@ -2,7 +2,7 @@
 title: "Strings and Memory Blocks"
 part: Part II · x86-64 Core
 focus: ★★☆ Important
-time: 10 h
+time: 11 h
 summary: Processing bytes, strings and blocks of memory. C strings and their length; the x86 string instructions (movs, stos, lods, scas, cmps) with the rep, repe and repne prefixes and the direction flag; how fast rep movsb and rep stosb really are (ERMS, FSRM); writing memcpy, memset, strlen, strcmp and memchr; word-at-a-time techniques (the has-zero-byte trick) and the alignment rule that makes over-reading safe; overlapping copies (memmove); a preview of SIMD string scanning; byte loops on ARM64 and RISC-V. Project - strlen three ways (byte loop, 8 bytes at a time, 16 bytes with SSE2), checked against the C library and timed on a long string.
 tag: Work with text and blocks of memory, first one byte at a time, then eight, then sixteen.
 first: 1,2,3,8,9
@@ -652,6 +652,83 @@ int main(void) {
 - **L13** Adding 0 or 1 avoids a second branch, so mixed text causes no mispredictions.
 :::
 
+## 12.10 SSE4.2: string instructions for vector registers
+
+SSE4.2 brought four instructions that compare 16 characters with 16 others *in all combinations*. The most useful one is `pcmpistri`. It treats both operands as text that ends at the first 0. An immediate byte chooses the question:
+
+| Immediate | Question | Use |
+|---|---|---|
+| `0x00` | which character of the text is one of *this set*? | find any separator |
+| `0x04` | which character lies in one of *these ranges*? | find a letter or digit |
+| `0x08` | where do the two strings differ? (with `0x10` negation) | compare |
+| `0x0C` | where does *this word* begin? | search |
+
+The answer comes in `ecx` (the position of the first hit, or 16) and in the flags: **CF = 1** if there was a hit, and **ZF = 1** if the text ended in this block.
+
+It looks like magic, but it takes about 10 cycles. For a single character, `pcmpeqb` with `pmovmskb` (section 12.6) is faster. For a set of up to 16 characters, `pcmpistri` is very convenient. For heavy work, modern parsers use `pshufb` as a table instead.
+
+:::exercise Find the first separator
+Write `long find_any(const char *s, const char *set)` in x86-64: the position of the first character of `s` that occurs in `set`, or −1. `s` is aligned to 16 bytes, and `set` is a 16-byte block, padded with zeros.
+:::hint
+Load the set once. In the loop: `pcmpistri xmm0, xmmword ptr [rdi + rax], 0`, then `jc` for a hit and `jz` for the end, in this order.
+:::
+```asm starter
+    .intel_syntax noprefix
+    .text
+    .globl find_any
+find_any:
+    movdqu xmm0, xmmword ptr [rsi]
+    xor eax, eax
+1:  pcmpistri xmm0, xmmword ptr [rdi + rax], 0
+    jz 3f
+    jc 2f
+    add rax, 16
+    jmp 1b
+2:  add rax, rcx
+    ret
+3:  mov rax, -1
+    ret
+```
+```asm solution
+    .intel_syntax noprefix
+    .text
+    .globl find_any
+find_any:
+    movdqu xmm0, xmmword ptr [rsi]                 # the set
+    xor eax, eax
+1:  pcmpistri xmm0, xmmword ptr [rdi + rax], 0     # equal to any of them?
+    jc 2f                                          # a hit in this block
+    jz 3f                                          # no hit, and the text ends here
+    add rax, 16
+    jmp 1b
+2:  add rax, rcx                                   # block start + position in the block
+    ret
+3:  mov rax, -1
+    ret
+```
+```c tests
+long find_any(const char *s, const char *set);
+int main(void) {
+    static const char set[16] = " ,;\t\n";
+    static char s[64] __attribute__((aligned(16)));
+    strcpy(s, "assembly");
+    CHECK_INT(find_any(s, set), -1);
+    strcpy(s, "name;value");
+    CHECK_INT(find_any(s, set), 4);
+    strcpy(s, "averyveryverylongword, then more");
+    CHECK_INT(find_any(s, set), 21);
+    strcpy(s, "exactly16letters");
+    CHECK_INT(find_any(s, set), -1);
+    strcpy(s, "");
+    CHECK_INT(find_any(s, set), -1);
+    return CM_DONE();
+}
+```
+- **L7** The block is aligned, so reading 16 bytes never crosses into the next page (section 12.4).
+- **L8–L9** Hit first, then the end. The starter asked in the other order, and so it missed hits in the *last* block, where both flags are set.
+- **L12** `ecx` counts from the start of the block.
+:::
+
 ## This module on one page
 
 - A C string ends with a 0 byte. Its length isn't stored anywhere.
@@ -872,11 +949,18 @@ glibc        51.57 bytes/cycle
 The word version is about 6 times faster than the byte loop and SSE2 about 13 times. glibc is faster still: it uses AVX2 (32 bytes per compare), processes several vectors per iteration, and combines their masks before branching once. The structure, though, is exactly this one: aligned loads, a mask for the first block, compare, move-mask, `tzcnt`.
 :::
 
-## Read more in the books
+## Five books, one chapter
+
+:::merge
+all: A string is a loop with a condition for the end. Make it correct byte by byte, then make it fast with larger steps.
+hyde | has two chapters for it: number-to-text conversion, and the string instructions including the SIMD ones and the danger at page borders.
+kusswurm | counts, compares, copies and reverses arrays with the string instructions, and returns to text with SIMD in the advanced chapter.
+differ: Hyde also uses strings that carry their length, while C strings end with a zero. The zero costs a search for the end every time, and the length costs a few bytes. Sections 12.4 and 12.10 are about making the search cheap.
+:::
+
+**Further reading on this topic**
 
 :::books
 duntemann | Chapters 9 and 11 | Builds a hex-dump program step by step, then covers the string instructions
-hyde | Chapter 14 | The string instructions in full detail
 hackers | Chapter 6 | Finding a zero byte in a word, and similar searches
-csapp | Section 2.1 | How text and numbers share the same bytes
 :::

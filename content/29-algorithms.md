@@ -846,11 +846,18 @@ first, last  : 204 4294967242
 The radix sort is about 7× faster than `qsort`. Part of `qsort`'s cost is the call to the comparison function for each of its ~2.3 × 10⁸ comparisons (n log₂ n ≈ 10⁷ × 23), and part is mispredicted comparison branches; the radix sort performs 4 passes of predictable, sequential work per key. Run-to-run variation of 20 % comes from the shared test machine; the ratio is stable. A C++ `std::sort` (inlined comparisons) would be roughly 2–3× faster than `qsort`, and still well behind radix sort for this key type.
 :::
 
-## Read more in the books
+## Five books, one chapter
+
+:::merge
+all: First the right algorithm, then the right layout in memory, then the instructions.
+cod | develops a complete sorting program from C to RISC-V, register by register. It is the best model for writing a longer routine in an orderly way.
+hyde | adds the bit-level tools: counting, searching and sets of bits.
+differ: Textbooks count comparisons. On today's processors cache misses and mispredictions decide, so the winner for 30 elements isn't the winner for 30 million.
+:::
+
+**Further reading on this topic**
 
 :::books
 hackers | Chapters 5, 11 and 14 | Bit counting, integer functions and CRCs in depth
-csapp | Chapters 5 and 6 | Why locality can beat operation counts
 perfbook | Chapters 8 and 10 | Data layouts and branch-free search, measured
-hyde | Chapter 10 | Trading calculation for tables
 :::

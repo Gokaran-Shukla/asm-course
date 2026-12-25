@@ -819,11 +819,20 @@ Interpretation: about 1.8 ns (4–5 cycles) up to 32 KiB, so the buffer fits in 
 The same machine reads a *sequential* array at well under 1 ns per 8-byte element even from DRAM, because the prefetcher overlaps the misses. Latency-bound code (linked lists, trees, hash tables with random access) and bandwidth-bound code (arrays) behave completely differently, and the assembly that runs them can be identical.
 :::
 
-## Read more in the books
+## Five books, one chapter
+
+:::merge
+all: Fetch, decode, execute, and keep the data close. Speed comes from overlapping instructions and from caches that are nearly always right.
+csapp | looks from the program downwards: which habits in your code create locality.
+cod | looks from the hardware upwards: how a pipeline and a cache are built, with formulas for their speed.
+hyde | explains how x86-64 programs lay out code, constants, variables and stack in memory.
+kusswurm | gives a compact tour of the x86-64 registers, flags and data types.
+differ: CS:APP designs its own small processor (Y86-64), and Patterson and Hennessy use RISC-V. Both arrive at the same five steps. Section 3.10 lets you write such a machine yourself, and Module 33 goes down to the gates.
+:::
+
+**Further reading on this topic**
 
 :::books
-cod | Chapters 4 and 5 | Builds the five-stage pipeline and the caches step by step, using RISC-V
-csapp | Chapters 4 and 6 | Designs a small processor (Y86-64) that you can simulate, then explains locality
 caqa | Appendices B and C | The same two topics in more depth
 drepper | Sections 2 and 3 | Where the cache numbers come from
 :::

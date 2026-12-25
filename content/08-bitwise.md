@@ -2,7 +2,7 @@
 title: "Bitwise Operations, Shifts and Bit Manipulation"
 part: Part II · x86-64 Core
 focus: ★★★ Core
-time: 11 h
+time: 12 h
 summary: Working with individual bits. AND, OR, XOR and NOT with masks (set, clear, toggle, test a bit; bt, bts, btr, btc); logical and arithmetic shifts, how the count is masked, shifting as multiplication and division (and why sar rounds toward minus infinity), double shifts (shld, shrd) and rotates (rol, ror, rcl, rcr); bit fields (extract and insert with shifts and masks, BMI2's bextr, bzhi, pdep, pext, shlx); counting bits (popcnt, lzcnt, tzcnt, bsr, bsf) and the classic bit tricks; the ARM64 bitfield instructions (ubfx, sbfx, bfi, bic, clz, rbit) and RISC-V's shifts and Zbb extension. Project - a Sieve of Eratosthenes on a bit array: count the primes below one million with bt/bts and popcnt.
 tag: Turn single bits on and off, pack several values into one number, and count bits in one instruction.
 first: 1,2,3,4
@@ -728,6 +728,76 @@ int main(void) {
 - The starter *encoded* the number again instead of decoding it.
 :::
 
+## 8.9 Packed arrays: when a byte is too much
+
+A million numbers between 0 and 1,000 need only 10 bits each. Stored as `int`, they take 4 MB, and packed tightly, 1.25 MB. Databases, search engines and genome software store their data like this, because less memory also means fewer cache misses.
+
+Element i of k bits starts at bit position i · k. That is byte (i · k) >> 3, and inside that byte, bit (i · k) & 7. An element may cross a byte border, and even a word border. The trick is to load **eight bytes from the byte address, unaligned**. Then the element is certainly inside, as long as k is at most 57. Shift it down, and cut off the rest.
+
+:::exercise Read from a packed array
+Write `unsigned long get_packed(const void *a, unsigned long i, unsigned k)` in x86-64: element i of an array of k-bit numbers, for 1 ≤ k ≤ 57. (The array has 8 spare bytes at its end.)
+:::hint
+Position = i · k. Load the qword at `a + (position >> 3)`, shift right by `position & 7`, then keep the low k bits: `bzhi` does it, or a mask (1 << k) − 1.
+:::
+```asm starter
+    .intel_syntax noprefix
+    .text
+    .globl get_packed
+get_packed:
+    mov eax, edx
+    imul rax, rsi
+    mov r8, rax
+    shr r8, 3
+    mov rax, qword ptr [rdi + r8]
+    mov ecx, edx
+    mov r9, -1
+    shl r9, cl
+    not r9
+    and rax, r9
+    ret
+```
+```asm solution
+    .intel_syntax noprefix
+    .text
+    .globl get_packed
+get_packed:
+    mov ecx, edx
+    imul rcx, rsi               # the bit position
+    mov r8, rcx
+    shr r8, 3                   # the byte in which it starts
+    mov rax, qword ptr [rdi + r8]
+    and ecx, 7                  # the bit inside that byte
+    shr rax, cl
+    mov ecx, edx
+    mov r9, -1
+    shl r9, cl
+    not r9                      # k ones
+    and rax, r9
+    ret
+```
+```c tests
+unsigned long get_packed(const void *a, unsigned long i, unsigned k);
+static void put(unsigned char *a, unsigned long i, unsigned k, unsigned long v) {
+    for (unsigned b = 0; b < k; b++) { unsigned long p = i * k + b; if (v >> b & 1) a[p / 8] |= 1 << p % 8; }
+}
+int main(void) {
+    int bad = 0;
+    for (unsigned k = 1; k <= 57; k++) {
+        unsigned char a[100 * 8 + 16] = {0};
+        unsigned long m = (1UL << k) - 1;
+        for (unsigned long i = 0; i < 100; i++) put(a, i, k, i * 0x9E3779B97F4A7C15UL & m);
+        for (unsigned long i = 0; i < 100; i++) bad += get_packed(a, i, k) != (i * 0x9E3779B97F4A7C15UL & m);
+    }
+    CHECK_INT(bad, 0);
+    return CM_DONE();
+}
+```
+- **L5–L8** Position in bits, then in bytes.
+- **L9** One unaligned load covers the element wherever it lies: at most 7 bits of offset plus 57 bits of data are 64.
+- **L10–L11** Move the element down to bit 0. The starter left this out, which goes unnoticed for k = 8, 16 or 32.
+- **L12–L16** The mask with k ones: shift all ones up by k, and invert.
+:::
+
 ## This module on one page
 
 - **AND** with a mask clears bits, **OR** sets them, **XOR** flips them, `test` looks without changing.
@@ -920,11 +990,19 @@ primes below 1000000: 78498
 The whole sieve touches a 122 KiB array (it fits in L2) and runs in a few milliseconds. The bit layout uses 8 times less memory than a byte per number, and counting with `popcnt` processes 64 numbers per instruction. Storing only odd numbers would halve both again.
 :::
 
-## Read more in the books
+## Five books, one chapter
+
+:::merge
+all: AND clears, OR sets, XOR flips, shifts move. With these four and a mask you can pack anything into a register and get it out again.
+csapp | uses bit puzzles to teach you to *reason* about words, and not only to use them.
+hyde | is the most complete: packing and unpacking, runs of bits, searching, reversing, and packed arrays (section 8.9 here).
+kusswurm | introduces the logical and shift instructions with their effect on the flags.
+differ: Older texts count bits with loops and tables. Today `popcnt`, `tzcnt` and `pext` do it in one instruction, if the processor has them. This module teaches the trick first, because it explains the instruction, and then the instruction.
+:::
+
+**Further reading on this topic**
 
 :::books
 hackers | Chapters 2, 5, 7 and 13 | Where these tricks come from, with proofs and many relatives
-hyde | Chapter 12 | Bit fields, bit arrays and packed data
 duntemann | Chapter 9 | Bits, masks and shifts at a beginner's pace
-csapp | Section 2.1 and the Data Lab on its website | A famous set of bit puzzles to test yourself
 :::

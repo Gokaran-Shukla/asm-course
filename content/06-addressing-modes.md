@@ -926,11 +926,20 @@ y = M x (x = 1, 2, 3):
 Check: 2·1 + 0·2 + 1·3 = 5; −1·1 + 3·2 + 2·3 = 11; 4·1 + 4·2 − 2·3 = 6. ✓ Note how different the two functions' memory access patterns are: `matvec` reads `A` in memory order (cache-friendly), while `transpose` writes `dst` down columns, jumping `rows*8` bytes at every step. For large matrices that's the cache-unfriendly pattern of Module 3's widget, which the blocked-transpose extension fixes.
 :::
 
-## Read more in the books
+## Five books, one chapter
+
+:::merge
+all: An address is base + index × size + offset. Whoever can calculate it by hand can read any array or structure in compiler output.
+csapp | derives the formula for nested arrays, and turns it round: find the dimensions from the code (section 6.10 here).
+hyde | covers pointers, arrays, records and unions as data types that you build yourself.
+kusswurm | practises with one- and two-dimensional arrays that come from C++.
+armsmith | shows ARM64's address forms, including the ones that update the pointer.
+cod | compares array and pointer versions of the same loop on RISC-V.
+differ: x86-64 packs the entire formula into one operand, ARM64 half of it, and RISC-V only base + offset. The books therefore write quite different loops for the same C line. Section 6.8 says what each one costs.
+:::
+
+**Further reading on this topic**
 
 :::books
-csapp | Sections 3.8 and 3.9 | Arrays, nested arrays, structures and unions, with "find the dimensions" puzzles
 duntemann | Chapter 9 | Long-mode memory addressing in detail, and tables
-hyde | Chapter 4 | Arrays, structures and pointers from the assembly side
-armsmith | Chapter 5 | ARM64 loads and stores, including pre- and post-indexing
 :::

@@ -896,11 +896,18 @@ Output:
 Each of the 2 016 pixels takes up to 255 iterations. Processing 4 per instruction quarters the number of inner-loop iterations, and the early exit (`movmskps` + `jz`) stops a group as soon as all four of its pixels have escaped; the group costs as much as its slowest pixel, which is why SIMD Mandelbrot code is less than 4× faster near the boundary. The AVX version processes 8 pixels per iteration with the same structure, using `vcmpleps` and `vmovmskps`.
 :::
 
-## Read more in the books
+## Five books, one chapter
+
+:::merge
+all: Line up the data, do the same operation on all lanes, avoid `if`, and treat the leftovers separately.
+hyde | is the reference: each family of data movement, shuffle and arithmetic, alignment included.
+kusswurm | is the workshop: complete functions on pictures and measurements, with C++ versions for comparison.
+armsmith | shows NEON, where the lane layout is written directly on the register.
+differ: Hyde explains *instructions* one after the other, and Kusswurm *problems*. This module takes the instructions in the order in which one problem (a loop over an array) needs them, and Module 38 then takes Kusswurm's approach.
+:::
+
+**Further reading on this topic**
 
 :::books
-kusswurm | Chapters 7 to 9 | Packed integers and packed floating point, with image and statistics examples
-hyde | Chapter 11 | The SSE and AVX instruction families in depth
-csapp | Section 5.4 onwards, and the web aside on SIMD | Where vector code fits into optimisation
 agner | Manual 2, the chapter on vector programming | Practical advice, instruction by instruction
 :::

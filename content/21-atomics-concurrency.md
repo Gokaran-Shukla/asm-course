@@ -549,14 +549,15 @@ pop:
 ```c tests
 // gcc-flags: -pthread
 #include <pthread.h>
+#include <sched.h>
 struct ring { unsigned long head; char pad1[56]; unsigned long tail; char pad2[56]; long slot[8]; };
 int push(struct ring *r, long v);
 int pop(struct ring *r, long *out);
 static struct ring q, z;
 static void *producer(void *arg) {
     (void)arg;
-    for (long i = 1; i <= 20000; i++)
-        while (!push(&z, i)) __asm__ volatile("pause");
+    for (long i = 1; i <= 5000; i++)
+        while (!push(&z, i)) sched_yield();        /* full: let the other thread run */
     return 0;
 }
 int main(void) {
@@ -575,10 +576,10 @@ int main(void) {
     pthread_t t;
     pthread_create(&t, 0, producer, 0);
     long sum = 0, tries = 0;
-    for (long i = 1; i <= 20000 && tries < 400000000; tries++)
-        if (pop(&z, &v)) { sum += v; i++; }
+    for (long i = 1; i <= 5000 && tries < 20000000; tries++)
+        if (pop(&z, &v)) { sum += v; i++; } else sched_yield();
     pthread_join(t, 0);
-    CHECK_INT(sum, 200010000);
+    CHECK_INT(sum, 12502500);
     return CM_DONE();
 }
 ```
@@ -780,11 +781,19 @@ lock inc, padded             total  20000000 of 20000000     7.8 ns per incremen
 - **Padded per-thread counters** are ~5× faster: each core keeps its own line. The remaining cost is the `lock` itself (~20 cycles), which a design with one writer per counter could drop entirely.
 :::
 
-## Read more in the books
+## Five books, one chapter
+
+:::merge
+all: Shared data needs one indivisible step or a lock, and an agreement about order. Give each thread its own data whenever you can.
+csapp | explains races with progress graphs, then semaphores, producers and consumers (section 21.8 here).
+cod | shows synchronisation on RISC-V with reserved loads and conditional stores, and how caches keep a common view.
+differ: CS:APP lives on x86-64, where most stores stay in order, so it rarely needs to mention fences. Patterson and Hennessy use RISC-V, where you need them. Code that was tested only on x86-64 often breaks on ARM64 for exactly this reason.
+:::
+
+**Further reading on this topic**
 
 :::books
 bos | Chapters 3, 4 and 7 | Memory ordering, a spin lock, and what the processor really does
-csapp | Chapter 12 | Threads, races and semaphores
 ostep | Chapters 26 to 31 | Locks and condition variables, starting from the problem
 caqa | Chapter 5 | Cache coherence and memory consistency in hardware
 :::

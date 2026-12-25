@@ -976,11 +976,18 @@ memmem   : found at 67107864, 17.3 ms, 3.89 GB/s
 The AVX2 search is about 9× faster than the naive loop and 1.6× faster than this glibc's `memmem` (which uses the two-way algorithm, designed for guaranteed linear time on adversarial inputs such as `aaaa…ab`). On such adversarial inputs, the first-and-last-byte filter passes at every position and the full compares make the worst case O(n·k): a real library combines both ideas. The timings vary between runs by about 10 %.
 :::
 
-## Read more in the books
+## Five books, one chapter
+
+:::merge
+all: Wider registers bring more speed only if the data, the memory and the loop endings keep up. Masks turn endings and conditions into ordinary cases.
+kusswurm | spends half of the book here: integers, floating point and matrices, first with AVX2 and then again with AVX-512, so that you see what the masks change.
+hyde | explains how to test for a processor feature, and how to deal with blocks that don't fill a register.
+differ: Kusswurm assumes that the processor has the extension, and Hyde asks first. Production code needs both: the fast version, and the question (section 16.6).
+:::
+
+**Further reading on this topic**
 
 :::books
-kusswurm | Chapters 10 to 15 | AVX2 and AVX-512, integer and floating point, with complete programs
 agner | Manual 2, the chapter on vector programming, and Manual 4 | Costs of every instruction, and how to deal with the lanes
 caqa | Chapter 4 | The larger picture: vectors, SIMD and GPUs
-hyde | Chapter 11 | A reference to the AVX instructions
 :::

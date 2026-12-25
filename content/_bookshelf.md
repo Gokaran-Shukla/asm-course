@@ -2,6 +2,8 @@
 
 **How to use them.** Read the module here first, because you can run the code as you go. Then open the matching chapter for another point of view. Every module ends with a short list that says which chapter to open and why.
 
+**The five core books** are mapped chapter by chapter on their own page: [Five books, one course](five-books.html).
+
 **If you read only one**, make it *Computer Systems: A Programmer's Perspective*. If you have never programmed close to the machine, start with Duntemann instead.
 
 **A free shelf.** Agner Fog's manuals, *Performance Analysis and Tuning on Modern CPUs*, *Operating Systems: Three Easy Pieces*, *Rust Atomics and Locks* and *Crafting Interpreters* can all be read online at no cost, and so can the two classic papers by Goldberg and Drepper.

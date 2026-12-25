@@ -1048,11 +1048,20 @@ native C        : 2262 primes,              1.2 ms
 The two `vm:` lines come from the PRINT instruction in each interpreter. All three implementations agree on 2 262, the number of primes below 20 000. The assembly interpreter is about 20 % faster than the C switch version and about 9–10× slower than native code; challenges 1 and 2 explain both ratios, and the extensions list the next steps an interpreter designer would take.
 :::
 
-## Read more in the books
+## Five books, one chapter
+
+:::merge
+all: Fetch, decode, execute: a processor, an interpreter and a virtual machine are the same loop in different materials.
+csapp | builds a processor for its own instruction set, with the same questions that you face here: encoding, registers, errors.
+hyde | contributes the state machine and the indirect jump, the heart of the dispatch loop.
+cod | shows how C is compiled and how Java bytecode is interpreted.
+differ: The hardware does the steps at the same time, software one after the other. That is why an interpreter is 10 to 50 times slower than the machine it runs on, and why JIT compilers exist.
+:::
+
+**Further reading on this topic**
 
 :::books
 nystrom | Part III, A Bytecode Virtual Machine | Builds a complete language in C, with the same dispatch loop as yours
 nystrom | Chapter 6, Parsing Expressions | Recursive descent, explained with patience
 agner | Manual 3, the parts on indirect branches | Why dispatch costs what it costs
-csapp | Chapter 4 | The hardware twin of this module: designing a real processor
 :::

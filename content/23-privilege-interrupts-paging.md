@@ -810,11 +810,18 @@ exit=33
 The first lines come from QEMU's firmware (SeaBIOS) and its network boot ROM; "Booting from Hard Disk.." is the BIOS loading our sector, and the last two lines are our code in real and protected mode. The program reads CR0 directly, something no user-mode program can do.
 :::
 
-## Read more in the books
+## Five books, one chapter
+
+:::merge
+all: The hardware offers a few guarded entrances to the kernel, and a map for each process. The operating system is built on these two mechanisms.
+csapp | explains exceptions and address translation as the programmer sees them, with worked numbers (section 23.7 here).
+cod | explains them from the side of the processor: what happens in the pipeline and in the TLB when something goes wrong.
+differ: The number of levels differs (3 or 4 in the examples, 5 on the newest servers), and so do the names of the bits. The walk is always the same.
+:::
+
+**Further reading on this topic**
 
 :::books
 ostep | Chapters 13 to 23 | Virtual memory from the idea to a complete system
-csapp | Chapters 8 and 9 | Exceptions, and address translation with worked examples
-cod | Section 5.7 | Virtual memory from the hardware side
 rvreader | Chapter 10 | RISC-V's privileged architecture: the clearest one to learn from
 :::

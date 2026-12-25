@@ -122,3 +122,27 @@ virtual address, virtual addresses :: The address your program uses. The hardwar
 virtual memory :: The system that gives every program its own private range of addresses.
 zero extension, zero-extends, zero-extended :: Widening an unsigned value by filling the new upper bits with zeros.
 µop, µops :: A micro-operation: the small internal step into which the processor splits an instruction.
+combinational logic :: Gates whose output depends only on the present inputs. They compute, but they don't remember.
+flip-flop, flip-flops :: A circuit that remembers one bit and takes a new value only on the beat of the clock.
+critical path :: The slowest route through the gates between two registers. It sets the highest possible clock rate.
+direct-mapped :: A cache in which each memory line has only one possible place.
+set-associative :: A cache in which each memory line can go to a few places, called ways.
+write-back :: Changed cache lines are written to memory only when they are thrown out.
+fragmentation :: Memory that is free, but useless, because it lies in pieces that are too small.
+garbage collection, garbage collector :: Freeing memory automatically, once no pointer leads to it any more.
+file descriptor, file descriptors :: A small number by which a process refers to an open file, a pipe or a network connection.
+signal handler :: A function that the kernel makes your program run when a signal arrives.
+network byte order :: Big-endian. Ports and addresses are sent in this order.
+convolution :: Replacing each value by a weighted sum of itself and its neighbours.
+histogram :: A count of how often each value occurs.
+memory-mapped I/O :: Controlling devices by loads and stores to special addresses.
+GPIO :: "General-purpose input/output": pins of a chip that a program can switch or read.
+DMA, direct memory access :: A device moves data to or from memory by itself, without the processor.
+debouncing :: Ignoring the rapid flicker of a mechanical switch when it is pressed.
+name mangling :: C++ puts the parameter types into the symbol name, so that overloaded functions differ.
+shadow space :: 32 bytes that a Windows x64 caller reserves on the stack for the function it calls.
+trampoline, trampolines :: A tiny piece of code that jumps on to a target that is too far away, or adapts the call.
+hypervisor :: The program that runs virtual machines and keeps control of the real hardware.
+NUMA :: A computer with several processors, in which each reaches its own memory faster than the others'.
+Amdahl's law :: The part of a program that can't be sped up limits the speed-up of the whole.
+roofline model :: A picture that shows whether arithmetic or memory bandwidth limits a loop.

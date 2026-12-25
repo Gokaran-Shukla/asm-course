@@ -696,10 +696,11 @@ The disassembly (`aarch64-linux-gnu-objdump -d fib`) shows the fixed-length enco
 ```
 :::
 
-## Read more in the books
+## Five books, one chapter
 
-:::books
-armsmith | Chapters 2 to 6 | The same ground at a slower pace, on real boards
-cod | Section 2.18 | A compact view of the ARMv8 instruction set beside RISC-V
-csapp | Chapter 3 | Read it with an ARM64 listing next to it: the concepts carry over
+:::merge
+all: Load, calculate, store. Set the flags only when you want to. Save `x30` before you call.
+armsmith | covers this ground in Chapters 2 to 7 with programs for the Raspberry Pi, from adding numbers to system calls.
+cod | places ARM beside other RISC designs in its survey, which shows what is special about it.
+differ: Smith teaches ARM64 as a first assembly language. This module assumes that you know x86-64, so it goes faster and starts from the differences (section 25.8).
 :::

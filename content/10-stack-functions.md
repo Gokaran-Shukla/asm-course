@@ -936,12 +936,21 @@ backtrace:
 This is exactly what `gdb`'s `bt` and profilers like `perf` (with `--call-graph fp`) do, using the symbol table instead of a hand-written one. Without frame pointers the chain doesn't exist, and they must instead interpret the DWARF unwind tables that compilers emit as `.cfi_*` directives: slower and more fragile, which is why frame pointers are back in fashion.
 :::
 
-## Read more in the books
+## Five books, one chapter
+
+:::merge
+all: A call is a contract about arguments, results, saved registers and the stack. Follow it even when nobody seems to be looking.
+csapp | explains frames and recursion on Linux with clear pictures of the stack.
+hyde | is the most detailed about parameters, local variables and procedure pointers, in the Windows convention.
+kusswurm | is the only one of the five with both conventions side by side, Windows and Linux, `xmm` registers included.
+armsmith | shows frames on ARM64, where the return address starts in a register.
+cod | does the same on RISC-V, with leaf and nested functions.
+differ: This is the topic where the books *contradict* each other, because the systems do. The first integer argument is in `rdi` (Linux), `rcx` (Windows), `x0` (ARM64) or `a0` (RISC-V). Section 40.4 has the comparison table.
+:::
+
+**Further reading on this topic**
 
 :::books
-csapp | Section 3.7 | Procedures, frames and recursion, explained with clear stack pictures
 duntemann | Chapters 8 and 10 | The stack and procedures from the beginning
 agner | Manual 5: Calling conventions | The exact rules for each compiler and operating system
-hyde | Chapter 5 | Procedures and parameters, in the Windows convention
-armsmith | Chapter 6 | Functions and the stack on ARM64
 :::

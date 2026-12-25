@@ -2,7 +2,7 @@
 title: "Performance: Pipelines, Latency and Measurement"
 part: Part III · Tools and Techniques
 focus: ★★★ Core
-time: 13 h
+time: 14 h
 summary: Why some code is fast. How an out-of-order core executes - fetch, decode, µops, renaming, schedulers and ports, retirement; latency versus throughput and the critical path; measuring correctly with rdtsc and rdtscp, serialisation, the TSC versus the core clock, best-of-N timing and perf stat counters (cycles, instructions, IPC, branch and cache misses); breaking dependency chains with several accumulators; unrolling and its limits; the memory hierarchy in cycles, prefetching, store-to-load forwarding and alignment; branch misprediction versus conditional moves; micro-architectural traps - partial registers, false dependencies, denormals, 4K aliasing; static analysers (llvm-mca, uiCA) and instruction tables. Project - a micro-benchmark harness that measures instruction latency and throughput on your own processor.
 tag: Find out what your code is waiting for, then remove the wait.
 first: 1,2,3,5,6
@@ -635,6 +635,40 @@ int main(void) {
 - To reach the throughput bound of 0.5, combine this with several accumulators (section 20.3) and SIMD.
 :::
 
+## 20.11 The iron law, and why clocks stopped rising
+
+All of performance fits into one formula, the **iron law**:
+
+**time = instructions × cycles per instruction ÷ clock rate**
+
+Each factor has its owner. The algorithm and the compiler determine the number of instructions. The processor's design and your dependency chains determine the cycles per instruction. Physics determines the clock. Whoever improves one factor must watch the others: SIMD reduces the instructions, but may lower the clock, and unrolling adds instructions in order to reduce the cycles.
+
+It also warns against quoting a single number. "3 instructions per cycle" says nothing if the program executes twice as many instructions as necessary.
+
+**Why not simply 10 GHz?** The power that a chip consumes grows roughly like
+
+**power ∝ capacitance × voltage² × frequency**
+
+and a higher frequency needs a higher voltage. So power grows almost with the *third* power of the clock. Around 2005 chips reached the limit of what can be cooled (about 100 to 200 watts), and since then the clock has hardly moved. The extra transistors became cores and wider vectors instead. That is the reason for Modules 15, 16, 21 and 41.
+
+:::quiz single
+Version A executes 10 billion instructions at 2 instructions per cycle, and version B 4 billion at 1 per cycle, on the same clock. Which one is faster?
+- [ ] A, because its IPC is higher
+- [x] B: 4 billion cycles against 5 billion
+- [ ] They are equal
+- [ ] It can't be decided without the clock rate
+> A: 10 / 2 = 5 billion cycles. B: 4 / 1 = 4 billion. The clock is the same, so it cancels out. A lower IPC with much less work wins.
+:::
+
+:::quiz single
+A chip lowers its voltage and its frequency by 20 % each. By how much does the power fall, approximately?
+- [ ] 20 %
+- [ ] 40 %
+- [x] 50 %
+- [ ] 80 %
+> 0.8² × 0.8 = 0.51. For 20 % less speed you use half the power, so two slower cores can do more than one fast core with the same energy. That sentence explains the multi-core era.
+:::
+
 ## This module on one page
 
 - Measure before you change anything, and again afterwards. Use the best of many runs.
@@ -848,11 +882,21 @@ load, dependent (L1 latency)         3.79     5.13
 Interpretation: `imul` has a latency of 3 cycles and a throughput of 1 per cycle; an L1 load takes about 5 cycles (Ice Lake's documented 5 for this addressing form); a 64-bit division with these operands plus the `or` takes about 14–15 cycles. The `add` row is ~1.0 by construction (it's measured twice: once as the reference and once as a row). The second run shows the noise level: a few percent, because the core frequency changed slightly between measuring the reference and the kernels. These values match the uops.info tables for Ice Lake within that noise.
 :::
 
-## Read more in the books
+## Five books, one chapter
+
+:::merge
+all: Measure, find the bottleneck, change one thing, and measure again.
+csapp | takes one tiny loop from about ten cycles per element to below one, step by step, and explains each step. It is a masterpiece of teaching.
+cod | supplies the laws: time = instructions × CPI / clock, Amdahl, and the power wall (sections 20.9 and 20.11).
+kusswurm | ends with a list of guidelines for instructions, memory and branches.
+armsmith | optimises loops for ARM64.
+differ: The books measure on different processors, so their *numbers* disagree. The *order* of the costs doesn't: register, L1, L2, L3, memory. Trust the ratios, and measure the rest on your machine.
+:::
+
+**Further reading on this topic**
 
 :::books
 perfbook | Chapters 2 to 6, then 8 to 11 | Measuring, the top-down method, and one chapter for each kind of bottleneck
-csapp | Chapter 5 | Derives the latency and throughput bounds step by step from one small loop
 agner | Manuals 2, 3 and 4 | Assembly optimisation, microarchitecture and instruction tables
 caqa | Chapter 3 | How out-of-order execution works inside
 :::

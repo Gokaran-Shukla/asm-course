@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assembly from Any Language · Assembly Mastery</title>
+<meta name="description" content="Learn assembly language from the bits up: how the processor really works, x86-64 in depth, ARM64 and RISC-V, the calling conventions and system interfaces that connect assembly to C and the operating system, SIMD, performance, linking and debugging, and real programs written and run in your browser">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%232f5fb4'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>ASM</text></svg>">
+<script>try{var t=localStorage.getItem('asm-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
+<link rel="stylesheet" href="../assets/style.css?v=53c0636734">
+<link rel="stylesheet" href="../assets/pygments.css?v=53c0636734">
+
+</head>
+<body data-page="module" data-root="../">
+<div class="progress-bar" id="readbar"></div>
+<header class="topbar">
+  <button class="icon-btn" id="menu-btn" aria-label="Open navigation">☰</button>
+  <a class="brand" href="../index.html"><span class="logo">ASM</span> <span>Assembly Mastery</span></a>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Search the course…  ( / )" autocomplete="off" aria-label="Search">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <nav class="top-links">
+    <a href="../five-books.html">Five Books</a>
+    <a href="../glossary.html">Glossary</a>
+    <a href="../playground.html">Playground</a>
+    <a href="../arena.html">Practice Arena</a>
+    <a href="../progress.html">Progress</a>
+  </nav>
+  <button class="icon-btn" id="theme-btn" aria-label="Toggle dark mode">◐</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar"><div class="side-head">Course modules</div><ol class="modlist"><li class="side-part">Part I · Foundations</li><li class=""><a href="../modules/01-why-assembly.html" data-mod="01-why-assembly"><span class="mnum">1</span><span class="mtitle">Why Assembly? Your First Programs</span><span class="mprog" data-mod="01-why-assembly"></span></a></li><li class=""><a href="../modules/02-numbers.html" data-mod="02-numbers"><span class="mnum">2</span><span class="mtitle">Numbers in the Machine: Bits, Integers and Characters</span><span class="mprog" data-mod="02-numbers"></span></a></li><li class=""><a href="../modules/03-computer-organisation.html" data-mod="03-computer-organisation"><span class="mnum">3</span><span class="mtitle">How the Machine Runs Instructions</span><span class="mprog" data-mod="03-computer-organisation"></span></a></li><li class=""><a href="../modules/04-toolchain.html" data-mod="04-toolchain"><span class="mnum">4</span><span class="mtitle">The Toolchain: Assembler, Linker, ELF and Debugger</span><span class="mprog" data-mod="04-toolchain"></span></a></li><li class="side-part">Part II · x86-64 Core</li><li class=""><a href="../modules/05-registers-data-movement.html" data-mod="05-registers-data-movement"><span class="mnum">5</span><span class="mtitle">Registers and Data Movement</span><span class="mprog" data-mod="05-registers-data-movement"></span></a></li><li class=""><a href="../modules/06-addressing-modes.html" data-mod="06-addressing-modes"><span class="mnum">6</span><span class="mtitle">Memory and Addressing Modes</span><span class="mprog" data-mod="06-addressing-modes"></span></a></li><li class=""><a href="../modules/07-arithmetic-flags.html" data-mod="07-arithmetic-flags"><span class="mnum">7</span><span class="mtitle">Integer Arithmetic and the Flags</span><span class="mprog" data-mod="07-arithmetic-flags"></span></a></li><li class=""><a href="../modules/08-bitwise.html" data-mod="08-bitwise"><span class="mnum">8</span><span class="mtitle">Bitwise Operations, Shifts and Bit Manipulation</span><span class="mprog" data-mod="08-bitwise"></span></a></li><li class=""><a href="../modules/09-control-flow.html" data-mod="09-control-flow"><span class="mnum">9</span><span class="mtitle">Control Flow: Branches, Loops and Switches</span><span class="mprog" data-mod="09-control-flow"></span></a></li><li class=""><a href="../modules/10-stack-functions.html" data-mod="10-stack-functions"><span class="mnum">10</span><span class="mtitle">The Stack and Functions: the System V ABI</span><span class="mprog" data-mod="10-stack-functions"></span></a></li><li class=""><a href="../modules/11-interfacing-c.html" data-mod="11-interfacing-c"><span class="mnum">11</span><span class="mtitle">Assembly and C Together</span><span class="mprog" data-mod="11-interfacing-c"></span></a></li><li class=""><a href="../modules/12-strings.html" data-mod="12-strings"><span class="mnum">12</span><span class="mtitle">Strings and Memory Blocks</span><span class="mprog" data-mod="12-strings"></span></a></li><li class=""><a href="../modules/13-system-calls.html" data-mod="13-system-calls"><span class="mnum">13</span><span class="mtitle">System Calls and Programs Without libc</span><span class="mprog" data-mod="13-system-calls"></span></a></li><li class=""><a href="../modules/14-floating-point.html" data-mod="14-floating-point"><span class="mnum">14</span><span class="mtitle">Floating Point: SSE Scalar Arithmetic</span><span class="mprog" data-mod="14-floating-point"></span></a></li><li class=""><a href="../modules/15-simd-sse-avx.html" data-mod="15-simd-sse-avx"><span class="mnum">15</span><span class="mtitle">SIMD I: SSE and AVX</span><span class="mprog" data-mod="15-simd-sse-avx"></span></a></li><li class=""><a href="../modules/16-simd-avx2-avx512.html" data-mod="16-simd-avx2-avx512"><span class="mnum">16</span><span class="mtitle">SIMD II: AVX2 and AVX-512</span><span class="mprog" data-mod="16-simd-avx2-avx512"></span></a></li><li class="side-part">Part III · Tools and Techniques</li><li class=""><a href="../modules/17-macros-directives-syntax.html" data-mod="17-macros-directives-syntax"><span class="mnum">17</span><span class="mtitle">Macros, Directives, AT&amp;T Syntax and NASM</span><span class="mprog" data-mod="17-macros-directives-syntax"></span></a></li><li class=""><a href="../modules/18-reading-compiler-output.html" data-mod="18-reading-compiler-output"><span class="mnum">18</span><span class="mtitle">Reading Compiler Output</span><span class="mprog" data-mod="18-reading-compiler-output"></span></a></li><li class=""><a href="../modules/19-debugging-reverse-engineering.html" data-mod="19-debugging-reverse-engineering"><span class="mnum">19</span><span class="mtitle">Debugging and Reverse Engineering Your Own Programs</span><span class="mprog" data-mod="19-debugging-reverse-engineering"></span></a></li><li class=""><a href="../modules/20-performance.html" data-mod="20-performance"><span class="mnum">20</span><span class="mtitle">Performance: Pipelines, Latency and Measurement</span><span class="mprog" data-mod="20-performance"></span></a></li><li class=""><a href="../modules/21-atomics-concurrency.html" data-mod="21-atomics-concurrency"><span class="mnum">21</span><span class="mtitle">Atomics and Concurrency</span><span class="mprog" data-mod="21-atomics-concurrency"></span></a></li><li class=""><a href="../modules/22-linkers-loaders-elf.html" data-mod="22-linkers-loaders-elf"><span class="mnum">22</span><span class="mtitle">Linkers, Loaders and ELF</span><span class="mprog" data-mod="22-linkers-loaders-elf"></span></a></li><li class="side-part">Part IV · Systems</li><li class=""><a href="../modules/23-privilege-interrupts-paging.html" data-mod="23-privilege-interrupts-paging"><span class="mnum">23</span><span class="mtitle">Privilege, Interrupts, Paging and Booting</span><span class="mprog" data-mod="23-privilege-interrupts-paging"></span></a></li><li class=""><a href="../modules/24-security-aware-assembly.html" data-mod="24-security-aware-assembly"><span class="mnum">24</span><span class="mtitle">Security-Aware Assembly</span><span class="mprog" data-mod="24-security-aware-assembly"></span></a></li><li class="side-part">Part V · Other Architectures</li><li class=""><a href="../modules/25-arm64-fundamentals.html" data-mod="25-arm64-fundamentals"><span class="mnum">25</span><span class="mtitle">ARM64 I: Registers, Instructions and the Calling Convention</span><span class="mprog" data-mod="25-arm64-fundamentals"></span></a></li><li class=""><a href="../modules/26-arm64-advanced.html" data-mod="26-arm64-advanced"><span class="mnum">26</span><span class="mtitle">ARM64 II: Floating Point, NEON and the Memory Model</span><span class="mprog" data-mod="26-arm64-advanced"></span></a></li><li class=""><a href="../modules/27-riscv-fundamentals.html" data-mod="27-riscv-fundamentals"><span class="mnum">27</span><span class="mtitle">RISC-V I: The Base ISA and the Calling Convention</span><span class="mprog" data-mod="27-riscv-fundamentals"></span></a></li><li class=""><a href="../modules/28-riscv-advanced.html" data-mod="28-riscv-advanced"><span class="mnum">28</span><span class="mtitle">RISC-V II: Floating Point, Extensions and Multi-Precision</span><span class="mprog" data-mod="28-riscv-advanced"></span></a></li><li class="side-part">Part VI · Putting It Together</li><li class=""><a href="../modules/29-algorithms.html" data-mod="29-algorithms"><span class="mnum">29</span><span class="mtitle">Algorithms in Assembly</span><span class="mprog" data-mod="29-algorithms"></span></a></li><li class=""><a href="../modules/30-numerical-kernels.html" data-mod="30-numerical-kernels"><span class="mnum">30</span><span class="mtitle">Numerical Kernels with AVX2 and FMA</span><span class="mprog" data-mod="30-numerical-kernels"></span></a></li><li class=""><a href="../modules/31-assembly-in-practice.html" data-mod="31-assembly-in-practice"><span class="mnum">31</span><span class="mtitle">Assembly in Practice: Inline Assembly, Intrinsics, Dispatch and Testing</span><span class="mprog" data-mod="31-assembly-in-practice"></span></a></li><li class=""><a href="../modules/32-capstone-vm.html" data-mod="32-capstone-vm"><span class="mnum">32</span><span class="mtitle">Capstone: A Bytecode Virtual Machine</span><span class="mprog" data-mod="32-capstone-vm"></span></a></li><li class="side-part">Part VII · The Complete Picture</li><li class=""><a href="../modules/33-gates-to-processor.html" data-mod="33-gates-to-processor"><span class="mnum">33</span><span class="mtitle">From Gates to a Processor</span><span class="mprog" data-mod="33-gates-to-processor"></span></a></li><li class=""><a href="../modules/34-arithmetic-and-conversion.html" data-mod="34-arithmetic-and-conversion"><span class="mnum">34</span><span class="mtitle">How Hardware Does Arithmetic, and How Numbers Become Text</span><span class="mprog" data-mod="34-arithmetic-and-conversion"></span></a></li><li class=""><a href="../modules/35-caches-reliability-virtual-machines.html" data-mod="35-caches-reliability-virtual-machines"><span class="mnum">35</span><span class="mtitle">Caches in Depth, Reliable Memory and Virtual Machines</span><span class="mprog" data-mod="35-caches-reliability-virtual-machines"></span></a></li><li class=""><a href="../modules/36-dynamic-memory.html" data-mod="36-dynamic-memory"><span class="mnum">36</span><span class="mtitle">Dynamic Memory: Write Your Own malloc</span><span class="mprog" data-mod="36-dynamic-memory"></span></a></li><li class=""><a href="../modules/37-processes-signals-network.html" data-mod="37-processes-signals-network"><span class="mnum">37</span><span class="mtitle">Files, Signals and the Network Without a Library</span><span class="mprog" data-mod="37-processes-signals-network"></span></a></li><li class=""><a href="../modules/38-images-and-signals.html" data-mod="38-images-and-signals"><span class="mnum">38</span><span class="mtitle">Images, Statistics and Signals with SIMD</span><span class="mprog" data-mod="38-images-and-signals"></span></a></li><li class=""><a href="../modules/39-bare-metal-devices.html" data-mod="39-bare-metal-devices"><span class="mnum">39</span><span class="mtitle">Talking to Devices: Bare Metal Programming</span><span class="mprog" data-mod="39-bare-metal-devices"></span></a></li><li class="active"><a href="../modules/40-assembly-from-any-language.html" data-mod="40-assembly-from-any-language"><span class="mnum">40</span><span class="mtitle">Assembly from Any Language</span><span class="mprog" data-mod="40-assembly-from-any-language"></span></a></li><li class=""><a href="../modules/41-parallel-machines-gpus.html" data-mod="41-parallel-machines-gpus"><span class="mnum">41</span><span class="mtitle">Many Cores, GPUs and Clusters</span><span class="mprog" data-mod="41-parallel-machines-gpus"></span></a></li></ol><div class="side-foot"><a href="../index.html#plan">Study plan</a> · <a href="../cheatsheet.html">Cheat sheet</a> · <a href="../glossary.html">Glossary</a> · <a href="../five-books.html">Five books</a> · <a href="../bookshelf.html">Bookshelf</a> · <a href="../playground.html">Playground</a> · <a href="../arena.html">Practice Arena</a> · <a href="../progress.html">Progress</a></div></aside>
+  <main class="content" id="main">
+<article class="module" data-module="40-assembly-from-any-language">
+  <div class="module-hero">
+    <div class="kicker">Module 40 <span class="pill focus">★★ Deeper</span><span class="pill">⏱ 7 h</span><span class="pill">2 quizzes</span><span class="pill">3 exercises</span></div>
+    <h1>Assembly from Any Language</h1>
+    <p class="lede">Call your assembly functions from Python, C++, Rust, Swift, Kotlin and Windows programs.</p><details class="covers"><summary>Everything this module covers</summary><p>One function, many callers. Why the C ABI is the common language of all languages; shared libraries; Python with ctypes; C++ and name mangling; Rust and unsafe; Java, Kotlin, Swift and Go in outline; callbacks that carry their own data; the Windows x64 convention with its shadow space, and writing functions that work in both worlds; trampolines and jumps that are too far. Project - one dot product in assembly, used from Python, C++ and Rust.</p></details>
+    <div class="mod-score" data-mod="40-assembly-from-any-language"></div>
+  </div>
+  <details class="toc"><summary>In this module: 10 sections</summary><div class="pathbar" role="group" aria-label="How much to show"><button type="button" data-path="all">Everything</button><button type="button" data-path="first">First reading only</button></div><p class="small muted">New to assembly? Choose <b>First reading only</b>: the more advanced sections fold away until you want them.</p><ul class="toclist"><li class=""><a href="#40-1-the-common-language">40.1 The common language</a> <span class="muted small">1 min</span></li><li class=""><a href="#40-2-python-c-and-rust">40.2 Python, C++ and Rust</a> <span class="muted small">15 min</span></li><li class=""><a href="#40-3-java-kotlin-swift-go-and-javascript">40.3 Java, Kotlin, Swift, Go and JavaScript</a> <span class="muted small">2 min</span></li><li class="t2"><a href="#40-4-windows-the-same-processor-other-rules">40.4 Windows: the same processor, other rules</a> <span class="muted small">16 min</span></li><li class="t2"><a href="#40-5-callbacks-that-bring-their-own-luggage">40.5 Callbacks that bring their own luggage</a> <span class="muted small">15 min</span></li><li class="t2"><a href="#40-6-when-a-jump-cant-reach-trampolines">40.6 When a jump can&#x27;t reach: trampolines</a> <span class="muted small">2 min</span></li><li class=""><a href="#this-module-on-one-page">This module on one page</a> <span class="muted small">1 min</span></li><li class=""><a href="#challenge-questions">Challenge questions</a> <span class="muted small">2 min</span></li><li class=""><a href="#plan-your-project-one-function-three-languages">Plan your project: one function, three languages</a> <span class="muted small">3 min</span></li><li class=""><a href="#five-books-one-chapter">Five books, one chapter</a> <span class="muted small">1 min</span></li></ul></details>
+  <p>You have a fast assembly function. The program that needs it is written in Python, or Swift, or runs on Windows. This module shows that the step is small, because nearly all languages can speak one common dialect: the C <button type="button" class="gl" data-g="calling-convention">calling convention</button>.</p>
+<div class="startcard"><div class="sc-h">In plain words</div><p>At an international meeting everyone speaks their own language at home and English in the room. For programs, the C calling convention is that English. You write your function to follow it once, and every language brings its own interpreter.</p><div class="sc-h">When you finish, you can</div><ul><li>put an assembly function into a shared library and call it from Python</li><li>explain what <code>extern "C"</code> does, and why it's needed</li><li>write a function for the Windows calling convention</li></ul><div class="sc-h">Words you will meet <span class="sc-tip">tap one for its meaning</span></div><div class="chips"><button type="button" class="gl chip" data-g="abi">ABI</button><button type="button" class="gl chip" data-g="calling-convention">calling convention</button><button type="button" class="gl chip" data-g="symbol">symbol</button><button type="button" class="gl chip" data-g="dynamic-linker">dynamic linker</button><button type="button" class="gl chip" data-g="callee-saved">callee-saved</button><button type="button" class="gl chip" data-g="caller-saved">caller-saved</button><button type="button" class="gl chip" data-g="position-independent-code">position-independent code</button><button type="button" class="gl chip" data-g="plt">PLT</button></div></div>
+<section class="msec" data-second="0"><h2 id="40-1-the-common-language"><a class="anchor" href="#40-1-the-common-language">#</a>40.1 The common language</h2><div class="sec-meta">about 1 min</div>
+<p>What has to agree when two languages call each other?</p>
+<table>
+<thead>
+<tr>
+<th>Question</th>
+<th>The answer of the C ABI (Linux, x86-64)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>What is the function called?</td>
+<td>exactly the name of the <button type="button" class="gl" data-g="label">label</button></td>
+</tr>
+<tr>
+<td>Where are the arguments?</td>
+<td><code>rdi rsi rdx rcx r8 r9</code>, <code>xmm0</code>–<code>xmm7</code></td>
+</tr>
+<tr>
+<td>Where is the result?</td>
+<td><code>rax</code> or <code>xmm0</code></td>
+</tr>
+<tr>
+<td>What must survive?</td>
+<td><code>rbx rbp r12</code>–<code>r15</code></td>
+</tr>
+<tr>
+<td>How do structures look?</td>
+<td>fields in order, with padding</td>
+</tr>
+</tbody>
+</table>
+<p>A Python list, a C++ <code>std::string</code> or a Rust <code>Vec</code> isn't on this table. So the rule at the border is: <strong>numbers, pointers and lengths only.</strong> An array is a pointer and a count, and text is a pointer and a length.</p>
+<p>The packaging is a <strong>shared library</strong>: <code>gcc -shared -o libdot.so dot.s</code>. The code has to be position-independent (<code>[rip + …]</code>, and <code>@PLT</code> for calls), as in Module 22.</p>
+</section><section class="msec" data-second="0"><h2 id="40-2-python-c-and-rust"><a class="anchor" href="#40-2-python-c-and-rust">#</a>40.2 Python, C++ and Rust</h2><div class="sec-meta">about 15 min</div>
+<p><strong>Python</strong> loads a library with <code>ctypes</code>. You have to describe the types yourself, because the library doesn't contain them:</p>
+<div class="code" data-lang="python" data-mode=""><div class="code-head"><span class="code-label">Python</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kn">import</span><span class="w"> </span><span class="nn">ctypes</span>
+</span><span class="ln"><span class="n">lib</span> <span class="o">=</span> <span class="n">ctypes</span><span class="o">.</span><span class="n">CDLL</span><span class="p">(</span><span class="s2">"./libdot.so"</span><span class="p">)</span>
+</span><span class="ln"><span class="n">P</span> <span class="o">=</span> <span class="n">ctypes</span><span class="o">.</span><span class="n">POINTER</span><span class="p">(</span><span class="n">ctypes</span><span class="o">.</span><span class="n">c_double</span><span class="p">)</span>
+</span><span class="ln"><span class="n">lib</span><span class="o">.</span><span class="n">dot</span><span class="o">.</span><span class="n">argtypes</span> <span class="o">=</span> <span class="p">[</span><span class="n">P</span><span class="p">,</span> <span class="n">P</span><span class="p">,</span> <span class="n">ctypes</span><span class="o">.</span><span class="n">c_long</span><span class="p">]</span>
+</span><span class="ln"><span class="n">lib</span><span class="o">.</span><span class="n">dot</span><span class="o">.</span><span class="n">restype</span> <span class="o">=</span> <span class="n">ctypes</span><span class="o">.</span><span class="n">c_double</span>        <span class="c1"># otherwise Python assumes int</span>
+</span></code></pre><textarea class="raw" hidden>import ctypes
+lib = ctypes.CDLL(&quot;./libdot.so&quot;)
+P = ctypes.POINTER(ctypes.c_double)
+lib.dot.argtypes = [P, P, ctypes.c_long]
+lib.dot.restype = ctypes.c_double        # otherwise Python assumes int</textarea></div>
+<p>If you forget <code>restype</code>, Python reads <code>eax</code>, while your result is in <code>xmm0</code>. You get a strange number and no error message. NumPy arrays provide their pointer with <code>a.ctypes.data_as(P)</code>, without copying anything.</p>
+<p><strong>C++</strong> allows several functions with the same name, so the compiler puts the parameter types into the <button type="button" class="gl" data-g="symbol">symbol</button>: <code>double scale(double*, long, double)</code> becomes <code>_Z5scalePdld</code>. That is <strong><button type="button" class="gl" data-g="name-mangling">name mangling</button></strong>. <code>extern "C"</code> switches it off for a declaration. <button type="button" class="gl" data-g="exception">Exceptions</button> must not travel through your assembly function, unless you describe your <button type="button" class="gl" data-g="stack-frame">stack frame</button> with CFI <button type="button" class="gl" data-g="directive">directives</button> (Module 17).</p>
+<p><strong>Rust</strong> declares the function in an <code>extern "C"</code> block and calls it with <code>unsafe</code>. Good style wraps it in a safe function that checks the lengths first.</p>
+<div class="exercise" data-eid="40-assembly-from-any-language-ex1" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Speak C++</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>A C++ program declares <code>void scale(double *p, long n, double f);</code> without <code>extern "C"</code>. Provide this function in x86-64 assembly under the name that the C++ compiler looks for: multiply each of the <code>n</code> doubles by <code>f</code>.</p>
+<details class="hintbox"><summary>Need a hint?</summary><div><p>The mangled name is in the text above. <code>f</code> is the only floating-point argument, so it is in <code>xmm0</code>.</p></div></details></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .text
+    .globl _Z5scalePdld
+_Z5scalePdld:
+1:  movsd xmm1, qword ptr [rdi]
+    mulsd xmm1, xmm0
+    movsd qword ptr [rdi], xmm1
+    add rdi, 8
+    dec rsi
+    jnz 1b
+    ret</textarea><textarea class="ex-tests" hidden>void scale(double *p, long n, double f) __asm__(&quot;_Z5scalePdld&quot;);
+int main(void) {
+    double a[4] = {1, 2, 3, 4};
+    scale(a, 3, 2.5);
+    CHECK_DBL(a[0], 2.5, 0); CHECK_DBL(a[2], 7.5, 0); CHECK_DBL(a[3], 4, 0);
+    scale(a, 0, 100);
+    CHECK_DBL(a[0], 2.5, 0);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 2 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_DBL(a[0], 2.5, 0); CHECK_DBL(a[2], 7.5, 0); CHECK_DBL(a[3], 4, 0);</code></li><li><code>CHECK_DBL(a[0], 2.5, 0);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C with inline assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="n">scale</span><span class="p">(</span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">f</span><span class="p">)</span><span class="w"> </span><span class="n">__asm__</span><span class="p">(</span><span class="s">"_Z5scalePdld"</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="mi">4</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="n">scale</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mf">2.5</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">a</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="mf">2.5</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span><span class="w"> </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">a</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span><span class="w"> </span><span class="mf">7.5</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span><span class="w"> </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">a</span><span class="p">[</span><span class="mi">3</span><span class="p">],</span><span class="w"> </span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">scale</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">100</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">a</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="mf">2.5</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>void scale(double *p, long n, double f) __asm__(&quot;_Z5scalePdld&quot;);
+int main(void) {
+    double a[4] = {1, 2, 3, 4};
+    scale(a, 3, 2.5);
+    CHECK_DBL(a[0], 2.5, 0); CHECK_DBL(a[2], 7.5, 0); CHECK_DBL(a[3], 4, 0);
+    scale(a, 0, 100);
+    CHECK_DBL(a[0], 2.5, 0);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">_Z5scalePdld</span><span class="w">                 </span><span class="c1"># scale(double*, long, double)</span>
+</span><span class="ln"><span class="nl">_Z5scalePdld:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">test</span><span class="w"> </span><span class="no">rsi</span><span class="p">,</span><span class="w"> </span><span class="no">rsi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jle</span><span class="w"> </span><span class="mi">2</span><span class="no">f</span><span class="w">                              </span><span class="c1"># nothing to do for n = 0</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">movsd</span><span class="w"> </span><span class="no">xmm1</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mulsd</span><span class="w"> </span><span class="no">xmm1</span><span class="p">,</span><span class="w"> </span><span class="no">xmm0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">movsd</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="p">],</span><span class="w"> </span><span class="no">xmm1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">dec</span><span class="w"> </span><span class="no">rsi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jnz</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span>
+</span><span class="ln"><span>2:</span><span class="w">  </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .text
+    .globl _Z5scalePdld                 # scale(double*, long, double)
+_Z5scalePdld:
+    test rsi, rsi
+    jle 2f                              # nothing to do for n = 0
+1:  movsd xmm1, qword ptr [rdi]
+    mulsd xmm1, xmm0
+    movsd qword ptr [rdi], xmm1
+    add rdi, 8
+    dec rsi
+    jnz 1b
+2:  ret</textarea></div><ul>
+<li><strong>L3–L4</strong> <code>_Z</code> starts a mangled name, <code>5scale</code> is the length and the name, then <code>Pd</code> = pointer to double, <code>l</code> = long, <code>d</code> = double. The tool <code>c++filt</code> translates in the other direction.</li>
+<li><strong>L5–L6</strong> With n = 0 the starter's loop ran 2⁶⁴ times, until it hit forbidden memory.</li>
+<li><strong>L8</strong> Integer and floating-point arguments are counted separately: <code>f</code> is the third parameter, but the first in an <code>xmm</code> <button type="button" class="gl" data-g="register">register</button>.</li>
+</ul></div></details></div>
+</section><section class="msec" data-second="0"><h2 id="40-3-java-kotlin-swift-go-and-javascript"><a class="anchor" href="#40-3-java-kotlin-swift-go-and-javascript">#</a>40.3 Java, Kotlin, Swift, Go and JavaScript</h2><div class="sec-meta">about 2 min</div>
+<table>
+<thead>
+<tr>
+<th>Language</th>
+<th>The door</th>
+<th>What to know</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Swift, Objective-C</td>
+<td>a C header, imported directly</td>
+<td>the easiest of all; on Apple systems, symbols start with <code>_</code></td>
+</tr>
+<tr>
+<td>Java, Kotlin</td>
+<td>JNI, or the newer foreign-function interface</td>
+<td>the <button type="button" class="gl" data-g="garbage-collection">garbage collector</button> may move arrays: borrow them and give them back</td>
+</tr>
+<tr>
+<td>Go</td>
+<td>cgo, or Go's own <button type="button" class="gl" data-g="assembler">assembler</button></td>
+<td>Go's assembler has its own syntax and calling convention</td>
+</tr>
+<tr>
+<td>C#</td>
+<td><code>[DllImport]</code></td>
+<td>very similar to <code>ctypes</code></td>
+</tr>
+<tr>
+<td>JavaScript</td>
+<td>WebAssembly, or a native module for Node</td>
+<td>WebAssembly is a virtual <button type="button" class="gl" data-g="instruction-set">instruction set</button> (Module 32)</td>
+</tr>
+<tr>
+<td>Fortran, Julia</td>
+<td><code>bind(C)</code>, <code>ccall</code></td>
+<td>arrays are stored by <em>columns</em></td>
+</tr>
+</tbody>
+</table>
+<p>Two costs appear in all of them. The <strong>crossing</strong> itself takes between 1 ns (Swift, Rust) and 1 µs (Python), so pass whole arrays, and not single numbers. And <strong>someone must own the memory</strong>: never keep a pointer after the function has returned, because the other language may have moved or freed it.</p>
+<div class="quiz" data-qid="40-assembly-from-any-language-q1" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Python calls an assembly function that adds two numbers, a million times. It is slower than pure Python. What helps?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="40-assembly-from-any-language-q1"><span class="opt-text">A function that takes two arrays and handles the whole loop</span></label><label class="opt" data-correct="0"><input type="checkbox" name="40-assembly-from-any-language-q1"><span class="opt-text">Writing the addition with AVX2</span></label><label class="opt" data-correct="1"><input type="checkbox" name="40-assembly-from-any-language-q1"><span class="opt-text">Fewer crossings between the languages</span></label><label class="opt" data-correct="0"><input type="checkbox" name="40-assembly-from-any-language-q1"><span class="opt-text">A static library</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Each crossing costs perhaps 200 ns or more, and the addition a quarter of a nanosecond. Move the loop to the other side of the border.</p></div></div>
+</section><section class="msec" data-second="1"><h2 id="40-4-windows-the-same-processor-other-rules"><a class="anchor" href="#40-4-windows-the-same-processor-other-rules">#</a>40.4 Windows: the same processor, other rules</h2><div class="sec-meta">about 16 min · <span class="second">second reading</span></div>
+<p>Windows x64 uses the same instructions with another agreement:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Linux, macOS (System V)</th>
+<th>Windows x64</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>integer arguments</td>
+<td><code>rdi rsi rdx rcx r8 r9</code></td>
+<td><code>rcx rdx r8 r9</code></td>
+</tr>
+<tr>
+<td>floating-point arguments</td>
+<td><code>xmm0</code>–<code>xmm7</code>, counted separately</td>
+<td><code>xmm0</code>–<code>xmm3</code>, counted <em>together</em> with the integers</td>
+</tr>
+<tr>
+<td>further arguments</td>
+<td>from <code>[rsp + 8]</code> on entry</td>
+<td>from <code>[rsp + 40]</code> on entry</td>
+</tr>
+<tr>
+<td><strong><button type="button" class="gl" data-g="shadow-space">shadow space</button></strong></td>
+<td>none</td>
+<td>the <button type="button" class="gl" data-g="caller">caller</button> reserves 32 bytes for the <button type="button" class="gl" data-g="callee">callee</button></td>
+</tr>
+<tr>
+<td><button type="button" class="gl" data-g="red-zone">red zone</button></td>
+<td>128 bytes</td>
+<td>none</td>
+</tr>
+<tr>
+<td>preserved</td>
+<td><code>rbx rbp r12</code>–<code>r15</code></td>
+<td>also <code>rdi</code>, <code>rsi</code> and <code>xmm6</code>–<code>xmm15</code></td>
+</tr>
+<tr>
+<td><code>long</code></td>
+<td>64 bits</td>
+<td><strong>32 bits</strong> (use <code>long long</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>Two of these cause most of the bugs: <code>rdi</code> and <code>rsi</code> have to be <em>preserved</em> on Windows, and forgetting the 32 bytes of shadow space means that the called function writes over your data.</p>
+<p><button type="button" class="gl" data-g="system-call">System calls</button> on Windows are different too. Their numbers change from version to version, so programs always call the functions in <code>kernel32.dll</code> or <code>ntdll.dll</code> instead.</p>
+<div class="exercise" data-eid="40-assembly-from-any-language-ex2" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Five arguments, the Windows way</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>long long weigh(long long a, long long b, long long c, long long d, long long e)</code> for the <strong>Windows</strong> x64 convention: return a + 2b + 3c + 4d + 5e. (The test calls it with gcc's <code>ms_abi</code> attribute, so it runs on Linux.)</p>
+<details class="hintbox"><summary>Need a hint?</summary><div><p>Registers: <code>rcx</code>, <code>rdx</code>, <code>r8</code>, <code>r9</code>. The fifth argument is at <code>[rsp + 40]</code>: 8 bytes for the <button type="button" class="gl" data-g="return-address">return address</button> and 32 of shadow space.</p></div></details></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .text
+    .globl weigh
+weigh:
+    lea rax, [rcx + rdx*2]
+    lea rdi, [r8 + r8*2]
+    add rax, rdi
+    lea rax, [rax + r9*4]
+    mov rdi, qword ptr [rsp + 40]
+    lea rdi, [rdi + rdi*4]
+    add rax, rdi
+    ret</textarea><textarea class="ex-tests" hidden>long long weigh(long long a, long long b, long long c, long long d, long long e) __attribute__((ms_abi));
+int main(void) {
+    CHECK_INT(weigh(1, 1, 1, 1, 1), 15);
+    CHECK_INT(weigh(1, 10, 100, 1000, 10000), 54321);
+    long r;
+    __asm__ volatile(&quot;sub $48, %%rsp\n mov $1, %%rcx\n mov $2, %%rdx\n mov $3, %%r8\n mov $4, %%r9\n movq $5, 32(%%rsp)\n&quot;
+                     &quot;mov $77, %%rdi\n mov $88, %%rsi\n call weigh\n lea (%%rdi,%%rsi), %0\n add $48, %%rsp&quot;
+                     : &quot;=r&quot;(r) : : &quot;rax&quot;, &quot;rcx&quot;, &quot;rdx&quot;, &quot;rdi&quot;, &quot;rsi&quot;, &quot;r8&quot;, &quot;r9&quot;, &quot;r10&quot;, &quot;r11&quot;, &quot;memory&quot;, &quot;cc&quot;);
+    CHECK_INT(r, 77 + 88);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 3 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(weigh(1, 1, 1, 1, 1), 15);</code></li><li><code>CHECK_INT(weigh(1, 10, 100, 1000, 10000), 54321);</code></li><li><code>CHECK_INT(r, 77 + 88);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C with inline assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="nf">weigh</span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">c</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">d</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="n">__attribute__</span><span class="p">((</span><span class="n">ms_abi</span><span class="p">));</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">weigh</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="mi">15</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">weigh</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="mi">100</span><span class="p">,</span><span class="w"> </span><span class="mi">1000</span><span class="p">,</span><span class="w"> </span><span class="mi">10000</span><span class="p">),</span><span class="w"> </span><span class="mi">54321</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">r</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">__asm__</span><span class="w"> </span><span class="k">volatile</span><span class="p">(</span><span class="s">"sub $48, %%rsp</span><span class="se">\n</span><span class="s"> mov $1, %%rcx</span><span class="se">\n</span><span class="s"> mov $2, %%rdx</span><span class="se">\n</span><span class="s"> mov $3, %%r8</span><span class="se">\n</span><span class="s"> mov $4, %%r9</span><span class="se">\n</span><span class="s"> movq $5, 32(%%rsp)</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="w">                     </span><span class="s">"mov $77, %%rdi</span><span class="se">\n</span><span class="s"> mov $88, %%rsi</span><span class="se">\n</span><span class="s"> call weigh</span><span class="se">\n</span><span class="s"> lea (%%rdi,%%rsi), %0</span><span class="se">\n</span><span class="s"> add $48, %%rsp"</span>
+</span><span class="ln"><span class="w">                     </span><span class="o">:</span><span class="w"> </span><span class="s">"=r"</span><span class="p">(</span><span class="n">r</span><span class="p">)</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s">"rax"</span><span class="p">,</span><span class="w"> </span><span class="s">"rcx"</span><span class="p">,</span><span class="w"> </span><span class="s">"rdx"</span><span class="p">,</span><span class="w"> </span><span class="s">"rdi"</span><span class="p">,</span><span class="w"> </span><span class="s">"rsi"</span><span class="p">,</span><span class="w"> </span><span class="s">"r8"</span><span class="p">,</span><span class="w"> </span><span class="s">"r9"</span><span class="p">,</span><span class="w"> </span><span class="s">"r10"</span><span class="p">,</span><span class="w"> </span><span class="s">"r11"</span><span class="p">,</span><span class="w"> </span><span class="s">"memory"</span><span class="p">,</span><span class="w"> </span><span class="s">"cc"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">r</span><span class="p">,</span><span class="w"> </span><span class="mi">77</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">88</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>long long weigh(long long a, long long b, long long c, long long d, long long e) __attribute__((ms_abi));
+int main(void) {
+    CHECK_INT(weigh(1, 1, 1, 1, 1), 15);
+    CHECK_INT(weigh(1, 10, 100, 1000, 10000), 54321);
+    long r;
+    __asm__ volatile(&quot;sub $48, %%rsp\n mov $1, %%rcx\n mov $2, %%rdx\n mov $3, %%r8\n mov $4, %%r9\n movq $5, 32(%%rsp)\n&quot;
+                     &quot;mov $77, %%rdi\n mov $88, %%rsi\n call weigh\n lea (%%rdi,%%rsi), %0\n add $48, %%rsp&quot;
+                     : &quot;=r&quot;(r) : : &quot;rax&quot;, &quot;rcx&quot;, &quot;rdx&quot;, &quot;rdi&quot;, &quot;rsi&quot;, &quot;r8&quot;, &quot;r9&quot;, &quot;r10&quot;, &quot;r11&quot;, &quot;memory&quot;, &quot;cc&quot;);
+    CHECK_INT(r, 77 + 88);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">weigh</span>
+</span><span class="ln"><span class="nl">weigh:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rcx</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">rdx</span><span class="p">*</span><span class="mi">2</span><span class="p">]</span><span class="w">          </span><span class="c1"># a + 2b</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">r8</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">r8</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">r8</span><span class="p">*</span><span class="mi">2</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">r8</span><span class="w">                     </span><span class="c1"># + 3c</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rax</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">r9</span><span class="p">*</span><span class="mi">4</span><span class="p">]</span><span class="w">           </span><span class="c1"># + 4d</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">r10</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rsp</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">40</span><span class="p">]</span><span class="w">   </span><span class="c1"># e: behind the return address and the shadow space</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lea</span><span class="w"> </span><span class="no">r10</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">r10</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="no">r10</span><span class="p">*</span><span class="mi">4</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">rax</span><span class="p">,</span><span class="w"> </span><span class="no">r10</span><span class="w">                    </span><span class="c1"># + 5e</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .text
+    .globl weigh
+weigh:
+    lea rax, [rcx + rdx*2]          # a + 2b
+    lea r8, [r8 + r8*2]
+    add rax, r8                     # + 3c
+    lea rax, [rax + r9*4]           # + 4d
+    mov r10, qword ptr [rsp + 40]   # e: behind the return address and the shadow space
+    lea r10, [r10 + r10*4]
+    add rax, r10                    # + 5e
+    ret</textarea></div><ul>
+<li><strong>L5–L8</strong> Everything with <code>lea</code>: small factors come for free.</li>
+<li><strong>L9</strong> 8 + 32 = 40. The caller reserves the shadow space even if there are fewer than four arguments.</li>
+<li><strong>L6, L9</strong> <code>r8</code> to <code>r11</code> are free to use. The starter used <code>rdi</code>, which <em>belongs to the caller</em> on Windows. All its results were right, and the program would have crashed somewhere else. The last test looks at the registers instead.</li>
+</ul></div></details></div>
+</section><section class="msec" data-second="1"><h2 id="40-5-callbacks-that-bring-their-own-luggage"><a class="anchor" href="#40-5-callbacks-that-bring-their-own-luggage">#</a>40.5 Callbacks that bring their own luggage</h2><div class="sec-meta">about 15 min · <span class="second">second reading</span></div>
+<p>C callbacks are plain addresses. But how does the callback get at its own data, such as the window it belongs to or the running total? The convention that nearly all C libraries use is a second pointer, usually called <code>void *user</code>. The library doesn't look at it. It just hands it back at every call. When a language like Rust, Swift or C++ passes a <em>closure</em> to C, it splits it into exactly these two: a function and a pointer to the captured variables.</p>
+<div class="exercise" data-eid="40-assembly-from-any-language-ex3" data-lang="riscv"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">RISC-V: apply a callback twice</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>twice(f, user, x)</code> in RISC-V: <code>a0</code> = the function, <code>a1</code> = its data pointer, <code>a2</code> = x. The callback takes (user, value) and returns a number. Return f(user, f(user, x)).</p>
+<details class="hintbox"><summary>Need a hint?</summary><div><p><code>f</code> and <code>user</code> must survive the first call: keep them in <code>s0</code> and <code>s1</code>, and save those (and <code>ra</code>) first.</p></div></details></div><textarea class="ex-starter" hidden>    .globl twice
+    .text
+twice:
+    addi sp, sp, -16
+    sd ra, 8(sp)
+    mv t0, a0
+    mv t1, a1
+    mv a0, t1
+    mv a1, a2
+    jalr t0
+    mv a1, a0
+    mv a0, t1
+    jalr t0
+    ld ra, 8(sp)
+    addi sp, sp, 16
+    ret</textarea><textarea class="ex-tests" hidden>    .globl tests
+    .text
+tests:
+    addi sp, sp, -16
+    sd ra, 8(sp)
+    la a0, addstep
+    la a1, step
+    li a2, 100
+    call twice
+    CHECK_EQ a0, 114, &quot;100 + 7 + 7&quot;
+    la t0, calls
+    ld t1, 0(t0)
+    CHECK_EQ t1, 2, &quot;called exactly twice&quot;
+    ld ra, 8(sp)
+    addi sp, sp, 16
+    ret
+addstep:                    # returns value + *user, and spoils the t registers
+    ld t0, 0(a0)
+    add a0, a1, t0
+    la t1, calls
+    ld t2, 0(t1)
+    addi t2, t2, 1
+    sd t2, 0(t1)
+    li t0, 0
+    li t1, 0
+    ret
+    .data
+    .balign 8
+step:  .dword 7
+calls: .dword 0</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · assembled and run in this page by the course's RISC-V simulator · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 2 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_EQ a0, 114, &quot;100 + 7 + 7&quot;</code></li><li><code>CHECK_EQ t1, 2, &quot;called exactly twice&quot;</code></li></ul><div class="code" data-lang="riscv" data-mode="norun"><div class="code-head"><span class="code-label">RISC-V (RV64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">tests</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="nl">tests:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">-16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sd</span><span class="w"> </span><span class="no">ra</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">la</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">addstep</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">la</span><span class="w"> </span><span class="no">a1</span><span class="p">,</span><span class="w"> </span><span class="no">step</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">a2</span><span class="p">,</span><span class="w"> </span><span class="mi">100</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">twice</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">CHECK_EQ</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">114</span><span class="p">,</span><span class="w"> </span><span>"</span><span class="mi">100</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">7</span><span class="w"> </span><span>+</span><span class="w"> </span><span class="mi">7</span><span>"</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">la</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="no">calls</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ld</span><span class="w"> </span><span class="no">t1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">(</span><span class="no">t0</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">CHECK_EQ</span><span class="w"> </span><span class="no">t1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span>"</span><span class="no">called</span><span class="w"> </span><span class="no">exactly</span><span class="w"> </span><span class="no">twice</span><span>"</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ld</span><span class="w"> </span><span class="no">ra</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span><span class="ln"><span class="nl">addstep:</span><span class="w">                    </span><span class="c1"># returns value + *user, and spoils the t registers</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ld</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">(</span><span class="no">a0</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a1</span><span class="p">,</span><span class="w"> </span><span class="no">t0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">la</span><span class="w"> </span><span class="no">t1</span><span class="p">,</span><span class="w"> </span><span class="no">calls</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ld</span><span class="w"> </span><span class="no">t2</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">(</span><span class="no">t1</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">t2</span><span class="p">,</span><span class="w"> </span><span class="no">t2</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sd</span><span class="w"> </span><span class="no">t2</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">(</span><span class="no">t1</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">t1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.data</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.balign</span><span class="w"> </span><span class="mi">8</span>
+</span><span class="ln"><span class="nl">step:</span><span class="w">  </span><span class="na">.dword</span><span class="w"> </span><span class="mi">7</span>
+</span><span class="ln"><span class="nl">calls:</span><span class="w"> </span><span class="na">.dword</span><span class="w"> </span><span class="mi">0</span>
+</span></code></pre><textarea class="raw" hidden>    .globl tests
+    .text
+tests:
+    addi sp, sp, -16
+    sd ra, 8(sp)
+    la a0, addstep
+    la a1, step
+    li a2, 100
+    call twice
+    CHECK_EQ a0, 114, &quot;100 + 7 + 7&quot;
+    la t0, calls
+    ld t1, 0(t0)
+    CHECK_EQ t1, 2, &quot;called exactly twice&quot;
+    ld ra, 8(sp)
+    addi sp, sp, 16
+    ret
+addstep:                    # returns value + *user, and spoils the t registers
+    ld t0, 0(a0)
+    add a0, a1, t0
+    la t1, calls
+    ld t2, 0(t1)
+    addi t2, t2, 1
+    sd t2, 0(t1)
+    li t0, 0
+    li t1, 0
+    ret
+    .data
+    .balign 8
+step:  .dword 7
+calls: .dword 0</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="riscv" data-mode="norun"><div class="code-head"><span class="code-label">RISC-V (RV64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">twice</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="nl">twice:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">-32</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sd</span><span class="w"> </span><span class="no">ra</span><span class="p">,</span><span class="w"> </span><span class="mi">24</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sd</span><span class="w"> </span><span class="no">s0</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sd</span><span class="w"> </span><span class="no">s1</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mv</span><span class="w"> </span><span class="no">s0</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="w">               </span><span class="c1"># f and user must survive the calls</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mv</span><span class="w"> </span><span class="no">s1</span><span class="p">,</span><span class="w"> </span><span class="no">a1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mv</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">s1</span><span class="w">               </span><span class="c1"># f(user, x)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mv</span><span class="w"> </span><span class="no">a1</span><span class="p">,</span><span class="w"> </span><span class="no">a2</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jalr</span><span class="w"> </span><span class="no">s0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mv</span><span class="w"> </span><span class="no">a1</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="w">               </span><span class="c1"># f(user, result)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mv</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">s1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jalr</span><span class="w"> </span><span class="no">s0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ld</span><span class="w"> </span><span class="no">ra</span><span class="p">,</span><span class="w"> </span><span class="mi">24</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ld</span><span class="w"> </span><span class="no">s0</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ld</span><span class="w"> </span><span class="no">s1</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">32</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .globl twice
+    .text
+twice:
+    addi sp, sp, -32
+    sd ra, 24(sp)
+    sd s0, 16(sp)
+    sd s1, 8(sp)
+    mv s0, a0               # f and user must survive the calls
+    mv s1, a1
+    mv a0, s1               # f(user, x)
+    mv a1, a2
+    jalr s0
+    mv a1, a0               # f(user, result)
+    mv a0, s1
+    jalr s0
+    ld ra, 24(sp)
+    ld s0, 16(sp)
+    ld s1, 8(sp)
+    addi sp, sp, 32
+    ret</textarea></div><ul>
+<li><strong>L5–L7</strong> Three registers to save, and <code>sp</code> moves by 32 to stay a multiple of 16.</li>
+<li><strong>L8–L9</strong> The <code>s</code> registers survive a call. The starter kept the function in <code>t0</code>, which the callback is allowed to overwrite: the second call jumped to address 0.</li>
+<li><strong>L10–L15</strong> The data pointer goes first, by convention. Our function never looks at what is behind it.</li>
+</ul></div></details></div>
+</section><section class="msec" data-second="1"><h2 id="40-6-when-a-jump-cant-reach-trampolines"><a class="anchor" href="#40-6-when-a-jump-cant-reach-trampolines">#</a>40.6 When a jump can't reach: trampolines</h2><div class="sec-meta">about 2 min · <span class="second">second reading</span></div>
+<p>A direct <code>call</code> on x86-64 stores a distance of 32 bits, so it reaches 2 GB in each direction. On ARM64 <code>bl</code> reaches 128 MB, and RISC-V's <code>jal</code> only 1 MB. If the target is further away, the <button type="button" class="gl" data-g="linker">linker</button> or a <button type="button" class="gl" data-g="jit">JIT</button> compiler puts a <strong><button type="button" class="gl" data-g="trampoline">trampoline</button></strong> nearby: a tiny piece of code that jumps on to the full address.</p>
+<div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="nl">near_foo:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jmp</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rip</span><span class="p">]</span><span class="w">         </span><span class="c1"># the target is stored right behind the instruction</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.quad</span><span class="w"> </span><span class="mi">0x00007f1234567000</span><span class="w">    </span><span class="c1"># any 64-bit address</span>
+</span></code></pre><textarea class="raw" hidden>near_foo:
+    jmp qword ptr [rip]         # the target is stored right behind the instruction
+    .quad 0x00007f1234567000    # any 64-bit address</textarea></div>
+<p>You already know trampolines under other names: a <button type="button" class="gl" data-g="plt">PLT</button> entry is one, and so is the piece of code that a debugger or a profiler puts at the beginning of a function that it wants to observe.</p>
+<div class="quiz" data-qid="40-assembly-from-any-language-q2" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>A Windows program wants to pass a function that follows the <em>Linux</em> convention as a callback. What does a small adapter ("thunk") have to do?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="40-assembly-from-any-language-q2"><span class="opt-text">Only change the function's name</span></label><label class="opt" data-correct="1"><input type="radio" name="40-assembly-from-any-language-q2"><span class="opt-text">Move the arguments to the other registers, save <code>rdi</code>, <code>rsi</code> and <code>xmm6</code>–<code>xmm15</code>, then call the function</span></label><label class="opt" data-correct="0"><input type="radio" name="40-assembly-from-any-language-q2"><span class="opt-text">Convert the machine code</span></label><label class="opt" data-correct="0"><input type="radio" name="40-assembly-from-any-language-q2"><span class="opt-text">Switch to another processor mode</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Same processor, same instructions, another agreement. Programs such as Wine contain thousands of these adapters.</p></div></div>
+</section><section class="msec" data-second="0"><h2 id="this-module-on-one-page"><a class="anchor" href="#this-module-on-one-page">#</a>This module on one page</h2><div class="sec-meta">about 1 min</div>
+<ul>
+<li>The border speaks C: numbers, pointers, lengths.</li>
+<li>Python: <code>ctypes</code>, and always set <code>argtypes</code> and <code>restype</code>.</li>
+<li>C++: <code>extern "C"</code>, or use the mangled name.</li>
+<li>Windows: <code>rcx rdx r8 r9</code>, 32 bytes of shadow space, preserve <code>rdi</code> and <code>rsi</code>.</li>
+<li>Callbacks: a function pointer <em>and</em> a data pointer.</li>
+<li>Cross the border rarely, with a lot of luggage each time.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Likely cause</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>"undefined symbol: <code>_Z3dotPKdS0_l</code>"</td>
+<td><code>extern "C"</code> is missing in the C++ declaration</td>
+</tr>
+<tr>
+<td>Python prints a huge integer instead of 32.0</td>
+<td><code>restype</code> isn't set</td>
+</tr>
+<tr>
+<td>Crashes only on Windows</td>
+<td><code>rsi</code>, <code>rdi</code> or <code>xmm6</code> destroyed, or no shadow space</td>
+</tr>
+<tr>
+<td>Works at first, crashes after a while in Java</td>
+<td>the pointer was kept after the call</td>
+</tr>
+</tbody>
+</table>
+</section><section class="msec" data-second="0"><h2 id="challenge-questions"><a class="anchor" href="#challenge-questions">#</a>Challenge questions</h2><div class="sec-meta">about 2 min</div>
+<ol>
+<li><strong>One source for both worlds.</strong> You want to deliver a function with four pointer arguments for Linux and Windows from one assembly source. Sketch how.</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>Give the arguments symbolic names, and choose the registers with conditional assembly: <code>.ifdef WINDOWS</code>, then <code>.set ARG1, rcx</code>, <code>ARG2, rdx</code>, <code>ARG3, r8</code>, <code>ARG4, r9</code>, otherwise <code>rdi</code>, <code>rsi</code>, <code>rdx</code>, <code>rcx</code>. Write the body with these names, and use as scratch only registers that are free in both conventions: <code>rax</code>, <code>r10</code>, <code>r11</code> and <code>xmm0</code>–<code>xmm5</code>. If you need more, a <button type="button" class="gl" data-g="prologue">prologue</button> <button type="button" class="gl" data-g="macro">macro</button> saves <code>rdi</code>, <code>rsi</code> and <code>xmm6</code> upwards only on Windows. Alternatively, write the body for one convention and put a prologue in front that <em>moves</em> the arguments. That costs four <code>mov</code>s, but the body stays the same. Projects such as OpenSSL and x264 do exactly this with macros. And remember: no red zone, no <code>long</code> in the prototype.</p></div></details>
+<ol start="2">
+<li><strong>The mangled truth.</strong> Why does C++ put the parameter types in the name, but not the return type (for ordinary functions)?</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>Because calls are resolved by their arguments. <code>f(1)</code> and <code>f(1.5)</code> can mean two different functions, so their symbols must differ, or the linker couldn't tell them apart. Two functions that differ <em>only</em> in the return type aren't allowed, since a call like <code>f(1);</code> wouldn't say which one is meant. The type information in the name also has a useful side effect: if a header and the library disagree about the parameters, linking fails, instead of the program computing nonsense. In C, and in assembly, nobody checks. The prototype is a promise.</p></div></details>
+</section><section class="msec" data-second="0"><h2 id="plan-your-project-one-function-three-languages"><a class="anchor" href="#plan-your-project-one-function-three-languages">#</a>Plan your project: one function, three languages</h2><div class="sec-meta">about 3 min</div>
+<p>Write <code>double dot(const double *a, const double *b, long n)</code> in x86-64 assembly, put it into a shared library, and call it from Python, C++ and Rust.</p>
+<p><strong>Milestones</strong>: (1) the function, tested from C; (2) the library, and a look at it with <code>nm -D libdot.so</code>; (3) one short program in each language.</p>
+<p><strong>Extensions</strong>: AVX2 with dispatch at run time (Module 16); NumPy arrays; an ARM64 version, chosen when the library is built; compare the cost of a crossing in each language with n = 0.</p>
+<details class="answer"><summary>Full solution with line-by-line explanation</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.section</span><span class="w"> </span><span class="no">.note.GNU-stack</span><span class="p">,</span><span class="s">""</span><span class="p">,</span><span class="na">@progbits</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="c1"># double dot(const double *a, const double *b, long n)</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">dot</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.type</span><span class="w"> </span><span class="no">dot</span><span class="p">,</span><span class="w"> </span><span class="na">@function</span>
+</span><span class="ln"><span class="nl">dot:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">pxor</span><span class="w"> </span><span class="no">xmm0</span><span class="p">,</span><span class="w"> </span><span class="no">xmm0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">test</span><span class="w"> </span><span class="no">rdx</span><span class="p">,</span><span class="w"> </span><span class="no">rdx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jle</span><span class="w"> </span><span class="mi">2</span><span class="no">f</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">movsd</span><span class="w"> </span><span class="no">xmm1</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mulsd</span><span class="w"> </span><span class="no">xmm1</span><span class="p">,</span><span class="w"> </span><span class="no">qword</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rsi</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addsd</span><span class="w"> </span><span class="no">xmm0</span><span class="p">,</span><span class="w"> </span><span class="no">xmm1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">rdi</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">rsi</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">dec</span><span class="w"> </span><span class="no">rdx</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">jnz</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span>
+</span><span class="ln"><span>2:</span><span class="w">  </span><span class="nf">ret</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.size</span><span class="w"> </span><span class="no">dot</span><span class="p">,</span><span class="w"> </span><span class="p">.</span><span class="w"> </span><span class="p">-</span><span class="w"> </span><span class="no">dot</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .section .note.GNU-stack,&quot;&quot;,@progbits
+    .text
+# double dot(const double *a, const double *b, long n)
+    .globl dot
+    .type dot, @function
+dot:
+    pxor xmm0, xmm0
+    test rdx, rdx
+    jle 2f
+1:  movsd xmm1, qword ptr [rdi]
+    mulsd xmm1, qword ptr [rsi]
+    addsd xmm0, xmm1
+    add rdi, 8
+    add rsi, 8
+    dec rdx
+    jnz 1b
+2:  ret
+    .size dot, . - dot</textarea></div>
+<ul>
+<li><strong>L2</strong> No executable <button type="button" class="gl" data-g="stack">stack</button>: a library affects every program that loads it.</li>
+<li><strong>L6, L19</strong> <code>.type</code> and <code>.size</code> tell debuggers and the <button type="button" class="gl" data-g="dynamic-linker">dynamic linker</button> that this is a function, and how long it is.</li>
+<li><strong>L8–L10</strong> The empty product is 0.</li>
+<li><strong>L11–L17</strong> The plain loop. Everything else in this project is about <em>who</em> calls it.</li>
+</ul>
+<p><strong>Python</strong></p>
+<div class="code" data-lang="python" data-mode=""><div class="code-head"><span class="code-label">Python</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kn">import</span><span class="w"> </span><span class="nn">ctypes</span>
+</span><span class="ln"><span class="n">lib</span> <span class="o">=</span> <span class="n">ctypes</span><span class="o">.</span><span class="n">CDLL</span><span class="p">(</span><span class="s2">"./libdot.so"</span><span class="p">)</span>
+</span><span class="ln"><span class="n">P</span> <span class="o">=</span> <span class="n">ctypes</span><span class="o">.</span><span class="n">POINTER</span><span class="p">(</span><span class="n">ctypes</span><span class="o">.</span><span class="n">c_double</span><span class="p">)</span>
+</span><span class="ln"><span class="n">lib</span><span class="o">.</span><span class="n">dot</span><span class="o">.</span><span class="n">argtypes</span> <span class="o">=</span> <span class="p">[</span><span class="n">P</span><span class="p">,</span> <span class="n">P</span><span class="p">,</span> <span class="n">ctypes</span><span class="o">.</span><span class="n">c_long</span><span class="p">]</span>        <span class="c1"># without these two lines</span>
+</span><span class="ln"><span class="n">lib</span><span class="o">.</span><span class="n">dot</span><span class="o">.</span><span class="n">restype</span> <span class="o">=</span> <span class="n">ctypes</span><span class="o">.</span><span class="n">c_double</span>               <span class="c1"># Python would guess "int"</span>
+</span><span class="ln"><span class="n">V</span> <span class="o">=</span> <span class="n">ctypes</span><span class="o">.</span><span class="n">c_double</span> <span class="o">*</span> <span class="mi">3</span>
+</span><span class="ln"><span class="nb">print</span><span class="p">(</span><span class="s2">"Python:"</span><span class="p">,</span> <span class="n">lib</span><span class="o">.</span><span class="n">dot</span><span class="p">(</span><span class="n">V</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">),</span> <span class="n">V</span><span class="p">(</span><span class="mi">4</span><span class="p">,</span> <span class="mi">5</span><span class="p">,</span> <span class="mi">6</span><span class="p">),</span> <span class="mi">3</span><span class="p">))</span>
+</span></code></pre><textarea class="raw" hidden>import ctypes
+lib = ctypes.CDLL(&quot;./libdot.so&quot;)
+P = ctypes.POINTER(ctypes.c_double)
+lib.dot.argtypes = [P, P, ctypes.c_long]        # without these two lines
+lib.dot.restype = ctypes.c_double               # Python would guess &quot;int&quot;
+V = ctypes.c_double * 3
+print(&quot;Python:&quot;, lib.dot(V(1, 2, 3), V(4, 5, 6), 3))</textarea></div>
+<p><strong>C++</strong></p>
+<div class="code" data-lang="cpp" data-mode=""><div class="code-head"><span class="code-label">C++</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;iostream&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;vector&gt;</span>
+</span><span class="ln"><span class="k">extern</span><span class="w"> </span><span class="s">"C"</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">dot</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="p">);</span><span class="w">   </span><span class="c1">// no name mangling</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">double</span><span class="o">&gt;</span><span class="w"> </span><span class="n">a</span><span class="p">{</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">},</span><span class="w"> </span><span class="n">b</span><span class="p">{</span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="mi">6</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"C++: "</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">dot</span><span class="p">(</span><span class="n">a</span><span class="p">.</span><span class="n">data</span><span class="p">(),</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="n">data</span><span class="p">(),</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="n">size</span><span class="p">())</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"</span><span class="se">\n</span><span class="s">"</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;iostream&gt;
+#include &lt;vector&gt;
+extern &quot;C&quot; double dot(const double *a, const double *b, long n);   // no name mangling
+int main() {
+    std::vector&lt;double&gt; a{1, 2, 3}, b{4, 5, 6};
+    std::cout &lt;&lt; &quot;C++: &quot; &lt;&lt; dot(a.data(), b.data(), a.size()) &lt;&lt; &quot;\n&quot;;
+}</textarea></div>
+<p><strong>Rust</strong></p>
+<div class="code" data-lang="rust" data-mode=""><div class="code-head"><span class="code-label">Rust</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#[link(name = </span><span class="s">"dot"</span><span class="cp">)]</span>
+</span><span class="ln"><span class="k">unsafe</span><span class="w"> </span><span class="k">extern</span><span class="w"> </span><span class="s">"C"</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">fn</span><span class="w"> </span><span class="nf">dot</span><span class="p">(</span><span class="n">a</span><span class="p">:</span><span class="w"> </span><span class="o">*</span><span class="k">const</span><span class="w"> </span><span class="kt">f64</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">:</span><span class="w"> </span><span class="o">*</span><span class="k">const</span><span class="w"> </span><span class="kt">f64</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">:</span><span class="w"> </span><span class="kt">i64</span><span class="p">)</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="kt">f64</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln"><span class="k">fn</span><span class="w"> </span><span class="nf">safe_dot</span><span class="p">(</span><span class="n">a</span><span class="p">:</span><span class="w"> </span><span class="kp">&amp;</span><span class="p">[</span><span class="kt">f64</span><span class="p">],</span><span class="w"> </span><span class="n">b</span><span class="p">:</span><span class="w"> </span><span class="kp">&amp;</span><span class="p">[</span><span class="kt">f64</span><span class="p">])</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="kt">f64</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="fm">assert_eq!</span><span class="p">(</span><span class="n">a</span><span class="p">.</span><span class="n">len</span><span class="p">(),</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="n">len</span><span class="p">());</span><span class="w">                    </span><span class="c1">// the check that makes "unsafe" safe</span>
+</span><span class="ln"><span class="w">    </span><span class="k">unsafe</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">dot</span><span class="p">(</span><span class="n">a</span><span class="p">.</span><span class="n">as_ptr</span><span class="p">(),</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="n">as_ptr</span><span class="p">(),</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="n">len</span><span class="p">()</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="kt">i64</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln"><span class="k">fn</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="fm">println!</span><span class="p">(</span><span class="s">"Rust: {}"</span><span class="p">,</span><span class="w"> </span><span class="n">safe_dot</span><span class="p">(</span><span class="o">&amp;</span><span class="p">[</span><span class="mf">1.0</span><span class="p">,</span><span class="w"> </span><span class="mf">2.0</span><span class="p">,</span><span class="w"> </span><span class="mf">3.0</span><span class="p">],</span><span class="w"> </span><span class="o">&amp;</span><span class="p">[</span><span class="mf">4.0</span><span class="p">,</span><span class="w"> </span><span class="mf">5.0</span><span class="p">,</span><span class="w"> </span><span class="mf">6.0</span><span class="p">]));</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#[link(name = &quot;dot&quot;)]
+unsafe extern &quot;C&quot; {
+    fn dot(a: *const f64, b: *const f64, n: i64) -&gt; f64;
+}
+fn safe_dot(a: &amp;[f64], b: &amp;[f64]) -&gt; f64 {
+    assert_eq!(a.len(), b.len());                    // the check that makes &quot;unsafe&quot; safe
+    unsafe { dot(a.as_ptr(), b.as_ptr(), a.len() as i64) }
+}
+fn main() {
+    println!(&quot;Rust: {}&quot;, safe_dot(&amp;[1.0, 2.0, 3.0], &amp;[4.0, 5.0, 6.0]));
+}</textarea></div>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">$ gcc -shared -o libdot.so dot.s
+</span><span class="ln">$ python3 use_dot.py
+</span><span class="ln">Python: 32.0
+</span><span class="ln">$ g++ -O2 -o cppdot use_dot.cpp -L. -ldot -Wl,-rpath,. &amp;&amp; ./cppdot
+</span><span class="ln">C++: 32
+</span><span class="ln">$ rustc -O use_dot.rs -L . -C link-arg=-Wl,-rpath,. -o rsdot &amp;&amp; ./rsdot
+</span><span class="ln">Rust: 32
+</span></code></pre><textarea class="raw" hidden>$ gcc -shared -o libdot.so dot.s
+$ python3 use_dot.py
+Python: 32.0
+$ g++ -O2 -o cppdot use_dot.cpp -L. -ldot -Wl,-rpath,. &amp;&amp; ./cppdot
+C++: 32
+$ rustc -O use_dot.rs -L . -C link-arg=-Wl,-rpath,. -o rsdot &amp;&amp; ./rsdot
+Rust: 32</textarea></div>
+<p><code>-Wl,-rpath,.</code> tells the program to look for the library in the current folder. The safe wrapper in Rust checks that both arrays have the same length. In Python and C++, that is your responsibility.</p></div></details>
+</section><section class="msec" data-second="0"><h2 id="five-books-one-chapter"><a class="anchor" href="#five-books-one-chapter">#</a>Five books, one chapter</h2><div class="sec-meta">about 1 min</div>
+<div class="mergebox"><div class="sc-h">What they agree on</div><p>The C convention is the common language. Pass pointers and lengths, cross the border rarely, and keep the promise about registers.</p><div class="sc-h">What each book adds</div><ul class="mergelist"><li><a href="../five-books.html#five-hyde"><b>Hyde</b></a> lives in the Windows convention, and explains thunks and trampolines, and standalone Windows programs.<div class="chaps"><span class="chap" title="Procedures">Ch. 5 <span class="muted">→ 40.5</span></span> <span class="chap" title="Low-Level Control Structures">Ch. 7 <span class="muted">→ 40.6</span></span> <span class="chap" title="Stand-Alone Assembly Language Programs">Ch. 16 <span class="muted">→ 40.4</span></span></div></li><li><a href="../five-books.html#five-kusswurm"><b>Kusswurm</b></a> compares both conventions, with stack pictures for each.<div class="chaps"><span class="chap" title="Run-Time Calling Conventions">Ch. 6 <span class="muted">→ 40.4</span></span></div></li><li><a href="../five-books.html#five-armsmith"><b>Smith (ARM64)</b></a> connects ARM64 code to Python, Kotlin and Swift.<div class="chaps"><span class="chap" title="Interacting with C and Python">Ch. 9 <span class="muted">→ 40.1, 40.2</span></span> <span class="chap" title="Interfacing with Kotlin and Swift">Ch. 10 <span class="muted">→ 40.3</span></span></div></li></ul><div class="sc-h">Where they differ</div><p>No single book covers all of these languages. The reason why it fits into one module anyway is that every one of them speaks C at its border.</p><p class="small muted">"Ch. 3 → 5.1" means: topics of Chapter 3 of that book are taught in section 5.1 here.</p></div></section>
+  <div class="module-done"><button class="btn" id="mark-done" data-mod="40-assembly-from-any-language">Mark module as completed ✓</button></div>
+  <nav class="prevnext"><a class="prev" href="39-bare-metal-devices.html">← 39. Talking to Devices: Bare Metal Programming</a><a class="next" href="41-parallel-machines-gpus.html">41. Many Cores, GPUs and Clusters →</a></nav>
+</article></main>
+</div>
+<div id="toast" class="toast" hidden></div>
+<div id="glpop" class="glpop" role="tooltip" hidden></div>
+<script src="../assets/glossary.js?v=53c0636734" defer></script>
+<script src="../assets/search-index.js?v=53c0636734" defer></script>
+<script src="../assets/memviz.js?v=53c0636734" defer></script>
+<script src="../assets/rvsim.js?v=53c0636734" defer></script>
+<script src="../assets/x86trace.js?v=53c0636734" defer></script>
+<script src="../assets/widgets.js?v=53c0636734" defer></script>
+<script src="../assets/app.js?v=53c0636734" defer></script>
+</body>
+</html>

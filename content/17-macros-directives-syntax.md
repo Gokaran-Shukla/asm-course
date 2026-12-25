@@ -912,11 +912,18 @@ broken       FAILED
 `objdump -s -j tests tests` shows the four 16-byte records the macros emitted, in source order, between `__start_tests` and `__stop_tests`.
 :::
 
-## Read more in the books
+## Five books, one chapter
+
+:::merge
+all: Let the assembler calculate. Every number that you type by hand can become wrong. Name it, or derive it.
+hyde | treats the assembler as a programming language with loops, conditions and functions, and shows how far one can go.
+kusswurm | writes the same programs for MASM and NASM, a practical dictionary.
+armsmith | uses GNU macros on ARM64 to keep functions readable.
+differ: `EQU`, `%define` and `.equ` are three spellings of one idea. MASM knows the types of variables, NASM doesn't, and GNU `as` only checks sizes. The translation tables in 17.6 and 17.7 take you from one book to the next.
+:::
+
+**Further reading on this topic**
 
 :::books
-hyde | Chapter 13 | Macros and assembly-time programming taken to the limit (in MASM)
 duntemann | Chapter 10 | Procedures and macros in NASM, and when to choose which
-csapp | Section 3.2 and all of Chapter 3 | Uses AT&T syntax throughout: the best practice in reading it
-kusswurm | Chapter 16 and Appendix A | Larger examples, and set-up for MASM and NASM
 :::

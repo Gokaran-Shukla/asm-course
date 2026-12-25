@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Talking to Devices: Bare Metal Programming · Assembly Mastery</title>
+<meta name="description" content="Learn assembly language from the bits up: how the processor really works, x86-64 in depth, ARM64 and RISC-V, the calling conventions and system interfaces that connect assembly to C and the operating system, SIMD, performance, linking and debugging, and real programs written and run in your browser">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%232f5fb4'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>ASM</text></svg>">
+<script>try{var t=localStorage.getItem('asm-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
+<link rel="stylesheet" href="../assets/style.css?v=53c0636734">
+<link rel="stylesheet" href="../assets/pygments.css?v=53c0636734">
+
+</head>
+<body data-page="module" data-root="../">
+<div class="progress-bar" id="readbar"></div>
+<header class="topbar">
+  <button class="icon-btn" id="menu-btn" aria-label="Open navigation">☰</button>
+  <a class="brand" href="../index.html"><span class="logo">ASM</span> <span>Assembly Mastery</span></a>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Search the course…  ( / )" autocomplete="off" aria-label="Search">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <nav class="top-links">
+    <a href="../five-books.html">Five Books</a>
+    <a href="../glossary.html">Glossary</a>
+    <a href="../playground.html">Playground</a>
+    <a href="../arena.html">Practice Arena</a>
+    <a href="../progress.html">Progress</a>
+  </nav>
+  <button class="icon-btn" id="theme-btn" aria-label="Toggle dark mode">◐</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar"><div class="side-head">Course modules</div><ol class="modlist"><li class="side-part">Part I · Foundations</li><li class=""><a href="../modules/01-why-assembly.html" data-mod="01-why-assembly"><span class="mnum">1</span><span class="mtitle">Why Assembly? Your First Programs</span><span class="mprog" data-mod="01-why-assembly"></span></a></li><li class=""><a href="../modules/02-numbers.html" data-mod="02-numbers"><span class="mnum">2</span><span class="mtitle">Numbers in the Machine: Bits, Integers and Characters</span><span class="mprog" data-mod="02-numbers"></span></a></li><li class=""><a href="../modules/03-computer-organisation.html" data-mod="03-computer-organisation"><span class="mnum">3</span><span class="mtitle">How the Machine Runs Instructions</span><span class="mprog" data-mod="03-computer-organisation"></span></a></li><li class=""><a href="../modules/04-toolchain.html" data-mod="04-toolchain"><span class="mnum">4</span><span class="mtitle">The Toolchain: Assembler, Linker, ELF and Debugger</span><span class="mprog" data-mod="04-toolchain"></span></a></li><li class="side-part">Part II · x86-64 Core</li><li class=""><a href="../modules/05-registers-data-movement.html" data-mod="05-registers-data-movement"><span class="mnum">5</span><span class="mtitle">Registers and Data Movement</span><span class="mprog" data-mod="05-registers-data-movement"></span></a></li><li class=""><a href="../modules/06-addressing-modes.html" data-mod="06-addressing-modes"><span class="mnum">6</span><span class="mtitle">Memory and Addressing Modes</span><span class="mprog" data-mod="06-addressing-modes"></span></a></li><li class=""><a href="../modules/07-arithmetic-flags.html" data-mod="07-arithmetic-flags"><span class="mnum">7</span><span class="mtitle">Integer Arithmetic and the Flags</span><span class="mprog" data-mod="07-arithmetic-flags"></span></a></li><li class=""><a href="../modules/08-bitwise.html" data-mod="08-bitwise"><span class="mnum">8</span><span class="mtitle">Bitwise Operations, Shifts and Bit Manipulation</span><span class="mprog" data-mod="08-bitwise"></span></a></li><li class=""><a href="../modules/09-control-flow.html" data-mod="09-control-flow"><span class="mnum">9</span><span class="mtitle">Control Flow: Branches, Loops and Switches</span><span class="mprog" data-mod="09-control-flow"></span></a></li><li class=""><a href="../modules/10-stack-functions.html" data-mod="10-stack-functions"><span class="mnum">10</span><span class="mtitle">The Stack and Functions: the System V ABI</span><span class="mprog" data-mod="10-stack-functions"></span></a></li><li class=""><a href="../modules/11-interfacing-c.html" data-mod="11-interfacing-c"><span class="mnum">11</span><span class="mtitle">Assembly and C Together</span><span class="mprog" data-mod="11-interfacing-c"></span></a></li><li class=""><a href="../modules/12-strings.html" data-mod="12-strings"><span class="mnum">12</span><span class="mtitle">Strings and Memory Blocks</span><span class="mprog" data-mod="12-strings"></span></a></li><li class=""><a href="../modules/13-system-calls.html" data-mod="13-system-calls"><span class="mnum">13</span><span class="mtitle">System Calls and Programs Without libc</span><span class="mprog" data-mod="13-system-calls"></span></a></li><li class=""><a href="../modules/14-floating-point.html" data-mod="14-floating-point"><span class="mnum">14</span><span class="mtitle">Floating Point: SSE Scalar Arithmetic</span><span class="mprog" data-mod="14-floating-point"></span></a></li><li class=""><a href="../modules/15-simd-sse-avx.html" data-mod="15-simd-sse-avx"><span class="mnum">15</span><span class="mtitle">SIMD I: SSE and AVX</span><span class="mprog" data-mod="15-simd-sse-avx"></span></a></li><li class=""><a href="../modules/16-simd-avx2-avx512.html" data-mod="16-simd-avx2-avx512"><span class="mnum">16</span><span class="mtitle">SIMD II: AVX2 and AVX-512</span><span class="mprog" data-mod="16-simd-avx2-avx512"></span></a></li><li class="side-part">Part III · Tools and Techniques</li><li class=""><a href="../modules/17-macros-directives-syntax.html" data-mod="17-macros-directives-syntax"><span class="mnum">17</span><span class="mtitle">Macros, Directives, AT&amp;T Syntax and NASM</span><span class="mprog" data-mod="17-macros-directives-syntax"></span></a></li><li class=""><a href="../modules/18-reading-compiler-output.html" data-mod="18-reading-compiler-output"><span class="mnum">18</span><span class="mtitle">Reading Compiler Output</span><span class="mprog" data-mod="18-reading-compiler-output"></span></a></li><li class=""><a href="../modules/19-debugging-reverse-engineering.html" data-mod="19-debugging-reverse-engineering"><span class="mnum">19</span><span class="mtitle">Debugging and Reverse Engineering Your Own Programs</span><span class="mprog" data-mod="19-debugging-reverse-engineering"></span></a></li><li class=""><a href="../modules/20-performance.html" data-mod="20-performance"><span class="mnum">20</span><span class="mtitle">Performance: Pipelines, Latency and Measurement</span><span class="mprog" data-mod="20-performance"></span></a></li><li class=""><a href="../modules/21-atomics-concurrency.html" data-mod="21-atomics-concurrency"><span class="mnum">21</span><span class="mtitle">Atomics and Concurrency</span><span class="mprog" data-mod="21-atomics-concurrency"></span></a></li><li class=""><a href="../modules/22-linkers-loaders-elf.html" data-mod="22-linkers-loaders-elf"><span class="mnum">22</span><span class="mtitle">Linkers, Loaders and ELF</span><span class="mprog" data-mod="22-linkers-loaders-elf"></span></a></li><li class="side-part">Part IV · Systems</li><li class=""><a href="../modules/23-privilege-interrupts-paging.html" data-mod="23-privilege-interrupts-paging"><span class="mnum">23</span><span class="mtitle">Privilege, Interrupts, Paging and Booting</span><span class="mprog" data-mod="23-privilege-interrupts-paging"></span></a></li><li class=""><a href="../modules/24-security-aware-assembly.html" data-mod="24-security-aware-assembly"><span class="mnum">24</span><span class="mtitle">Security-Aware Assembly</span><span class="mprog" data-mod="24-security-aware-assembly"></span></a></li><li class="side-part">Part V · Other Architectures</li><li class=""><a href="../modules/25-arm64-fundamentals.html" data-mod="25-arm64-fundamentals"><span class="mnum">25</span><span class="mtitle">ARM64 I: Registers, Instructions and the Calling Convention</span><span class="mprog" data-mod="25-arm64-fundamentals"></span></a></li><li class=""><a href="../modules/26-arm64-advanced.html" data-mod="26-arm64-advanced"><span class="mnum">26</span><span class="mtitle">ARM64 II: Floating Point, NEON and the Memory Model</span><span class="mprog" data-mod="26-arm64-advanced"></span></a></li><li class=""><a href="../modules/27-riscv-fundamentals.html" data-mod="27-riscv-fundamentals"><span class="mnum">27</span><span class="mtitle">RISC-V I: The Base ISA and the Calling Convention</span><span class="mprog" data-mod="27-riscv-fundamentals"></span></a></li><li class=""><a href="../modules/28-riscv-advanced.html" data-mod="28-riscv-advanced"><span class="mnum">28</span><span class="mtitle">RISC-V II: Floating Point, Extensions and Multi-Precision</span><span class="mprog" data-mod="28-riscv-advanced"></span></a></li><li class="side-part">Part VI · Putting It Together</li><li class=""><a href="../modules/29-algorithms.html" data-mod="29-algorithms"><span class="mnum">29</span><span class="mtitle">Algorithms in Assembly</span><span class="mprog" data-mod="29-algorithms"></span></a></li><li class=""><a href="../modules/30-numerical-kernels.html" data-mod="30-numerical-kernels"><span class="mnum">30</span><span class="mtitle">Numerical Kernels with AVX2 and FMA</span><span class="mprog" data-mod="30-numerical-kernels"></span></a></li><li class=""><a href="../modules/31-assembly-in-practice.html" data-mod="31-assembly-in-practice"><span class="mnum">31</span><span class="mtitle">Assembly in Practice: Inline Assembly, Intrinsics, Dispatch and Testing</span><span class="mprog" data-mod="31-assembly-in-practice"></span></a></li><li class=""><a href="../modules/32-capstone-vm.html" data-mod="32-capstone-vm"><span class="mnum">32</span><span class="mtitle">Capstone: A Bytecode Virtual Machine</span><span class="mprog" data-mod="32-capstone-vm"></span></a></li><li class="side-part">Part VII · The Complete Picture</li><li class=""><a href="../modules/33-gates-to-processor.html" data-mod="33-gates-to-processor"><span class="mnum">33</span><span class="mtitle">From Gates to a Processor</span><span class="mprog" data-mod="33-gates-to-processor"></span></a></li><li class=""><a href="../modules/34-arithmetic-and-conversion.html" data-mod="34-arithmetic-and-conversion"><span class="mnum">34</span><span class="mtitle">How Hardware Does Arithmetic, and How Numbers Become Text</span><span class="mprog" data-mod="34-arithmetic-and-conversion"></span></a></li><li class=""><a href="../modules/35-caches-reliability-virtual-machines.html" data-mod="35-caches-reliability-virtual-machines"><span class="mnum">35</span><span class="mtitle">Caches in Depth, Reliable Memory and Virtual Machines</span><span class="mprog" data-mod="35-caches-reliability-virtual-machines"></span></a></li><li class=""><a href="../modules/36-dynamic-memory.html" data-mod="36-dynamic-memory"><span class="mnum">36</span><span class="mtitle">Dynamic Memory: Write Your Own malloc</span><span class="mprog" data-mod="36-dynamic-memory"></span></a></li><li class=""><a href="../modules/37-processes-signals-network.html" data-mod="37-processes-signals-network"><span class="mnum">37</span><span class="mtitle">Files, Signals and the Network Without a Library</span><span class="mprog" data-mod="37-processes-signals-network"></span></a></li><li class=""><a href="../modules/38-images-and-signals.html" data-mod="38-images-and-signals"><span class="mnum">38</span><span class="mtitle">Images, Statistics and Signals with SIMD</span><span class="mprog" data-mod="38-images-and-signals"></span></a></li><li class="active"><a href="../modules/39-bare-metal-devices.html" data-mod="39-bare-metal-devices"><span class="mnum">39</span><span class="mtitle">Talking to Devices: Bare Metal Programming</span><span class="mprog" data-mod="39-bare-metal-devices"></span></a></li><li class=""><a href="../modules/40-assembly-from-any-language.html" data-mod="40-assembly-from-any-language"><span class="mnum">40</span><span class="mtitle">Assembly from Any Language</span><span class="mprog" data-mod="40-assembly-from-any-language"></span></a></li><li class=""><a href="../modules/41-parallel-machines-gpus.html" data-mod="41-parallel-machines-gpus"><span class="mnum">41</span><span class="mtitle">Many Cores, GPUs and Clusters</span><span class="mprog" data-mod="41-parallel-machines-gpus"></span></a></li></ol><div class="side-foot"><a href="../index.html#plan">Study plan</a> · <a href="../cheatsheet.html">Cheat sheet</a> · <a href="../glossary.html">Glossary</a> · <a href="../five-books.html">Five books</a> · <a href="../bookshelf.html">Bookshelf</a> · <a href="../playground.html">Playground</a> · <a href="../arena.html">Practice Arena</a> · <a href="../progress.html">Progress</a></div></aside>
+  <main class="content" id="main">
+<article class="module" data-module="39-bare-metal-devices">
+  <div class="module-hero">
+    <div class="kicker">Module 39 <span class="pill focus">★★ Deeper</span><span class="pill">⏱ 8 h</span><span class="pill">3 quizzes</span><span class="pill">2 exercises</span></div>
+    <h1>Talking to Devices: Bare Metal Programming</h1>
+    <p class="lede">Blink a light, send a letter through a serial port, and run on a machine without an operating system.</p><details class="covers"><summary>Everything this module covers</summary><p>Assembly where it is at home - directly on the hardware. Memory-mapped registers and why volatile matters; setting fields in shared registers with read-modify-write; GPIO pins, the set and clear registers; debouncing a button; polling and interrupts, timers, DMA and memory barriers for devices; start-up code. Project - a RISC-V program without an operating system that prints over a serial port and is woken by a timer interrupt.</p></details>
+    <div class="mod-score" data-mod="39-bare-metal-devices"></div>
+  </div>
+  <details class="toc"><summary>In this module: 10 sections</summary><div class="pathbar" role="group" aria-label="How much to show"><button type="button" data-path="all">Everything</button><button type="button" data-path="first">First reading only</button></div><p class="small muted">New to assembly? Choose <b>First reading only</b>: the more advanced sections fold away until you want them.</p><ul class="toclist"><li class=""><a href="#39-1-devices-that-look-like-memory">39.1 Devices that look like memory</a> <span class="muted small">2 min</span></li><li class=""><a href="#39-2-changing-a-few-bits-in-a-shared-register">39.2 Changing a few bits in a shared register</a> <span class="muted small">15 min</span></li><li class=""><a href="#39-3-pins-lamps-and-a-nervous-button">39.3 Pins, lamps and a nervous button</a> <span class="muted small">15 min</span></li><li class="t2"><a href="#39-4-asking-or-being-called">39.4 Asking or being called</a> <span class="muted small">2 min</span></li><li class="t2"><a href="#39-5-order-matters-barriers-for-devices">39.5 Order matters: barriers for devices</a> <span class="muted small">2 min</span></li><li class="t2"><a href="#39-6-the-first-instruction">39.6 The first instruction</a> <span class="muted small">1 min</span></li><li class=""><a href="#this-module-on-one-page">This module on one page</a> <span class="muted small">1 min</span></li><li class=""><a href="#challenge-questions">Challenge questions</a> <span class="muted small">2 min</span></li><li class=""><a href="#plan-your-project-a-program-without-an-operating-system">Plan your project: a program without an operating system</a> <span class="muted small">5 min</span></li><li class=""><a href="#five-books-one-chapter">Five books, one chapter</a> <span class="muted small">1 min</span></li></ul></details>
+  <p>In a washing machine, a drone or a keyboard there is no Linux. Your program is alone with the hardware. Assembly is at home here: the first instructions after switching on can't be anything else, and every device is controlled by plain loads and stores.</p>
+<div class="startcard"><div class="sc-h">In plain words</div><p>Imagine a wall of switches and lamps, and each has an address. Write a 1 to a certain address and a lamp goes on. Read from another address and you learn whether a button is pressed. That is how a processor talks to devices: they pretend to be memory.</p><div class="sc-h">When you finish, you can</div><ul><li>change three bits in a device register without disturbing the other 29</li><li>explain what <code>volatile</code> is for, and what it isn't for</li><li>write a program that runs without any operating system</li></ul><div class="sc-h">Words you will meet <span class="sc-tip">tap one for its meaning</span></div><div class="chips"><button type="button" class="gl chip" data-g="load-store-architecture">load/store architecture</button><button type="button" class="gl chip" data-g="mask">mask</button><button type="button" class="gl chip" data-g="interrupt">interrupt</button><button type="button" class="gl chip" data-g="exception">exception</button><button type="button" class="gl chip" data-g="memory-barrier">memory barrier</button><button type="button" class="gl chip" data-g="cache">cache</button><button type="button" class="gl chip" data-g="stack-pointer">stack pointer</button><button type="button" class="gl chip" data-g="linker">linker</button></div></div>
+<section class="msec" data-second="0"><h2 id="39-1-devices-that-look-like-memory"><a class="anchor" href="#39-1-devices-that-look-like-memory">#</a>39.1 Devices that look like memory</h2><div class="sec-meta">about 2 min</div>
+<p>Certain addresses don't lead to memory chips but to devices. This is called <strong><button type="button" class="gl" data-g="memory-mapped-i-o">memory-mapped I/O</button></strong>. A store to such an address <em>does</em> something, and a load may do something too: reading a receive <button type="button" class="gl" data-g="register">register</button> removes the character from it.</p>
+<p>So device registers are not variables:</p>
+<table>
+<thead>
+<tr>
+<th>Memory</th>
+<th>Device register</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>reading twice gives the same value</td>
+<td>the second read may give the next character</td>
+</tr>
+<tr>
+<td>a store that nobody reads is pointless</td>
+<td>every store is an action</td>
+</tr>
+<tr>
+<td>order doesn't matter to a single thread</td>
+<td>order is the whole point</td>
+</tr>
+<tr>
+<td>caching is good</td>
+<td>caching would be a disaster</td>
+</tr>
+</tbody>
+</table>
+<p>In C, the compiler has to be told. <strong><code>volatile</code></strong> means: perform exactly these loads and stores, in this order. Without it, a loop that waits for a status bit is "optimised" into one load and an endless loop. In assembly you write each access yourself, so nothing gets lost. But the <em>processor</em> may still reorder, and that is what barriers are for (section 39.5). <code>volatile</code> is not a tool for threads: it gives neither atomicity nor ordering between cores.</p>
+<div class="quiz" data-qid="39-bare-metal-devices-q1" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p><code>while (!(*status &amp; 1)) ;</code> compiles to a single load followed by <code>jmp</code> to itself. What is missing?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="39-bare-metal-devices-q1"><span class="opt-text">A memory barrier</span></label><label class="opt" data-correct="1"><input type="radio" name="39-bare-metal-devices-q1"><span class="opt-text"><code>volatile</code> in the type of <code>status</code></span></label><label class="opt" data-correct="0"><input type="radio" name="39-bare-metal-devices-q1"><span class="opt-text">Optimisation level <code>-O0</code></span></label><label class="opt" data-correct="0"><input type="radio" name="39-bare-metal-devices-q1"><span class="opt-text">An interrupt</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>The compiler sees that nothing in the loop changes the value, so it loads it once. <code>-O0</code> would hide the mistake, not repair it.</p></div></div>
+</section><section class="msec" data-second="0"><h2 id="39-2-changing-a-few-bits-in-a-shared-register"><a class="anchor" href="#39-2-changing-a-few-bits-in-a-shared-register">#</a>39.2 Changing a few bits in a shared register</h2><div class="sec-meta">about 15 min</div>
+<p>Device registers pack many settings together. On the Raspberry Pi up to model 4, the function of each pin takes 3 bits, so ten pins share a 32-bit register: pins 0–9 are in the first one, pins 10–19 in the second, and so on. To make pin 17 an output, you have to change three bits, and leave the other 29 alone:</p>
+<ol>
+<li><strong>Read</strong> the register.</li>
+<li><strong>Clear</strong> the field with AND NOT.</li>
+<li><strong>Insert</strong> the new value with OR.</li>
+<li><strong>Write</strong> it back.</li>
+</ol>
+<p>This is a <em>read-modify-write</em>, and it has a gap: if an <button type="button" class="gl" data-g="interrupt">interrupt</button> changes the same register between steps 1 and 4, its change is lost. It is the race of Module 21, on a single core.</p>
+<div class="exercise" data-eid="39-bare-metal-devices-ex1" data-lang="arm64"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">ARM64: choose the function of a pin</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>void pin_mode(volatile unsigned *base, unsigned pin, unsigned mode)</code> in ARM64. <code>base</code> points to the function registers described above (10 pins of 3 bits per 32-bit register). Set the field of <code>pin</code> to <code>mode</code> (0 to 7), and change nothing else.</p>
+<details class="hintbox"><summary>Need a hint?</summary><div><p>register = pin / 10 and shift = (pin % 10) · 3. There is no remainder instruction: <code>udiv</code>, then <code>msub</code>.</p></div></details></div><textarea class="ex-starter" hidden>    .text
+    .globl pin_mode
+pin_mode:
+    mov w3, 10
+    udiv w4, w1, w3
+    msub w5, w4, w3, w1
+    add w5, w5, w5, lsl 1
+    lsl w2, w2, w5
+    str w2, [x0, w4, uxtw 2]
+    ret</textarea><textarea class="ex-tests" hidden>void pin_mode(volatile unsigned *base, unsigned pin, unsigned mode);
+int main(void) {
+    unsigned r[6] = {0, 0, 0, 0, 0, 0xFFFFFFFF};
+    pin_mode(r, 17, 1);
+    CHECK_HEX(r[1], 1u &lt;&lt; 21);
+    pin_mode(r, 10, 4);
+    CHECK_HEX(r[1], 1u &lt;&lt; 21 | 4);
+    pin_mode(r, 17, 0);
+    CHECK_HEX(r[1], 4);
+    CHECK_HEX(r[0], 0);
+    pin_mode(r, 53, 2);
+    CHECK_HEX(r[5], 0xFFFFF5FF);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by an AArch64 gcc and run on Compiler Explorer's ARM runner · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 5 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_HEX(r[1], 1u &lt;&lt; 21);</code></li><li><code>CHECK_HEX(r[1], 1u &lt;&lt; 21 | 4);</code></li><li><code>CHECK_HEX(r[1], 4);</code></li><li><code>CHECK_HEX(r[0], 0);</code></li><li><code>CHECK_HEX(r[5], 0xFFFFF5FF);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="nf">pin_mode</span><span class="p">(</span><span class="k">volatile</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="o">*</span><span class="n">base</span><span class="p">,</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="n">pin</span><span class="p">,</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="n">mode</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="n">r</span><span class="p">[</span><span class="mi">6</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mh">0xFFFFFFFF</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="n">pin_mode</span><span class="p">(</span><span class="n">r</span><span class="p">,</span><span class="w"> </span><span class="mi">17</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_HEX</span><span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span><span class="w"> </span><span class="mi">1u</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="mi">21</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">pin_mode</span><span class="p">(</span><span class="n">r</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_HEX</span><span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span><span class="w"> </span><span class="mi">1u</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="mi">21</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="mi">4</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">pin_mode</span><span class="p">(</span><span class="n">r</span><span class="p">,</span><span class="w"> </span><span class="mi">17</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_HEX</span><span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span><span class="w"> </span><span class="mi">4</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_HEX</span><span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">pin_mode</span><span class="p">(</span><span class="n">r</span><span class="p">,</span><span class="w"> </span><span class="mi">53</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_HEX</span><span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="mi">5</span><span class="p">],</span><span class="w"> </span><span class="mh">0xFFFFF5FF</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>void pin_mode(volatile unsigned *base, unsigned pin, unsigned mode);
+int main(void) {
+    unsigned r[6] = {0, 0, 0, 0, 0, 0xFFFFFFFF};
+    pin_mode(r, 17, 1);
+    CHECK_HEX(r[1], 1u &lt;&lt; 21);
+    pin_mode(r, 10, 4);
+    CHECK_HEX(r[1], 1u &lt;&lt; 21 | 4);
+    pin_mode(r, 17, 0);
+    CHECK_HEX(r[1], 4);
+    CHECK_HEX(r[0], 0);
+    pin_mode(r, 53, 2);
+    CHECK_HEX(r[5], 0xFFFFF5FF);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="arm64" data-mode="norun"><div class="code-head"><span class="code-label">ARM64 (AArch64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">pin_mode</span>
+</span><span class="ln"><span class="nl">pin_mode:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">w3</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">udiv</span><span class="w"> </span><span class="no">w4</span><span class="p">,</span><span class="w"> </span><span class="no">w1</span><span class="p">,</span><span class="w"> </span><span class="no">w3</span><span class="w">                 </span><span class="c1">// which register</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">msub</span><span class="w"> </span><span class="no">w5</span><span class="p">,</span><span class="w"> </span><span class="no">w4</span><span class="p">,</span><span class="w"> </span><span class="no">w3</span><span class="p">,</span><span class="w"> </span><span class="no">w1</span><span class="w">             </span><span class="c1">// pin % 10</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">w5</span><span class="p">,</span><span class="w"> </span><span class="no">w5</span><span class="p">,</span><span class="w"> </span><span class="no">w5</span><span class="p">,</span><span class="w"> </span><span class="no">lsl</span><span class="w"> </span><span class="mi">1</span><span class="w">           </span><span class="c1">// * 3 = the position of the field</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">w6</span><span class="p">,</span><span class="w"> </span><span class="mi">7</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lsl</span><span class="w"> </span><span class="no">w6</span><span class="p">,</span><span class="w"> </span><span class="no">w6</span><span class="p">,</span><span class="w"> </span><span class="no">w5</span><span class="w">                  </span><span class="c1">// a mask over the field</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">lsl</span><span class="w"> </span><span class="no">w2</span><span class="p">,</span><span class="w"> </span><span class="no">w2</span><span class="p">,</span><span class="w"> </span><span class="no">w5</span><span class="w">                  </span><span class="c1">// the new value, in place</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ldr</span><span class="w"> </span><span class="no">w7</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">x0</span><span class="p">,</span><span class="w"> </span><span class="no">w4</span><span class="p">,</span><span class="w"> </span><span class="no">uxtw</span><span class="w"> </span><span class="mi">2</span><span class="p">]</span><span class="w">        </span><span class="c1">// read</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">bic</span><span class="w"> </span><span class="no">w7</span><span class="p">,</span><span class="w"> </span><span class="no">w7</span><span class="p">,</span><span class="w"> </span><span class="no">w6</span><span class="w">                  </span><span class="c1">// clear the field</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">orr</span><span class="w"> </span><span class="no">w7</span><span class="p">,</span><span class="w"> </span><span class="no">w7</span><span class="p">,</span><span class="w"> </span><span class="no">w2</span><span class="w">                  </span><span class="c1">// insert</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">str</span><span class="w"> </span><span class="no">w7</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">x0</span><span class="p">,</span><span class="w"> </span><span class="no">w4</span><span class="p">,</span><span class="w"> </span><span class="no">uxtw</span><span class="w"> </span><span class="mi">2</span><span class="p">]</span><span class="w">        </span><span class="c1">// write</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .text
+    .globl pin_mode
+pin_mode:
+    mov w3, 10
+    udiv w4, w1, w3                 // which register
+    msub w5, w4, w3, w1             // pin % 10
+    add w5, w5, w5, lsl 1           // * 3 = the position of the field
+    mov w6, 7
+    lsl w6, w6, w5                  // a mask over the field
+    lsl w2, w2, w5                  // the new value, in place
+    ldr w7, [x0, w4, uxtw 2]        // read
+    bic w7, w7, w6                  // clear the field
+    orr w7, w7, w2                  // insert
+    str w7, [x0, w4, uxtw 2]        // write
+    ret</textarea></div><ul>
+<li><strong>L5–L6</strong> Quotient and remainder: ARM64 has no remainder instruction, so multiply back and subtract.</li>
+<li><strong>L7</strong> Times 3 with a shifted <button type="button" class="gl" data-g="operand">operand</button>.</li>
+<li><strong>L11–L14</strong> Read, clear, insert, write. <code>bic</code> is AND NOT in one instruction. The starter wrote only the new field, and so it switched the nine other pins to "input".</li>
+<li><strong>L11</strong> <code>[x0, w4, uxtw 2]</code> extends the 32-bit index and multiplies it by 4: a whole array access in one operand.</li>
+</ul></div></details></div>
+</section><section class="msec" data-second="0"><h2 id="39-3-pins-lamps-and-a-nervous-button"><a class="anchor" href="#39-3-pins-lamps-and-a-nervous-button">#</a>39.3 Pins, lamps and a nervous button</h2><div class="sec-meta">about 15 min</div>
+<p>Hardware designers know about the read-modify-write gap, so output pins have <strong>two</strong> registers: writing a 1 to a bit of the <em>set</em> register switches that pin on, and writing it to the <em>clear</em> register switches it off. Zeros do nothing. No reading, no gap: one store, and no other pin is touched.</p>
+<p>A blinking light, the "Hello, World" of hardware, is then: set, wait, clear, wait, and repeat.</p>
+<p><strong>Inputs lie.</strong> A mechanical button bounces: when pressed, its contact opens and closes for some milliseconds, and a fast program sees ten presses. The usual cure is <strong><button type="button" class="gl" data-g="debouncing">debouncing</button></strong>: sample every millisecond, and believe a new state only when it has been stable for a while. The elegant version keeps the last eight samples as the bits of a byte.</p>
+<div class="exercise" data-eid="39-bare-metal-devices-ex2" data-lang="asm"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Debounce a button</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>int pressed(unsigned char *history, int level)</code> in x86-64. It is called once per millisecond with the current level (0 or 1). Shift the level into <code>*history</code>. Return 1 exactly once per press: at the moment when the last 7 samples are 1 and the one before them is 0. Otherwise return 0.</p>
+<details class="hintbox"><summary>Need a hint?</summary><div><p>After shifting, the history byte must be exactly <code>0x7F</code>: a 0 followed by seven ones.</p></div></details></div><textarea class="ex-starter" hidden>    .intel_syntax noprefix
+    .text
+    .globl pressed
+pressed:
+    movzx ecx, byte ptr [rdi]
+    add ecx, ecx
+    or ecx, esi
+    mov byte ptr [rdi], cl
+    xor eax, eax
+    cmp cl, 0xFF
+    sete al
+    ret</textarea><textarea class="ex-tests" hidden>int pressed(unsigned char *history, int level);
+int main(void) {
+    const char *signal = &quot;0001011011111111111111100101000000000111111111000&quot;;
+    unsigned char h = 0;
+    int count = 0, at = -1;
+    for (int i = 0; signal[i]; i++) if (pressed(&amp;h, signal[i] - &#x27;0&#x27;)) { count++; if (at &lt; 0) at = i; }
+    CHECK_INT(count, 2);
+    CHECK_INT(at, 14);
+    h = 0; count = 0;
+    for (int i = 0; i &lt; 100; i++) count += pressed(&amp;h, i &amp; 1);
+    CHECK_INT(count, 0);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · your assembly is linked with the C tests by gcc and run on a real x86-64 machine (Compiler Explorer) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 3 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(count, 2);</code></li><li><code>CHECK_INT(at, 14);</code></li><li><code>CHECK_INT(count, 0);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">pressed</span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">history</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">level</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">signal</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"0001011011111111111111100101000000000111111111000"</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="n">h</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">count</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">at</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">-1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">signal</span><span class="p">[</span><span class="n">i</span><span class="p">];</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">pressed</span><span class="p">(</span><span class="o">&amp;</span><span class="n">h</span><span class="p">,</span><span class="w"> </span><span class="n">signal</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="sc">'0'</span><span class="p">))</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">count</span><span class="o">++</span><span class="p">;</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">at</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="n">at</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">i</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">count</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">at</span><span class="p">,</span><span class="w"> </span><span class="mi">14</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">h</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">count</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">100</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">count</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">pressed</span><span class="p">(</span><span class="o">&amp;</span><span class="n">h</span><span class="p">,</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">count</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int pressed(unsigned char *history, int level);
+int main(void) {
+    const char *signal = &quot;0001011011111111111111100101000000000111111111000&quot;;
+    unsigned char h = 0;
+    int count = 0, at = -1;
+    for (int i = 0; signal[i]; i++) if (pressed(&amp;h, signal[i] - &#x27;0&#x27;)) { count++; if (at &lt; 0) at = i; }
+    CHECK_INT(count, 2);
+    CHECK_INT(at, 14);
+    h = 0; count = 0;
+    for (int i = 0; i &lt; 100; i++) count += pressed(&amp;h, i &amp; 1);
+    CHECK_INT(count, 0);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="asm" data-mode="norun"><div class="code-head"><span class="code-label">x86-64 assembly · GNU as, Intel syntax · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="w">    </span><span class="na">.intel_syntax</span><span class="w"> </span><span class="no">noprefix</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.text</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">pressed</span>
+</span><span class="ln"><span class="nl">pressed:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">movzx</span><span class="w"> </span><span class="no">ecx</span><span class="p">,</span><span class="w"> </span><span class="no">byte</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="p">]</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">ecx</span><span class="p">,</span><span class="w"> </span><span class="no">ecx</span><span class="w">                </span><span class="c1"># make room for the new sample</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">or</span><span class="w"> </span><span class="no">ecx</span><span class="p">,</span><span class="w"> </span><span class="no">esi</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mov</span><span class="w"> </span><span class="no">byte</span><span class="w"> </span><span class="no">ptr</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="p">],</span><span class="w"> </span><span class="no">cl</span><span class="w">      </span><span class="c1"># the last 8 samples</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">xor</span><span class="w"> </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="no">eax</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">cmp</span><span class="w"> </span><span class="no">cl</span><span class="p">,</span><span class="w"> </span><span class="mi">0x7F</span><span class="w">                </span><span class="c1"># 0, then seven times 1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sete</span><span class="w"> </span><span class="no">al</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span></code></pre><textarea class="raw" hidden>    .intel_syntax noprefix
+    .text
+    .globl pressed
+pressed:
+    movzx ecx, byte ptr [rdi]
+    add ecx, ecx                # make room for the new sample
+    or ecx, esi
+    mov byte ptr [rdi], cl      # the last 8 samples
+    xor eax, eax
+    cmp cl, 0x7F                # 0, then seven times 1
+    sete al
+    ret</textarea></div><ul>
+<li><strong>L6–L8</strong> The byte is a tiny film of the last eight milliseconds.</li>
+<li><strong>L10</strong> <code>0x7F</code> is true for only <em>one</em> call per press, because on the next call it becomes <code>0xFF</code>. The starter tested for <code>0xFF</code>, and so it reported a press on every millisecond while the button was held.</li>
+<li>Several filters, one integer comparison: this is why embedded programmers love bit tricks.</li>
+</ul></div></details></div>
+</section><section class="msec" data-second="1"><h2 id="39-4-asking-or-being-called"><a class="anchor" href="#39-4-asking-or-being-called">#</a>39.4 Asking or being called</h2><div class="sec-meta">about 2 min · <span class="second">second reading</span></div>
+<p>How do you know that a device is ready?</p>
+<p><strong>Polling</strong>: ask again and again. It is simple and reacts at once, but the processor does nothing else and never sleeps.</p>
+<p><strong>Interrupts</strong>: the device calls. The processor finishes the current instruction, saves its place, and jumps to your handler (sections 23.2 and 28.9). In between it can work, or sleep with <code>wfi</code>, which saves the battery.</p>
+<p><strong><button type="button" class="gl" data-g="dma">DMA</button></strong> (direct memory access): for large amounts, a separate unit moves the data between device and memory by itself, and sends a single interrupt at the end.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Reaction time</th>
+<th>Cost per event</th>
+<th>Use it for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>polling</td>
+<td><button type="button" class="gl" data-g="immediate">immediate</button></td>
+<td>all the time</td>
+<td>very short waits, start-up code</td>
+</tr>
+<tr>
+<td>interrupt</td>
+<td>microseconds</td>
+<td>entering and leaving the handler</td>
+<td>keys, timers, single characters</td>
+</tr>
+<tr>
+<td>DMA</td>
+<td>after the block</td>
+<td>very low per byte</td>
+<td>sound, network, disks</td>
+</tr>
+</tbody>
+</table>
+<p>Fast network cards mix them: an interrupt announces the first packet, and then the driver polls as long as more keep coming.</p>
+<div class="quiz" data-qid="39-bare-metal-devices-q2" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>A serial port delivers 100,000 characters per second, with an interrupt for each. The handler takes 2 µs. How much of the processor's time does it use?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="39-bare-metal-devices-q2"><span class="opt-text">2 %</span></label><label class="opt" data-correct="1"><input type="radio" name="39-bare-metal-devices-q2"><span class="opt-text">20 %</span></label><label class="opt" data-correct="0"><input type="radio" name="39-bare-metal-devices-q2"><span class="opt-text">50 %</span></label><label class="opt" data-correct="0"><input type="radio" name="39-bare-metal-devices-q2"><span class="opt-text">200 %</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>100,000 × 2 µs = 0.2 s per second. A small buffer in the device (16 characters per interrupt) brings it down to about 1 %, and DMA close to zero.</p></div></div>
+</section><section class="msec" data-second="1"><h2 id="39-5-order-matters-barriers-for-devices"><a class="anchor" href="#39-5-order-matters-barriers-for-devices">#</a>39.5 Order matters: barriers for devices</h2><div class="sec-meta">about 2 min · <span class="second">second reading</span></div>
+<p>Take a device that reads its job from memory. You (1) write the description of the job into memory, and (2) write "go" to the device register. If the second store arrives first, the device reads rubbish.</p>
+<p>The processor keeps the order of accesses to device memory among themselves. But between <em>normal</em> and <em>device</em> memory, ARM64 and RISC-V may reorder. So you need a barrier in the middle: <code>dsb st</code> on ARM64, or <code>fence w, o</code> on RISC-V ("all earlier memory writes before all later device outputs"). x86 keeps stores in order, so for ordinary memory nothing is needed there, apart from non-temporal stores.</p>
+<p>If the device uses DMA and doesn't take part in <button type="button" class="gl" data-g="cache">cache</button> coherence, you also have to clean the cache by hand before "go", so that the data has really reached the memory.</p>
+<div class="quiz" data-qid="39-bare-metal-devices-q3" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>What can go wrong if the barrier before "go" is missing on ARM64?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="39-bare-metal-devices-q3"><span class="opt-text">The device starts before the job description is visible in memory</span></label><label class="opt" data-correct="0"><input type="checkbox" name="39-bare-metal-devices-q3"><span class="opt-text">The compiler removes the store</span></label><label class="opt" data-correct="1"><input type="checkbox" name="39-bare-metal-devices-q3"><span class="opt-text">It works for months, and fails on a newer, more aggressive processor</span></label><label class="opt" data-correct="0"><input type="checkbox" name="39-bare-metal-devices-q3"><span class="opt-text">The processor raises an exception</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Missing barriers don't cause errors, only possibilities. That is what makes them so unpleasant to find.</p></div></div>
+</section><section class="msec" data-second="1"><h2 id="39-6-the-first-instruction"><a class="anchor" href="#39-6-the-first-instruction">#</a>39.6 The first instruction</h2><div class="sec-meta">about 1 min · <span class="second">second reading</span></div>
+<p>When a small processor starts, it jumps to a fixed address. There the <button type="button" class="gl" data-g="linker">linker</button> has to place your first instruction, with a linker script or an option such as <code>-Ttext</code>. At that moment nothing is ready: no <button type="button" class="gl" data-g="stack">stack</button>, no cleared <code>.bss</code>, no interrupt handler. Section 28.9 lists the five duties of start-up code. The project shows them at work.</p>
+</section><section class="msec" data-second="0"><h2 id="this-module-on-one-page"><a class="anchor" href="#this-module-on-one-page">#</a>This module on one page</h2><div class="sec-meta">about 1 min</div>
+<ul>
+<li>Device registers are actions, not variables: <code>volatile</code> in C.</li>
+<li>Shared fields: read, clear, insert, write. Prefer set and clear registers where they exist.</li>
+<li>Buttons bounce: keep a history and compare it with a pattern.</li>
+<li>Polling for short waits, interrupts for rare events, DMA for large amounts.</li>
+<li>A barrier between "the data is ready" and "go".</li>
+<li>Start-up: stack, <code>.bss</code>, handler, then <code>main</code>.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Likely cause</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Works with <code>-O0</code>, hangs with <code>-O2</code></td>
+<td>a missing <code>volatile</code></td>
+</tr>
+<tr>
+<td>Changing one pin switches another off</td>
+<td>read-modify-write forgotten, or interrupted</td>
+</tr>
+<tr>
+<td>One press counts five times</td>
+<td>no debouncing</td>
+</tr>
+<tr>
+<td>The interrupt fires once and never again</td>
+<td>the request wasn't acknowledged in the device</td>
+</tr>
+</tbody>
+</table>
+</section><section class="msec" data-second="0"><h2 id="challenge-questions"><a class="anchor" href="#challenge-questions">#</a>Challenge questions</h2><div class="sec-meta">about 2 min</div>
+<ol>
+<li><strong>The lost character.</strong> A handler receives characters into a ring buffer, and the main program takes them out. Why does this need no lock on a single core, and what is still required?</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>It is the queue with one producer and one consumer from section 21.8. The handler changes only <code>head</code>, and the main program only <code>tail</code>, so no counter has two writers. What is still required: the data must be stored <em>before</em> <code>head</code> is advanced (in C both must be <code>volatile</code>, or <button type="button" class="gl" data-g="atomic">atomic</button> with release order, so that the compiler keeps the order), and the counters must be written with a single instruction. A 64-bit counter on a 32-bit processor would be written in two halves, and an interrupt could see one old and one new half. If the buffer is full, the handler must drop the character and note it, because it can't wait: the main program doesn't run while the handler does.</p></div></details>
+<ol start="2">
+<li><strong>Sleeping without missing the bell.</strong> The main loop does: if no work, then <code>wfi</code>. An interrupt arrives exactly between the test and the <code>wfi</code>. What happens, and how do you prevent it?</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>The handler runs, sets the <button type="button" class="gl" data-g="flag">flag</button> "work to do", and returns. Then the main program executes <code>wfi</code>, and sleeps although there is work, until the next interrupt comes along: a <em>lost wake-up</em>. The cure is to switch interrupts off before the test. <code>wfi</code> wakes up on a pending interrupt even if interrupts are disabled. So: disable interrupts, test the flag, <code>wfi</code> if there is nothing, enable interrupts (now the handler runs), and repeat. On x86, the pair <code>sti; hlt</code> solves it in another way: interrupts are accepted only after the instruction that follows <code>sti</code>.</p></div></details>
+</section><section class="msec" data-second="0"><h2 id="plan-your-project-a-program-without-an-operating-system"><a class="anchor" href="#plan-your-project-a-program-without-an-operating-system">#</a>Plan your project: a program without an operating system</h2><div class="sec-meta">about 5 min</div>
+<p>Write a RISC-V program for the board <code>virt</code> of the emulator QEMU. It should print a greeting over the serial port, be woken three times by a timer interrupt, and then switch the machine off.</p>
+<p><strong>What the hardware offers</strong></p>
+<ul>
+<li>Serial port: data register at <code>0x10000000</code>. At offset 5, bit 5 says "ready to send".</li>
+<li>Timer: current time at <code>0x0200bff8</code> (10 million ticks per second), compare value at <code>0x02004000</code>. An interrupt is requested as long as time ≥ compare value.</li>
+<li>Writing <code>0x5555</code> to <code>0x100000</code> ends QEMU.</li>
+</ul>
+<p><strong>Design decisions</strong></p>
+<ul>
+<li><em>Polling</em> for sending, since a character is quick. <em>An interrupt</em> for the timer, so that the processor sleeps in between.</li>
+<li><em>The handler saves every register that it uses</em>, including <code>ra</code>, because it calls functions.</li>
+<li><em>Acknowledging</em>: setting a new compare value in the future withdraws the request.</li>
+</ul>
+<p><strong>Milestones</strong>: (1) one character; (2) a text; (3) the timer by polling; (4) the interrupt.</p>
+<p><strong>Extensions</strong>: receive characters and echo them; a clock that shows the seconds; two tasks that the timer switches between (Module 11's coroutine, driven by the interrupt): the heart of an operating system.</p>
+<details class="answer"><summary>Full solution with line-by-line explanation</summary><div class="answer-body"><div class="code" data-lang="riscv" data-mode="norun"><div class="code-head"><span class="code-label">RISC-V (RV64) assembly · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="c1"># bare.s: RISC-V without an operating system (QEMU "virt" board)</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.equ</span><span class="w"> </span><span class="no">UART</span><span class="p">,</span><span class="w"> </span><span class="mi">0x10000000</span><span class="w">               </span><span class="c1"># serial port: data register</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.equ</span><span class="w"> </span><span class="no">LSR</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="w">                         </span><span class="c1"># line status; bit 5 = ready to send</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.equ</span><span class="w"> </span><span class="no">CLINT_CMP</span><span class="p">,</span><span class="w"> </span><span class="mi">0x02004000</span><span class="w">          </span><span class="c1"># timer: compare register of core 0</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.equ</span><span class="w"> </span><span class="no">CLINT_TIME</span><span class="p">,</span><span class="w"> </span><span class="mi">0x0200bff8</span><span class="w">         </span><span class="c1"># timer: current time, 10 MHz</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.equ</span><span class="w"> </span><span class="no">POWER</span><span class="p">,</span><span class="w"> </span><span class="mi">0x100000</span><span class="w">                </span><span class="c1"># writing 0x5555 here switches QEMU off</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.equ</span><span class="w"> </span><span class="no">TICK</span><span class="p">,</span><span class="w"> </span><span class="mi">1000000</span><span class="w">                  </span><span class="c1"># 0.1 s</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.globl</span><span class="w"> </span><span class="no">_start</span>
+</span><span class="ln"><span class="nl">_start:</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">la</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="no">stack_top</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">la</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">hello</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">puts</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">la</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="no">trap</span><span class="w">                         </span><span class="c1"># interrupts and exceptions go here</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">csrw</span><span class="w"> </span><span class="no">mtvec</span><span class="p">,</span><span class="w"> </span><span class="no">t0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">next_tick</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="mi">0x80</span><span class="w">                         </span><span class="c1"># allow the timer interrupt ...</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">csrs</span><span class="w"> </span><span class="no">mie</span><span class="p">,</span><span class="w"> </span><span class="no">t0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">csrsi</span><span class="w"> </span><span class="no">mstatus</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="w">                    </span><span class="c1"># ... and interrupts in general</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">s0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="w">                            </span><span class="c1"># ticks seen</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">wfi</span><span class="w">                                 </span><span class="c1"># sleep until something happens</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">blt</span><span class="w"> </span><span class="no">s0</span><span class="p">,</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">la</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">bye</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">puts</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="no">POWER</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">t1</span><span class="p">,</span><span class="w"> </span><span class="mi">0x5555</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sw</span><span class="w"> </span><span class="no">t1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">(</span><span class="no">t0</span><span class="p">)</span>
+</span><span class="ln"><span>2:</span><span class="w">  </span><span class="nf">j</span><span class="w"> </span><span class="mi">2</span><span class="no">b</span>
+</span><span class="ln">
+</span><span class="ln"><span class="w">    </span><span class="na">.balign</span><span class="w"> </span><span class="mi">4</span>
+</span><span class="ln"><span class="nl">trap:</span><span class="w">                                   </span><span class="c1"># may come between any two instructions</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">-64</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sd</span><span class="w"> </span><span class="no">ra</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sd</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sd</span><span class="w"> </span><span class="no">t1</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sd</span><span class="w"> </span><span class="no">t2</span><span class="p">,</span><span class="w"> </span><span class="mi">24</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sd</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">32</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">s0</span><span class="p">,</span><span class="w"> </span><span class="no">s0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="w">                      </span><span class="c1"># shared with the main program on purpose</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">la</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">tick</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">puts</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">call</span><span class="w"> </span><span class="no">next_tick</span><span class="w">                      </span><span class="c1"># also withdraws the request</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ld</span><span class="w"> </span><span class="no">ra</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ld</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ld</span><span class="w"> </span><span class="no">t1</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ld</span><span class="w"> </span><span class="no">t2</span><span class="p">,</span><span class="w"> </span><span class="mi">24</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ld</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">32</span><span class="p">(</span><span class="no">sp</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="no">sp</span><span class="p">,</span><span class="w"> </span><span class="mi">64</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">mret</span>
+</span><span class="ln">
+</span><span class="ln"><span class="nl">next_tick:</span><span class="w">                              </span><span class="c1"># compare = now + TICK</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="no">CLINT_TIME</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ld</span><span class="w"> </span><span class="no">t1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">(</span><span class="no">t0</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">t2</span><span class="p">,</span><span class="w"> </span><span class="no">TICK</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">add</span><span class="w"> </span><span class="no">t1</span><span class="p">,</span><span class="w"> </span><span class="no">t1</span><span class="p">,</span><span class="w"> </span><span class="no">t2</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="no">CLINT_CMP</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sd</span><span class="w"> </span><span class="no">t1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">(</span><span class="no">t0</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">ret</span>
+</span><span class="ln">
+</span><span class="ln"><span class="nl">puts:</span><span class="w">                                   </span><span class="c1"># a0 = text ending in 0</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">li</span><span class="w"> </span><span class="no">t0</span><span class="p">,</span><span class="w"> </span><span class="no">UART</span>
+</span><span class="ln"><span>1:</span><span class="w">  </span><span class="nf">lbu</span><span class="w"> </span><span class="no">t1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">(</span><span class="no">a0</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">beqz</span><span class="w"> </span><span class="no">t1</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="no">f</span>
+</span><span class="ln"><span>2:</span><span class="w">  </span><span class="nf">lbu</span><span class="w"> </span><span class="no">t2</span><span class="p">,</span><span class="w"> </span><span class="no">LSR</span><span class="p">(</span><span class="no">t0</span><span class="p">)</span><span class="w">                     </span><span class="c1"># wait until the port is ready</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">andi</span><span class="w"> </span><span class="no">t2</span><span class="p">,</span><span class="w"> </span><span class="no">t2</span><span class="p">,</span><span class="w"> </span><span class="mi">0x20</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">beqz</span><span class="w"> </span><span class="no">t2</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="no">b</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">sb</span><span class="w"> </span><span class="no">t1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">(</span><span class="no">t0</span><span class="p">)</span><span class="w">                        </span><span class="c1"># send one character</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">addi</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="no">a0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span>
+</span><span class="ln"><span class="w">    </span><span class="nf">j</span><span class="w"> </span><span class="mi">1</span><span class="no">b</span>
+</span><span class="ln"><span>3:</span><span class="w">  </span><span class="nf">ret</span>
+</span><span class="ln">
+</span><span class="ln"><span class="nl">hello:</span><span class="w"> </span><span class="na">.asciz</span><span class="w"> </span><span class="s">"Hello from a machine without an operating system\n"</span>
+</span><span class="ln"><span class="nl">tick:</span><span class="w">  </span><span class="na">.asciz</span><span class="w"> </span><span class="s">"tick\n"</span>
+</span><span class="ln"><span class="nl">bye:</span><span class="w">   </span><span class="na">.asciz</span><span class="w"> </span><span class="s">"three ticks, good night\n"</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.balign</span><span class="w"> </span><span class="mi">16</span>
+</span><span class="ln"><span class="w">    </span><span class="na">.zero</span><span class="w"> </span><span class="mi">1024</span>
+</span><span class="ln"><span class="nl">stack_top:</span>
+</span></code></pre><textarea class="raw" hidden># bare.s: RISC-V without an operating system (QEMU &quot;virt&quot; board)
+    .equ UART, 0x10000000               # serial port: data register
+    .equ LSR, 5                         # line status; bit 5 = ready to send
+    .equ CLINT_CMP, 0x02004000          # timer: compare register of core 0
+    .equ CLINT_TIME, 0x0200bff8         # timer: current time, 10 MHz
+    .equ POWER, 0x100000                # writing 0x5555 here switches QEMU off
+    .equ TICK, 1000000                  # 0.1 s
+    .globl _start
+_start:
+    la sp, stack_top
+    la a0, hello
+    call puts
+    la t0, trap                         # interrupts and exceptions go here
+    csrw mtvec, t0
+    call next_tick
+    li t0, 0x80                         # allow the timer interrupt ...
+    csrs mie, t0
+    csrsi mstatus, 8                    # ... and interrupts in general
+    li s0, 0                            # ticks seen
+1:  wfi                                 # sleep until something happens
+    li t0, 3
+    blt s0, t0, 1b
+    la a0, bye
+    call puts
+    li t0, POWER
+    li t1, 0x5555
+    sw t1, 0(t0)
+2:  j 2b
+
+    .balign 4
+trap:                                   # may come between any two instructions
+    addi sp, sp, -64
+    sd ra, 0(sp)
+    sd t0, 8(sp)
+    sd t1, 16(sp)
+    sd t2, 24(sp)
+    sd a0, 32(sp)
+    addi s0, s0, 1                      # shared with the main program on purpose
+    la a0, tick
+    call puts
+    call next_tick                      # also withdraws the request
+    ld ra, 0(sp)
+    ld t0, 8(sp)
+    ld t1, 16(sp)
+    ld t2, 24(sp)
+    ld a0, 32(sp)
+    addi sp, sp, 64
+    mret
+
+next_tick:                              # compare = now + TICK
+    li t0, CLINT_TIME
+    ld t1, 0(t0)
+    li t2, TICK
+    add t1, t1, t2
+    li t0, CLINT_CMP
+    sd t1, 0(t0)
+    ret
+
+puts:                                   # a0 = text ending in 0
+    li t0, UART
+1:  lbu t1, 0(a0)
+    beqz t1, 3f
+2:  lbu t2, LSR(t0)                     # wait until the port is ready
+    andi t2, t2, 0x20
+    beqz t2, 2b
+    sb t1, 0(t0)                        # send one character
+    addi a0, a0, 1
+    j 1b
+3:  ret
+
+hello: .asciz &quot;Hello from a machine without an operating system\n&quot;
+tick:  .asciz &quot;tick\n&quot;
+bye:   .asciz &quot;three ticks, good night\n&quot;
+    .balign 16
+    .zero 1024
+stack_top:</textarea></div>
+<ul>
+<li><strong>L2–L7</strong> The hardware addresses from the description of the board.</li>
+<li><strong>L10–L12</strong> The very first instruction makes a stack. Before it, no <code>call</code> would be safe in general.</li>
+<li><strong>L13–L15</strong> <code>mtvec</code> gets the address of the handler, and the first alarm is set <em>before</em> interrupts are allowed.</li>
+<li><strong>L16–L18</strong> Two switches: this interrupt (bit 7 of <code>mie</code>), and interrupts altogether (bit 3 of <code>mstatus</code>).</li>
+<li><strong>L19–L22</strong> Sleep, and count. The loop tests after every wake-up.</li>
+<li><strong>L23–L28</strong> Say goodbye and switch off.</li>
+<li><strong>L30–L37</strong> The handler can come between any two instructions, so it saves all the registers that it and its functions change.</li>
+<li><strong>L38</strong> <code>s0</code> is shared deliberately. The main program only reads it.</li>
+<li><strong>L41–L48</strong> Set the next alarm, restore everything, and <code>mret</code> returns to the interrupted place.</li>
+<li><strong>L50–L57</strong> The next alarm = now + 0.1 s.</li>
+<li><strong>L59–L69</strong> Sending by polling: wait for "ready", then store the character.</li>
+<li><strong>L74–L76</strong> A kilobyte of stack behind the program.</li>
+</ul>
+<p>Build and run:</p>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">$ riscv64-linux-gnu-gcc -nostdlib -static -mcmodel=medany \
+</span><span class="ln">      -Wl,-Ttext=0x80000000,--build-id=none bare.s -o bare.elf
+</span><span class="ln">$ qemu-system-riscv64 -machine virt -bios none -nographic -kernel bare.elf
+</span><span class="ln">Hello from a machine without an operating system
+</span><span class="ln">tick
+</span><span class="ln">tick
+</span><span class="ln">tick
+</span><span class="ln">three ticks, good night
+</span></code></pre><textarea class="raw" hidden>$ riscv64-linux-gnu-gcc -nostdlib -static -mcmodel=medany \
+      -Wl,-Ttext=0x80000000,--build-id=none bare.s -o bare.elf
+$ qemu-system-riscv64 -machine virt -bios none -nographic -kernel bare.elf
+Hello from a machine without an operating system
+tick
+tick
+tick
+three ticks, good night</textarea></div>
+<p>QEMU loads the program at <code>0x80000000</code>, where the memory of this board begins, and jumps there. Nothing runs below your code: no firmware, no <button type="button" class="gl" data-g="kernel">kernel</button>, no library.</p></div></details>
+</section><section class="msec" data-second="0"><h2 id="five-books-one-chapter"><a class="anchor" href="#five-books-one-chapter">#</a>Five books, one chapter</h2><div class="sec-meta">about 1 min</div>
+<div class="mergebox"><div class="sc-h">The main idea</div><p>Devices are addresses. Read, change and write only your own bits, and mind the order.</p><div class="sc-h">What the book adds</div><ul class="mergelist"><li><a href="../five-books.html#five-armsmith"><b>Smith (ARM64)</b></a> is the only one of the five that leaves the computer: it programs the pins of a Raspberry Pi, first through Linux and then directly through the registers.<div class="chaps"><span class="chap" title="Programming GPIO Pins">Ch. 8 <span class="muted">→ 39.1, 39.2, 39.3</span></span></div></li></ul><div class="sc-h">Good to know</div><p>On a Raspberry Pi with Linux, the kernel still stands between you and the hardware. The project here goes one step further and runs with no system at all, in an emulator, so you need no soldering iron.</p><p class="small muted">"Ch. 3 → 5.1" means: topics of Chapter 3 of that book are taught in section 5.1 here.</p></div></section>
+  <div class="module-done"><button class="btn" id="mark-done" data-mod="39-bare-metal-devices">Mark module as completed ✓</button></div>
+  <nav class="prevnext"><a class="prev" href="38-images-and-signals.html">← 38. Images, Statistics and Signals with SIMD</a><a class="next" href="40-assembly-from-any-language.html">40. Assembly from Any Language →</a></nav>
+</article></main>
+</div>
+<div id="toast" class="toast" hidden></div>
+<div id="glpop" class="glpop" role="tooltip" hidden></div>
+<script src="../assets/glossary.js?v=53c0636734" defer></script>
+<script src="../assets/search-index.js?v=53c0636734" defer></script>
+<script src="../assets/memviz.js?v=53c0636734" defer></script>
+<script src="../assets/rvsim.js?v=53c0636734" defer></script>
+<script src="../assets/x86trace.js?v=53c0636734" defer></script>
+<script src="../assets/widgets.js?v=53c0636734" defer></script>
+<script src="../assets/app.js?v=53c0636734" defer></script>
+</body>
+</html>

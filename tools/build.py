@@ -24,6 +24,8 @@ Blocks
     :::note|warn|deep|tip [title]
     :::start                   the "start here" card of a module: "plain: text", "can: text" (repeatable), "words: a, b, c"
     :::books                   further reading: one "bookkey | where | why" per line (keys: content/_books.json)
+    :::merge                   "five books, one chapter": "all: text", "bookkey | what it adds" lines, "differ: text"
+                               (the chapter numbers come from content/_fivebooks.json; the build checks that they agree)
     :::hint                    inside an exercise prompt: a collapsed hint
     :::trace Title             x86-64 step-through tracer (x86trace.js); "@ rdi=5" lines set registers
     :::exercise Title          prompt, ```LANG starter, ```LANG solution, ```c tests (```riscv tests), then
@@ -76,6 +78,8 @@ HINTS = {"c": "compiled with gcc and run on Compiler Explorer",
          "riscv": "assembled and run in this page by the course's RISC-V simulator"}
 esc = html.escape
 BOOKS: dict = json.loads((CONTENT / "_books.json").read_text())
+FIVE: dict = json.loads((CONTENT / "_fivebooks.json").read_text())   # book -> [[chapter, title, "section section ..."]]
+SHORT = {"csapp": "CS:APP", "hyde": "Hyde", "kusswurm": "Kusswurm", "armsmith": "Smith (ARM64)", "cod": "Patterson & Hennessy"}
 READING: list = []          # (module id, book key, where, why), filled while rendering
 
 
@@ -509,7 +513,7 @@ class Renderer:
         body = "".join(f'<span class="ln">{l}\n</span>' for l in lines)
         runnable = lang in RUNNABLE and mode in ("", "error", "warn", "exit", "perf")
         cls = "code" + (" runnable" if runnable else "")
-        label = {"c": "C", "cpp": "C++", "python": "Python", "text": "Output", "bash": "Shell", "make": "Makefile",
+        label = {"c": "C", "cpp": "C++", "rust": "Rust", "python": "Python", "text": "Output", "bash": "Shell", "make": "Makefile",
                  "asm": "x86-64 assembly · GNU as, Intel syntax", "att": "x86-64 assembly · AT&T syntax",
                  "nasm": "x86-64 assembly · NASM", "arm64": "ARM64 (AArch64) assembly", "riscv": "RISC-V (RV64) assembly",
                  "objdump": "objdump", "hex": "Bytes", "stdin": "Input", "ld": "Linker script"}.get(lang, lang)
@@ -541,6 +545,8 @@ class Renderer:
             return self.start_card(inner)
         if kind == "books":
             return self.books(inner)
+        if kind == "merge":
+            return self.merge(inner)
         if kind == "hint":
             return (f'<details class="hintbox"><summary>Need a hint?</summary>'
                     f'<div>{self.sub_render(inner)}</div></details>')
@@ -593,6 +599,37 @@ class Renderer:
         return ('<div class="startcard"><div class="sc-h">In plain words</div>' + "".join(f"<p>{md_inline(x)}</p>" for x in plain)
                 + '<div class="sc-h">When you finish, you can</div><ul>' + "".join(f"<li>{md_inline(x)}</li>" for x in can) + "</ul>"
                 + f'<div class="sc-h">Words you will meet <span class="sc-tip">tap one for its meaning</span></div><div class="chips">{chips}</div></div>')
+
+    def merge(self, lines: list[str]) -> str:
+        num = str(int(self.module_id[:2]))
+        here: dict = {}
+        for key, chs in FIVE.items():
+            for n, title, refs in chs:
+                secs = [r for r in refs.split() if r.split(".")[0] == num]
+                if secs:
+                    here.setdefault(key, []).append((n, title, secs))
+        common = differ = ""
+        rows, seen = [], []
+        for l in lines:
+            if l.startswith("all:"):
+                common = l[4:].strip()
+            elif l.startswith("differ:"):
+                differ = l[7:].strip()
+            elif l.strip():
+                key, adds = [x.strip() for x in l.split("|", 1)]
+                if key not in here:
+                    raise SyntaxError(f"{self.module_id}: :::merge names {key}, but _fivebooks.json has no chapter of it here")
+                seen.append(key)
+                chips = " ".join(f'<span class="chap" title="{esc(t)}">{"" if n.isalpha() else "Ch. "}{"App. " if n.isalpha() else ""}{n} <span class="muted">→ {", ".join(s)}</span></span>'
+                                 for n, t, s in here[key])
+                rows.append(f'<li><a href="../five-books.html#five-{key}"><b>{esc(SHORT[key])}</b></a> {md_inline(adds)}<div class="chaps">{chips}</div></li>')
+        missing = set(here) - set(seen)
+        if missing or not common or not differ:
+            raise SyntaxError(f"{self.module_id}: :::merge incomplete (missing books: {sorted(missing)})")
+        return (f'<div class="mergebox"><div class="sc-h">{"What they agree on" if len(rows) > 1 else "The main idea"}</div><p>{md_inline(common)}</p>'
+                f'<div class="sc-h">{"What each book adds" if len(rows) > 1 else "What the book adds"}</div><ul class="mergelist">{"".join(rows)}</ul>'
+                f'<div class="sc-h">{"Where they differ" if len(rows) > 1 else "Good to know"}</div><p>{md_inline(differ)}</p>'
+                f'<p class="small muted">"Ch. 3 → 5.1" means: topics of Chapter 3 of that book are taught in section 5.1 here.</p></div>')
 
     def books(self, lines: list[str]) -> str:
         items = []
@@ -728,7 +765,7 @@ def page(title: str, body: str, nav: str, depth: str = "", extra_head: str = "",
     <div id="search-results" class="search-results" hidden></div>
   </div>
   <nav class="top-links">
-    <a href="{depth}bookshelf.html">Bookshelf</a>
+    <a href="{depth}five-books.html">Five Books</a>
     <a href="{depth}glossary.html">Glossary</a>
     <a href="{depth}playground.html">Playground</a>
     <a href="{depth}arena.html">Practice Arena</a>
@@ -766,7 +803,7 @@ def sidebar(modules: list[dict], active: str, depth: str) -> str:
     return (f'<div class="side-head">Course modules</div><ol class="modlist">{"".join(items)}</ol>'
             f'<div class="side-foot"><a href="{depth}index.html#plan">Study plan</a> · '
             f'<a href="{depth}cheatsheet.html">Cheat sheet</a> · <a href="{depth}glossary.html">Glossary</a> · '
-            f'<a href="{depth}bookshelf.html">Bookshelf</a> · <a href="{depth}playground.html">Playground</a> · '
+            f'<a href="{depth}five-books.html">Five books</a> · <a href="{depth}bookshelf.html">Bookshelf</a> · <a href="{depth}playground.html">Playground</a> · '
             f'<a href="{depth}arena.html">Practice Arena</a> · <a href="{depth}progress.html">Progress</a></div>')
 
 
@@ -787,7 +824,7 @@ def text_of(h: str) -> str:
 
 
 GL_SKIP = {"a", "button", "code", "pre", "textarea", "script", "style", "svg", "h1", "h2", "h3", "h4", "summary", "label", "figure", "th"}
-GL_SKIP_CLASS = re.compile(r'class="[^"]*\b(?:quiz|startcard|widget|x86trace|memviz|code|booklist|ex-head|ex-actions)\b')
+GL_SKIP_CLASS = re.compile(r'class="[^"]*\b(?:quiz|startcard|widget|x86trace|memviz|code|booklist|mergebox|ex-head|ex-actions)\b')
 GL_RE = re.compile(r"(?<![\w-])(" + "|".join(re.escape(n) for n in sorted(GLOSS_BY_NAME, key=len, reverse=True)) + r")(?![\w-])", re.I)
 VOID = {"br", "img", "input", "hr", "meta", "link", "source", "wbr", "path", "rect", "line", "circle"}
 
@@ -958,7 +995,7 @@ def build() -> None:
     <a class="btn ghost big" href="playground.html">Open the playground</a>
   </div>
   <p class="small muted">Never seen assembly before? That's fine. Module 1 starts from zero, and every module begins in plain words.
-  <a href="#plan">See the study plan</a> · <a href="glossary.html">Glossary</a> · <a href="bookshelf.html">Bookshelf</a></p>
+  <a href="#plan">See the study plan</a> · <a href="glossary.html">Glossary</a> · <a href="five-books.html">Five books, one course</a></p>
   <div class="hero-stats" id="hero-stats"></div>
 </section>
 <section class="features">
@@ -1134,7 +1171,33 @@ Wrong answers go into your <b>review deck</b>.</p>
         link = f' · <a href="{esc(b["url"])}" rel="noopener">{"read it free" if b.get("free") else "book page"}</a>' if b.get("url") else ""
         shelf.append(f'<section class="shelfbook" id="{key}"><h3>{esc(b["title"])}</h3>'
                      f'<p class="muted">{esc(b["by"])}, {esc(b["ed"])}{link}</p><p><b>Best for:</b> {md_inline(b["best"])}</p>'
-                     + (f'<details><summary>Where it fits in this course</summary><ul>{rows}</ul></details>' if rows else "") + "</section>")
+                     + (f'<details><summary>Where it fits in this course</summary><ul>{rows}</ul></details>' if rows else "")
+                     + (f'<p><a href="five-books.html#five-{key}">One of the five core books: see every chapter mapped to this course</a></p>' if key in FIVE else "") + "</section>")
+    sec_title = {}
+    for m in manifest:
+        for c in m["concepts"]:
+            mm = re.match(r"(\d+\.\d+)\s+(.*)", html.unescape(c["title"]))
+            if mm:
+                sec_title[mm.group(1)] = (m["id"], c["id"], mm.group(2))
+    fb, nch = [], 0
+    for key, chs in FIVE.items():
+        trs = []
+        for n, title, refs in chs:
+            nch += 1
+            links = []
+            for r in refs.split():
+                if r not in sec_title:
+                    raise SyntaxError(f"_fivebooks.json: {key} chapter {n}: section {r} doesn't exist")
+                mid, sid, st_ = sec_title[r]
+                links.append(f'<a href="modules/{mid}.html#{sid}">{r} {esc(st_)}</a>')
+            nm = title if n.isalpha() else f"{n}. {title}"
+            trs.append(f'<details class="fbch"><summary><b>{esc(nm)}</b> <span class="muted small">{len(links)} section{"s" if len(links) != 1 else ""}</span></summary>'
+                       f'<ul>{"".join(f"<li>{x}</li>" for x in links)}</ul></details>')
+        b = BOOKS[key]
+        fb.append(f'<section class="shelfbook" id="five-{key}"><h2>{esc(b["title"])}</h2><p class="muted">{esc(b["by"])}, {esc(b["ed"])}</p>'
+                  f'<p>{md_inline(b["best"])}</p>{"".join(trs)}</section>')
+    fb_md = Renderer("fivebooks").render((CONTENT / "_fivebooks.md").read_text().replace("{chapters}", str(nch)).replace("{modules}", str(len(modules))))
+    (OUT / "five-books.html").write_text(page("Five Books", f'<h1>Five books, one course</h1>{fb_md}{"".join(fb)}', nav, "", page_id="fivebooks"))
     shelf_md = Renderer("bookshelf").render((CONTENT / "_bookshelf.md").read_text())
     (OUT / "bookshelf.html").write_text(page("Bookshelf", f'<h1>Bookshelf</h1>{shelf_md}<h2>The books</h2>{"".join(shelf)}', nav, "", page_id="bookshelf"))
     st = """<!DOCTYPE html><html><head><meta charset="utf-8"><title>Self-test</title><meta name="robots" content="noindex">
