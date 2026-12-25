@@ -749,7 +749,7 @@ def five_foot(depth: str) -> str:
 
 def five_home() -> str:
     cards = "".join(f'<a class="fivecard" href="five-books.html#five-{k}"><b>{esc(BOOKS[k]["title"])}</b><span class="muted small">{esc(BOOKS[k]["by"])} · {esc(BOOKS[k]["ed"])}</span>'
-                    f'<span class="small">{len(FIVE[k])} chapters mapped to this course</span></a>' for k in FIVE)
+                    f'<span class="small">{len(FIVE[k])} chapters{" and appendices" if any(not c[0].isdigit() for c in FIVE[k]) else ""} mapped to this course</span></a>' for k in FIVE)
     return (f'<h2 class="section-title">Built on five books</h2><p>Each module merges what these books teach about its topic, and ends with a comparison: '
             f'what they agree on, what each adds, and where they differ. <a href="five-books.html">See every chapter mapped</a>.</p><div class="fivecards">{cards}</div>')
 
