@@ -565,3 +565,5 @@ p, li, dd { overflow-wrap: anywhere; }
 .fivecard { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); color: inherit; text-decoration: none; }
 .fivecard:hover { border-color: var(--accent); }
 .fivefoot { margin-top: 48px; padding-top: 14px; border-top: 1px solid var(--line); font-size: .92rem; } .fivefoot p { margin: 0 0 6px; } .fivefoot ol { margin: 0; padding-left: 1.4em; } .fivefoot li { margin: 4px 0; }
+
+.fivefoot summary, .morebooks summary { cursor: pointer; color: var(--accent); } .morebooks { margin: 0 0 1em; } .chap { overflow-wrap: anywhere; }

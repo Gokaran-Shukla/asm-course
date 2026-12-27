@@ -696,7 +696,7 @@ The disassembly (`aarch64-linux-gnu-objdump -d fib`) shows the fixed-length enco
 ```
 :::
 
-## Five books, one chapter
+## Twenty books, one chapter
 
 :::merge
 all: Load, calculate, store. Set the flags only when you want to. Save `x30` before you call.

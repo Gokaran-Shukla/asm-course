@@ -844,19 +844,14 @@ max |difference| asm vs naive: 0.00e+00
 The micro-kernel is 22× faster than the naive loop and 4× faster than the compiler-vectorised i-k-j order, at roughly 40 % of the core's theoretical peak (challenge 1 explains the gap). The results are **bitwise identical** to the naive version: both accumulate each C element over k in the same order with fused multiply-adds (gcc contracts `s += a*b` into FMA with `-march=haswell`). Any other accumulation order (e.g. splitting k between two accumulators) would produce last-bit differences.
 :::
 
-## Five books, one chapter
+## Twenty books, one chapter
 
 :::merge
 all: Keep the multiply-add units busy, and keep the data they need nearby. Everything else follows.
 kusswurm | brings FMA kernels, matrix products, inverses and convolutions, with timings.
 armsmith | multiplies small matrices on ARM64 with multiply-accumulate.
 cod | speeds up one matrix product from chapter to chapter ("Going faster"): SIMD, unrolling, blocking, threads. Do the same with the project of this module.
+higham | Errors of products, sums and polynomials, with guarantees *(Chapters 3, 4 and 5)*
+caqa | The roofline model, and how the arithmetic is built in hardware *(Section 4.3 and Appendix J)*
 differ: Kusswurm optimises the *instructions*, Patterson and Hennessy the *memory and the threads*. The fastest libraries do both, in exactly this order: micro-kernel, blocking, threads.
-:::
-
-**Further reading on this topic**
-
-:::books
-higham | Chapters 3, 4 and 5 | Errors of products, sums and polynomials, with guarantees
-caqa | Section 4.3 and Appendix J | The roofline model, and how the arithmetic is built in hardware
 :::

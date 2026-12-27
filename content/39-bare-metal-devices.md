@@ -377,7 +377,7 @@ three ticks, good night
 QEMU loads the program at `0x80000000`, where the memory of this board begins, and jumps there. Nothing runs below your code: no firmware, no kernel, no library.
 :::
 
-## Five books, one chapter
+## Twenty books, one chapter
 
 :::merge
 all: Devices are addresses. Read, change and write only your own bits, and mind the order.

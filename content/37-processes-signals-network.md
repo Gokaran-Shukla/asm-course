@@ -503,7 +503,7 @@ Connection: close
 The finished program is under 10 KB. It still has simplifications: it assumes that a request arrives in one piece and that `write` takes everything at once (sections 37.4 and 13.7). Don't put it on the open internet.
 :::
 
-## Five books, one chapter
+## Twenty books, one chapter
 
 :::merge
 all: Everything is a descriptor. Check every result, expect interruptions, and distrust the other side.

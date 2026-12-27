@@ -418,7 +418,7 @@ Rust: 32
 `-Wl,-rpath,.` tells the program to look for the library in the current folder. The safe wrapper in Rust checks that both arrays have the same length. In Python and C++, that is your responsibility.
 :::
 
-## Five books, one chapter
+## Twenty books, one chapter
 
 :::merge
 all: The C convention is the common language. Pass pointers and lengths, cross the border rarely, and keep the promise about registers.

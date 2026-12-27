@@ -484,7 +484,7 @@ everything free again, one large block fits: 1
 No damaged byte means that no two blocks ever overlapped. The last line shows that merging works: after 200,000 random steps, one block nearly as large as the whole heap can still be allocated.
 :::
 
-## Five books, one chapter
+## Twenty books, one chapter
 
 :::merge
 all: Hand out memory quickly, waste little, and never give the same byte to two owners.

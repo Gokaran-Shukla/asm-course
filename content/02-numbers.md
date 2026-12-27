@@ -987,19 +987,14 @@ hex 0x0123456789abcdef  bin 0000000100100011010001010110011110001001101010111100
 The same 64 bits, four readings: in assembly, a value's meaning is in the code that uses it.
 :::
 
-## Five books, one chapter
+## Twenty books, one chapter
 
 :::merge
 all: Bits have no meaning of their own. The instruction decides whether they are signed, unsigned, a letter or a fraction. Widen signed numbers with the sign, unsigned ones with zeros, and always ask whether the result fits.
 csapp | treats integers like a mathematician, with exact ranges and the surprising rules of mixed signed and unsigned C expressions (section 2.10 here).
 hyde | adds the practical side: saturation, packed fields, decimal digits and Unicode.
 armsmith | shows two's complement and byte order through ARM64's moves and shifts.
+duntemann | Hexadecimal from zero, for readers who find number bases strange *(Chapter 2)*
+hackers | Overflow detection and sign tricks, once the basics feel easy *(Chapter 2)*
 differ: Hyde calls 16, 32 and 64 bits *word, dword, qword*, while ARM and RISC-V books say *halfword, word, doubleword*. The same word "word" means two sizes. This course names the number of bits whenever it matters.
-:::
-
-**Further reading on this topic**
-
-:::books
-duntemann | Chapter 2 | Hexadecimal from zero, for readers who find number bases strange
-hackers | Chapter 2 | Overflow detection and sign tricks, once the basics feel easy
 :::

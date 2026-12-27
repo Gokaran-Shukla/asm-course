@@ -749,19 +749,14 @@ FAIL a == 65521: got 0800fff1 want 08000000
 ```
 :::
 
-## Five books, one chapter
+## Twenty books, one chapter
 
 :::merge
 all: Small, documented, tested and replaceable. Assembly that nobody dares to touch is a debt.
 hyde | shows how to organise many files, and how libraries keep programs small.
 kusswurm | gives development guidelines, and processor detection with `cpuid`.
 armsmith | asks what is worth optimising before it optimises anything.
+agner | When to optimise, how to do it, and the binary interface *(Manuals 1, 2 and 5)*
+perfbook | Intrinsics, vectorisation and other tuning areas *(Chapters 9 and 12)*
 differ: Hyde writes entire programs in assembly, Kusswurm single functions for C++. Today the second is normal, and the first is the better school.
-:::
-
-**Further reading on this topic**
-
-:::books
-agner | Manuals 1, 2 and 5 | When to optimise, how to do it, and the binary interface
-perfbook | Chapters 9 and 12 | Intrinsics, vectorisation and other tuning areas
 :::

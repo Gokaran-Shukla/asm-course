@@ -638,16 +638,11 @@ matches sprintf for all 4096 bytes
 The bytes of "Hello, NEON!" are 48 65 6C 6C 6F 2C 20 4E 45 4F 4E 21, followed by the four test bytes, exactly as printed. Each iteration does the work of 16 `sprintf` calls in 8 NEON instructions plus the loop control.
 :::
 
-## Five books, one chapter
+## Twenty books, one chapter
 
 :::merge
 all: NEON is always there. Use the widening instructions against overflow, and acquire and release for sharing.
 armsmith | contributes floating point, vector distances and 3 × 3 matrices, reading compiler output, and calling from mobile apps.
+bos | The best explanation of ARM64's ordering instructions beside x86's *(Chapter 7)*
 differ: Smith stops before atomics and the memory model. Sections 26.3 and 26.5 fill the gap, because every phone has several cores today.
-:::
-
-**Further reading on this topic**
-
-:::books
-bos | Chapter 7 | The best explanation of ARM64's ordering instructions beside x86's
 :::

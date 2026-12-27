@@ -484,7 +484,7 @@ compared with printf on 1000000 values: 0 differ by more than one in the last pl
 "By more than one in the last place" is an honest test. Our method rounds x · 10⁶ to a double first, so in rare ties the last digit can differ from `printf`, which works with the exact value.
 :::
 
-## Five books, one chapter
+## Twenty books, one chapter
 
 :::merge
 all: The hardware does what you learned at school, in base 2, and rounds at the end.

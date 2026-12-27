@@ -431,7 +431,7 @@ blocked, 16 x 16        4325376 accesses    37336 misses   0.86 %
 Compare with the prediction. In i-j-k, half of the accesses go down a column of B and nearly all of them miss: about 50 %. In i-k-j everything runs along rows. One access in eight would be 12.5 %, but the simulator reports half of that, because one of the two rows (the one of C) stays in the cache from round to round. Blocking makes misses rare: 57 times fewer than the textbook version, for the same calculation.
 :::
 
-## Five books, one chapter
+## Twenty books, one chapter
 
 :::merge
 all: Go along rows, work in blocks, and avoid strides that are powers of two.

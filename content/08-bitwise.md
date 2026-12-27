@@ -990,19 +990,14 @@ primes below 1000000: 78498
 The whole sieve touches a 122 KiB array (it fits in L2) and runs in a few milliseconds. The bit layout uses 8 times less memory than a byte per number, and counting with `popcnt` processes 64 numbers per instruction. Storing only odd numbers would halve both again.
 :::
 
-## Five books, one chapter
+## Twenty books, one chapter
 
 :::merge
 all: AND clears, OR sets, XOR flips, shifts move. With these four and a mask you can pack anything into a register and get it out again.
 csapp | uses bit puzzles to teach you to *reason* about words, and not only to use them.
 hyde | is the most complete: packing and unpacking, runs of bits, searching, reversing, and packed arrays (section 8.9 here).
 kusswurm | introduces the logical and shift instructions with their effect on the flags.
+hackers | Where these tricks come from, with proofs and many relatives *(Chapters 2, 5, 7 and 13)*
+duntemann | Bits, masks and shifts at a beginner's pace *(Chapter 9)*
 differ: Older texts count bits with loops and tables. Today `popcnt`, `tzcnt` and `pext` do it in one instruction, if the processor has them. This module teaches the trick first, because it explains the instruction, and then the instruction.
-:::
-
-**Further reading on this topic**
-
-:::books
-hackers | Chapters 2, 5, 7 and 13 | Where these tricks come from, with proofs and many relatives
-duntemann | Chapter 9 | Bits, masks and shifts at a beginner's pace
 :::

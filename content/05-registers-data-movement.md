@@ -868,7 +868,7 @@ round trip: OK
 The 12 bytes are the four pixels without their alpha bytes. The original alpha values (0x80, 0x40, 0x20, 0x78) are replaced by 0xFF after the round trip, which is why the comparison masks them out. Every instruction in the two converters is a move, a shift, an `or` or pointer arithmetic: data movement is the whole job, which is typical of real image and protocol code. The SIMD extension in Module 15 does the same work 16 bytes at a time with a single shuffle instruction.
 :::
 
-## Five books, one chapter
+## Twenty books, one chapter
 
 :::merge
 all: Most instructions move data. Get the size, the direction and the extension right, and most beginners' bugs never happen.
@@ -877,12 +877,7 @@ hyde | adds memory order, the stack as a storage place, and a whole chapter on r
 kusswurm | shows the same moves in the syntax this course uses, with short C++ test programs.
 armsmith | explains how ARM64 builds large constants and loads with pre- and post-indexing.
 cod | does it with RISC-V's single, simple load form.
+duntemann | Registers and `mov` for complete beginners *(Chapters 4 and 7)*
+rvreader | Loads, stores and constants on RISC-V *(Chapter 2)*
 differ: CS:APP writes AT&T syntax: `movq %rax, (%rdi)` has the source first. Hyde, Kusswurm and this course put the destination first. When you switch books, check the first example before you believe anything.
-:::
-
-**Further reading on this topic**
-
-:::books
-duntemann | Chapters 4 and 7 | Registers and `mov` for complete beginners
-rvreader | Chapter 2 | Loads, stores and constants on RISC-V
 :::

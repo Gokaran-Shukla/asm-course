@@ -949,18 +949,13 @@ glibc        51.57 bytes/cycle
 The word version is about 6 times faster than the byte loop and SSE2 about 13 times. glibc is faster still: it uses AVX2 (32 bytes per compare), processes several vectors per iteration, and combines their masks before branching once. The structure, though, is exactly this one: aligned loads, a mask for the first block, compare, move-mask, `tzcnt`.
 :::
 
-## Five books, one chapter
+## Twenty books, one chapter
 
 :::merge
 all: A string is a loop with a condition for the end. Make it correct byte by byte, then make it fast with larger steps.
 hyde | has two chapters for it: number-to-text conversion, and the string instructions including the SIMD ones and the danger at page borders.
 kusswurm | counts, compares, copies and reverses arrays with the string instructions, and returns to text with SIMD in the advanced chapter.
+duntemann | Builds a hex-dump program step by step, then covers the string instructions *(Chapters 9 and 11)*
+hackers | Finding a zero byte in a word, and similar searches *(Chapter 6)*
 differ: Hyde also uses strings that carry their length, while C strings end with a zero. The zero costs a search for the end every time, and the length costs a few bytes. Sections 12.4 and 12.10 are about making the search cheap.
-:::
-
-**Further reading on this topic**
-
-:::books
-duntemann | Chapters 9 and 11 | Builds a hex-dump program step by step, then covers the string instructions
-hackers | Chapter 6 | Finding a zero byte in a word, and similar searches
 :::

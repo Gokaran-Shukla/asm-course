@@ -751,18 +751,13 @@ Output from the course's simulator and from QEMU (`riscv64-linux-gnu-gcc -nostdl
 The 24 trailing hexadecimal zeros are 96 factors of 2: 100! contains 2⁹⁷, and the last nonzero digit (a) contributes one more.
 :::
 
-## Five books, one chapter
+## Twenty books, one chapter
 
 :::merge
 all: What the core lacks, an extension adds, or a few instructions of your own calculate it.
 cod | explains multiplication, division and floating point on RISC-V, and how vectors differ from fixed-width SIMD.
+rvreader | One short chapter for each extension, then the privileged architecture *(Chapters 4 to 10)*
+caqa | Vector architectures, with the RISC-V vector extension as its example *(Chapter 4)*
+hackers | Integer square roots and other elementary functions *(Chapter 11)*
 differ: The book was printed before the bit-manipulation and vector extensions had spread widely. For Zba, Zbb and RVV 1.0 use this module and the official specification.
-:::
-
-**Further reading on this topic**
-
-:::books
-rvreader | Chapters 4 to 10 | One short chapter for each extension, then the privileged architecture
-caqa | Chapter 4 | Vector architectures, with the RISC-V vector extension as its example
-hackers | Chapter 11 | Integer square roots and other elementary functions
 :::

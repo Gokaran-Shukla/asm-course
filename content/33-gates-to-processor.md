@@ -452,7 +452,7 @@ a1 = 55, a2 = 55 after 34 instructions
 Check the count by hand: 2 instructions to set up, 10 rounds of 3, then the store and the load: 2 + 30 + 2 = 34.
 :::
 
-## Five books, one chapter
+## Twenty books, one chapter
 
 :::merge
 all: A processor is a table of control bits, an ALU, and registers that wait for the clock. Pipelining overlaps the steps, and forwarding repairs the consequences.

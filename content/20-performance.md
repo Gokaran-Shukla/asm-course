@@ -882,7 +882,7 @@ load, dependent (L1 latency)         3.79     5.13
 Interpretation: `imul` has a latency of 3 cycles and a throughput of 1 per cycle; an L1 load takes about 5 cycles (Ice Lake's documented 5 for this addressing form); a 64-bit division with these operands plus the `or` takes about 14–15 cycles. The `add` row is ~1.0 by construction (it's measured twice: once as the reference and once as a row). The second run shows the noise level: a few percent, because the core frequency changed slightly between measuring the reference and the kernels. These values match the uops.info tables for Ice Lake within that noise.
 :::
 
-## Five books, one chapter
+## Twenty books, one chapter
 
 :::merge
 all: Measure, find the bottleneck, change one thing, and measure again.
@@ -890,13 +890,8 @@ csapp | takes one tiny loop from about ten cycles per element to below one, step
 cod | supplies the laws: time = instructions × CPI / clock, Amdahl, and the power wall (sections 20.9 and 20.11).
 kusswurm | ends with a list of guidelines for instructions, memory and branches.
 armsmith | optimises loops for ARM64.
+perfbook | Measuring, the top-down method, and one chapter for each kind of bottleneck *(Chapters 2 to 6, then 8 to 11)*
+agner | Assembly optimisation, microarchitecture and instruction tables *(Manuals 2, 3 and 4)*
+caqa | How out-of-order execution works inside *(Chapter 3)*
 differ: The books measure on different processors, so their *numbers* disagree. The *order* of the costs doesn't: register, L1, L2, L3, memory. Trust the ratios, and measure the rest on your machine.
-:::
-
-**Further reading on this topic**
-
-:::books
-perfbook | Chapters 2 to 6, then 8 to 11 | Measuring, the top-down method, and one chapter for each kind of bottleneck
-agner | Manuals 2, 3 and 4 | Assembly optimisation, microarchitecture and instruction tables
-caqa | Chapter 3 | How out-of-order execution works inside
 :::

@@ -748,17 +748,12 @@ The disassembly of `steps` from the GNU-built binary shows the C extension at wo
 ```
 :::
 
-## Five books, one chapter
+## Twenty books, one chapter
 
 :::merge
 all: A small core with regular formats, no flags and one address form is enough for everything.
 cod | is *the* textbook for it: each instruction is introduced by a line of C that needs it, and then encoded bit by bit (section 27.8 here). Its survey compares the design with older machines.
+rvreader | The base instruction set, and why it looks as it does *(Chapters 1 to 3)*
+caqa | What makes an instruction set good: the arguments behind the table above *(Appendix A)*
 differ: The book uses the 32-bit view in many places, and this course uses RV64 throughout: `ld` and `sd` for pointers, `addw` for `int`.
-:::
-
-**Further reading on this topic**
-
-:::books
-rvreader | Chapters 1 to 3 | The base instruction set, and why it looks as it does
-caqa | Appendix A | What makes an instruction set good: the arguments behind the table above
 :::

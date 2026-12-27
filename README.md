@@ -1,6 +1,6 @@
 # Assembly Mastery: x86-64, ARM64 and RISC-V
 
-An exhaustive, interactive, open course on assembly language programming, in **41 modules (~442 hours)**. It starts from bits and the first `mov` and works up through:
+An exhaustive, interactive, open course on assembly language programming, in **43 modules (~457 hours)**. It starts from bits and the first `mov` and works up through:
 
 - **foundations**: numbers in the machine, how a processor runs instructions, and the toolchain (assembler, linker, ELF, debugger);
 - **the x86-64 core in depth**: registers and data movement, addressing modes, arithmetic and flags, bit manipulation, control flow, the stack and the System V ABI, interfacing with C, strings, system calls without libc, floating point, and SIMD with SSE, AVX, AVX2 and AVX-512;
@@ -8,14 +8,14 @@ An exhaustive, interactive, open course on assembly language programming, in **4
 - **systems**: privilege levels, interrupts, paging and booting, and security-aware assembly (canaries, NX, CET and PAC, constant-time code, speculation);
 - **other architectures**: ARM64 (AArch64, NEON, the weak memory model, LSE) and RISC-V (RV64GC, bit manipulation, atomics, multi-precision, the vector extension);
 - **putting it together**: algorithms, numerical kernels with AVX2 and FMA, inline assembly, dispatch and testing in real projects, and a capstone bytecode virtual machine;
-- **the complete picture**: from gates to a pipelined processor, hardware arithmetic, caches and reliable memory, writing `malloc`, signals and networking without a library, image processing, bare-metal devices, calling assembly from Python, C++ and Rust, and parallel machines and GPUs.
+- **the complete picture**: from gates to a pipelined processor, hardware arithmetic, caches and reliable memory, writing `malloc`, signals and networking without a library, image processing, bare-metal devices, calling assembly from Python, C++ and Rust, parallel machines and GPUs, tools that take binaries apart, and bit algorithms in depth.
 
 **▶ Open the course website: https://gokaran-shukla.github.io/asm-course/**
 
 ## What makes it different
 
 - **Friendly to beginners.** Every module opens with an explanation in plain words, a list of what you will be able to do, and the words you will meet. Tap any underlined word for its meaning. *First reading only* folds the advanced sections away. Every module ends with a one-page summary and a table of common mistakes.
-- **Five books, one course.** The chapters of five standard books (*Computer Systems: A Programmer's Perspective*, *The Art of 64-Bit Assembly*, *Modern X86 Assembly Language Programming*, *Programming with 64-Bit ARM Assembly Language*, *Computer Organization and Design RISC-V*) are [mapped to the sections that teach the same topics](https://gokaran-shukla.github.io/asm-course/five-books.html). Every module ends with what they agree on, what each adds and where they differ.
+- **Twenty books, one course.** The chapters of twenty standard books, from *Computer Systems: A Programmer's Perspective* and *The Art of 64-Bit Assembly* to *Hacker's Delight*, *Linkers and Loaders* and Agner Fog's manuals, are [mapped to the sections that teach the same topics](https://gokaran-shukla.github.io/asm-course/book-map.html). Every module ends with what they agree on, what each adds and where they differ.
 - **Guided by the best books.** A [bookshelf](https://gokaran-shukla.github.io/asm-course/bookshelf.html) of 20 books and manuals, 7 of them free online, and a "read more" list in every module that says which chapter to open and why. The topics were chosen with these books in mind, and the text and code are original.
 - **Run real machine code in your browser.** x86-64 and ARM64 programs are assembled, linked and run on real processors through Compiler Explorer; **Machine code** shows the bytes of every instruction, and **Compiler output** shows what gcc makes of C. RISC-V programs run in a built-in simulator (RV64IMAFD with Zba and Zbb) with a **⏯ Step** debugger, cross-checked against GNU tools and QEMU.
 - **Step-by-step tracers** show every register, flag, stack slot and memory byte change as x86-64 instructions execute.

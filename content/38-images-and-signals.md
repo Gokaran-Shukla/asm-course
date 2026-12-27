@@ -409,7 +409,7 @@ average step between samples: 0.333 before, 0.079 after
 Ten times faster than `gcc -O2`, whose version adds one product after the other. With `-O3 -ffast-math` the compiler can vectorise this loop as well. The last line shows what the filter does: the average jump between neighbouring samples falls to a quarter.
 :::
 
-## Five books, one chapter
+## Twenty books, one chapter
 
 :::merge
 all: Widen before you calculate, choose with masks, and vectorise across the results.

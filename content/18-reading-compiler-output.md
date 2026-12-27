@@ -843,19 +843,14 @@ digit_sum(99999) = 45, four
 1 234 567 890 = 7 × 176 366 841 + 3, so `kind(3)` is "three"; 99 999 = 7 × 14 285 + 4.
 :::
 
-## Five books, one chapter
+## Twenty books, one chapter
 
 :::merge
 all: Read the arguments, then the skeleton, then the details. Known patterns save you most of the work.
 csapp | is *the* book for this skill: dozens of functions to translate back into C, and a chapter on what optimisers can and can't do.
 armsmith | reads gcc's output and uses a decompiler (Ghidra) on ARM64.
+yurichev | Hundreds of tiny C functions beside their machine code *(The first part, on code patterns)*
+hackers | Where the magic division constants come from *(Chapter 10)*
+agner | What compilers can and can't optimise *(Manual 1)*
 differ: CS:APP practises on small, well-behaved functions, and real binaries are optimised and inlined. So this module begins with the first kind and ends with real listings.
-:::
-
-**Further reading on this topic**
-
-:::books
-yurichev | The first part, on code patterns | Hundreds of tiny C functions beside their machine code
-hackers | Chapter 10 | Where the magic division constants come from
-agner | Manual 1 | What compilers can and can't optimise
 :::

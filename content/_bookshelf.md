@@ -2,7 +2,7 @@
 
 **How to use them.** Read the module here first, because you can run the code as you go. Then open the matching chapter for another point of view. Every module ends with a short list that says which chapter to open and why.
 
-**The five core books** are mapped chapter by chapter on their own page: [Five books, one course](five-books.html).
+**The twenty core books** are mapped chapter by chapter on their own page: [Twenty books, one course](book-map.html).
 
 **If you read only one**, make it *Computer Systems: A Programmer's Perspective*. If you have never programmed close to the machine, start with Duntemann instead.
 

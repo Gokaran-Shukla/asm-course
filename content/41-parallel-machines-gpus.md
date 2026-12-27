@@ -364,7 +364,7 @@ Output on a machine with **two** cores:
 Two threads give twice the speed: this loop is limited by arithmetic, not by memory. Four threads on two cores bring nothing more. The laws of this module fit into three lines of output.
 :::
 
-## Five books, one chapter
+## Twenty books, one chapter
 
 :::merge
 all: Divide the work fairly, share as little as possible, and know the law that limits you.

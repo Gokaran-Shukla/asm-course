@@ -794,18 +794,13 @@ Before the first multiplication, `edx` = 0x811C9DC5 XOR 0x68 ('h') = 0x811C9DAD,
 **Verification**: the original and the reconstruction both print `4f9f2cab odd` for `hello` and `23dabd65 odd` for `assembly`, and `usage: mystery WORD` with exit status 2 without an argument. A loop over a word list comparing the two programs' outputs finds no differences.
 :::
 
-## Five books, one chapter
+## Twenty books, one chapter
 
 :::merge
 all: Reproduce, narrow it down, look, understand, and only then change something.
 csapp | uses gdb for out-of-bounds writes, and its Bomb Lab made "defusing" a program famous (section 19.9 has a small one).
 armsmith | introduces gdb step by step, and later takes programs apart with it.
+yurichev | Reverse engineering by example, from one-line functions upwards *(Throughout)*
+andriesse | The ELF format, disassembly and simple analysis tools *(Chapters 1 to 6)*
 differ: CS:APP looks for *your* bug, Smith also explores *foreign* code. The method is the same. Only the permission is different.
-:::
-
-**Further reading on this topic**
-
-:::books
-yurichev | Throughout | Reverse engineering by example, from one-line functions upwards
-andriesse | Chapters 1 to 6 | The ELF format, disassembly and simple analysis tools
 :::

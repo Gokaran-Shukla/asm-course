@@ -947,7 +947,7 @@ sum = 500500
 The capacity went 4 → 8 → … → 1024 in 8 doublings, so 1000 pushes caused only 8 `realloc` calls: amortised constant time per push, the same strategy as C++'s `std::vector` and Python's lists.
 :::
 
-## Five books, one chapter
+## Twenty books, one chapter
 
 :::merge
 all: Real assembly lives inside larger programs. Follow the convention exactly, tell the compiler the truth, and keep the assembly part small.
@@ -955,12 +955,7 @@ csapp | contributes nonlocal jumps: `setjmp`, built from saved registers (sectio
 hyde | calls the C library from the first chapter on, and covers functions as parameters.
 kusswurm | pairs *every* assembly function in the book with a C++ caller, a habit worth copying.
 armsmith | covers inline assembly and library calls on ARM64.
+duntemann | Heading out to C: the C library from NASM *(Chapter 12)*
+agner | When to use which *(Manual 2, the chapters on inline assembly and intrinsics)*
 differ: Microsoft's 64-bit compiler has no inline assembly, so Hyde and Kusswurm use separate files. GCC has it, and Smith uses it. A separate file works everywhere.
-:::
-
-**Further reading on this topic**
-
-:::books
-duntemann | Chapter 12 | Heading out to C: the C library from NASM
-agner | Manual 2, the chapters on inline assembly and intrinsics | When to use which
 :::

@@ -781,19 +781,14 @@ lock inc, padded             total  20000000 of 20000000     7.8 ns per incremen
 - **Padded per-thread counters** are ~5× faster: each core keeps its own line. The remaining cost is the `lock` itself (~20 cycles), which a design with one writer per counter could drop entirely.
 :::
 
-## Five books, one chapter
+## Twenty books, one chapter
 
 :::merge
 all: Shared data needs one indivisible step or a lock, and an agreement about order. Give each thread its own data whenever you can.
 csapp | explains races with progress graphs, then semaphores, producers and consumers (section 21.8 here).
 cod | shows synchronisation on RISC-V with reserved loads and conditional stores, and how caches keep a common view.
+bos | Memory ordering, a spin lock, and what the processor really does *(Chapters 3, 4 and 7)*
+ostep | Locks and condition variables, starting from the problem *(Chapters 26 to 31)*
+caqa | Cache coherence and memory consistency in hardware *(Chapter 5)*
 differ: CS:APP lives on x86-64, where most stores stay in order, so it rarely needs to mention fences. Patterson and Hennessy use RISC-V, where you need them. Code that was tested only on x86-64 often breaks on ARM64 for exactly this reason.
-:::
-
-**Further reading on this topic**
-
-:::books
-bos | Chapters 3, 4 and 7 | Memory ordering, a spin lock, and what the processor really does
-ostep | Chapters 26 to 31 | Locks and condition variables, starting from the problem
-caqa | Chapter 5 | Cache coherence and memory consistency in hardware
 :::
