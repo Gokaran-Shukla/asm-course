@@ -381,6 +381,6 @@ QEMU loads the program at `0x80000000`, where the memory of this board begins, a
 
 :::merge
 all: Devices are addresses. Read, change and write only your own bits, and mind the order.
-armsmith | is the only one of the five that leaves the computer: it programs the pins of a Raspberry Pi, first through Linux and then directly through the registers.
+armsmith | is one of the few that leaves the computer: it programs the pins of a Raspberry Pi, first through Linux and then directly through the registers.
 differ: On a Raspberry Pi with Linux, the kernel still stands between you and the hardware. The project here goes one step further and runs with no system at all, in an emulator, so you need no soldering iron.
 :::

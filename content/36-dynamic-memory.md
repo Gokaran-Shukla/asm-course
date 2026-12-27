@@ -488,6 +488,6 @@ No damaged byte means that no two blocks ever overlapped. The last line shows th
 
 :::merge
 all: Hand out memory quickly, waste little, and never give the same byte to two owners.
-csapp | is the only one of the five with a chapter about it: from an implicit list to segregated lists and garbage collection. Its Malloc Lab is legendary.
+csapp | is one of the few that has a chapter about it: from an implicit list to segregated lists and garbage collection. Its Malloc Lab is legendary.
 differ: The other four simply call `malloc`. That is an interesting gap: a program can be written for years without knowing what it costs. The exercises here do in assembly what CS:APP does in C.
 :::

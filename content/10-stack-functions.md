@@ -942,7 +942,7 @@ This is exactly what `gdb`'s `bt` and profilers like `perf` (with `--call-graph 
 all: A call is a contract about arguments, results, saved registers and the stack. Follow it even when nobody seems to be looking.
 csapp | explains frames and recursion on Linux with clear pictures of the stack.
 hyde | is the most detailed about parameters, local variables and procedure pointers, in the Windows convention.
-kusswurm | is the only one of the five with both conventions side by side, Windows and Linux, `xmm` registers included.
+kusswurm | is one of the few with both conventions side by side, Windows and Linux, `xmm` registers included.
 armsmith | shows frames on ARM64, where the return address starts in a register.
 cod | does the same on RISC-V, with leaf and nested functions.
 duntemann | The stack and procedures from the beginning *(Chapters 8 and 10)*
